@@ -147,10 +147,14 @@ private fun Routes(vm: AppViewModel, screen: Screen, canGoBack: Boolean) {
         }
         Screen.Log -> {
             var filter by rememberSaveable { androidx.compose.runtime.mutableStateOf(id.byremote.tv.controller.LogLevel.INFO) }
-            var lines by remember { androidx.compose.runtime.mutableStateOf(emptyList<String>()) }
+            var category by rememberSaveable { androidx.compose.runtime.mutableStateOf(id.byremote.tv.controller.LogCategory.ALL) }
+            var query by rememberSaveable { androidx.compose.runtime.mutableStateOf("") }
+            var raw by remember { androidx.compose.runtime.mutableStateOf(emptyList<String>()) }
             // Log hidup: disegarkan berkala selama layar terlihat.
-            LaunchedEffect(filter) { while (true) { lines = vm.logLines(filter); kotlinx.coroutines.delay(2_000) } }
-            LogScreen(id.byremote.tv.controller.ui.LogView.visible(lines), lines.size, filter, { filter = it }, vm::copyReport, vm::shareLog, vm::clearLog, onBack = { vm.goBack() })
+            LaunchedEffect(filter) { while (true) { raw = vm.logLines(filter); kotlinx.coroutines.delay(2_000) } }
+            val lines = remember(raw, category, query) { id.byremote.tv.controller.ui.LogView.filter(raw, filter, category, query) }
+            LogScreen(id.byremote.tv.controller.ui.LogView.visible(lines), lines.size, filter, { filter = it }, vm::copyReport, vm::shareLog, vm::clearLog, onBack = { vm.goBack() },
+                category = category, onCategory = { category = it }, query = query, onQuery = { query = it })
         }
         Screen.Shortcuts -> {
             val shortcuts by vm.shortcuts.collectAsState()

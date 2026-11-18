@@ -201,6 +201,28 @@ class RemoteControllerTest {
         val a = v2(); val b = hid()
         assertEquals(ChannelType.BT_HID, rig(a, b).c.send(Command(Cap.MOUSE, "move")).channel)
     }
+
+    // Satu baris ctl_cmd per perintah: saluran, hasil, latensi; dan statistik laporan dapat membacanya.
+    @Test fun everyCommandIsLoggedWithChannelResultAndLatencyAndFeedsTheLatencyStats() = runTest {
+        val a = v2(); a.behaviour = { delay(30); CommandResult.Ok }
+        val r = rig(a); r.log.minLevel = LogLevel.DEBUG
+        repeat(3) { r.c.send(volUp) }
+        a.behaviour = { delay(50); CommandResult.Failed("x") }
+        r.c.send(volUp)
+        val cmds = r.log.lines().filter { it.contains(" ctl_cmd ") }
+        assertEquals(4, cmds.size)
+        assertTrue(cmds[0].let { it.contains("cap=VOLUME") && it.contains("channel=REMOTE_V2") && it.contains("result=Ok") && it.contains("ms=30") && it.contains(" DEBUG ") }, cmds[0])
+        assertTrue(cmds[3].let { it.contains("result=Failed") && it.contains("ms=50") && it.contains(" INFO ") }) // gagal naik level agar terlihat tanpa mode rinci
+        val lat = LogStats.summarize(r.log.lines()).latencyByChannel.getValue("REMOTE_V2")
+        assertEquals(LatencyStats(4, 30, 50, 50), lat)
+    }
+
+    @Test fun commandWithoutAnyChannelIsStillLoggedByNoChannel() = runTest {
+        val r = rig(ir())
+        r.c.send(Command(Cap.TEXT, "type", "rahasia"))
+        assertTrue(r.log.lines().any { it.contains("no_channel") && it.contains("cap=TEXT") })
+        assertFalse(r.log.export().contains("rahasia"))
+    }
 }
 
 @OptIn(ExperimentalCoroutinesApi::class)

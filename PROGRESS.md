@@ -61,3 +61,8 @@ Semua temuan valid diperbaiki dengan tes regresi; mutasi atas perbaikan baru: 14
 
 ## Langkah berikutnya
 1. M8 README jujur, `docs/device-tests/S-01..S-21.md`, `fase0-spike.md`, `docs/PRD-conformance.md`, hanya `v1.0.0-rc`.
+
+## Perluasan log lintas lapisan
+- Selesai (diverifikasi JVM/Robolectric, bukan perangkat): instrumentasi TLS, pairing, sesi kontrol, HID, IR, orkestrator, siklus hidup, layanan, tile, jaringan, snapshot lingkungan (`EnvSnapshot`), chip kategori + pencarian di layar Log, statistik latensi di laporan. Temuan S-04 (digit tercatat per angka) ditutup: `DIGIT`.
+- Mutan baru: log-filter-min-level, log-category-ir-prefix, log-percentile-ceil, atv-log-digit-mask (semua tertangkap); `atv-voice-factory` diperbarui setelah refaktor.
+- PENDING-DEVICE: isi `sys_env`/`net_env` di berbagai vendor, ukuran log pemakaian panjang.

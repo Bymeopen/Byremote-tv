@@ -1,5 +1,7 @@
 package id.byremote.tv.driver.bthid
 
+import id.byremote.tv.controller.DiagLog
+import id.byremote.tv.controller.LogLevel
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.sync.Mutex
@@ -19,14 +21,16 @@ class HidInput(
     private val platform: HidPlatform,
     private val connectedAddress: () -> String?,
     private val keyGapMs: Long = DEFAULT_KEY_GAP_MS,
+    private val log: DiagLog? = null,
 ) {
     // Satu pengirim per Report ID: report "lepas" (nol) milik satu operasi tidak boleh melepas tombol operasi lain.
     private val keyboardLock = Mutex()
     private val consumerLock = Mutex()
 
     suspend fun typeText(text: String): InputResult = keyboardLock.withLock {
-        val address = connectedAddress() ?: return@withLock InputResult.NotConnected
+        val address = connectedAddress() ?: return@withLock InputResult.NotConnected.also { log?.log("hid_text", mapOf("result" to "NotConnected", "chars" to text.length), LogLevel.WARN) }
         val plan = HidKeyboardText.plan(text)
+        val t0 = System.nanoTime()
         for (stroke in plan.strokes) {
             var pressed = false
             try {
@@ -35,15 +39,19 @@ class HidInput(
             } finally {
                 withContext(NonCancellable) { platform.sendReport(address, ReportId.KEYBOARD, HidDescriptors.keyboardRelease()) }
             }
-            if (!pressed) return@withLock InputResult.SendFailed
+            if (!pressed) return@withLock InputResult.SendFailed.also { log?.log("hid_text", mapOf("result" to "SendFailed", "chars" to text.length, "strokes" to plan.strokes.size), LogLevel.WARN) }
             if (keyGapMs > 0) delay(keyGapMs) // jeda setelah lepas: huruf ganda ("ll") tidak ditelan TV lambat
         }
+        // Hanya jumlah: teks yang diketik tidak pernah dicatat.
+        log?.log("hid_text", mapOf("result" to "Sent", "chars" to text.length, "strokes" to plan.strokes.size, "dropped" to plan.dropped.size, "ms" to (System.nanoTime() - t0) / 1_000_000))
         InputResult.Sent(plan.dropped)
     }
 
     /** Menekan satu tombol keyboard (mis. panah) lalu melepasnya; pelepasan selalu terkirim. */
     suspend fun pressKeyboardKey(keyCode: Int): InputResult = keyboardLock.withLock {
         val address = connectedAddress() ?: return@withLock InputResult.NotConnected
+        // Kode digit disamarkan: urutan angka bisa berupa PIN.
+        log?.log("hid_keyboard_key", mapOf("scan" to if (keyCode in 0x1E..0x27) "DIGIT" else "0x%02X".format(keyCode)), LogLevel.DEBUG)
         var pressed = false
         try {
             pressed = platform.sendReport(address, ReportId.KEYBOARD, HidDescriptors.keyboardReport(0, keyCode))
@@ -56,6 +64,7 @@ class HidInput(
 
     suspend fun pressConsumer(usage: Int, holdMs: Long = DEFAULT_TAP_MS): InputResult = consumerLock.withLock {
         val address = connectedAddress() ?: return@withLock InputResult.NotConnected
+        log?.log("hid_consumer", mapOf("usage" to "0x%03X".format(usage), "hold_ms" to holdMs), LogLevel.DEBUG)
         var pressed = false
         try {
             pressed = platform.sendReport(address, ReportId.CONSUMER, HidDescriptors.consumerReport(usage))

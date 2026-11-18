@@ -9,6 +9,8 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import id.byremote.tv.controller.DiagLog
+import id.byremote.tv.controller.LogLevel
 import id.byremote.tv.protocol.LanAddress
 import java.io.Closeable
 import kotlin.coroutines.resume
@@ -60,6 +62,9 @@ private class SingleIdentityKeyManager(private val identity: ClientIdentity) : X
  * (saat pairing, dan sertifikatnya dicatat di [observed]); dengan pin, hanya sertifikat bersidik jari sama.
  */
 class PinningTrustManager(private val pinnedFingerprint: String?, private val allowFirstUse: Boolean) : X509TrustManager {
+    /** Untuk log: apakah koneksi ini memakai pin (TV tersimpan) atau first-use (pairing). Sidik jarinya sendiri tidak pernah dicatat. */
+    val isPinned: Boolean get() = pinnedFingerprint != null
+
     @Volatile var observed: X509Certificate? = null
         private set
 
@@ -150,10 +155,11 @@ object TlsConnector {
         trust: PinningTrustManager,
         readTimeoutMs: Int,
         writeTimeoutMs: Long = WRITE_TIMEOUT_MS,
+        log: DiagLog? = null,
     ): TvConnection {
         // Izin INTERNET hanya untuk soket ke TV di LAN: alamat publik/nama host tidak pernah disambung (pemeriksaan di satu pintu keluar).
-        val address = LanAddress.parse(host) ?: throw java.io.IOException("alamat bukan jaringan lokal")
-        return open(address, port, identity, trust, readTimeoutMs, writeTimeoutMs)
+        val address = LanAddress.parse(host) ?: run { log?.log("tls_rejected_non_lan", mapOf("port" to port), LogLevel.WARN); throw java.io.IOException("alamat bukan jaringan lokal") }
+        return open(address, port, identity, trust, readTimeoutMs, writeTimeoutMs, log)
     }
 
     private suspend fun open(
@@ -163,7 +169,11 @@ object TlsConnector {
         trust: PinningTrustManager,
         readTimeoutMs: Int,
         writeTimeoutMs: Long,
+        log: DiagLog?,
     ): TvConnection = withContext(Dispatchers.IO) {
+        val t0 = System.nanoTime()
+        var phase = "connect"
+        log?.log("tls_connect_start", mapOf("host" to address.hostAddress, "port" to port, "trust" to if (trust.isPinned) "pinned" else "first_use"), LogLevel.DEBUG)
         val ctx = SSLContext.getInstance("TLS")
         ctx.init(arrayOf<KeyManager>(SingleIdentityKeyManager(identity)), arrayOf<TrustManager>(trust), null)
         val raw = Socket()
@@ -175,14 +185,20 @@ object TlsConnector {
             // Hanya TLS 1.2/1.3: jangan menegosiasi protokol lama pada koneksi yang membawa kunci klien.
             ssl.enabledProtocols = ssl.supportedProtocols.filter { it in ALLOWED_PROTOCOLS }.toTypedArray()
             ssl.soTimeout = CONNECT_TIMEOUT_MS
+            phase = "handshake"
+            val tHandshake = System.nanoTime()
             ssl.startHandshake()
             ssl.soTimeout = readTimeoutMs
+            log?.log("tls_connected", mapOf("protocol" to ssl.session.protocol, "cipher" to ssl.session.cipherSuite, "trust" to if (trust.isPinned) "pinned" else "first_use",
+                "tcp_ms" to (tHandshake - t0) / 1_000_000, "handshake_ms" to (System.nanoTime() - tHandshake) / 1_000_000))
             TvConnection(ssl, raw, trust.observed ?: throw CertificateException("Sertifikat TV tidak teramati"), writeTimeoutMs)
         } catch (e: Throwable) {
             // Throwable disengaja: soket harus ditutup pada kegagalan apa pun (termasuk pembatalan); selalu dilempar ulang.
             try { socket?.close() } catch (_: IOException) { /* sudah rusak */ }
             try { raw.close() } catch (_: IOException) { /* sudah rusak */ }
-            throw unwrapIdentityChange(e)
+            val shown = unwrapIdentityChange(e)
+            if (e !is kotlinx.coroutines.CancellationException) log?.log("tls_failed", mapOf("phase" to phase, "type" to shown::class.simpleName, "cause" to shown.cause?.let { it::class.simpleName }, "ms" to (System.nanoTime() - t0) / 1_000_000), LogLevel.WARN)
+            throw shown
         }
     }
 

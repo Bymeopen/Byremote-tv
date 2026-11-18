@@ -1,6 +1,8 @@
 package id.byremote.tv.driver.atv
 
 import id.byremote.tv.controller.Cap
+import id.byremote.tv.controller.LogLevel
+import id.byremote.tv.controller.DiagLog
 import id.byremote.tv.controller.ChannelType
 import id.byremote.tv.controller.Command
 import id.byremote.tv.controller.CommandResult
@@ -56,7 +58,7 @@ object AtvKeyMap {
  * Driver Remote v2. [ControlSession] sekali pakai, jadi setiap (re)connect memanggil [attach] dengan sesi baru;
  * tanpa sesi driver berstatus FAILED. Suara memakai API sesi langsung (push-to-talk), bukan lewat orkestrator.
  */
-class AtvTvDriver(private val scope: CoroutineScope) : TvDriver {
+class AtvTvDriver(private val scope: CoroutineScope, private val log: DiagLog? = null) : TvDriver {
     override val channel = ChannelType.REMOTE_V2
     override val capabilities = Cap.entries.toSet() - Cap.MOUSE - Cap.VOICE
     override val supportedKeys: Set<RemoteKey> = RemoteKey.entries.toSet()
@@ -71,13 +73,16 @@ class AtvTvDriver(private val scope: CoroutineScope) : TvDriver {
         watcher?.cancel()
         session?.takeIf { it !== newSession }?.close()
         session = newSession
+        log?.log("atv_attach", mapOf("replaced" to (session != null)), LogLevel.DEBUG)
         watcher = scope.launch {
             newSession.link.collect {
-                mutableHealth.value = when (it) {
+                val next = when (it) {
                     LinkState.Ready -> Health.OK
                     LinkState.Connecting -> Health.DEGRADED
                     LinkState.Idle, is LinkState.Closed -> Health.FAILED
                 }
+                if (next != mutableHealth.value) log?.log("atv_health", mapOf("from" to mutableHealth.value, "to" to next, "link" to it::class.simpleName))
+                mutableHealth.value = next
             }
         }
     }

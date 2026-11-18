@@ -153,3 +153,52 @@ class MemoryTrimTest {
         assertEquals("UI_HIDDEN", MemoryTrim.nameOf(20)); assertEquals("BACKGROUND", MemoryTrim.nameOf(40)); assertEquals("LEVEL_7", MemoryTrim.nameOf(7))
     }
 }
+
+class LogCategoryAndStatsTest {
+    @Test fun eventPrefixesMapToCategoriesAndUnknownGoesToSystem() {
+        val expected = mapOf(
+            "nsd_started" to LogCategory.NETWORK, "tls_connected" to LogCategory.NETWORK, "discovery_end" to LogCategory.NETWORK, "net_changed" to LogCategory.NETWORK,
+            "pair_result" to LogCategory.PAIRING, "pairing_failed" to LogCategory.PAIRING,
+            "atv_closed" to LogCategory.SESSION, "reconnect_wait" to LogCategory.SESSION, "tv_activate" to LogCategory.SESSION,
+            "hid_state" to LogCategory.HID, "bluetooth_state" to LogCategory.HID, "bt_discoverable_requested" to LogCategory.HID,
+            "ir_send" to LogCategory.IR, "ir_wizard_brand" to LogCategory.IR,
+            "ctl_cmd" to LogCategory.ORCHESTRATOR, "channel_failed" to LogCategory.ORCHESTRATOR, "fallback" to LogCategory.ORCHESTRATOR, "flags_changed" to LogCategory.ORCHESTRATOR,
+            "screen_open" to LogCategory.UI, "key_press" to LogCategory.UI, "settings_changed" to LogCategory.UI, "permission_result" to LogCategory.UI,
+            "app_start" to LogCategory.SYSTEM, "crash" to LogCategory.SYSTEM, "trim_memory" to LogCategory.SYSTEM, "sesuatu_baru" to LogCategory.SYSTEM,
+        )
+        for ((event, cat) in expected) assertEquals(cat, LogCategory.of(event), event)
+    }
+
+    @Test fun filterCombinesLevelCategoryAndQuery() {
+        val lines = listOf("1 INFO nsd_started type=x", "2 WARN nsd_resolve_none", "3 DEBUG hid_report id=1", "4 ERROR crash type=X", DiagLog.PREVIOUS_SESSION_MARKER, "5 INFO ir_send result=Sent")
+        assertEquals(6, id.byremote.tv.controller.ui.LogView.filter(lines).size)
+        assertEquals(listOf(lines[0], lines[1]), id.byremote.tv.controller.ui.LogView.filter(lines, category = LogCategory.NETWORK))
+        assertEquals(listOf(lines[1]), id.byremote.tv.controller.ui.LogView.filter(lines, min = LogLevel.WARN, category = LogCategory.NETWORK))
+        assertEquals(listOf(lines[5]), id.byremote.tv.controller.ui.LogView.filter(lines, query = "  RESULT=sent "))
+        assertFalse(DiagLog.PREVIOUS_SESSION_MARKER in id.byremote.tv.controller.ui.LogView.filter(lines, category = LogCategory.IR)) // penanda tak punya kategori
+        assertTrue(DiagLog.PREVIOUS_SESSION_MARKER in id.byremote.tv.controller.ui.LogView.filter(lines)) // hanya tanpa filter
+    }
+
+    @Test fun summaryCountsLevelsEventsAndComputesLatencyPercentiles() {
+        val lines = ArrayList<String>()
+        for (ms in listOf(10, 20, 30, 40, 50, 60, 70, 80, 90, 100)) lines += "1 DEBUG ctl_cmd cap=NAV channel=REMOTE_V2 result=Ok ms=$ms"
+        lines += "2 DEBUG ctl_cmd cap=NAV channel=IR result=Ok ms=7"; lines += "3 WARN channel_failed channel=IR"; lines += "4 INFO app_start"; lines += "bukan log"
+        val s = LogStats.summarize(lines)
+        assertEquals(13, s.total); assertEquals(11, s.byLevel[LogLevel.DEBUG]); assertEquals(1, s.byLevel[LogLevel.WARN])
+        assertEquals("ctl_cmd" to 11, s.topEvents.first())
+        assertEquals(LatencyStats(10, 50, 100, 100), s.latencyByChannel["REMOTE_V2"]) // nearest-rank: p50 dari 10 data = data ke-5
+        assertEquals(LatencyStats(1, 7, 7, 7), s.latencyByChannel["IR"])
+    }
+
+    @Test fun percentileIsNearestRankAndSafeForSingleValues() {
+        assertEquals(3L, LogStats.percentile(listOf(1, 2, 3, 4, 5), 50)); assertEquals(5L, LogStats.percentile(listOf(1, 2, 3, 4, 5), 95))
+        assertEquals(9L, LogStats.percentile(listOf(9), 50)); assertEquals(9L, LogStats.percentile(listOf(9), 95))
+    }
+
+    @Test fun reportShowsSummaryEnvironmentAndMasksEnvironmentValues() {
+        val info = SystemInfo("1.0", "abc", 1, 34, "G", "P", "id", emptyMap(), true, true, true, emptyList(), emptyMap(), "x", mapOf("jaringan" to "WIFI validated=true dns=192.168.1.1", "abi" to "arm64-v8a"))
+        val r = SystemReport.render(info, 1L, listOf("1 INFO app_start", "2 WARN nsd_resolve_none"))
+        assertTrue(r.contains("lingkungan:") && r.contains("abi=arm64-v8a") && r.contains("ringkasan: baris=2") && r.contains("INFO=1") && r.contains("WARN=1"))
+        assertFalse(r.contains("192.168.1.1")); assertTrue(r.contains("192.168.1.x"))
+    }
+}

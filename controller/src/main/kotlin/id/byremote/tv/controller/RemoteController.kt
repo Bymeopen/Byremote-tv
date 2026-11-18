@@ -110,6 +110,7 @@ class RemoteController(
     }
 
     suspend fun send(command: Command): Dispatch {
+        val t0 = clock()
         val first = priorities[command.cap]?.firstOrNull()
         val channel = synchronized(lock) { choose(command.cap) }
         if (channel == null) {
@@ -131,6 +132,9 @@ class RemoteController(
             CommandResult.Failed("exception")
         }
         synchronized(lock) { record(channel, result) }
+        // Satu baris per perintah (DEBUG): saluran, hasil, dan latensi. Isi perintah (teks, tautan, tombol) tidak dicatat di sini.
+        log.log("ctl_cmd", mapOf("cap" to command.cap, "channel" to channel, "result" to result::class.simpleName, "fallback" to fallback, "ms" to (clock() - t0)),
+            if (result == CommandResult.Ok) LogLevel.DEBUG else LogLevel.INFO)
         return Dispatch(command, channel, result, fallback)
     }
 

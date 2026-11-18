@@ -231,6 +231,17 @@
     <string name="log_copy">Salin</string>
     <string name="log_share">Bagikan</string>
     <string name="log_clear">Hapus</string>
+    <string name="log_cat_all">Semua</string>
+    <string name="log_cat_network">Jaringan</string>
+    <string name="log_cat_pairing">Pairing</string>
+    <string name="log_cat_session">Sesi</string>
+    <string name="log_cat_hid">Bluetooth</string>
+    <string name="log_cat_ir">IR</string>
+    <string name="log_cat_orchestrator">Kontrol</string>
+    <string name="log_cat_ui">Layar</string>
+    <string name="log_cat_system">Sistem</string>
+    <string name="log_search_hint">Cari di log</string>
+    <string name="log_search_clear">Hapus pencarian</string>
     <string name="log_count">%1$d baris</string>
     <string name="log_empty">Belum ada log pada filter ini.</string>
     <string name="log_clear_title">Hapus semua log?</string>

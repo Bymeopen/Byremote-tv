@@ -231,6 +231,17 @@
     <string name="log_copy">Copy</string>
     <string name="log_share">Share</string>
     <string name="log_clear">Clear</string>
+    <string name="log_cat_all">All</string>
+    <string name="log_cat_network">Network</string>
+    <string name="log_cat_pairing">Pairing</string>
+    <string name="log_cat_session">Session</string>
+    <string name="log_cat_hid">Bluetooth</string>
+    <string name="log_cat_ir">IR</string>
+    <string name="log_cat_orchestrator">Control</string>
+    <string name="log_cat_ui">Screen</string>
+    <string name="log_cat_system">System</string>
+    <string name="log_search_hint">Search the log</string>
+    <string name="log_search_clear">Clear search</string>
     <string name="log_count">%1$d lines</string>
     <string name="log_empty">No log entries for this filter.</string>
     <string name="log_clear_title">Clear all logs?</string>

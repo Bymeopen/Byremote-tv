@@ -15,6 +15,7 @@ import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.up
 import id.byremote.tv.R
@@ -320,6 +321,21 @@ class SecondaryScreensTest {
         rule.onNodeWithText(str(R.string.log_filter_error)).performClick(); assertEquals(LogLevel.ERROR, f)
         rule.onNodeWithText(str(R.string.log_copy)).performClick(); rule.onNodeWithText(str(R.string.log_share)).performClick()
         assertEquals(1, copied); assertEquals(1, shared)
+    }
+
+    @Test fun logScreenCategoryChipAndSearchReportToCallers() {
+        var cat: id.byremote.tv.controller.LogCategory? = null; var q: String? = null
+        rule.setContent { Themed { LogScreen(LogView.visible(sample), 3, LogLevel.INFO, {}, {}, {}, {}, {}, category = id.byremote.tv.controller.LogCategory.ALL, onCategory = { cat = it }, query = "", onQuery = { q = it }) } }
+        rule.onNodeWithText(str(R.string.log_cat_network)).performClick(); assertEquals(id.byremote.tv.controller.LogCategory.NETWORK, cat)
+        rule.onNodeWithText(str(R.string.log_cat_ir)).performClick(); assertEquals(id.byremote.tv.controller.LogCategory.IR, cat)
+        rule.onNodeWithText(str(R.string.log_search_hint)).performTextInput("tls"); assertEquals("tls", q)
+    }
+
+    @Test fun logScreenSelectedCategoryIsMarkedAndClearSearchEmptiesQuery() {
+        var q: String? = "x"
+        rule.setContent { Themed { LogScreen(LogView.visible(sample), 3, LogLevel.INFO, {}, {}, {}, {}, {}, category = id.byremote.tv.controller.LogCategory.HID, onCategory = {}, query = "abc", onQuery = { q = it }) } }
+        rule.onNodeWithText(str(R.string.log_cat_hid)).assertIsSelected(); rule.onNodeWithText(str(R.string.log_cat_network)).assertIsNotSelected()
+        rule.onNodeWithText(str(R.string.log_search_clear)).performClick(); assertEquals("", q)
     }
 
     @Test fun clearingTheLogAsksForConfirmationFirst() {

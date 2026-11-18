@@ -1,5 +1,7 @@
 package id.byremote.tv.driver.bthid
 
+import id.byremote.tv.controller.DiagLog
+import id.byremote.tv.controller.LogLevel
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
@@ -35,6 +37,7 @@ class BtHidManager(
     private val scope: CoroutineScope,
     private val timings: HidTimings = HidTimings(),
     private val profile: HidProfile = HidProfile.FULL,
+    private val log: DiagLog? = null,
 ) {
     private sealed interface Input {
         data class ProxyReady(val gen: Long) : Input
@@ -91,23 +94,33 @@ class BtHidManager(
 
     private fun post(input: Input) { inbox.trySend(input) }
 
+    private fun emitNotice(n: HidNotice) {
+        log?.log("hid_notice", mapOf("type" to n::class.simpleName), if (n is HidNotice.ReRegistered) LogLevel.INFO else LogLevel.WARN)
+        mutableNotices.tryEmit(n)
+    }
+
+    /** Callback dengan token generasi/urutan basi dibuang; dicatat supaya "tidak terjadi apa-apa" bisa dijelaskan. */
+    private fun stale(input: Input) { log?.log("hid_stale_ignored", mapOf("type" to input::class.simpleName), LogLevel.DEBUG) }
+
     private fun process(input: Input) {
+        log?.log("hid_input", mapOf("type" to input::class.simpleName, "state" to state.value::class.simpleName), LogLevel.DEBUG)
         when (input) {
             Input.Start -> if (!started) { started = true; beginBinding() } else if (isStuck()) beginBinding() // start() ulang = coba lagi
             is Input.ProxyLost -> if (input.gen == bindGen && started && state.value != HidState.BluetoothOff) beginBinding()
             Input.Stop -> shutdown()
             is Input.BluetoothEnabled -> onBluetooth(input.enabled)
-            is Input.ProxyReady -> if (input.gen == generation) onProxyReady()
-            is Input.AppStatus -> if (input.gen == generation) onAppStatus(input.registered)
-            is Input.Link -> if (input.gen == generation) onLink(input.address, input.event)
-            is Input.Timeout -> if (input.seq == seq) onTimeout()
-            is Input.Reconnect -> if (input.seq == seq) attemptConnect()
+            is Input.ProxyReady -> if (input.gen == generation) onProxyReady() else stale(input)
+            is Input.AppStatus -> if (input.gen == generation) onAppStatus(input.registered) else stale(input)
+            is Input.Link -> if (input.gen == generation) onLink(input.address, input.event) else stale(input)
+            is Input.Timeout -> if (input.seq == seq) onTimeout() else stale(input)
+            is Input.Reconnect -> if (input.seq == seq) attemptConnect() else stale(input)
             is Input.UserConnect -> onUserConnect(input.address)
             Input.UserDisconnect -> onUserDisconnect()
         }
     }
 
     private fun transition(next: HidState, timeoutMs: Long? = null) {
+        log?.log("hid_state", mapOf("from" to mutableState.value::class.simpleName, "to" to next::class.simpleName, "timeout_ms" to timeoutMs, "generation" to generation))
         seq++
         timer?.cancel()
         timer = null
@@ -150,14 +163,14 @@ class BtHidManager(
                 // FR-BT-002: dilepas sistem tanpa diminta (mis. tidak di foreground / Bluetooth berkedip) → daftar ulang.
                 generation++
                 beginRegistering()
-                mutableNotices.tryEmit(HidNotice.ReRegistered)
+                emitNotice(HidNotice.ReRegistered)
             }
         }
     }
 
     private fun conflict() {
         transition(HidState.RegisterConflict)
-        mutableNotices.tryEmit(HidNotice.RegisterConflict)
+        emitNotice(HidNotice.RegisterConflict)
     }
 
     private fun attemptConnect() {
@@ -169,15 +182,17 @@ class BtHidManager(
 
     private fun onConnectFailed() {
         consecutiveFailures++
+        log?.log("hid_connect_failed", mapOf("failures" to consecutiveFailures, "max" to timings.maxConsecutiveFailures), LogLevel.WARN)
         transition(HidState.Registered)
         if (consecutiveFailures >= timings.maxConsecutiveFailures) {
             wantedAddress = null // berhenti agresif; koneksi dari sisi TV tetap diterima (FR-BT-003)
-            mutableNotices.tryEmit(HidNotice.ReconnectGaveUp)
+            emitNotice(HidNotice.ReconnectGaveUp)
         } else scheduleReconnect()
     }
 
     private fun scheduleReconnect() {
         val wait = timings.reconnectBackoffMs[retryIndex.coerceAtMost(timings.reconnectBackoffMs.lastIndex)]
+        log?.log("hid_reconnect_wait", mapOf("ms" to wait, "index" to retryIndex, "failures" to consecutiveFailures))
         retryIndex++
         val mine = seq
         timer = scope.launch { delay(wait); inbox.send(Input.Reconnect(mine)) }
@@ -235,10 +250,11 @@ class BtHidManager(
     }
 
     private fun onTimeout() {
+        log?.log("hid_timeout", mapOf("state" to state.value::class.simpleName), LogLevel.WARN)
         when (state.value) {
             HidState.ProxyBinding -> {
                 transition(HidState.ProfileUnavailable)
-                mutableNotices.tryEmit(HidNotice.ProfileUnavailable)
+                emitNotice(HidNotice.ProfileUnavailable)
             }
             HidState.Registering -> conflict()
             is HidState.Connecting -> onConnectFailed()

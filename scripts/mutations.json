@@ -138,8 +138,8 @@
  {
   "id": "atv-voice-factory",
   "file": "driver-atv/src/main/kotlin/id/byremote/tv/driver/atv/ControlSession.kt",
-  "from": "ControlSession(scope, enableVoice = true, enableIme = true)",
-  "to": "ControlSession(scope, enableVoice = false, enableIme = true)",
+  "from": "ControlSession(scope, enableVoice = true, enableIme = true, log = log)",
+  "to": "ControlSession(scope, enableVoice = false, enableIme = true, log = log)",
   "task": ":driver-atv:test",
   "note": "B3: suara v2 tidak dinegosiasikan"
  },
@@ -238,5 +238,37 @@
   "to": "trimLevel >= 10 -> LogLevel.WARN",
   "task": ":controller:test",
   "note": "UI_HIDDEN/BACKGROUND kembali dicatat sebagai peringatan"
+ },
+ {
+  "id": "log-filter-min-level",
+  "file": "controller/src/main/kotlin/id/byremote/tv/controller/ui/LogView.kt",
+  "from": "level >= min &&",
+  "to": "level > min &&",
+  "task": ":controller:test",
+  "note": "F: filter level minimum harus inklusif"
+ },
+ {
+  "id": "log-category-ir-prefix",
+  "file": "controller/src/main/kotlin/id/byremote/tv/controller/LogCategory.kt",
+  "from": "Regex(\"^ir_\") to IR",
+  "to": "Regex(\"^ir_x\") to IR",
+  "task": ":controller:test",
+  "note": "F: kategori IR dari awalan ir_"
+ },
+ {
+  "id": "log-percentile-ceil",
+  "file": "controller/src/main/kotlin/id/byremote/tv/controller/LogCategory.kt",
+  "from": "kotlin.math.ceil(it).toInt()",
+  "to": "kotlin.math.floor(it).toInt()",
+  "task": ":controller:test",
+  "note": "F: p95 memakai nearest-rank (ceil)"
+ },
+ {
+  "id": "atv-log-digit-mask",
+  "file": "driver-atv/src/main/kotlin/id/byremote/tv/driver/atv/ControlSession.kt",
+  "from": "\"KEYCODE_[0-9]\"))) \"DIGIT\" else code.name",
+  "to": "\"KEYCODE_[0-9]\"))) code.name else code.name",
+  "task": ":driver-atv:test",
+  "note": "F: digit (bisa PIN) tidak boleh tercatat per angka"
  }
 ]

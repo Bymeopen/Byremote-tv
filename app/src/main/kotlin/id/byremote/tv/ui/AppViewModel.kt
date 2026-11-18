@@ -1,6 +1,7 @@
 package id.byremote.tv.ui
 
 import android.Manifest
+import id.byremote.tv.android.EnvSnapshot
 import android.app.Application
 import android.bluetooth.BluetoothAdapter
 import android.content.Intent
@@ -181,11 +182,16 @@ class AppViewModel(application: Application) : AndroidViewModel(application), Re
         if (st.size <= 1) return false
         if (screen == Screen.Discovery) stopDiscovery()
         if (screen == Screen.Pairing) cancelPairing()
+        container.log.log("screen_back", mapOf("from" to screen::class.simpleName, "to" to st[st.size - 2]::class.simpleName), LogLevel.DEBUG)
         mutableStack.value = st.dropLast(1)
         return true
     }
     private fun resetTo(s: Screen) { mutableStack.value = listOf(s) }
-    private fun message(@androidx.annotation.StringRes res: Int, vararg args: Any) { mutableEvents.tryEmit(UiEvent.Message(res, args.toList())) }
+    private fun message(@androidx.annotation.StringRes res: Int, vararg args: Any) {
+        // Hanya nama sumber daya (mis. msg_send_failed), bukan teks tampilan yang bisa memuat nama TV atau karakter ketikan.
+        container.log.log("ui_message", mapOf("res" to (try { container.context.resources.getResourceEntryName(res) } catch (_: android.content.res.Resources.NotFoundException) { "?" })), LogLevel.DEBUG)
+        mutableEvents.tryEmit(UiEvent.Message(res, args.toList()))
+    }
 
     // ---------------- pengaturan ----------------
     fun updateSettings(s: Settings) {
@@ -304,7 +310,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application), Re
         if (suppressNextPress) { suppressNextPress = false; return }
         viewModelScope.launch {
             val d = container.sessions.press(key)
-            container.log.log("key_press", mapOf("button" to key, "channel" to d?.channel, "result" to (d?.result?.let { it::class.simpleName } ?: "NoController")), LogLevel.DEBUG)
+            container.log.log("key_press", mapOf("button" to (if (key.name.startsWith("DIGIT")) "DIGIT" else key.name), "channel" to d?.channel, "result" to (d?.result?.let { it::class.simpleName } ?: "NoController")), LogLevel.DEBUG)
             if (d != null && d.result is CommandResult.Failed) message(R.string.msg_send_failed)
         }
     }
@@ -327,12 +333,13 @@ class AppViewModel(application: Application) : AndroidViewModel(application), Re
     override fun powerFire() {
         viewModelScope.launch {
             val on = container.sessions.session?.remote?.value?.isOn
+            container.log.log("ui_power_fire", mapOf("tv_on" to (on == true), "tv_state_known" to (on != null)), LogLevel.INFO)
             val d = if (on == true) container.sessions.send(RemoteKey.POWER.command()) else container.sessions.send(powerOnCommand())
             if (d != null && d.result is CommandResult.Failed) message(R.string.msg_send_failed)
         }
     }
 
-    override fun powerShortTap() = message(R.string.msg_power_hold)
+    override fun powerShortTap() { container.log.log("ui_power_short_tap", level = LogLevel.DEBUG); message(R.string.msg_power_hold) }
 
     /** Dipanggil MainActivity.onStart: layanan latar bisa menonaktifkan sesi saat UI tidak terlihat; aktifkan lagi bila ada TV dikenal. */
     fun onAppStarted() {
@@ -351,6 +358,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application), Re
     override fun showReason(reason: DisabledReason) = message(reasonRes(reason))
 
     override fun sendText(text: String) {
+        container.log.log("ui_text_sent", mapOf("chars" to text.length, "channel" to container.sessions.controller.value?.activeChannel(Cap.TEXT)), LogLevel.INFO) // isi ketikan tidak pernah dicatat
         if (container.sessions.controller.value?.activeChannel(Cap.TEXT) == ChannelType.BT_HID) {
             val skipped = HidKeyboardText.unsupported(text)
             if (skipped.isNotEmpty()) message(R.string.msg_hid_non_ascii, skipped.joinToString(" "))
@@ -592,7 +600,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application), Re
             val tvId = container.database.tvs().insert(TvEntity(roomId = roomId, name = d.displayName, brand = "", os = "Android TV", lastIp = d.host, macWifi = null, macLan = null, mdnsId = d.instanceName.takeUnless { it.startsWith("manual:") }, certFingerprint = null))
             pendingTvId = tvId
             val identity = try { container.credentials.identityFor(tvId) } catch (e: java.security.GeneralSecurityException) { container.log.log("keystore_failed"); abortPairing(tvId); return@launch }
-            val outcome = PairingSession("Byremote TV").pair(d.host, identity) { rejection ->
+            val outcome = PairingSession("Byremote TV", container.log).pair(d.host, identity) { rejection ->
                 rejection?.let { pairingModel.onRejected(it); publishPairing() }
                 val deferred = CompletableDeferred<String?>().also { codeRequest = it }
                 deferred.await()
@@ -829,6 +837,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application), Re
             settings = mapOf("theme" to s.theme.name, "buttonSize" to s.buttonSize.name, "defaultNav" to s.defaultNav.name, "physicalVolumeKeys" to "${s.physicalVolumeKeys}",
                 "notificationActions" to "${s.notificationActions}", "verboseLog" to "${s.verboseLog}"),
             flags = mutableFlags.value.toString(),
+            environment = EnvSnapshot.flat(container.context),
         )
     }
 

@@ -1,5 +1,7 @@
 package id.byremote.tv.driver.atv
 
+import id.byremote.tv.controller.DiagLog
+import id.byremote.tv.controller.LogLevel
 import kotlinx.coroutines.delay
 import kotlin.math.roundToLong
 import kotlin.random.Random
@@ -30,20 +32,33 @@ class Reconnector(
     private val now: () -> Long = System::currentTimeMillis,
     /** Koneksi yang putus sebelum ini dianggap tidak stabil: backoff tidak direset (hindari loop 1 detik pada TV yang menutup terus). */
     private val stableAfterMs: Long = STABLE_AFTER_MS,
+    private val log: DiagLog? = null,
 ) {
     suspend fun run(attempt: suspend () -> Attempt): CloseCause {
         var failures = 0
+        var attempts = 0
         while (true) {
+            attempts++
+            log?.log("reconnect_attempt", mapOf("n" to attempts, "failures" to failures), LogLevel.DEBUG)
             when (val result = attempt()) {
                 is Attempt.Connected -> {
                     val connectedAt = now()
+                    log?.log("reconnect_connected", mapOf("n" to attempts))
                     val cause = result.awaitClose()
-                    if (now() - connectedAt >= stableAfterMs) failures = 0
+                    val uptime = now() - connectedAt
+                    val stable = uptime >= stableAfterMs
+                    if (stable) failures = 0
+                    log?.log("reconnect_dropped", mapOf("cause" to cause, "uptime_ms" to uptime, "stable" to stable, "terminal" to cause.isTerminal))
                     if (cause.isTerminal) return cause
                 }
-                is Attempt.Failed -> if (result.cause.isTerminal) return result.cause
+                is Attempt.Failed -> {
+                    log?.log("reconnect_failed", mapOf("cause" to result.cause, "terminal" to result.cause.isTerminal), LogLevel.WARN)
+                    if (result.cause.isTerminal) return result.cause
+                }
             }
-            delay(policy.delayMs(failures))
+            val wait = policy.delayMs(failures)
+            log?.log("reconnect_wait", mapOf("ms" to wait, "failures" to failures))
+            delay(wait)
             failures++
         }
     }

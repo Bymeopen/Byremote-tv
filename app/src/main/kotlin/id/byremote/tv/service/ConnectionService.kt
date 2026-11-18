@@ -1,5 +1,6 @@
 package id.byremote.tv.service
 
+import id.byremote.tv.controller.LogLevel
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -31,6 +32,7 @@ class ConnectionService : Service() {
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         val container = (application as ByremoteApp).container
+        container.log.log("svc_command", mapOf("action" to (intent?.action?.substringAfterLast('.') ?: "start"), "start_id" to startId, "redelivery" to (flags and START_FLAG_REDELIVERY != 0)))
         when (intent?.action) {
             ACTION_STOP -> { container.sessions.deactivate(); stopSelf(); return START_NOT_STICKY }
             ACTION_VOL_UP -> press(RemoteKey.VOL_UP)
@@ -44,13 +46,14 @@ class ConnectionService : Service() {
             while (true) {
                 delay(CHECK_MS)
                 idleMs = if (container.uiVisible) 0 else idleMs + CHECK_MS
-                if (idleMs >= IDLE_STOP_MS) { container.sessions.deactivate(); stopSelf(); return@launch }
+                if (idleMs >= IDLE_STOP_MS) { container.log.log("svc_idle_stop", mapOf("idle_ms" to idleMs), LogLevel.WARN); container.sessions.deactivate(); stopSelf(); return@launch }
             }
         }
         return START_NOT_STICKY
     }
 
     override fun onDestroy() {
+        (application as ByremoteApp).container.log.log("svc_destroyed", level = LogLevel.DEBUG)
         watchdog?.cancel()
         super.onDestroy()
     }
@@ -68,6 +71,7 @@ class ConnectionService : Service() {
         } else {
             startForeground(NOTIFICATION_ID, buildNotification()) // tipe FGS baru ada di API 29; API 28 tidak mengenalnya
         }
+        (application as ByremoteApp).container.log.log("svc_foreground", mapOf("sdk" to Build.VERSION.SDK_INT, "actions" to SettingsStore(this).load().notificationActions), LogLevel.DEBUG)
         true
     } catch (e: SecurityException) {
         (application as ByremoteApp).container.log.log("fgs_denied", mapOf("type" to e::class.simpleName))

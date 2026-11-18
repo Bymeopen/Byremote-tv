@@ -1,6 +1,8 @@
 package id.byremote.tv.driver.atv
 
 import com.google.polo.wire.protobuf.PoloProto.OuterMessage
+import id.byremote.tv.controller.DiagLog
+import id.byremote.tv.controller.LogLevel
 import id.byremote.tv.protocol.CodeSubmission
 import id.byremote.tv.protocol.FrameCorruptException
 import id.byremote.tv.protocol.FrameDecoder
@@ -25,7 +27,7 @@ sealed interface PairingOutcome {
 }
 
 /** Menjalankan pairing Remote v2 lewat TLS memakai [PairingClientEngine]. */
-class PairingSession(private val clientName: String) {
+class PairingSession(private val clientName: String, private val log: DiagLog? = null) {
     /**
      * @param requestCode dipanggil saat TV menampilkan kode; [lastRejection] terisi bila kode sebelumnya
      * ditolak secara lokal. Kembalikan null untuk membatalkan.
@@ -37,14 +39,23 @@ class PairingSession(private val clientName: String) {
         requestCode: suspend (lastRejection: PairingFailure?) -> String?,
     ): PairingOutcome {
         val trust = PinningTrustManager(pinnedFingerprint = null, allowFirstUse = true)
+        val t0 = System.nanoTime()
+        fun elapsed() = (System.nanoTime() - t0) / 1_000_000
+        log?.log("pair_start", mapOf("host" to host, "port" to port))
         val conn = try {
-            TlsConnector.connect(host, port, identity, trust, RESPONSE_TIMEOUT_MS)
+            TlsConnector.connect(host, port, identity, trust, RESPONSE_TIMEOUT_MS, log = log)
         } catch (e: IOException) {
+            log?.log("pair_result", mapOf("outcome" to "ConnectionLost", "stage" to "connect", "type" to e::class.simpleName, "ms" to elapsed()), LogLevel.WARN)
             return PairingOutcome.ConnectionLost
         } catch (e: java.security.GeneralSecurityException) {
+            log?.log("pair_result", mapOf("outcome" to "ConnectionLost", "stage" to "connect", "type" to e::class.simpleName, "ms" to elapsed()), LogLevel.WARN)
             return PairingOutcome.ConnectionLost
         }
-        return conn.use { drive(it, identity, requestCode) }
+        val outcome = conn.use { drive(it, identity, requestCode) }
+        // Hanya jenis hasil dan alasan (enum); kode, hash, dan sertifikat tidak pernah masuk log.
+        log?.log("pair_result", mapOf("outcome" to outcome::class.simpleName, "reason" to (outcome as? PairingOutcome.Failed)?.reason, "ms" to elapsed()),
+            if (outcome is PairingOutcome.Paired) LogLevel.INFO else LogLevel.WARN)
+        return outcome
     }
 
     private suspend fun drive(
@@ -58,16 +69,28 @@ class PairingSession(private val clientName: String) {
         try {
             conn.write(Framing.encode(engine.start().toByteArray()))
             var rejection: PairingFailure? = null
+            var lastPhase: String? = null
+            var codeRequests = 0
             while (true) {
+                val st0 = engine.state
+                if (st0::class.simpleName != lastPhase) {
+                    lastPhase = st0::class.simpleName ?: "?"
+                    log?.log("pair_phase", mapOf("state" to lastPhase), LogLevel.DEBUG)
+                }
                 when (val st = engine.state) {
                     PairingState.Paired -> return PairingOutcome.Paired(fingerprintOf(conn.serverCertificate), conn.serverCertificate)
                     is PairingState.Failed -> return PairingOutcome.Failed(st.reason)
                     PairingState.AwaitingCode -> {
+                        codeRequests++
+                        log?.log("pair_code_requested", mapOf("attempt" to codeRequests, "after_local_reject" to (rejection != null)))
                         val code = requestCode(rejection) ?: return PairingOutcome.Cancelled
                         val submission = engine.submitCode(code, rsaPublicOf(identity.certificate), rsaPublicOf(conn.serverCertificate))
                         when (submission) {
-                            is CodeSubmission.Send -> conn.write(Framing.encode(submission.message.toByteArray()))
-                            is CodeSubmission.Rejected -> rejection = submission.reason
+                            is CodeSubmission.Send -> {
+                                log?.log("pair_code_sent", level = LogLevel.DEBUG)
+                                conn.write(Framing.encode(submission.message.toByteArray()))
+                            }
+                            is CodeSubmission.Rejected -> { rejection = submission.reason; log?.log("pair_code_rejected_locally", mapOf("reason" to submission.reason)) }
                         }
                     }
                     else -> {
@@ -88,10 +111,13 @@ class PairingSession(private val clientName: String) {
         } catch (e: IOException) {
             return PairingOutcome.ConnectionLost
         } catch (e: FrameCorruptException) {
+            log?.log("pair_error", mapOf("type" to "FrameCorrupt"), LogLevel.WARN)
             return PairingOutcome.Failed(PairingFailure.UNEXPECTED_MESSAGE)
         } catch (e: InvalidProtocolBufferException) {
+            log?.log("pair_error", mapOf("type" to "InvalidProtocolBuffer"), LogLevel.WARN)
             return PairingOutcome.Failed(PairingFailure.UNEXPECTED_MESSAGE)
         } catch (e: java.security.GeneralSecurityException) {
+            log?.log("pair_error", mapOf("type" to e::class.simpleName), LogLevel.WARN)
             return PairingOutcome.Failed(PairingFailure.UNEXPECTED_MESSAGE) // mis. sertifikat TV bukan RSA
         }
     }

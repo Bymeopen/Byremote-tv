@@ -1,6 +1,8 @@
 package id.byremote.tv.driver.ir
 
 import id.byremote.tv.controller.Cap
+import id.byremote.tv.controller.LogLevel
+import id.byremote.tv.controller.DiagLog
 import id.byremote.tv.controller.ChannelType
 import id.byremote.tv.controller.Command
 import id.byremote.tv.controller.CommandResult
@@ -47,7 +49,7 @@ object IrKeyNames {
  * Driver IR (FR-IR-*). IR tidak punya ack, jadi kesehatan hanya "ada emitter dan ada kode". Bit toggle RC5 berganti
  * pada setiap penekanan baru supaya penekanan berulang pada tombol sama tidak dianggap pengulangan oleh TV.
  */
-class IrTvDriver(private val sender: IrSender, private val hasEmitter: () -> Boolean, codes: Map<RemoteKey, IrSignal>) : TvDriver {
+class IrTvDriver(private val sender: IrSender, private val hasEmitter: () -> Boolean, codes: Map<RemoteKey, IrSignal>, private val log: DiagLog? = null) : TvDriver {
     override val channel = ChannelType.IR
     override val capabilities: Set<Cap> = buildSet {
         for ((key, _) in codes) { add(key.cap); if (key == RemoteKey.POWER) add(Cap.POWER_ON) }
@@ -57,16 +59,19 @@ class IrTvDriver(private val sender: IrSender, private val hasEmitter: () -> Boo
     override val supportedKeys: Set<RemoteKey> = codes.keys
     private val rc5Toggle = java.util.concurrent.atomic.AtomicBoolean(false)
 
+    init { log?.log("ir_driver_ready", mapOf("signals" to codes.size, "emitter" to hasEmitter(), "health" to health.value)) }
+
     override suspend fun send(command: Command): CommandResult {
-        val key = command.payload as? RemoteKey ?: return CommandResult.Unsupported
-        val signal = codeMap[key] ?: return CommandResult.Unsupported
+        val key = command.payload as? RemoteKey ?: return CommandResult.Unsupported.also { log?.log("ir_cmd_unsupported", mapOf("reason" to "no_button"), LogLevel.DEBUG) }
+        val button = if (key.name.startsWith("DIGIT_")) "DIGIT" else key.name // urutan digit bisa berupa PIN
+        val signal = codeMap[key] ?: return CommandResult.Unsupported.also { log?.log("ir_cmd_unsupported", mapOf("reason" to "no_code", "button" to button), LogLevel.DEBUG) }
         val pattern = when (val e = IrEncoder.encode(signal, rc5Toggle.get())) {
             is EncodeResult.Encoded -> e.pattern
-            else -> return CommandResult.Unsupported
+            else -> return CommandResult.Unsupported.also { log?.log("ir_cmd_unsupported", mapOf("reason" to "encode_" + e::class.simpleName, "button" to button, "protocol" to ((signal as? IrSignal.Parsed)?.protocol ?: "raw")), LogLevel.WARN) }
         }
-        return when (sender.send(pattern)) {
+        return when (val r = sender.send(pattern)) {
             SendResult.Sent -> { rc5Toggle.set(!rc5Toggle.get()); CommandResult.Ok } // hanya berganti bila benar terkirim
-            SendResult.NoEmitter, SendResult.UnsupportedCarrier, SendResult.TooLong, SendResult.Failed -> CommandResult.Failed("IR gagal")
+            SendResult.NoEmitter, SendResult.UnsupportedCarrier, SendResult.TooLong, SendResult.Failed -> CommandResult.Failed("IR gagal").also { log?.log("ir_cmd_failed", mapOf("result" to r::class.simpleName, "button" to button), LogLevel.WARN) }
         }
     }
 }

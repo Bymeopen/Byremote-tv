@@ -1,5 +1,7 @@
 package id.byremote.tv.driver.ir
 
+import id.byremote.tv.controller.DiagLog
+import id.byremote.tv.controller.LogLevel
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.cancelAndJoin
@@ -42,8 +44,18 @@ class IrSender(
     private val transmitter: IrTransmitter,
     private val io: CoroutineDispatcher = Dispatchers.IO,
     private val nowMs: () -> Long = System::currentTimeMillis,
+    private val log: DiagLog? = null,
 ) {
     suspend fun send(pattern: IrPattern): SendResult {
+        val t0 = System.nanoTime()
+        val result = sendInternal(pattern)
+        // Pola gelombangnya sendiri tidak dicatat; hanya ukuran, pembawa, hasil, dan lama.
+        log?.log("ir_send", mapOf("result" to result::class.simpleName, "carrier_hz" to pattern.carrierHz, "pulses" to pattern.durationsUs.size, "total_us" to pattern.totalUs, "ms" to (System.nanoTime() - t0) / 1_000_000),
+            if (result == SendResult.Sent) LogLevel.DEBUG else LogLevel.WARN)
+        return result
+    }
+
+    private suspend fun sendInternal(pattern: IrPattern): SendResult {
         if (!transmitter.hasEmitter) return SendResult.NoEmitter
         if (pattern.totalUs >= IrPattern.MAX_TOTAL_US) return SendResult.TooLong
         val carrier = CarrierSelector.pick(pattern.carrierHz, transmitter.carrierRangesHz) ?: return SendResult.UnsupportedCarrier

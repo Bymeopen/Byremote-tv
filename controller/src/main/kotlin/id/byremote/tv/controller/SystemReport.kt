@@ -17,6 +17,8 @@ data class SystemInfo(
     val channels: List<ChannelStatus>,
     val settings: Map<String, String>,
     val flags: String,
+    /** Keadaan lingkungan bebas-skema (jaringan, baterai, fitur perangkat, layar, ...); nilai disamarkan saat dirender. Tanpa SSID/IP/pengenal perangkat. */
+    val environment: Map<String, String> = emptyMap(),
 )
 
 object SystemReport {
@@ -32,6 +34,14 @@ object SystemReport {
         appendLine("saluran: " + if (info.channels.isEmpty()) "tidak ada" else info.channels.joinToString("; ") { "${it.type} health=${it.health} terhubung=${it.connected}" })
         appendLine("pengaturan: " + info.settings.entries.sortedBy { it.key }.joinToString(" ") { "${v(it.key)}=${v(it.value)}" })
         appendLine("flag: ${v(info.flags)}")
+        if (info.environment.isNotEmpty()) {
+            appendLine("lingkungan:")
+            info.environment.entries.sortedBy { it.key }.forEach { appendLine("  ${v(it.key)}=${v(it.value)}") }
+        }
+        val sum = LogStats.summarize(logLines)
+        appendLine("ringkasan: baris=${sum.total} " + LogLevel.entries.joinToString(" ") { "${it.name}=${sum.byLevel[it] ?: 0}" })
+        if (sum.topEvents.isNotEmpty()) appendLine("peristiwa_teratas: " + sum.topEvents.joinToString(" ") { "${it.first}=${it.second}" })
+        sum.latencyByChannel.forEach { (ch, l) -> appendLine("latensi_perintah[$ch]: n=${l.count} p50=${l.p50}ms p95=${l.p95}ms max=${l.max}ms") }
         appendLine("--- log (${logLines.size} baris) ---")
         logLines.forEach { appendLine(it) }
     }

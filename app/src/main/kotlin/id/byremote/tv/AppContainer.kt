@@ -1,5 +1,7 @@
 package id.byremote.tv
 
+import id.byremote.tv.android.EnvSnapshot
+import id.byremote.tv.driver.bthid.LoggingHidPlatform
 import android.content.Context
 import androidx.room.Room
 import id.byremote.tv.android.AndroidCredentialStore
@@ -34,11 +36,12 @@ class AppContainer(val context: Context, private val appLog: AppLog) {
     val discovery = NsdDiscovery(context, log)
 
     val hidAdapter = HidPlatformAdapter(context, context.mainExecutor, log)
-    val hidManager = BtHidManager(hidAdapter, scope).also { hidAdapter.manager = it }
-    val hidInput = HidInput(hidAdapter, { (hidManager.state.value as? HidState.Connected)?.address })
+    private val hidPlatform = LoggingHidPlatform(hidAdapter, log)
+    val hidManager = BtHidManager(hidPlatform, scope, log = log).also { hidAdapter.manager = it }
+    val hidInput = HidInput(hidPlatform, { (hidManager.state.value as? HidState.Connected)?.address }, log = log)
 
     val irTransmitter = IrTransmitterAdapter(context)
-    val irSender = IrSender(irTransmitter)
+    val irSender = IrSender(irTransmitter, log = log)
 
     val sessions = TvSessionManager(this)
 
@@ -54,7 +57,18 @@ class AppContainer(val context: Context, private val appLog: AppLog) {
         }, android.content.IntentFilter(android.bluetooth.BluetoothAdapter.ACTION_STATE_CHANGED))
     }
 
+    /** Potret lingkungan (tanpa SSID/IP/pengenal) per kelompok: mudah disaring di layar Log (kategori Sistem/Jaringan). */
+    fun logEnvironment(reason: String) {
+        try {
+            for ((group, fields) in EnvSnapshot.groups(context)) {
+                if (group == "network") log.log("net_env", fields + ("reason" to reason), LogLevel.INFO)
+                else log.log("sys_env", fields + mapOf("group" to group, "reason" to reason), LogLevel.INFO)
+            }
+        } catch (e: RuntimeException) { log.log("sys_env_failed", mapOf("type" to e::class.simpleName), LogLevel.WARN) }
+    }
+
     private var lastTransport: String? = null
+    private var lastCaps: String? = null
 
     /** Perubahan jaringan bawaan (Wi-Fi/seluler/ethernet): sebab umum "TV tidak ditemukan", jadi layak tercatat. */
     private fun watchNetwork() {
@@ -69,14 +83,29 @@ class AppContainer(val context: Context, private val appLog: AppLog) {
                         else -> "OTHER"
                     }
                     if (t != lastTransport) { lastTransport = t; log.log("net_changed", mapOf("transport" to t)) }
+                    val sig = "${caps.hasCapability(android.net.NetworkCapabilities.NET_CAPABILITY_VALIDATED)}/${caps.hasTransport(android.net.NetworkCapabilities.TRANSPORT_VPN)}/${!caps.hasCapability(android.net.NetworkCapabilities.NET_CAPABILITY_NOT_METERED)}"
+                    if (sig != lastCaps) {
+                        lastCaps = sig
+                        log.log("net_caps", mapOf("transport" to t, "validated" to caps.hasCapability(android.net.NetworkCapabilities.NET_CAPABILITY_VALIDATED),
+                            "vpn" to caps.hasTransport(android.net.NetworkCapabilities.TRANSPORT_VPN), "metered" to !caps.hasCapability(android.net.NetworkCapabilities.NET_CAPABILITY_NOT_METERED),
+                            "down_kbps" to caps.linkDownstreamBandwidthKbps), LogLevel.DEBUG)
+                    }
                 }
-                override fun onLost(n: android.net.Network) { lastTransport = null; log.log("net_lost", level = LogLevel.WARN) }
+                override fun onLinkPropertiesChanged(n: android.net.Network, lp: android.net.LinkProperties) {
+                    // Hanya bentuk, tanpa alamat: keluarga IP, panjang prefiks, jumlah DNS (sebab umum discovery mDNS gagal: subnet/IPv6-only).
+                    val v4 = lp.linkAddresses.firstOrNull { it.address is java.net.Inet4Address }
+                    log.log("net_link", mapOf("ipv4" to (v4 != null), "prefix_v4" to v4?.prefixLength, "ipv6" to lp.linkAddresses.any { it.address is java.net.Inet6Address },
+                        "dns_count" to lp.dnsServers.size), LogLevel.DEBUG)
+                }
+                override fun onAvailable(n: android.net.Network) { log.log("net_available", level = LogLevel.DEBUG) }
+                override fun onLost(n: android.net.Network) { lastTransport = null; lastCaps = null; log.log("net_lost", level = LogLevel.WARN) }
             })
         } catch (e: SecurityException) { log.log("net_watch_denied", level = LogLevel.WARN) } catch (e: RuntimeException) { log.log("net_watch_failed", mapOf("type" to e::class.simpleName), LogLevel.WARN) }
     }
 
     init {
         log.log("app_start", mapOf("version" to BuildConfig.VERSION_NAME, "build" to BuildConfig.GIT_ID, "sdk" to android.os.Build.VERSION.SDK_INT))
+        logEnvironment("start")
         watchNetwork()
     }
 

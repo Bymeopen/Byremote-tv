@@ -55,7 +55,7 @@ class TvSessionManager(private val c: AppContainer) {
         deactivate()
         activeTvId = tv.id
         c.log.log("tv_activate", mapOf("tv" to tv.id, "paired" to (tv.certFingerprint != null), "ir" to (irAssetPath != null), "hid" to (hidAddress != null)))
-        val atv = AtvTvDriver(c.scope)
+        val atv = AtvTvDriver(c.scope, c.log)
         val hid = HidTvDriver(c.hidManager, c.hidInput, c.scope)
         val ir = irAssetPath?.let(::loadIr)
         hidDriver = hid
@@ -66,7 +66,7 @@ class TvSessionManager(private val c: AppContainer) {
             c.hidManager.onBluetoothStateChanged(c.hidAdapter.isBluetoothEnabled()) // tanpa ini, Bluetooth yang sudah mati dilaporkan sebagai "profil tidak tersedia"
             c.hidManager.connect(hidAddress)
         }
-        if (tv.certFingerprint != null) loop = c.scope.launch { Reconnector(now = SystemClock::elapsedRealtime).run { attempt(tv, atv) } }
+        if (tv.certFingerprint != null) loop = c.scope.launch { Reconnector(now = SystemClock::elapsedRealtime, log = c.log).run { attempt(tv, atv) } }
     }
 
     fun deactivate() {
@@ -85,7 +85,8 @@ class TvSessionManager(private val c: AppContainer) {
 
     private fun loadIr(assetPath: String): IrTvDriver? = try {
         val text = c.context.assets.open(assetPath).bufferedReader().use { it.readText() }
-        IrTvDriver(c.irSender, { c.irTransmitter.hasEmitter }, IrKeyNames.mapSignals(FlipperIrParser.parse(text).signals))
+        IrTvDriver(c.irSender, { c.irTransmitter.hasEmitter }, IrKeyNames.mapSignals(FlipperIrParser.parse(text).signals), c.log)
+            .also { c.log.log("ir_asset_loaded", mapOf("asset" to assetPath.substringAfterLast('/'), "bytes" to text.length)) }
     } catch (e: java.io.IOException) {
         c.log.log("ir_asset_unreadable", mapOf("type" to e::class.simpleName)) // TV tetap bisa dipakai tanpa IR
         null
@@ -103,7 +104,7 @@ class TvSessionManager(private val c: AppContainer) {
         var session: ControlSession? = null
         suspend fun tryOpen(host: String, port: Int) {
             session?.close() // sesi gagal sebelumnya tidak boleh bocor
-            val s = ControlSession.forApp(c.scope)
+            val s = ControlSession.forApp(c.scope, c.log)
             currentCoroutineContext().ensureActive() // deactivate() di tengah jalan: jangan pasang sesi baru
             session = s
             driver.attach(s); currentSession = s

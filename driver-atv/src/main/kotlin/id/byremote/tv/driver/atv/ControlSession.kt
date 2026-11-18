@@ -1,6 +1,8 @@
 package id.byremote.tv.driver.atv
 
 import com.google.protobuf.InvalidProtocolBufferException
+import id.byremote.tv.controller.DiagLog
+import id.byremote.tv.controller.LogLevel
 import id.byremote.tv.protocol.FrameCorruptException
 import id.byremote.tv.protocol.FrameDecoder
 import id.byremote.tv.protocol.Framing
@@ -82,7 +84,12 @@ class ControlSession(
     enableVoice: Boolean = false,
     enableIme: Boolean = true,
     private val writeTimeoutMs: Long = TlsConnector.WRITE_TIMEOUT_MS,
+    private val log: DiagLog? = null,
 ) {
+    // Penghitung untuk log penutupan: ringkas, tanpa isi pesan.
+    private val rxBytes = java.util.concurrent.atomic.AtomicLong(); private val rxFrames = java.util.concurrent.atomic.AtomicInteger()
+    private val txFrames = java.util.concurrent.atomic.AtomicInteger(); private val eventCount = java.util.concurrent.atomic.AtomicInteger()
+    @Volatile private var openedAtNanos = 0L
     private val requestedFeatures = RemoteFeature.PING or RemoteFeature.KEY or RemoteFeature.POWER or
         RemoteFeature.VOLUME or RemoteFeature.APP_LINK or
         (if (enableIme) RemoteFeature.IME else 0) or (if (enableVoice) RemoteFeature.VOICE else 0)
@@ -109,13 +116,18 @@ class ControlSession(
     ): LinkState {
         check(mutableLink.value == LinkState.Idle) { "Sesi sudah dipakai" }
         mutableLink.value = LinkState.Connecting
+        openedAtNanos = System.nanoTime()
+        log?.log("atv_open_start", mapOf("host" to host, "port" to port, "features_requested" to requestedFeatures))
         val conn = try {
-            TlsConnector.connect(host, port, identity, PinningTrustManager(pinnedFingerprint, allowFirstUse = false), IDLE_TIMEOUT_MS, writeTimeoutMs)
+            TlsConnector.connect(host, port, identity, PinningTrustManager(pinnedFingerprint, allowFirstUse = false), IDLE_TIMEOUT_MS, writeTimeoutMs, log)
         } catch (e: TvIdentityChangedException) {
+            log?.log("atv_identity_changed", level = LogLevel.ERROR) // sertifikat TV berbeda dari pin: koneksi ditolak (FR-SEC-002)
             return close(CloseCause.IDENTITY_CHANGED)
         } catch (e: IOException) {
+            log?.log("atv_open_failed", mapOf("type" to e::class.simpleName), LogLevel.WARN)
             return close(CloseCause.IO_ERROR)
         } catch (e: java.security.GeneralSecurityException) {
+            log?.log("atv_open_failed", mapOf("type" to e::class.simpleName), LogLevel.WARN)
             return close(CloseCause.IO_ERROR)
         } catch (e: CancellationException) {
             close(CloseCause.LOCAL_CLOSE)
@@ -146,6 +158,9 @@ class ControlSession(
             connection?.close()
         }
         reader?.cancel()
+        val up = if (openedAtNanos > 0) (System.nanoTime() - openedAtNanos) / 1_000_000 else 0L
+        log?.log("atv_closed", mapOf("cause" to cause, "uptime_ms" to up, "rx_bytes" to rxBytes.get(), "rx_frames" to rxFrames.get(), "tx_frames" to txFrames.get(), "events" to eventCount.get()),
+            if (cause == CloseCause.LOCAL_CLOSE) LogLevel.INFO else LogLevel.WARN)
         return closed
     }
 
@@ -156,16 +171,20 @@ class ControlSession(
             while (true) {
                 val n = conn.read(buffer)
                 if (n < 0) { close(CloseCause.PEER_CLOSED); return }
-                for (frame in decoder.feed(buffer.copyOf(n))) handle(conn, frame)
+                rxBytes.addAndGet(n.toLong())
+                for (frame in decoder.feed(buffer.copyOf(n))) { rxFrames.incrementAndGet(); handle(conn, frame) }
             }
         } catch (e: CancellationException) {
             close(CloseCause.LOCAL_CLOSE) // pembatalan scope tidak boleh meninggalkan soket terbuka (no-op bila sudah Closed)
             throw e
         } catch (e: SocketTimeoutException) {
+            log?.log("atv_idle_timeout", mapOf("after_ms" to IDLE_TIMEOUT_MS), LogLevel.WARN)
             close(CloseCause.IDLE_TIMEOUT) // TV mengirim ping tiap ±5 detik; diam 16 detik berarti mati
         } catch (e: IOException) {
+            log?.log("atv_read_failed", mapOf("type" to e::class.simpleName), LogLevel.WARN)
             close(CloseCause.IO_ERROR)
         } catch (e: FrameCorruptException) {
+            log?.log("atv_frame_corrupt", level = LogLevel.ERROR)
             close(CloseCause.PROTOCOL_ERROR)
         }
     }
@@ -174,12 +193,21 @@ class ControlSession(
         val msg = try {
             RemoteMessage.parseFrom(frame)
         } catch (e: InvalidProtocolBufferException) {
+            log?.log("atv_proto_error", mapOf("bytes" to frame.size), LogLevel.WARN) // isi frame tidak dicatat
             return // pesan tak dikenal diabaikan, aliran tetap sinkron karena panjang frame sudah benar
         }
         val out = engine.onMessage(msg)
         mutableRemote.value = engine.state
-        for (reply in out.replies) conn.write(Framing.encode(reply.toByteArray()))
+        for (reply in out.replies) { conn.write(Framing.encode(reply.toByteArray())); txFrames.incrementAndGet() }
         for (event in out.events) {
+            eventCount.incrementAndGet()
+            // Hanya jenis peristiwa (dan boolean daya). Nama aplikasi yang sedang diputar dan teks tidak pernah dicatat: itu data pemakaian pengguna.
+            when (event) {
+                RemoteEvent.Started -> log?.log("atv_ready", mapOf("ms" to (System.nanoTime() - openedAtNanos) / 1_000_000, "features_active" to engine.state.activeFeatures))
+                is RemoteEvent.PowerChanged -> log?.log("atv_event", mapOf("type" to "PowerChanged", "on" to event.isOn), LogLevel.DEBUG)
+                RemoteEvent.TvError -> log?.log("atv_tv_error", level = LogLevel.WARN)
+                else -> log?.log("atv_event", mapOf("type" to event::class.simpleName), LogLevel.DEBUG)
+            }
             mutableEvents.emit(event)
             if (event == RemoteEvent.Started) synchronized(closeLock) {
                 if (mutableLink.value == LinkState.Connecting) mutableLink.value = LinkState.Ready
@@ -192,8 +220,10 @@ class ControlSession(
         val conn = synchronized(closeLock) { if (mutableLink.value == LinkState.Ready) connection else null } ?: return false
         return try {
             conn.write(Framing.encode(message.toByteArray()))
+            txFrames.incrementAndGet()
             true
         } catch (e: IOException) {
+            log?.log("atv_send_failed", mapOf("type" to e::class.simpleName), LogLevel.WARN)
             close(CloseCause.IO_ERROR)
             false
         }
@@ -213,21 +243,27 @@ class ControlSession(
      */
     internal suspend fun holdKey(code: RemoteKeyCode, whileHeld: suspend () -> Unit, sender: suspend (RemoteMessage) -> Boolean) {
         var mayBeHeld = false
+        val t0 = System.nanoTime()
         try {
             mayBeHeld = true // dianggap tertekan sebelum menulis: tulis yang dibatalkan bisa saja sudah sampai
             if (!sender(RemoteCommands.key(code, RemoteDirection.START_LONG))) { mayBeHeld = false; return }
+            log?.log("atv_hold_start", mapOf("button" to loggableKey(code)), LogLevel.DEBUG)
             whileHeld()
         } finally {
-            if (mayBeHeld) withContext(NonCancellable) { sender(RemoteCommands.key(code, RemoteDirection.END_LONG)) }
+            if (mayBeHeld) {
+                withContext(NonCancellable) { sender(RemoteCommands.key(code, RemoteDirection.END_LONG)) }
+                log?.log("atv_hold_end", mapOf("button" to loggableKey(code), "ms" to (System.nanoTime() - t0) / 1_000_000), LogLevel.DEBUG)
+            }
         }
     }
 
     suspend fun sendText(text: String): Boolean {
         val s = remote.value
+        log?.log("atv_text_send", mapOf("chars" to text.length, "ime_counter" to s.imeCounter, "field_counter" to s.imeFieldCounter), LogLevel.DEBUG) // hanya panjang, tidak pernah isinya
         return send(RemoteCommands.text(text, s.imeCounter, s.imeFieldCounter))
     }
 
-    suspend fun launchApp(appLink: String): Boolean = send(RemoteCommands.launchApp(appLink))
+    suspend fun launchApp(appLink: String): Boolean { log?.log("atv_app_launch", level = LogLevel.DEBUG); return send(RemoteCommands.launchApp(appLink)) } // tautan tidak dicatat
 
     /** FR-PWR-001: POWER hanya dikirim bila TV tidur. */
     suspend fun wake(): PowerResult = when {
@@ -235,13 +271,13 @@ class ControlSession(
         remote.value.isOn -> PowerResult.AlreadyOn
         pressKey(RemoteKeyCode.KEYCODE_POWER) -> PowerResult.Sent
         else -> PowerResult.NotConnected
-    }
+    }.also { log?.log("atv_wake", mapOf("result" to it, "tv_on" to remote.value.isOn)) }
 
     suspend fun startVoice(timeoutMs: Long = VOICE_BEGIN_TIMEOUT_MS): VoiceStart {
-        if (link.value != LinkState.Ready) return VoiceStart.NotConnected
+        if (link.value != LinkState.Ready) { log?.log("atv_voice_start", mapOf("result" to "NotConnected"), LogLevel.WARN); return VoiceStart.NotConnected }
         // Fitur suara tidak aktif atau tidak didukung TV: jangan menekan KEYCODE_SEARCH di TV lalu menunggu sia-sia.
-        if (remote.value.activeFeatures and RemoteFeature.VOICE == 0) return VoiceStart.NoAssistant
-        if (!voiceActive.compareAndSet(false, true)) return VoiceStart.Busy
+        if (remote.value.activeFeatures and RemoteFeature.VOICE == 0) { log?.log("atv_voice_start", mapOf("result" to "NoAssistant", "reason" to "feature_not_active", "features_active" to remote.value.activeFeatures), LogLevel.WARN); return VoiceStart.NoAssistant }
+        if (!voiceActive.compareAndSet(false, true)) { log?.log("atv_voice_start", mapOf("result" to "Busy"), LogLevel.WARN); return VoiceStart.Busy }
         val began = coroutineScope {
             // Berlangganan sebelum KEYCODE_SEARCH dikirim agar `voice_begin` tidak terlewat.
             val waiter = async(start = CoroutineStart.UNDISPATCHED) {
@@ -252,20 +288,26 @@ class ControlSession(
         }
         if (began == null || !send(RemoteCommands.voiceBegin(began.sessionId))) {
             voiceActive.set(false)
+            log?.log("atv_voice_start", mapOf("result" to if (link.value == LinkState.Ready) "NoAssistant" else "NotConnected", "reason" to "no_voice_begin", "timeout_ms" to timeoutMs), LogLevel.WARN)
             return if (link.value == LinkState.Ready) VoiceStart.NoAssistant else VoiceStart.NotConnected
         }
         activeVoiceId = began.sessionId
+        log?.log("atv_voice_start", mapOf("result" to "Started", "id" to began.sessionId))
         return VoiceStart.Started(VoiceSession(this, began.sessionId))
     }
 
     internal suspend fun endVoice(id: Int) {
         send(RemoteCommands.voiceEnd(id))
+        log?.log("atv_voice_end", mapOf("id" to id))
         if (activeVoiceId == id) { activeVoiceId = null; voiceActive.set(false) }
     }
 
     companion object {
         /** Konfigurasi yang dipakai aplikasi: IME dan SUARA aktif (tanpa VOICE, fitur suara tidak pernah dinegosiasikan dan startVoice selalu NoAssistant). */
-        fun forApp(scope: CoroutineScope): ControlSession = ControlSession(scope, enableVoice = true, enableIme = true)
+        fun forApp(scope: CoroutineScope, log: DiagLog? = null): ControlSession = ControlSession(scope, enableVoice = true, enableIme = true, log = log)
+
+        /** Nama tombol untuk log: digit disamarkan (urutan angka bisa berupa PIN kunci anak/pembelian). */
+        internal fun loggableKey(code: RemoteKeyCode): String = if (code.name.matches(Regex("KEYCODE_[0-9]"))) "DIGIT" else code.name
 
         /** TV mengirim ping tiap ±5 detik; tanpa pesan 16 detik dianggap putus [Komunitas, library rujukan]. */
         const val IDLE_TIMEOUT_MS: Int = 16_000

@@ -24,7 +24,12 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import id.byremote.tv.R
+import id.byremote.tv.controller.LogCategory
 import id.byremote.tv.controller.LogLevel
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.OutlinedTextField
 import id.byremote.tv.controller.ui.LogLineView
 import id.byremote.tv.controller.ui.Spacing
 import id.byremote.tv.ui.components.Hint
@@ -35,12 +40,20 @@ import id.byremote.tv.ui.theme.LocalStatusColors
 @Composable
 private fun levelLabel(l: LogLevel) = stringResource(when (l) { LogLevel.DEBUG -> R.string.log_filter_all; LogLevel.INFO -> R.string.log_filter_info; LogLevel.WARN -> R.string.log_filter_warn; LogLevel.ERROR -> R.string.log_filter_error })
 
+@Composable
+private fun categoryLabel(c: LogCategory) = stringResource(when (c) {
+    LogCategory.ALL -> R.string.log_cat_all; LogCategory.NETWORK -> R.string.log_cat_network; LogCategory.PAIRING -> R.string.log_cat_pairing
+    LogCategory.SESSION -> R.string.log_cat_session; LogCategory.HID -> R.string.log_cat_hid; LogCategory.IR -> R.string.log_cat_ir
+    LogCategory.ORCHESTRATOR -> R.string.log_cat_orchestrator; LogCategory.UI -> R.string.log_cat_ui; LogCategory.SYSTEM -> R.string.log_cat_system
+})
+
 /**
  * Layar log sistem. [lines] sudah terbaru-di-atas dan dibatasi; [total] jumlah baris pada filter ini (berkas bagikan memuat semuanya).
  * Tingkat ditandai dengan teks (INFO/WARN/ERROR) selain warna, supaya terbaca tanpa membedakan warna.
  */
 @Composable
-fun LogScreen(lines: List<LogLineView>, total: Int, filter: LogLevel, onFilter: (LogLevel) -> Unit, onCopy: () -> Unit, onShare: () -> Unit, onClear: () -> Unit, onBack: () -> Unit) {
+fun LogScreen(lines: List<LogLineView>, total: Int, filter: LogLevel, onFilter: (LogLevel) -> Unit, onCopy: () -> Unit, onShare: () -> Unit, onClear: () -> Unit, onBack: () -> Unit,
+    category: LogCategory = LogCategory.ALL, onCategory: (LogCategory) -> Unit = {}, query: String = "", onQuery: (String) -> Unit = {}) {
     var confirm by rememberSaveable { mutableStateOf(false) }
     ScreenScaffold(stringResource(R.string.log_title), onBack, scroll = false) {
         Hint(stringResource(R.string.log_privacy))
@@ -49,6 +62,14 @@ fun LogScreen(lines: List<LogLineView>, total: Int, filter: LogLevel, onFilter: 
                 if (l == filter) PrimaryAction(levelLabel(l), { onFilter(l) }, Modifier.weight(1f)) else SecondaryAction(levelLabel(l), { onFilter(l) }, Modifier.weight(1f))
             }
         }
+        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(Spacing.S.dp)) {
+            for (c in LogCategory.entries) FilterChip(selected = c == category, onClick = { onCategory(c) }, label = { Text(categoryLabel(c)) })
+        }
+        OutlinedTextField(
+            value = query, onValueChange = onQuery, singleLine = true, modifier = Modifier.fillMaxWidth(),
+            label = { Text(stringResource(R.string.log_search_hint)) },
+            trailingIcon = if (query.isNotEmpty()) { { TextButton({ onQuery("") }) { Text(stringResource(R.string.log_search_clear)) } } } else null,
+        )
         Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S.dp), modifier = Modifier.fillMaxWidth()) {
             SecondaryAction(stringResource(R.string.log_copy), onCopy, Modifier.weight(1f), enabled = total > 0)
             SecondaryAction(stringResource(R.string.log_share), onShare, Modifier.weight(1f), enabled = total > 0)

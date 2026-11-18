@@ -1,5 +1,6 @@
 package id.byremote.tv
 
+import id.byremote.tv.controller.LogLevel
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.os.Bundle
@@ -31,6 +32,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
+        diag.log("activity_created", mapOf("restored" to (savedInstanceState != null), "launch_action" to (intent?.action ?: "none")))
         setContent { AppRoot(vm, ::handle) }
     }
 
@@ -43,14 +45,30 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    override fun onDestroy() {
+        diag.log("activity_destroyed", mapOf("finishing" to isFinishing, "changing_config" to isChangingConfigurations), LogLevel.DEBUG)
+        super.onDestroy()
+    }
+
+    override fun onConfigurationChanged(newConfig: android.content.res.Configuration) {
+        super.onConfigurationChanged(newConfig)
+        diag.log("config_changed", mapOf("orientation" to newConfig.orientation, "night" to ((newConfig.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK) == android.content.res.Configuration.UI_MODE_NIGHT_YES),
+            "font_scale" to newConfig.fontScale, "smallest_dp" to newConfig.smallestScreenWidthDp), LogLevel.DEBUG)
+    }
+
+    private val diag get() = (application as ByremoteApp).container.log
+
     override fun onStart() {
         super.onStart()
         (application as ByremoteApp).container.uiVisible = true
+        diag.log("activity_started", level = LogLevel.DEBUG)
+        (application as ByremoteApp).container.logEnvironment("foreground")
         vm.onAppStarted()
     }
 
     override fun onStop() {
         (application as ByremoteApp).container.uiVisible = false
+        diag.log("activity_stopped", mapOf("changing_config" to isChangingConfigurations), LogLevel.DEBUG)
         vm.onAppStopped() // FR-VOI-003: tidak merekam di latar
         super.onStop()
     }

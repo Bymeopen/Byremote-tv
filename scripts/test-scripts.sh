@@ -76,7 +76,9 @@ head -c 900000 /dev/zero > "$T/fake.apk"; expect "APK nyata (berkas) dalam batas
 l="$T/logs"; mkdir -p "$l/m/src/main/kotlin" "$l/m/src/test/kotlin"
 printf 'class A(val log: L) { fun f() { log.log("channel_failed", mapOf("ch" to 1)) } }\n' > "$l/m/src/main/kotlin/ok.kt"
 expect "log dengan nama literal valid lulus" 0 python3 "$here/check-log-events.py" "$l"
-for bad in 'fun f(n: String) { log.log(n) }' 'fun f(n: String) { log.log("a_$n") }' 'fun f() { log.log("Nama Dengan Spasi") }' 'fun f() { log.log("ok_nama", mapOf("m" to e.message)) }' 'fun f() { log.log("ok_nama", mapOf("m" to x.toString())) }' 'fun f() { log.log("a" + "b") }' 'fun f() { log.log("ok_nama", mapOf("m" to e.stackTraceToString())) }'; do
+printf 'class B(val log: L?) { fun f() { log?.log("tls_connected", mapOf("ms" to 5, "protocol" to "TLSv1.3")) } }\n' > "$l/m/src/main/kotlin/ok2.kt"
+expect "log aman-null dengan field sah lulus" 0 python3 "$here/check-log-events.py" "$l"; rm "$l/m/src/main/kotlin/ok2.kt"
+for bad in 'fun f(n: String) { log.log(n) }' 'fun f(n: String) { log?.log(n) }' 'fun f() { log?.log("ok_nama", mapOf("m" to e.message)) }' 'fun f() { log.log("ok_nama", mapOf("keycode" to 1)) }' 'fun f() { diag?.log("ok_nama", mapOf("pinned" to true)) }' 'fun f(n: String) { log.log("a_$n") }' 'fun f() { log.log("Nama Dengan Spasi") }' 'fun f() { log.log("ok_nama", mapOf("m" to e.message)) }' 'fun f() { log.log("ok_nama", mapOf("m" to x.toString())) }' 'fun f() { log.log("a" + "b") }' 'fun f() { log.log("ok_nama", mapOf("m" to e.stackTraceToString())) }'; do
   printf "$bad\n" > "$l/m/src/main/kotlin/bad.kt"; expect "log berbahaya terdeteksi: $bad" nonzero python3 "$here/check-log-events.py" "$l"
 done
 rm "$l/m/src/main/kotlin/bad.kt"; echo 'fun f(n: String) { log.log(n) }' > "$l/m/src/test/kotlin/t.kt"
