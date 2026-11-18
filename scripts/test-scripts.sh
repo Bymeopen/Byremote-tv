@@ -61,4 +61,116 @@ done
 rm "$p/m/src/main/kotlin/bad.kt"; echo 'val x = a!!' > "$p/m/src/test/kotlin/t.kt"
 expect "pola di kode tes diabaikan" 0 "$here/audit-forbidden-patterns.sh" "$p"
 echo 'val x = 1 // TODO(Q-16): ok' > "$p/m/src/main/kotlin/id.kt"; expect "TODO ber-ID diizinkan" 0 "$here/audit-forbidden-patterns.sh" "$p"
+# ---- check-apk-size
+echo 1000000 > "$T/base.txt"
+expect "ukuran di dalam batas lulus" 0 "$here/check-apk-size.sh" --size 1100000 "$T/base.txt"
+expect "ukuran sama dengan baseline lulus" 0 "$here/check-apk-size.sh" --size 1000000 "$T/base.txt"
+expect "ukuran > baseline+10% gagal" nonzero "$here/check-apk-size.sh" --size 1100001 "$T/base.txt"
+echo 9000000 > "$T/base_big.txt"
+expect "ukuran > batas keras 8 MB gagal walau di bawah baseline+10%" nonzero "$here/check-apk-size.sh" --size 8500000 "$T/base_big.txt"
+expect "baseline tidak ada gagal" nonzero "$here/check-apk-size.sh" --size 1 "$T/tidak-ada.txt"
+echo "abc" > "$T/base_bad.txt"; expect "baseline bukan angka gagal" nonzero "$here/check-apk-size.sh" --size 1 "$T/base_bad.txt"
+expect "APK tidak ada gagal" nonzero "$here/check-apk-size.sh" "$T/tidak-ada.apk" "$T/base.txt"
+head -c 900000 /dev/zero > "$T/fake.apk"; expect "APK nyata (berkas) dalam batas lulus" 0 "$here/check-apk-size.sh" "$T/fake.apk" "$T/base.txt"
+# ---- check-log-events
+l="$T/logs"; mkdir -p "$l/m/src/main/kotlin" "$l/m/src/test/kotlin"
+printf 'class A(val log: L) { fun f() { log.log("channel_failed", mapOf("ch" to 1)) } }\n' > "$l/m/src/main/kotlin/ok.kt"
+expect "log dengan nama literal valid lulus" 0 python3 "$here/check-log-events.py" "$l"
+for bad in 'fun f(n: String) { log.log(n) }' 'fun f(n: String) { log.log("a_$n") }' 'fun f() { log.log("Nama Dengan Spasi") }' 'fun f() { log.log("ok_nama", mapOf("m" to e.message)) }' 'fun f() { log.log("ok_nama", mapOf("m" to x.toString())) }' 'fun f() { log.log("a" + "b") }' 'fun f() { log.log("ok_nama", mapOf("m" to e.stackTraceToString())) }'; do
+  printf "$bad\n" > "$l/m/src/main/kotlin/bad.kt"; expect "log berbahaya terdeteksi: $bad" nonzero python3 "$here/check-log-events.py" "$l"
+done
+rm "$l/m/src/main/kotlin/bad.kt"; echo 'fun f(n: String) { log.log(n) }' > "$l/m/src/test/kotlin/t.kt"
+expect "log dinamis di kode tes diabaikan" 0 python3 "$here/check-log-events.py" "$l"
+printf '// log.log(x)\nfun f() {}\n' > "$l/m/src/main/kotlin/c.kt"; expect "komentar diabaikan" 0 python3 "$here/check-log-events.py" "$l"
+expect "tanpa berkas produksi gagal" nonzero python3 "$here/check-log-events.py" "$T/tidak-ada"
+# ---- check-r8-proto (fixture keluaran dexdump)
+dx() { # kelas super field... -> blok dexdump ringkas
+  local cls="$1" sup="$2"; shift 2
+  printf "  Class descriptor  : '%s'\n  Superclass        : '%s'\n  Instance fields   -\n" "$cls" "$sup"
+  local i=0; for f in "$@"; do printf "    #%d              : (in %s)\n      name          : '%s'\n      type          : 'I'\n" "$i" "$cls" "$f"; i=$((i+1)); done
+  printf "  Direct methods    -\n"
+}
+M='Lcom/google/protobuf/GeneratedMessageLite;'; E='Ljava/lang/Enum;'; P='Lcom/google/polo/wire/protobuf/PoloProto$'
+base() { dx 'Lremote/Remotemessage$RemoteMessage;' "$M" a_ b_; dx 'Lremote/Remotemessage$RemoteKeyInject;' "$M" keyCode_ direction_; dx "${P}OuterMessage;" "$M" x_; dx "${P}PairingRequest;" "$M" y_; dx "${P}Secret;" "$M" z_; dx 'Lid/byremote/tv/Main;' 'Ljava/lang/Object;' f; }
+base > "$T/r8_debug.txt"; { base; dx 'Lremote/Remotemessage$Unused;' "$M" u_; dx "${P}Options\$RoleType;" "$E" value; } > "$T/r8_debug_extra.txt"
+base > "$T/r8_ok.txt"
+expect "R8 menjaga field pesan lulus" 0 python3 "$here/check-r8-proto.py" --from-dumps "$T/r8_debug.txt" "$T/r8_ok.txt"
+expect "kelas tak terpakai dibuang utuh lulus; field enum boleh hilang" 0 python3 "$here/check-r8-proto.py" --from-dumps "$T/r8_debug_extra.txt" "$T/r8_ok.txt"
+{ dx 'Lremote/Remotemessage$RemoteMessage;' "$M" a_; dx 'Lremote/Remotemessage$RemoteKeyInject;' "$M" keyCode_ direction_; dx "${P}OuterMessage;" "$M" x_; dx "${P}PairingRequest;" "$M" y_; dx "${P}Secret;" "$M" z_; dx 'Lid/byremote/tv/Main;' 'Ljava/lang/Object;' f; } > "$T/r8_missing_field.txt"
+expect "field pesan dibuang R8 gagal" nonzero python3 "$here/check-r8-proto.py" --from-dumps "$T/r8_debug.txt" "$T/r8_missing_field.txt"
+{ dx 'Lremote/Remotemessage$RemoteMessage;' "$M" a_ b_; dx "${P}OuterMessage;" "$M" x_; dx "${P}PairingRequest;" "$M" y_; dx "${P}Secret;" "$M" z_; dx 'Lid/byremote/tv/Main;' 'Ljava/lang/Object;' f; } > "$T/r8_missing_class.txt"
+expect "kelas wajib dibuang R8 gagal" nonzero python3 "$here/check-r8-proto.py" --from-dumps "$T/r8_debug.txt" "$T/r8_missing_class.txt"
+{ dx 'La/a;' "$M" a_ b_; dx 'La/b;' 'Ljava/lang/Object;' f; } > "$T/r8_obf.txt"
+expect "nama aplikasi diaburkan gagal" nonzero python3 "$here/check-r8-proto.py" --from-dumps "$T/r8_debug.txt" "$T/r8_obf.txt"
+expect "argumen salah gagal" nonzero python3 "$here/check-r8-proto.py"
+# ---- check-manifest (fixture keluaran aapt2)
+A='http://schemas.android.com/apk/res/android'
+mkman() { # dir allowBackup extra-komponen
+  local d="$1"; mkdir -p "$d"
+  { echo "N: android=$A (line=2)"; echo "  E: manifest (line=2)"; echo "    E: application (line=4)"
+    echo "      A: $A:allowBackup(0x01010280)=$2"; echo "      A: $A:fullBackupContent(0x010104eb)=@0x7f0b0000"; echo "      A: $A:dataExtractionRules(0x0101063e)=@0x7f0b0001"
+    echo "        E: activity (line=6)"; echo "          A: $A:name(0x01010003)=\"id.byremote.tv.MainActivity\" (Raw: \"id.byremote.tv.MainActivity\")"; echo "          A: $A:exported(0x01010010)=true"
+    echo "        E: service (line=9)"; echo "          A: $A:name(0x01010003)=\"id.byremote.tv.service.RemoteTileService\" (Raw: \"x\")"; echo "          A: $A:permission(0x01010006)=\"android.permission.BIND_QUICK_SETTINGS_TILE\" (Raw: \"x\")"; echo "          A: $A:exported(0x01010010)=true"
+    printf "%b" "$3"; } > "$d/manifest.txt"
+  printf '    resource 0x7f0b0000 xml/backup_rules\n      () (file) res/Qq.xml type=XML\n    resource 0x7f0b0001 xml/data_extraction_rules\n      () (file) res/4j.xml type=XML\n' > "$d/resources.txt"
+}
+excl() { for dm in "$@"; do printf '      E: exclude (line=3)\n        A: domain="%s" (Raw: "%s")\n' "$dm" "$dm"; done; }
+mkrules() { # dir cloud-domains transfer-domains full-domains
+  { echo '  E: full-backup-content (line=2)'; excl $4; } > "$1/res_Qq.xml.txt"
+  { echo '  E: data-extraction-rules (line=2)'; echo '    E: cloud-backup (line=3)'; excl $2; echo '    E: device-transfer (line=9)'; excl $3; } > "$1/res_4j.xml.txt"
+}
+ALL="root file database sharedpref external"
+mkman "$T/man_ok" false ""; mkrules "$T/man_ok" "$ALL" "$ALL" "$ALL"
+expect "manifest dengan backup penuh dikecualikan lulus" 0 python3 "$here/check-manifest.py" --from-dir "$T/man_ok"
+mkman "$T/man_bk" true ""; mkrules "$T/man_bk" "$ALL" "$ALL" "$ALL"
+expect "allowBackup=true gagal" nonzero python3 "$here/check-manifest.py" --from-dir "$T/man_bk"
+mkman "$T/man_c" false ""; mkrules "$T/man_c" "root file database sharedpref" "$ALL" "$ALL"
+expect "cloud-backup tanpa 'external' gagal" nonzero python3 "$here/check-manifest.py" --from-dir "$T/man_c"
+mkman "$T/man_t" false ""; mkrules "$T/man_t" "$ALL" "root file" "$ALL"
+expect "device-transfer kurang domain gagal" nonzero python3 "$here/check-manifest.py" --from-dir "$T/man_t"
+mkman "$T/man_f" false ""; mkrules "$T/man_f" "$ALL" "$ALL" "file database"
+expect "fullBackupContent kurang domain gagal" nonzero python3 "$here/check-manifest.py" --from-dir "$T/man_f"
+mkman "$T/man_inc" false ""; mkrules "$T/man_inc" "$ALL" "$ALL" "$ALL"; printf '      E: include (line=20)\n        A: domain="file" (Raw: "file")\n' >> "$T/man_inc/res_4j.xml.txt"
+expect "aturan memakai <include> gagal" nonzero python3 "$here/check-manifest.py" --from-dir "$T/man_inc"
+mkman "$T/man_x" false "        E: service (line=12)\n          A: $A:name(0x01010003)=\"id.byremote.tv.service.Evil\" (Raw: \"x\")\n          A: $A:exported(0x01010010)=true\n"; mkrules "$T/man_x" "$ALL" "$ALL" "$ALL"
+expect "komponen exported tak diizinkan gagal" nonzero python3 "$here/check-manifest.py" --from-dir "$T/man_x"
+mkman "$T/man_np" false ""; mkrules "$T/man_np" "$ALL" "$ALL" "$ALL"; sed -i 's#="android.permission.BIND_QUICK_SETTINGS_TILE"#="android.permission.NONE"#' "$T/man_np/manifest.txt"
+expect "tile exported tanpa izin BIND gagal" nonzero python3 "$here/check-manifest.py" --from-dir "$T/man_np"
+mkman "$T/man_dbg" false ""; mkrules "$T/man_dbg" "$ALL" "$ALL" "$ALL"; sed -i "s#^      A: $A:allowBackup.*#&\n      A: $A:debuggable(0x0101000f)=true#" "$T/man_dbg/manifest.txt"
+expect "debuggable gagal" nonzero python3 "$here/check-manifest.py" --from-dir "$T/man_dbg"
+mkman "$T/man_nr" false ""; rm -f "$T/man_nr/res_4j.xml.txt"; mkrules "$T/man_nr" "$ALL" "$ALL" "$ALL"; rm "$T/man_nr/res_4j.xml.txt"
+expect "berkas aturan ekstraksi tidak ditemukan gagal" nonzero python3 "$here/check-manifest.py" --from-dir "$T/man_nr"
+# ---- check-licenses (POM palsu di gradle-home palsu)
+g="$T/gh/caches/modules-2/files-2.1"
+mkpom() { # group artifact version isi-licenses
+  local d="$g/$1/$2/$3/abc"; mkdir -p "$d"
+  printf '<project xmlns="http://maven.apache.org/POM/4.0.0"><modelVersion>4.0.0</modelVersion><groupId>%s</groupId><artifactId>%s</artifactId><version>%s</version>%s</project>\n' "$1" "$2" "$3" "$4" > "$d/$2-$3.pom"
+}
+lic() { printf '<licenses><license><name>%s</name></license></licenses>' "$1"; }
+mkpom com.ok apache 1.0 "$(lic 'The Apache Software License, Version 2.0')"
+mkpom com.ok bsd 2.0 "$(lic 'BSD-3-Clause')"
+mkpom com.bad gpl 1.0 "$(lic 'GNU General Public License v3')"
+mkpom com.bad none 1.0 ""
+mkpom com.ok child 1.0 '<parent><groupId>com.ok</groupId><artifactId>apache</artifactId><version>1.0</version></parent>'
+repo="$T/lrepo"; mkdir -p "$repo/docs" "$repo/scripts"
+printf 'NOTICE: lihat docs/third-party-licenses.md. Komponen: bsd (BSD-3-Clause)\n' > "$repo/NOTICE"
+lc() { python3 "$here/check-licenses.py" --repo "$repo" --gradle-home "$T/gh" --deps "$1" "${@:2}"; }
+printf '+--- com.ok:apache:1.0\n+--- com.ok:bsd:2.0\n\\--- com.ok:child:1.0\n' > "$T/d_ok.txt"
+lc "$T/d_ok.txt" --write >/dev/null 2>&1
+expect "dependensi berlisensi diizinkan lulus setelah --write" 0 lc "$T/d_ok.txt"
+printf '+--- com.ok:apache:1.0\n+--- com.bad:gpl:1.0\n' > "$T/d_gpl.txt"
+expect "lisensi GPL gagal" nonzero lc "$T/d_gpl.txt" --write
+printf '+--- com.bad:none:1.0\n' > "$T/d_none.txt"
+expect "lisensi tidak terbaca gagal" nonzero lc "$T/d_none.txt" --write
+printf '+--- com.ok:apache:1.0\n+--- com.missing:pom:9.9\n' > "$T/d_nopom.txt"
+expect "POM tidak ada di cache gagal" nonzero lc "$T/d_nopom.txt" --write
+printf '+--- com.bad:gpl:1.0\n' > "$T/d_ov.txt"; printf 'com.bad:gpl\tApache-2.0\talasan uji\n' > "$repo/scripts/license-overrides.txt"
+expect "override tertulis meloloskan" 0 lc "$T/d_ov.txt" --write; rm "$repo/scripts/license-overrides.txt"
+lc "$T/d_ok.txt" --write >/dev/null 2>&1; printf '+--- com.ok:apache:1.0\n+--- com.ok:bsd:2.0\n+--- com.ok:child:1.0\n+--- com.ok:apache:1.0 -> 1.0\n' > "$T/d_same.txt"
+expect "dokumen sinkron lulus" 0 lc "$T/d_same.txt"
+printf '+--- com.ok:apache:1.0\n' > "$T/d_drift.txt"
+expect "dokumen tidak sinkron (dependensi berkurang) gagal" nonzero lc "$T/d_drift.txt"
+printf 'tanpa rujukan\n' > "$repo/NOTICE"; expect "NOTICE tanpa rujukan dokumen gagal" nonzero lc "$T/d_ok.txt" --write
+printf 'lihat docs/third-party-licenses.md\n' > "$repo/NOTICE"; expect "NOTICE tidak menyebut komponen non-Apache gagal" nonzero lc "$T/d_ok.txt" --write
+printf '(c) only\n+--- com.ok:apache:1.0 (c)\n' > "$T/d_c.txt"; expect "baris constraint (c) tidak dihitung; daftar kosong gagal" nonzero lc "$T/d_c.txt" --write
 [ "$fail" = 0 ] && echo "OK: $n skenario skrip lulus." || { echo "ADA SKENARIO GAGAL"; exit 1; }

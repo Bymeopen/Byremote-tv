@@ -23,4 +23,6 @@ Atribusi komponen pihak ketiga
    Teks lisensi: ir-db/LICENSES/flipperdevices-IRDB-MIT.txt; provenance per berkas: ir-db/PROVENANCE.json.
 
 Dependensi uji (tidak dikirim di APK): BouncyCastle (MIT), kotlin-test.
-Daftar lengkap dependensi runtime akan dipindai di M7 (docs/audit-v1.md).
+Daftar lengkap dependensi runtime beserta lisensinya ada di
+docs/third-party-licenses.md (dihasilkan dan diperiksa oleh scripts/check-licenses.py; hasil audit di docs/audit-v1.md).
+Teks lisensi BSD-3-Clause protobuf-javalite: LICENSES/protobuf-javalite-BSD-3-Clause.txt.

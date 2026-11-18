@@ -61,3 +61,7 @@ Status: `JVM` = lulus tes unit JVM · `MOCK` = lulus tes terhadap mock · `DEV` 
 | FR-DISC-001 (dedup per nama instance + IP) | driver-atv `DiscoveryResults` | `DiscoveryTest` | JVM; sidik jari DEV |
 | FR-HLT baris "TV ditemukan" | driver-atv `TvPresence`; app `computeHealth` | `DiscoveryTest` | JVM; mDNS nyata DEV |
 | FR-BT-007 (peringatan karakter non-ASCII) | driver-bthid `HidKeyboardText.unsupported`; app `KeyboardSheet` | `HidKeyboardTextTest`, `RemoteScreenTest` | JVM/Robolectric |
+| FR-SEC-001 (tanpa pelacak; log tanpa rahasia) | controller `DiagLog`; `scripts/audit-deps.sh`, `check-log-events.py` | `DiagLogTest`, `DiagLogLeakPropertyTest` | JVM; audit di `docs/audit-v1.md` |
+| Izin INTERNET hanya untuk soket LAN (PRD §11) | core-protocol `LanAddress`; driver-atv `TlsConnector`, `TcpProbe` | `LanAddressTest`, `TlsTest` | JVM; tinjauan kode di audit §8 |
+| NFR-SIZE-01 (ukuran APK) | `scripts/check-apk-size.sh`, `apk-size-baseline.txt` | skrip: `test-scripts.sh` | target final milik pemilik, belum diisi |
+| Backup dikecualikan (PRD §11) | `data_extraction_rules.xml`, `backup_rules.xml`; `check-manifest.py` | skrip + mutasi nyata | perilaku di perangkat DEV |

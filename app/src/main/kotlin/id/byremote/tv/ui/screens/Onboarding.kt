@@ -80,7 +80,7 @@ fun KindScreen(cards: List<TvKindCard>, onChoose: (TvKindCard) -> Unit, onBack: 
 
 class FoundTv(val id: String, val name: String, val maskedHost: String, val alreadyPaired: Boolean)
 
-enum class ProbeUi { REACHABLE, SLEEPING, NO_REMOTE_SERVICE, UNREACHABLE }
+enum class ProbeUi { REACHABLE, SLEEPING, NO_REMOTE_SERVICE, UNREACHABLE, NOT_LAN }
 
 /** Langkah 2: penemuan. Satu entri per perangkat; galat ditampilkan inline dengan aksi perbaikan. */
 @Composable
@@ -110,7 +110,7 @@ fun DiscoveryScreen(
             }
         }
         probe?.let {
-            Hint(stringResource(when (it) { ProbeUi.REACHABLE -> R.string.disc_probe_reachable; ProbeUi.SLEEPING -> R.string.disc_probe_sleeping; ProbeUi.NO_REMOTE_SERVICE -> R.string.disc_probe_adb; ProbeUi.UNREACHABLE -> R.string.disc_probe_unreachable }), error = it != ProbeUi.REACHABLE)
+            Hint(stringResource(when (it) { ProbeUi.REACHABLE -> R.string.disc_probe_reachable; ProbeUi.SLEEPING -> R.string.disc_probe_sleeping; ProbeUi.NO_REMOTE_SERVICE -> R.string.disc_probe_adb; ProbeUi.UNREACHABLE -> R.string.disc_probe_unreachable; ProbeUi.NOT_LAN -> R.string.disc_probe_not_lan }), error = it != ProbeUi.REACHABLE)
         }
         SecondaryAction(stringResource(R.string.disc_manual_ip), { ipDialog = true }, Modifier.fillMaxWidth())
         SecondaryAction(stringResource(R.string.disc_use_bluetooth), onBluetooth, Modifier.fillMaxWidth())

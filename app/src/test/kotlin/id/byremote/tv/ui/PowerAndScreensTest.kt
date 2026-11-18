@@ -177,6 +177,11 @@ class SecondaryScreensTest {
         rule.onNodeWithText(str(R.string.disc_probe_adb)).assertExists()
     }
 
+    @Test fun discoveryManualIpOutsideTheLocalNetworkExplainsWhy() {
+        rule.setContent { Themed { DiscoveryScreen(emptyList(), false, "Rumah", false, false, false, ProbeUi.NOT_LAN, {}, {}, {}, {}, {}, {}) } }
+        rule.onNodeWithText(str(R.string.disc_probe_not_lan)).assertExists()
+    }
+
     @Test fun discoveryNoWifiAndTimeoutMessages() {
         rule.setContent { Themed { DiscoveryScreen(emptyList(), false, null, true, false, false, null, {}, {}, {}, {}, {}, {}) } }
         rule.onNodeWithText(str(R.string.disc_no_wifi)).assertExists()

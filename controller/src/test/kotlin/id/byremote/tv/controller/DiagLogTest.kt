@@ -102,3 +102,52 @@ class DiagLogTest {
 
     @Test fun defaultLimitIsFiveMegabytes() = assertEquals(5 * 1024 * 1024, DiagLog.DEFAULT_MAX_BYTES)
 }
+
+/** FR-SEC-001 sebagai properti: rahasia acak dalam berbagai bentuk tidak boleh muncul di keluaran log, apa pun levelnya. */
+class DiagLogLeakPropertyTest {
+    private val rnd = java.util.Random(20_261_118)
+    private fun hex(n: Int) = (1..n).map { "0123456789ABCDEF"[rnd.nextInt(16)] }.joinToString("")
+    private fun ip() = "${rnd.nextInt(223) + 1}.${rnd.nextInt(256)}.${rnd.nextInt(256)}.${rnd.nextInt(254) + 1}"
+    private fun mac() = (1..6).joinToString(":") { hex(2) }
+    private fun ipv6() = (1..8).joinToString(":") { hex(4).lowercase() }
+
+    @Test fun randomSecretsInAnyFieldOrValueNeverReachTheExport() {
+        val log = DiagLog(maxBytes = 5 * 1024 * 1024).apply { minLevel = LogLevel.DEBUG }
+        val secrets = ArrayList<String>()
+        val sensitiveNames = listOf("key", "api_key", "authToken", "pairing_code", "pin", "secretValue", "password", "typedText", "audio", "samples", "certDer", "fingerprint", "pcm", "payload")
+        repeat(300) { i ->
+            val level = LogLevel.entries[i % LogLevel.entries.size]
+            val ip = ip(); val mac = mac(); val v6 = ipv6(); val code = hex(6); val fp = hex(64); val free = "kata-${hex(10)}"
+            // Bentuk 1: nama field sensitif, nilai apa pun (termasuk teks bebas).
+            val sensitive = sensitiveNames[i % sensitiveNames.size]
+            log.log("evt_a", mapOf(sensitive to free, "ip" to "tv di $ip port 6466", "mac" to "perangkat $mac", "v6" to "alamat $v6 ok"), level)
+            // Bentuk 2: rahasia tertanam di nilai string bernama biasa.
+            log.log("evt_b", mapOf("note" to "kode $code lalu sidik $fp selesai", "other" to "x$ip,$mac;$v6"), level)
+            secrets += listOf(free, ip, mac, v6, code, fp)
+        }
+        val out = log.export()
+        val leaks = secrets.filter { out.contains(it, ignoreCase = true) }
+        assertTrue(leaks.isEmpty(), "bocor: ${leaks.take(5)}")
+        assertTrue(out.lines().size >= 600) // log memang terisi; bukan lolos karena kosong
+    }
+
+    @Test fun nonStringValuesAndObjectsNeverExposeTheirContents() {
+        val log = DiagLog()
+        class Secret { override fun toString() = "RAHASIA-TOSTRING" }
+        log.log("evt_c", mapOf("obj" to Secret(), "list" to listOf("RAHASIA-LIST"), "n" to 7, "flag" to true, "e" to LogLevel.WARN))
+        val out = log.export()
+        assertFalse(out.contains("RAHASIA")); assertTrue(out.contains("n=7") && out.contains("flag=true") && out.contains("e=WARN"))
+    }
+
+    // Regresi: batas kata (\b) membuat alamat yang menempel pada huruf lolos.
+    @Test fun secretsGluedToLettersOrUnderscoresAreStillMasked() {
+        val log = DiagLog()
+        log.log("evt_d", mapOf(
+            "a" to "tv192.168.1.77ok", "b" to "perangkatAA:BB:CC:DD:EE:FF", "c" to "code_ABC123_end", "d" to "sidik" + "F".repeat(64),
+            "e" to "ip2001:0db8:0000:0000:0000:ff00:0042:8329x", "f" to "x192.168.1.77", "g" to "pair-ABC123.",
+        ))
+        val out = log.export()
+        for (leak in listOf("192.168.1.77", "DD:EE:FF", "ABC123", "F".repeat(33), "ff00:0042:8329")) assertFalse(out.contains(leak), leak)
+        assertTrue(out.contains("192.168.1.x"))
+    }
+}

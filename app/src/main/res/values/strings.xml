@@ -209,6 +209,7 @@
     <string name="shortcuts_err_link_invalid">Tautan harus berbentuk skema://tujuan tanpa spasi</string>
     <string name="shortcuts_err_duplicate">Nama sudah dipakai pintasan lain</string>
     <string name="shortcuts_err_too_many">Maksimal 24 pintasan</string>
+    <string name="disc_probe_not_lan">Alamat harus berada di jaringan lokal, contoh 192.168.1.20</string>
     <string name="msg_app_launch_failed">Tautan gagal dikirim ke TV</string>
     <string name="log_title">Log sistem</string>
     <string name="log_privacy">Kode pairing, teks ketikan, dan alamat lengkap disamarkan. Isi tetap perlu diperiksa sebelum dibagikan.</string>

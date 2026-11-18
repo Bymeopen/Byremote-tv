@@ -1,5 +1,8 @@
 package id.byremote.tv.driver.atv
 
+import kotlinx.coroutines.runBlocking
+import java.io.IOException
+import java.net.ServerSocket
 import java.security.cert.CertificateException
 import java.security.cert.X509Certificate
 import kotlin.test.Test
@@ -7,6 +10,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 class TlsTest {
     private val a: X509Certificate = TestPki.identity("a").certificate
@@ -46,5 +50,22 @@ class TlsTest {
         val fp = fingerprintOf(a)
         assertEquals(64, fp.length)
         assertEquals(fp.lowercase(), fp)
+    }
+
+    // Izin INTERNET hanya untuk LAN: alamat publik ditolak sebelum soket dibuat (waktu < 1 dtk membuktikan tidak ada percobaan koneksi).
+    @Test fun tlsConnectorRefusesPublicAndNameHostsBeforeAnyConnectionAttempt() = runBlocking {
+        val id = TestPki.identity("c")
+        for (host in listOf("8.8.8.8", "example.com", "2001:4860:4860::8888")) {
+            val t0 = System.nanoTime()
+            assertFailsWith<IOException>(host) { TlsConnector.connect(host, 6466, id, PinningTrustManager(null, true), 5_000) }
+            assertTrue((System.nanoTime() - t0) / 1_000_000 < 1_000, "$host: ditolak seketika")
+        }
+    }
+
+    @Test fun tcpProbeRefusesPublicHostsImmediatelyButStillReachesLanPorts() = runBlocking {
+        val t0 = System.nanoTime()
+        assertEquals(false, TcpProbe.isOpen("8.8.8.8", 443, timeoutMs = 5_000))
+        assertTrue((System.nanoTime() - t0) / 1_000_000 < 1_000)
+        ServerSocket(0, 1, java.net.InetAddress.getByName("127.0.0.1")).use { assertEquals(true, TcpProbe.isOpen("127.0.0.1", it.localPort)) } // kontrol positif
     }
 }

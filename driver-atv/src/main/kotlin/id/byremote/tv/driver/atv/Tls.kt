@@ -8,6 +8,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import id.byremote.tv.protocol.LanAddress
 import java.io.Closeable
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
@@ -154,6 +155,19 @@ object TlsConnector {
         trust: PinningTrustManager,
         readTimeoutMs: Int,
         writeTimeoutMs: Long = WRITE_TIMEOUT_MS,
+    ): TvConnection {
+        // Izin INTERNET hanya untuk soket ke TV di LAN: alamat publik/nama host tidak pernah disambung (pemeriksaan di satu pintu keluar).
+        if (!LanAddress.isLan(host)) throw java.io.IOException("alamat bukan jaringan lokal")
+        return open(host, port, identity, trust, readTimeoutMs, writeTimeoutMs)
+    }
+
+    private suspend fun open(
+        host: String,
+        port: Int,
+        identity: ClientIdentity,
+        trust: PinningTrustManager,
+        readTimeoutMs: Int,
+        writeTimeoutMs: Long,
     ): TvConnection = withContext(Dispatchers.IO) {
         val ctx = SSLContext.getInstance("TLS")
         ctx.init(arrayOf<KeyManager>(SingleIdentityKeyManager(identity)), arrayOf<TrustManager>(trust), null)

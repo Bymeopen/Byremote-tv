@@ -510,6 +510,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application), Re
     private fun maskHost(h: String) = h.substringBeforeLast('.', h).let { if (h.contains('.')) "$it.x" else h }
 
     fun probeIp(ip: String) = viewModelScope.launch {
+        if (!id.byremote.tv.protocol.LanAddress.isLan(ip)) { mutableProbe.value = ProbeUi.NOT_LAN; return@launch } // izin INTERNET hanya untuk LAN
         val r = RemoteServiceProbe.probe { TcpProbe.isOpen(ip, it) }
         mutableProbe.value = when (r) { ProbeResult.Reachable -> ProbeUi.REACHABLE; ProbeResult.SleepingViaWakePort -> ProbeUi.SLEEPING; ProbeResult.NoRemoteService -> ProbeUi.NO_REMOTE_SERVICE; ProbeResult.Unreachable -> ProbeUi.UNREACHABLE }
         if (r == ProbeResult.Reachable) { discoveredByName["manual:$ip"] = DiscoveredTv("manual:$ip", ip, ip, TvPorts.CONTROL, null); pickFound(FoundTv("manual:$ip", ip, maskHost(ip), false)) }
@@ -785,7 +786,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application), Re
 
     fun clearLog() {
         container.clearLog()
-        java.io.File(ctx.cacheDir, "logs/byremote-log.txt").delete()
+        viewModelScope.launch(kotlinx.coroutines.Dispatchers.IO) { java.io.File(ctx.cacheDir, "logs/byremote-log.txt").delete() } // disk di luar thread utama
         message(R.string.log_cleared)
     }
 

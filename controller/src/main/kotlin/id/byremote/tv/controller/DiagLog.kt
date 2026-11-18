@@ -63,15 +63,15 @@ class DiagLog(
         private const val INVALID_EVENT = "invalid_event"
         /** Nama peristiwa berupa pengenal tetap, bukan teks bebas (teks bebas bisa memuat data pengguna). */
         private val EVENT_NAME = Regex("^[a-z][a-z0-9_]{0,63}$")
-        /** Token 6 karakter heksadesimal berdiri sendiri: bentuk kode pairing; disembunyikan pada nilai string. */
-        private val PAIRING_LIKE = Regex("""\b[0-9A-Fa-f]{6}\b""")
+        /** Token 6 karakter heksadesimal berdiri sendiri (dipisah tanda baca/spasi/garis bawah, bukan huruf-angka): bentuk kode pairing; disembunyikan pada nilai string. Pola alamat/hex panjang sengaja tanpa batas kiri agar tidak lolos saat menempel pada huruf. */
+        private val PAIRING_LIKE = Regex("""(?<![0-9A-Za-z])[0-9A-Fa-f]{6}(?![0-9A-Za-z])""")
 
         private val SENSITIVE_PARTS = listOf("key", "token", "code", "pin", "secret", "password", "text", "audio", "samples", "cert", "fingerprint", "pcm", "payload")
-        private val IPV4 = Regex("""\b(\d{1,3}\.\d{1,3}\.\d{1,3})\.\d{1,3}\b""")
-        private val MAC = Regex("""\b([0-9A-Fa-f]{2}[:-][0-9A-Fa-f]{2}[:-][0-9A-Fa-f]{2})([:-][0-9A-Fa-f]{2}){3}\b""")
-        private val IPV6_FULL = Regex("""\b(?:[0-9A-Fa-f]{1,4}:){7}[0-9A-Fa-f]{1,4}\b""")
-        private val IPV6_COMPRESSED = Regex("""(?<![0-9A-Za-z:])[0-9A-Fa-f:]*::[0-9A-Fa-f:]*(?![0-9A-Za-z:])""")
-        private val LONG_HEX = Regex("""\b[0-9A-Fa-f]{32,}\b""")
+        private val IPV4 = Regex("""(?<!\d)(\d{1,3}\.\d{1,3}\.\d{1,3})\.\d{1,3}(?!\d)""")
+        private val MAC = Regex("""([0-9A-Fa-f]{2}[:-][0-9A-Fa-f]{2}[:-][0-9A-Fa-f]{2})([:-][0-9A-Fa-f]{2}){3}""")
+        private val IPV6_FULL = Regex("""(?:[0-9A-Fa-f]{1,4}:){7}[0-9A-Fa-f]{1,4}""")
+        private val IPV6_COMPRESSED = Regex("""(?<!:)[0-9A-Fa-f:]*::[0-9A-Fa-f:]*(?![0-9A-Za-z:])""")
+        private val LONG_HEX = Regex("""[0-9A-Fa-f]{32,}""")
 
         /** Angka, boolean, dan enum apa adanya; string disamarkan dan dipotong; objek lain hanya nama kelasnya (tidak pernah toString). */
         private fun render(v: Any?): String = when (v) {

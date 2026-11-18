@@ -1,5 +1,6 @@
 package id.byremote.tv.driver.atv
 
+import id.byremote.tv.protocol.LanAddress
 import id.byremote.tv.protocol.TvPorts
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
@@ -35,7 +36,8 @@ object TcpProbe {
 
     /** false berarti tertutup atau tidak terjangkau; keduanya diperlakukan sama oleh pemanggil. */
     suspend fun isOpen(host: String, port: Int, timeoutMs: Int = DEFAULT_TIMEOUT_MS): Boolean =
-        withContext(Dispatchers.IO) {
+        if (!LanAddress.isLan(host)) false // izin INTERNET hanya untuk LAN: alamat publik tidak pernah disambung
+        else withContext(Dispatchers.IO) {
             try {
                 Socket().use { it.connect(InetSocketAddress(host, port), timeoutMs) }
                 true

@@ -15,13 +15,15 @@ jobs:
         run: scripts/audit-deps.sh
       - name: Provenance IR
         run: scripts/check-ir-provenance.py
+      - name: Nama peristiwa log literal dan tanpa pesan pengecualian
+        run: python3 scripts/check-log-events.py
       - name: Cek string ID+EN
         run: python3 scripts/gen-strings.py --check
       - name: Tes JVM
         run: ./gradlew :core-protocol:test :driver-atv:test :driver-ir:test :driver-bthid:test :controller:test :data:testDebugUnitTest :app:testDebugUnitTest --no-daemon
       - name: Semua @Test benar-benar berjalan
         run: scripts/check-test-counts.py
-      - name: Build APK debug + lint
-        run: ./gradlew :app:assembleDebug :app:lintDebug --no-daemon
-      - name: Audit izin APK
-        run: scripts/check-permissions.sh app/build/outputs/apk/debug/app-debug.apk
+      - name: Build APK debug dan rilis (R8) + lint
+        run: ./gradlew :app:assembleDebug :app:assembleRelease :app:lintDebug --no-daemon
+      - name: Audit APK rilis (izin, manifest/backup, R8 vs protobuf, ukuran, lisensi)
+        run: scripts/audit-release.sh

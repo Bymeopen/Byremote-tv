@@ -209,6 +209,7 @@
     <string name="shortcuts_err_link_invalid">The link must look like scheme://target with no spaces</string>
     <string name="shortcuts_err_duplicate">Another shortcut already uses this name</string>
     <string name="shortcuts_err_too_many">At most 24 shortcuts</string>
+    <string name="disc_probe_not_lan">The address must be on the local network, for example 192.168.1.20</string>
     <string name="msg_app_launch_failed">Could not send the link to the TV</string>
     <string name="log_title">System log</string>
     <string name="log_privacy">Pairing codes, typed text, and full addresses are masked. Still check the contents before sharing.</string>
