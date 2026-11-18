@@ -56,5 +56,6 @@ Semua temuan valid diperbaiki dengan tes regresi; mutasi atas perbaikan baru: 14
 - Mock server TLS Remote v2 ditaruh bersama transport TLS (M2) karena butuh soket; mesin pesan sudah teruji tanpa I/O.
 
 ## Langkah berikutnya
-1. M6 UI Compose (tema+token, layar remote, panel keyboard, onboarding, kesehatan, pengaturan, Tentang).
+0. Putuskan 5 pertanyaan di `docs/ux/UX-GAP-ANALYSIS.md` §7 (nada bahasa, Power, volume fisik, cakupan M6, aksi notifikasi).
+1. M6 UI Compose mengikuti `docs/ux/UX-GAP-ANALYSIS.md` §6 (6a–6h).
 2. M7 audit, M8 dokumen.
