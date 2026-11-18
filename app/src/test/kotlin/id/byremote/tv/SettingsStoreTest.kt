@@ -1,0 +1,31 @@
+package id.byremote.tv
+
+import androidx.test.core.app.ApplicationProvider
+import id.byremote.tv.controller.ui.AppShortcut
+import id.byremote.tv.controller.ui.AppShortcuts
+import id.byremote.tv.controller.ui.Settings
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import kotlin.test.assertEquals
+
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [34])
+class SettingsStoreTest {
+    private fun store() = SettingsStore(ApplicationProvider.getApplicationContext())
+
+    @Test fun shortcutsDefaultToTheBuiltInListThenPersistEditsAndCanBeResetOrEmptied() {
+        val s = store(); s.resetShortcuts()
+        assertEquals(AppShortcuts.DEFAULTS, s.loadShortcuts())
+        val mine = listOf(AppShortcut("A", "https://a.id"), AppShortcut("B", "app://b"))
+        s.saveShortcuts(mine); assertEquals(mine, store().loadShortcuts()) // instance baru membaca dari penyimpanan
+        s.saveShortcuts(emptyList()); assertEquals(emptyList(), store().loadShortcuts()) // dihapus semua ≠ bawaan
+        s.resetShortcuts(); assertEquals(AppShortcuts.DEFAULTS, store().loadShortcuts())
+    }
+
+    @Test fun verboseLogPersistsAndDefaultsOff() {
+        val s = store(); assertEquals(false, s.load().verboseLog)
+        s.save(Settings(verboseLog = true)); assertEquals(true, store().load().verboseLog)
+    }
+}

@@ -19,6 +19,7 @@ class FakeActions : RemoteActions {
     val texts = ArrayList<String>()
     val apps = ArrayList<String>()
     override fun press(key: RemoteKey) { pressed += key }
+    override fun openShortcuts() { calls += "shortcuts" }
     override fun holdStart(key: RemoteKey) { calls += "holdStart:$key" }
     override fun holdEnd() { calls += "holdEnd" }
     override fun powerFire() { calls += "powerFire" }

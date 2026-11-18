@@ -83,6 +83,7 @@ fun RemoteScreen(
     actions: RemoteActions,
     modifier: Modifier = Modifier,
     sheetModel: KeyboardSheetModel = remember { KeyboardSheetModel() },
+    shortcuts: List<id.byremote.tv.controller.ui.AppShortcut> = id.byremote.tv.controller.ui.AppShortcuts.DEFAULTS,
 ) {
     val keyH = settings.keyHeightDp().dp
     LaunchedEffect(imeRequestTick) { if (imeRequestTick > 0) sheetModel.onImeShowRequest() }
@@ -109,7 +110,7 @@ fun RemoteScreen(
             }
             SystemRow(state, settings, actions, keyH)
             VolumeRow(state, settings, actions, keyH)
-            KeyboardSheet(sheetModel, state, actions, settings.haptics, networkFieldRequested, maxSheet, Modifier.fillMaxWidth())
+            KeyboardSheet(sheetModel, state, actions, settings.haptics, networkFieldRequested, maxSheet, Modifier.fillMaxWidth(), shortcuts = shortcuts)
         }
     }
 }

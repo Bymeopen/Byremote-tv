@@ -57,3 +57,7 @@ Status: `JVM` = lulus tes unit JVM · `MOCK` = lulus tes terhadap mock · `DEV` 
 | FR-SET (pengaturan, default keputusan pemilik) | controller `Settings`; app `Secondary` | `SettingsModelTest`, `SecondaryScreensTest` | JVM/Robolectric |
 | Power ditahan 0,5 dtk (ADR 0006) | controller `PowerHoldModel`; app `PowerHoldButton` | `PowerHoldModelTest`, `PowerHoldTest` | JVM/Robolectric |
 | Log sistem (ADR 0007; PRD §15) | controller `DiagLog`, `LogFile`, `SystemReport`, `CrashFormat`, `LogView`; app `AppLog`, `LogScreen`, `ByremoteApp` | `LogLevelTest`, `LogFileTest`, `SystemReportTest`, `CrashFormatTest`, `LogViewTest`, `AppLogTest`, `SecondaryScreensTest` | JVM/Robolectric; berkas dan berbagi di perangkat nyata DEV |
+| FR-NET-004 (pintasan aplikasi dapat disunting; deviasi: galat "tidak terpasang" tampil di TV, tidak ada balasan protokol) | controller `AppShortcuts`; app `ShortcutsScreen`, `SettingsStore` | `AppShortcutsTest`, `SettingsStoreTest`, `SecondaryScreensTest`, `RemoteScreenTest` | JVM/Robolectric; perilaku TV S-03 DEV |
+| FR-DISC-001 (dedup per nama instance + IP) | driver-atv `DiscoveryResults` | `DiscoveryTest` | JVM; sidik jari DEV |
+| FR-HLT baris "TV ditemukan" | driver-atv `TvPresence`; app `computeHealth` | `DiscoveryTest` | JVM; mDNS nyata DEV |
+| FR-BT-007 (peringatan karakter non-ASCII) | driver-bthid `HidKeyboardText.unsupported`; app `KeyboardSheet` | `HidKeyboardTextTest`, `RemoteScreenTest` | JVM/Robolectric |

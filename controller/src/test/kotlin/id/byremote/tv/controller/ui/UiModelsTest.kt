@@ -277,3 +277,59 @@ class SettingsChangeTest {
         assertEquals(listOf("verboseLog", "haptics"), a.copy(verboseLog = true, haptics = false).changedFrom(a).sortedBy { if (it == "verboseLog") 0 else 1 })
     }
 }
+
+class AppShortcutsTest {
+    private val d = AppShortcuts.DEFAULTS
+
+    @Test fun defaultsAreValidAndUnique() {
+        for ((i, s) in d.withIndex()) assertNull(AppShortcuts.validate(d, i, s.name, s.link), s.name)
+        assertEquals(d.size, d.map { it.name.lowercase() }.toSet().size)
+    }
+
+    @Test fun validationRejectsEachBadInputWithItsOwnReason() {
+        fun v(n: String, l: String, e: Int? = null) = AppShortcuts.validate(d, e, n, l)
+        assertEquals(ShortcutError.NAME_EMPTY, v("  ", "https://a.b"))
+        assertEquals(ShortcutError.NAME_TOO_LONG, v("x".repeat(25), "https://a.b"))
+        assertEquals(ShortcutError.LINK_EMPTY, v("A", " "))
+        for (bad in listOf("youtube.com", "https://", "ht tp://a", "://a", "https://a b", "1abc://x", "https://a\nb")) assertEquals(ShortcutError.LINK_INVALID, v("A", bad), bad)
+        assertEquals(ShortcutError.LINK_INVALID, v("A", "https://" + "a".repeat(AppShortcuts.MAX_LINK)))
+        assertEquals(ShortcutError.DUPLICATE_NAME, v("youtube", "https://a.b"))
+        assertNull(v("YouTube", "https://a.b", e = 0)) // menyunting dirinya sendiri bukan duplikat
+        assertNull(v("App", "market://details?id=x")); assertNull(v("App", "intent://x"))
+    }
+
+    @Test fun tooManyOnlyBlocksAdditionsNotEdits() {
+        val full = (1..AppShortcuts.MAX_ITEMS).map { AppShortcut("n$it", "https://x/$it") }
+        assertEquals(ShortcutError.TOO_MANY, AppShortcuts.validate(full, null, "baru", "https://y/z"))
+        assertNull(AppShortcuts.validate(full, 0, "diubah", "https://y/z"))
+    }
+
+    @Test fun upsertTrimsAddsEditsAndLeavesListUntouchedOnError() {
+        val (added, e1) = AppShortcuts.upsert(d, null, "  Baru  ", " https://baru.id ")
+        assertNull(e1); assertEquals(AppShortcut("Baru", "https://baru.id"), added.last()); assertEquals(d.size + 1, added.size)
+        val (edited, e2) = AppShortcuts.upsert(d, 1, "Netflix", "https://netflix.example")
+        assertNull(e2); assertEquals("https://netflix.example", edited[1].link); assertEquals(d.size, edited.size)
+        val (same, e3) = AppShortcuts.upsert(d, null, "", "https://x.y")
+        assertEquals(ShortcutError.NAME_EMPTY, e3); assertEquals(d, same)
+    }
+
+    @Test fun removeIgnoresOutOfRange() {
+        assertEquals(d.size - 1, AppShortcuts.remove(d, 0).size); assertEquals(d, AppShortcuts.remove(d, 99)); assertEquals(d, AppShortcuts.remove(d, -1))
+    }
+
+    @Test fun encodeDecodeRoundTripAndNullMeansDefaultsEmptyMeansNone() {
+        val list = listOf(AppShortcut("A b", "https://a.b/c?d=e&f=g"), AppShortcut("Ünï", "app://x"))
+        assertEquals(list, AppShortcuts.decode(AppShortcuts.encode(list)))
+        assertEquals(d, AppShortcuts.decode(null)); assertEquals(emptyList(), AppShortcuts.decode(""))
+    }
+
+    @Test fun decodeDropsCorruptAndDuplicateLinesInsteadOfCrashing() {
+        val raw = "Ok\thttps://ok.id\nrusak tanpa tab\nBad\tnotalink\nok\thttps://dup.id\n\t\nA\tB\tC\nTiga\thttps://tiga.id"
+        assertEquals(listOf("Ok", "Tiga"), AppShortcuts.decode(raw).map { it.name })
+    }
+
+    @Test fun decodeCapsTheNumberOfItems() {
+        val raw = (1..40).joinToString("\n") { "n$it\thttps://x/$it" }
+        assertEquals(AppShortcuts.MAX_ITEMS, AppShortcuts.decode(raw).size)
+    }
+}

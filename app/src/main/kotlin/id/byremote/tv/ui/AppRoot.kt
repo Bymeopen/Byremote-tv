@@ -39,6 +39,7 @@ import id.byremote.tv.ui.screens.PairingScreen
 import id.byremote.tv.ui.screens.RemoteScreen
 import id.byremote.tv.ui.screens.RoomNameScreen
 import id.byremote.tv.ui.screens.SettingsScreen
+import id.byremote.tv.ui.screens.ShortcutsScreen
 import id.byremote.tv.ui.screens.TouchpadFullScreen
 import id.byremote.tv.ui.screens.TvPickerScreen
 import id.byremote.tv.ui.theme.ByremoteTheme
@@ -81,8 +82,9 @@ private fun Routes(vm: AppViewModel, screen: Screen, canGoBack: Boolean) {
             val tvName by vm.tvName.collectAsState()
             val tick by vm.imeRequestTick.collectAsState()
             val field by vm.networkFieldRequested.collectAsState()
+            val shortcuts by vm.shortcuts.collectAsState()
             val state = ui
-            if (state != null) RemoteScreen(tvName, state, settings, nav, field, tick, vm)
+            if (state != null) RemoteScreen(tvName, state, settings, nav, field, tick, vm, shortcuts = shortcuts)
         }
         Screen.Touchpad -> ui?.let { TouchpadFullScreen(it, settings, vm, onBack = { vm.goBack() }) }
         Screen.Picker -> {
@@ -124,6 +126,10 @@ private fun Routes(vm: AppViewModel, screen: Screen, canGoBack: Boolean) {
             // Log hidup: disegarkan berkala selama layar terlihat.
             LaunchedEffect(filter) { while (true) { lines = vm.logLines(filter); kotlinx.coroutines.delay(2_000) } }
             LogScreen(id.byremote.tv.controller.ui.LogView.visible(lines), lines.size, filter, { filter = it }, vm::copyReport, vm::shareLog, vm::clearLog, onBack = { vm.goBack() })
+        }
+        Screen.Shortcuts -> {
+            val shortcuts by vm.shortcuts.collectAsState()
+            ShortcutsScreen(shortcuts, vm::saveShortcut, vm::deleteShortcut, vm::resetShortcuts, onBack = { vm.goBack() })
         }
         Screen.About -> AboutScreen(BuildConfig.VERSION_NAME, onBack = { vm.goBack() })
     }

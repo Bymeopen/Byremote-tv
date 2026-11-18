@@ -46,6 +46,16 @@ class AtvTvDriverTest {
         assertEquals(RemoteKeyCode.KEYCODE_VOLUME_MUTE, AtvKeyMap.codeFor(RemoteKey.MUTE)) // bukan KEYCODE_MUTE (mikrofon)
     }
 
+    // Sesi lama tidak boleh bocor saat diganti (sebelumnya attach hanya membatalkan watcher).
+    @Test fun attachingANewSessionClosesThePreviousOne() = run { d, old ->
+        val replacement = ControlSession(scope)
+        d.attach(replacement)
+        assertEquals(LinkState.Closed(CloseCause.LOCAL_CLOSE), old.link.value)
+        d.attach(replacement) // sesi yang sama: tidak ditutup
+        assertTrue(replacement.link.value !is LinkState.Closed)
+        replacement.close()
+    }
+
     @Test fun navKeyIsSentAsShortKeycode() = run { d, _ ->
         assertEquals(CommandResult.Ok, d.send(RemoteKey.UP.command()))
         assertEquals(RemoteKeyCode.KEYCODE_DPAD_UP to RemoteDirection.SHORT, tv.keys.poll(3, TimeUnit.SECONDS))

@@ -22,19 +22,8 @@ interface RemoteActions {
     fun openHealth()
     fun openSettings()
     fun openTouchpad()
+    fun openShortcuts()
     fun setNavMode(mode: NavMode)
     fun mouseMove(dx: Int, dy: Int)
     fun mouseClick()
 }
-
-/** Pintasan aplikasi (FR-NET-004). Tautan adalah dugaan umum dan [Belum diverifikasi] terhadap TV nyata (S-03). */
-class AppShortcut(val name: String, val link: String)
-
-val DefaultAppShortcuts = listOf(
-    AppShortcut("YouTube", "https://www.youtube.com"),
-    AppShortcut("Netflix", "https://www.netflix.com"),
-    AppShortcut("Prime Video", "https://app.primevideo.com"),
-    AppShortcut("Disney+ Hotstar", "https://www.hotstar.com"),
-    AppShortcut("Vidio", "https://www.vidio.com"),
-    AppShortcut("Spotify", "https://open.spotify.com"),
-)

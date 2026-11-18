@@ -193,6 +193,23 @@
     <string name="set_wake_port_sub">Off by default; not yet verified on devices</string>
     <string name="set_forget_all">Remove all pairings</string>
     <string name="set_forget_all_body">Keys and certificate pins of all TVs are deleted. Pairing must be repeated.</string>
+    <string name="shortcuts_title">App shortcuts</string>
+    <string name="shortcuts_edit">Edit shortcuts</string>
+    <string name="shortcuts_empty">No shortcuts yet. Add one with Edit shortcuts.</string>
+    <string name="shortcuts_sent_hint">The link is sent to the TV. If the app is not installed or does not handle the link, the TV shows the error.</string>
+    <string name="shortcuts_name">Name</string>
+    <string name="shortcuts_link">Link (for example https://www.youtube.com)</string>
+    <string name="shortcuts_add">Add shortcut</string>
+    <string name="shortcuts_save">Save changes</string>
+    <string name="shortcuts_cancel_edit">Cancel editing</string>
+    <string name="shortcuts_reset">Restore defaults</string>
+    <string name="shortcuts_err_name_empty">Name is required</string>
+    <string name="shortcuts_err_name_long">Name can be at most 24 characters</string>
+    <string name="shortcuts_err_link_empty">Link is required</string>
+    <string name="shortcuts_err_link_invalid">The link must look like scheme://target with no spaces</string>
+    <string name="shortcuts_err_duplicate">Another shortcut already uses this name</string>
+    <string name="shortcuts_err_too_many">At most 24 shortcuts</string>
+    <string name="msg_app_launch_failed">Could not send the link to the TV</string>
     <string name="log_title">System log</string>
     <string name="log_privacy">Pairing codes, typed text, and full addresses are masked. Still check the contents before sharing.</string>
     <string name="log_filter_all">All</string>
@@ -228,5 +245,6 @@
     <string name="msg_mic_permission">Microphone permission is needed to speak to the TV</string>
     <string name="msg_voice_unavailable">The TV assistant did not respond</string>
     <string name="msg_voice_busy">Another voice session is running</string>
-    <string name="msg_hid_non_ascii">These characters are not supported over Bluetooth</string>
+    <string name="msg_hid_non_ascii">Not supported over Bluetooth and skipped: %1$s</string>
+    <string name="kb_hid_unsupported">Cannot be typed over Bluetooth: %1$s</string>
 </resources>

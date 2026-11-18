@@ -66,8 +66,10 @@ class AtvTvDriver(private val scope: CoroutineScope) : TvDriver {
     @Volatile private var session: ControlSession? = null
     private var watcher: Job? = null
 
+    /** Mengganti sesi aktif. Sesi lama ditutup (idempoten) agar koneksi/soket tidak bocor; pemanggil tidak perlu menutupnya sendiri. */
     fun attach(newSession: ControlSession) {
         watcher?.cancel()
+        session?.takeIf { it !== newSession }?.close()
         session = newSession
         watcher = scope.launch {
             newSession.link.collect {

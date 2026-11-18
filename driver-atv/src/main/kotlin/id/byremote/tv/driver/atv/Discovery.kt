@@ -2,6 +2,7 @@ package id.byremote.tv.driver.atv
 
 import id.byremote.tv.protocol.TvPorts
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
 import java.io.IOException
 import java.net.InetSocketAddress
@@ -44,18 +45,42 @@ object TcpProbe {
         }
 }
 
+/** Apakah TV tersimpan terlihat oleh discovery sekarang (baris "TV ditemukan" di layar Kesehatan, FR-HLT). */
+object TvPresence {
+    const val DEFAULT_TIMEOUT_MS: Long = 4_000
+
+    /** true bila ada pengumuman dengan nama instance atau IP yang sama sebelum [timeoutMs]; false bila tidak. Aliran discovery dibatalkan setelahnya. */
+    suspend fun isVisible(instanceName: String?, lastIp: String?, discover: kotlinx.coroutines.flow.Flow<DiscoveredTv>, timeoutMs: Long = DEFAULT_TIMEOUT_MS): Boolean {
+        if (instanceName == null && lastIp == null) return false
+        return kotlinx.coroutines.withTimeoutOrNull(timeoutMs) {
+            discover.first { (instanceName != null && it.instanceName == instanceName) || (lastIp != null && it.host == lastIp) }
+            true
+        } ?: false
+    }
+}
+
 data class DiscoveredTv(val instanceName: String, val displayName: String, val host: String, val port: Int, val wakePort: Int?)
 
 data class DiscoveryListing(val tv: DiscoveredTv, val alreadyPaired: Boolean)
 
-/** Hasil discovery tanpa duplikat: kunci = nama instance mDNS; entri terbaru menang (FR-DISC-001). */
+/**
+ * Hasil discovery tanpa duplikat (FR-DISC-001): kunci utama = nama instance mDNS, entri terbaru menang. Entri lain dengan IP yang sama
+ * dianggap perangkat yang sama (mis. TV diganti nama lalu mengumumkan ulang) dan digantikan. Sidik jari sertifikat belum dipakai:
+ * itu butuh handshake TLS per TV sebelum pairing, yang belum bisa diverifikasi tanpa perangkat.
+ */
 class DiscoveryResults {
     private val byInstance = LinkedHashMap<String, DiscoveredTv>()
 
-    fun upsert(tv: DiscoveredTv) { byInstance[tv.instanceName] = tv }
+    fun upsert(tv: DiscoveredTv) {
+        byInstance.values.removeAll { it.host == tv.host && it.instanceName != tv.instanceName }
+        byInstance.remove(tv.instanceName) // pindah ke urutan terakhir bila diumumkan ulang
+        byInstance[tv.instanceName] = tv
+    }
     fun remove(instanceName: String) { byInstance.remove(instanceName) }
-    fun listing(pairedInstanceNames: Set<String>): List<DiscoveryListing> =
-        byInstance.values.map { DiscoveryListing(it, it.instanceName in pairedInstanceNames) }
+
+    /** Sudah dipasangkan bila nama instance cocok, atau IP-nya sama dengan IP terakhir TV tersimpan (TV yang ditambah manual tak punya nama mDNS). */
+    fun listing(pairedInstanceNames: Set<String>, pairedHosts: Set<String> = emptySet()): List<DiscoveryListing> =
+        byInstance.values.map { DiscoveryListing(it, it.instanceName in pairedInstanceNames || it.host in pairedHosts) }
 }
 
 sealed interface WakeResult {

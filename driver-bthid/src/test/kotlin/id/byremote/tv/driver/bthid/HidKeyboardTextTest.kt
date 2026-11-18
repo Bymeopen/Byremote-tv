@@ -10,6 +10,13 @@ class HidKeyboardTextTest {
     private fun stroke(c: Char) = HidKeyboardText.strokeFor(c)!!.let { it.modifier to it.keyCode }
     private val shift = HidDescriptors.SHIFT_MODIFIER
 
+    @Test fun unsupportedListsUniqueCodePointsInOrderWithEmojiAsOneAndControlsReadable() {
+        assertEquals(listOf("é", "ö", "😀"), HidKeyboardText.unsupported("héllo wörld 😀 é"))
+        assertEquals(listOf("U+0001"), HidKeyboardText.unsupported("a\u0001b"))
+        assertEquals(emptyList(), HidKeyboardText.unsupported("Halo, dunia!\n\t~`|"))
+        assertEquals(emptyList(), HidKeyboardText.unsupported(""))
+    }
+
     @Test fun lettersAndDigits() {
         assertEquals(0 to 0x04, stroke('a'))
         assertEquals(0 to 0x1D, stroke('z'))

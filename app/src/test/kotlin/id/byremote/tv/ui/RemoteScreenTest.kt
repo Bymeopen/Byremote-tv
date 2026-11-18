@@ -15,6 +15,8 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.down
 import androidx.compose.ui.test.moveBy
@@ -222,6 +224,39 @@ class RemoteScreenTest {
         rule.onNodeWithContentDescription(str(R.string.tab_numbers)).performClick()
         rule.onNodeWithContentDescription(str(R.string.cd_ch_up)).assertIsNotEnabled().performClick()
         assertEquals(listOf(DisabledReason.KEY_UNAVAILABLE), actions.reasons)
+    }
+
+    @Test fun bluetoothTextWarnsInlineWhichCharactersCannotBeTypedAndAsciiDoesNot() {
+        val sheet = KeyboardSheetModel(SheetPosition.EXPANDED)
+        show(States.ui(States.hid(), active = ChannelType.BT_HID), sheet = sheet)
+        rule.onNode(hasSetTextAction()).performTextInput("halo wörld 😀")
+        rule.onNodeWithText(str(R.string.kb_hid_unsupported, "ö 😀")).assertExists()
+    }
+
+    @Test fun bluetoothAsciiTextShowsNoUnsupportedWarning() {
+        val sheet = KeyboardSheetModel(SheetPosition.EXPANDED)
+        show(States.ui(States.hid(), active = ChannelType.BT_HID), sheet = sheet)
+        rule.onNode(hasSetTextAction()).performTextInput("Halo, dunia! 123")
+        rule.onNodeWithText(str(R.string.kb_hid_unsupported, "")).assertDoesNotExist()
+        rule.onNodeWithText(str(R.string.kb_hid_unconfirmed)).assertExists()
+    }
+
+    @Test fun appsPanelShowsTheSavedShortcutsNotTheDefaultsAndOffersEditing() {
+        val sheet = KeyboardSheetModel(SheetPosition.EXPANDED)
+        val mine = listOf(id.byremote.tv.controller.ui.AppShortcut("Aplikasiku", "myapp://buka"))
+        rule.setContent { Themed { RemoteScreen("TV", allUp, Settings(), NavMode.DPAD, false, 0, actions, sheetModel = sheet, shortcuts = mine) } }
+        rule.onNodeWithContentDescription(str(R.string.tab_apps)).performClick()
+        rule.onNodeWithText("Aplikasiku").performClick(); assertEquals(listOf("myapp://buka"), actions.apps)
+        rule.onNodeWithText("YouTube").assertDoesNotExist()
+        rule.onNodeWithText(str(R.string.shortcuts_sent_hint)).assertExists()
+        rule.onNodeWithText(str(R.string.shortcuts_edit)).performClick(); assertTrue("shortcuts" in actions.calls)
+    }
+
+    @Test fun emptyShortcutListExplainsHowToAddOne() {
+        val sheet = KeyboardSheetModel(SheetPosition.EXPANDED)
+        rule.setContent { Themed { RemoteScreen("TV", allUp, Settings(), NavMode.DPAD, false, 0, actions, sheetModel = sheet, shortcuts = emptyList()) } }
+        rule.onNodeWithContentDescription(str(R.string.tab_apps)).performClick()
+        rule.onNodeWithText(str(R.string.shortcuts_empty)).assertExists()
     }
 
     @Test fun appsAreDisabledWithTheWifiReasonOnIr() {

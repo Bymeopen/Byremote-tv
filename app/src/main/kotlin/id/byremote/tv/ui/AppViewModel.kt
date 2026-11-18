@@ -41,6 +41,9 @@ import id.byremote.tv.controller.MouseMove
 import id.byremote.tv.controller.RemoteKey
 import id.byremote.tv.controller.TvStore
 import id.byremote.tv.controller.powerOnCommand
+import id.byremote.tv.controller.ui.AppShortcut
+import id.byremote.tv.controller.ui.AppShortcuts
+import id.byremote.tv.controller.ui.ShortcutError
 import id.byremote.tv.controller.ui.FixAction
 import id.byremote.tv.controller.ui.HealthChecks
 import id.byremote.tv.controller.ui.HealthInputs
@@ -61,6 +64,8 @@ import id.byremote.tv.driver.atv.DiscoveredTv
 import id.byremote.tv.driver.atv.DiscoveryResults
 import id.byremote.tv.driver.atv.LinkState
 import id.byremote.tv.driver.atv.PairingOutcome
+import id.byremote.tv.driver.bthid.HidKeyboardText
+import id.byremote.tv.driver.atv.TvPresence
 import id.byremote.tv.driver.atv.PairingSession
 import id.byremote.tv.driver.atv.ProbeResult
 import id.byremote.tv.driver.atv.RemoteServiceProbe
@@ -332,11 +337,35 @@ class AppViewModel(application: Application) : AndroidViewModel(application), Re
     override fun showReason(reason: DisabledReason) = message(reasonRes(reason))
 
     override fun sendText(text: String) {
-        if (text.any { it.code > 0x7E || (it.code < 0x20 && it != '\n' && it != '\t') } && container.sessions.controller.value?.activeChannel(Cap.TEXT) == ChannelType.BT_HID) message(R.string.msg_hid_non_ascii)
+        if (container.sessions.controller.value?.activeChannel(Cap.TEXT) == ChannelType.BT_HID) {
+            val skipped = HidKeyboardText.unsupported(text)
+            if (skipped.isNotEmpty()) message(R.string.msg_hid_non_ascii, skipped.joinToString(" "))
+        }
         viewModelScope.launch { container.sessions.send(Command(Cap.TEXT, "type", text)) }
     }
 
-    override fun launchApp(link: String) { viewModelScope.launch { container.sessions.send(Command(Cap.APP_LAUNCH, "launch", link)) } }
+    override fun launchApp(link: String) {
+        viewModelScope.launch {
+            val d = container.sessions.send(Command(Cap.APP_LAUNCH, "launch", link))
+            container.log.log("app_launch", mapOf("result" to (d?.result?.let { it::class.simpleName } ?: "NoController")), LogLevel.DEBUG)
+            // Protokol tidak membalas peluncuran tautan: yang bisa dilaporkan hanya kegagalan mengirim.
+            if (d == null || d.result is CommandResult.Failed) message(R.string.msg_app_launch_failed)
+        }
+    }
+
+    // ---------------- pintasan aplikasi (FR-NET-004) ----------------
+    private val mutableShortcuts = MutableStateFlow(store.loadShortcuts())
+    val shortcuts: StateFlow<List<AppShortcut>> = mutableShortcuts.asStateFlow()
+    override fun openShortcuts() = go(Screen.Shortcuts)
+
+    /** @return null bila tersimpan, atau alasan penolakan. */
+    fun saveShortcut(index: Int?, name: String, link: String): ShortcutError? {
+        val (next, error) = AppShortcuts.upsert(mutableShortcuts.value, index, name, link)
+        if (error == null) { mutableShortcuts.value = next; store.saveShortcuts(next); container.log.log("shortcut_saved", mapOf("count" to next.size)) }
+        return error
+    }
+    fun deleteShortcut(index: Int) { val next = AppShortcuts.remove(mutableShortcuts.value, index); mutableShortcuts.value = next; store.saveShortcuts(next) }
+    fun resetShortcuts() { store.resetShortcuts(); mutableShortcuts.value = AppShortcuts.DEFAULTS }
     override fun openTvPicker() = go(Screen.Picker)
     override fun openHealth() = go(Screen.Health)
     override fun openSettings() = go(Screen.Settings)
@@ -461,14 +490,16 @@ class AppViewModel(application: Application) : AndroidViewModel(application), Re
         mutableTimedOut.value = false; mutableScanning.value = true; mutableProbe.value = null
         discoveryJob = viewModelScope.launch {
             val db = container.database
-            val pairedIds = db.rooms().all().flatMap { r -> db.tvs().byRoom(r.id) }.mapNotNull { it.mdnsId }.toSet()
+            val pairedTvs = db.rooms().all().flatMap { r -> db.tvs().byRoom(r.id) }
+            val pairedIds = pairedTvs.mapNotNull { it.mdnsId }.toSet()
+            val pairedHosts = pairedTvs.filter { it.certFingerprint != null }.mapNotNull { it.lastIp }.toSet()
             launch { delay(DISCOVERY_TIMEOUT_MS); if (mutableFound.value.isEmpty()) mutableTimedOut.value = true }
             try {
                 container.log.log("discovery_start")
                 container.discovery.discover().collect { tv ->
                     if (discoveredByName.put(tv.instanceName, tv) == null) container.log.log("discovery_found", mapOf("total" to discoveredByName.size))
                     results.upsert(tv)
-                    mutableFound.value = results.listing(pairedIds).map { FoundTv(it.tv.instanceName, it.tv.displayName, maskHost(it.tv.host), it.alreadyPaired) }
+                    mutableFound.value = results.listing(pairedIds, pairedHosts).map { FoundTv(it.tv.instanceName, it.tv.displayName, maskHost(it.tv.host), it.alreadyPaired) }
                 }
             } catch (e: IllegalArgumentException) { container.log.log("discovery_failed", level = LogLevel.WARN) } catch (e: SecurityException) { container.log.log("discovery_failed", level = LogLevel.WARN) }
             mutableScanning.value = false
@@ -634,7 +665,11 @@ class AppViewModel(application: Application) : AndroidViewModel(application), Re
     private val mutableTestRunning = MutableStateFlow(false)
     val testRunning: StateFlow<Boolean> = mutableTestRunning.asStateFlow()
 
-    fun refreshHealth() = viewModelScope.launch {
+    private var healthJob: Job? = null
+
+    fun refreshHealth() { healthJob?.cancel(); healthJob = viewModelScope.launch { computeHealth() } }
+
+    private suspend fun computeHealth() {
         val bt = BluetoothAdapter.getDefaultAdapter()
         val pm = ctx.getSystemService(PowerManager::class.java)
         val hidState = container.hidManager.state.value
@@ -651,6 +686,11 @@ class AppViewModel(application: Application) : AndroidViewModel(application), Re
             batteryOptimizationIgnored = pm?.isIgnoringBatteryOptimizations(ctx.packageName) == true,
         )
         mutableHealth.value = HealthChecks.evaluate(inputs)
+        // Baris "TV ditemukan" membutuhkan discovery beberapa detik: tampil dulu sebagai tidak diketahui, lalu diperbarui.
+        if (tv != null && inputs.wifiConnected) {
+            val found = try { TvPresence.isVisible(tv.mdnsId, tv.lastIp, container.discovery.discover()) } catch (e: SecurityException) { null } catch (e: IllegalArgumentException) { null }
+            mutableHealth.value = HealthChecks.evaluate(inputs.copy(tvFoundByDiscovery = found))
+        }
     }
 
     @Suppress("DEPRECATION")

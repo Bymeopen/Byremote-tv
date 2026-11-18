@@ -4,6 +4,8 @@ import android.content.Context
 import id.byremote.tv.controller.ChannelType
 import id.byremote.tv.controller.DriverFlags
 import id.byremote.tv.controller.Experimental
+import id.byremote.tv.controller.ui.AppShortcut
+import id.byremote.tv.controller.ui.AppShortcuts
 import id.byremote.tv.controller.ui.ButtonSize
 import id.byremote.tv.controller.ui.NavMode
 import id.byremote.tv.controller.ui.Settings
@@ -37,6 +39,11 @@ class SettingsStore(context: Context) {
             .putInt("touchpadSensitivity", s.touchpadSensitivity).putFloat("swipeThresholdDp", s.swipeThresholdDp).putBoolean("highContrast", s.highContrast).putBoolean("verboseLog", s.verboseLog)
             .apply()
     }
+
+    /** Pintasan aplikasi; null di prefs = belum pernah disunting → bawaan. */
+    fun loadShortcuts(): List<AppShortcut> = AppShortcuts.decode(prefs.getString("shortcuts", null))
+    fun saveShortcuts(list: List<AppShortcut>) { prefs.edit().putString("shortcuts", AppShortcuts.encode(list)).apply() }
+    fun resetShortcuts() { prefs.edit().remove("shortcuts").apply() }
 
     /** Kill switch per saluran dan fitur eksperimental; eksperimental mati default (FR-SET-002). */
     fun loadFlags(): DriverFlags {

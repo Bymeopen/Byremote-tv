@@ -54,6 +54,7 @@ import id.byremote.tv.ui.components.EnterIcon
 import id.byremote.tv.ui.components.FastForwardIcon
 import id.byremote.tv.ui.components.GuideIcon
 import id.byremote.tv.ui.components.Hint
+import id.byremote.tv.ui.components.SecondaryAction
 import id.byremote.tv.ui.components.InfoIcon
 import id.byremote.tv.ui.components.InputIcon
 import id.byremote.tv.ui.components.KeyButton
@@ -84,6 +85,7 @@ fun KeyboardSheet(
     maxExpandedHeight: androidx.compose.ui.unit.Dp,
     modifier: Modifier = Modifier,
     positionTick: Int = 0,
+    shortcuts: List<id.byremote.tv.controller.ui.AppShortcut> = id.byremote.tv.controller.ui.AppShortcuts.DEFAULTS,
 ) {
     var tab by rememberSaveable { mutableIntStateOf(SheetTab.KEYBOARD.ordinal) }
     var draft by rememberSaveable { mutableStateOf("") }
@@ -132,7 +134,7 @@ fun KeyboardSheet(
                         SheetTab.KEYBOARD -> TextEntry(draft, { draft = it }, state, actions, networkFieldRequested, compact = false)
                         SheetTab.NUMBERS -> NumbersPanel(state, actions, haptics)
                         SheetTab.MEDIA -> MediaPanel(state, actions, haptics)
-                        SheetTab.APPS -> AppsPanel(state, actions)
+                        SheetTab.APPS -> AppsPanel(state, actions, shortcuts)
                     }
                 }
             }
@@ -153,6 +155,10 @@ private fun TextEntry(draft: String, onDraft: (String) -> Unit, state: RemoteUiS
             !text.enabled && textReason != null -> Hint(reasonText(textReason))
             text.via == ChannelType.REMOTE_V2 && !networkFieldRequested -> Hint(stringResource(R.string.kb_net_no_field))
             text.via == ChannelType.BT_HID -> Hint(stringResource(R.string.kb_hid_unconfirmed))
+        }
+        if (text.enabled && text.via == ChannelType.BT_HID) {
+            val unsupported = id.byremote.tv.driver.bthid.HidKeyboardText.unsupported(draft)
+            if (unsupported.isNotEmpty()) Hint(stringResource(R.string.kb_hid_unsupported, unsupported.joinToString(" ")), error = true)
         }
         if (!compact) {
             Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S.dp), modifier = Modifier.fillMaxWidth()) {
@@ -207,11 +213,14 @@ private fun MediaPanel(state: RemoteUiState, actions: RemoteActions, haptics: Bo
 }
 
 @Composable
-private fun AppsPanel(state: RemoteUiState, actions: RemoteActions) {
+private fun AppsPanel(state: RemoteUiState, actions: RemoteActions, shortcuts: List<id.byremote.tv.controller.ui.AppShortcut>) {
     val apps = state.cap(Cap.APP_LAUNCH)
     apps.reason?.let { if (!apps.enabled) Hint(reasonText(it)) }
-    for (chunk in DefaultAppShortcuts.chunked(3)) Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S.dp), modifier = Modifier.fillMaxWidth()) {
+    if (shortcuts.isEmpty()) Hint(stringResource(R.string.shortcuts_empty))
+    for (chunk in shortcuts.chunked(3)) Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S.dp), modifier = Modifier.fillMaxWidth()) {
         for (app in chunk) KeyButton(app.name, app.name, null, apps.enabled, { actions.launchApp(app.link) }, { apps.reason?.let(actions::showReason) }, Modifier.weight(1f))
         repeat(3 - chunk.size) { Box(Modifier.weight(1f)) }
     }
+    if (apps.enabled) Hint(stringResource(R.string.shortcuts_sent_hint))
+    SecondaryAction(stringResource(R.string.shortcuts_edit), actions::openShortcuts, Modifier.fillMaxWidth())
 }

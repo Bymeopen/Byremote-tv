@@ -35,6 +35,22 @@ object HidKeyboardText {
         else -> null
     }
 
+    /**
+     * Karakter unik (per code point, urutan kemunculan) yang tidak bisa diketik lewat HID, untuk peringatan di UI.
+     * Emoji dihitung satu karakter, bukan dua surrogate; karakter kontrol ditulis `U+XXXX` agar terbaca.
+     */
+    fun unsupported(text: String): List<String> {
+        val out = LinkedHashSet<String>()
+        var i = 0
+        while (i < text.length) {
+            val cp = text.codePointAt(i)
+            i += Character.charCount(cp)
+            if (cp <= 0xFFFF && strokeFor(cp.toChar()) != null) continue
+            out += if (Character.isISOControl(cp)) "U+%04X".format(cp) else String(Character.toChars(cp))
+        }
+        return out.toList()
+    }
+
     fun plan(text: String): TextPlan {
         val strokes = ArrayList<KeyStroke>()
         val dropped = ArrayList<Char>()

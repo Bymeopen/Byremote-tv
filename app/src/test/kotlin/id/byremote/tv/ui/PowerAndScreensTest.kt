@@ -50,6 +50,12 @@ import org.robolectric.annotation.Config
 import id.byremote.tv.controller.LogLevel
 import id.byremote.tv.controller.ui.LogView
 import id.byremote.tv.ui.screens.LogScreen
+import id.byremote.tv.ui.screens.ShortcutsScreen
+import id.byremote.tv.controller.ui.AppShortcut
+import id.byremote.tv.controller.ui.AppShortcuts
+import id.byremote.tv.controller.ui.ShortcutError
+import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.performTextInput
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
@@ -274,6 +280,37 @@ class SecondaryScreensTest {
         rule.onNodeWithText(str(R.string.log_empty)).assertExists()
         rule.onNodeWithText(str(R.string.log_copy)).assertIsNotEnabled()
         assertEquals(0, copied)
+    }
+
+    private class SavedCall(val index: Int?, val name: String, val link: String)
+
+    @Test fun shortcutsAddSendsTrimmedInputAndClearsTheFormOnSuccess() {
+        val calls = ArrayList<SavedCall>()
+        rule.setContent { Themed { ShortcutsScreen(AppShortcuts.DEFAULTS, { i, n, l -> calls += SavedCall(i, n, l); null }, {}, {}, {}) } }
+        val fields = rule.onAllNodes(hasSetTextAction())
+        fields[0].performTextInput("Baru"); fields[1].performTextInput("https://baru.id")
+        rule.onNodeWithText(str(R.string.shortcuts_add)).performClick()
+        assertEquals(1, calls.size); assertEquals(null, calls[0].index); assertEquals("Baru", calls[0].name); assertEquals("https://baru.id", calls[0].link)
+        rule.onNodeWithText("Baru").assertDoesNotExist() // form dikosongkan
+    }
+
+    @Test fun shortcutsRejectionKeepsTheInputAndShowsTheReason() {
+        rule.setContent { Themed { ShortcutsScreen(AppShortcuts.DEFAULTS, { _, _, _ -> ShortcutError.LINK_INVALID }, {}, {}, {}) } }
+        val fields = rule.onAllNodes(hasSetTextAction())
+        fields[0].performTextInput("X"); fields[1].performTextInput("bukan tautan")
+        rule.onNodeWithText(str(R.string.shortcuts_add)).performClick()
+        rule.onNodeWithText(str(R.string.shortcuts_err_link_invalid)).assertExists()
+        rule.onNodeWithText("bukan tautan").assertExists()
+    }
+
+    @Test fun tappingARowEditsItAndSavingReportsItsIndexThenDeleteAndResetReport() {
+        val calls = ArrayList<SavedCall>(); val deleted = ArrayList<Int>(); var reset = 0
+        rule.setContent { Themed { ShortcutsScreen(AppShortcuts.DEFAULTS, { i, n, l -> calls += SavedCall(i, n, l); null }, { deleted += it }, { reset++ }, {}) } }
+        rule.onNodeWithText("Netflix").performClick()
+        rule.onNodeWithText(str(R.string.shortcuts_save)).performClick()
+        assertEquals(1, calls[0].index); assertEquals("Netflix", calls[0].name); assertEquals("https://www.netflix.com", calls[0].link)
+        rule.onAllNodesWithText(str(R.string.action_delete))[2].performClick(); assertEquals(listOf(2), deleted)
+        rule.onNodeWithText(str(R.string.shortcuts_reset)).performScrollTo().performClick(); assertEquals(1, reset)
     }
 
     @Test fun aboutShowsDisclaimerPrivacyAndLicense() {
