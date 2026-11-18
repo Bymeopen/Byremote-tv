@@ -1,0 +1,66 @@
+package id.byremote.tv.controller.ui
+
+enum class HealthStatus { OK, WARNING, PROBLEM }
+
+enum class HealthItem {
+    WIFI, SAME_SUBNET, DISCOVERY, NOTIFICATIONS, BLUETOOTH_PERMISSION, MICROPHONE, BLUETOOTH_ENABLED, HID_PROFILE,
+    HID_CONFLICT, IR_EMITTER, BATTERY_OPTIMIZATION,
+}
+
+/** Tombol perbaikan per baris (satu aksi). */
+enum class FixAction { NONE, OPEN_WIFI_SETTINGS, REQUEST_PERMISSION, OPEN_BLUETOOTH_SETTINGS, OPEN_BATTERY_SETTINGS, RUN_DISCOVERY, OPEN_APP_SETTINGS }
+
+data class HealthRow(val item: HealthItem, val status: HealthStatus, val fix: FixAction, val detail: String? = null)
+
+/** Masukan yang dikumpulkan lapisan Android; logika penilaiannya murni dan diuji. */
+data class HealthInputs(
+    val wifiConnected: Boolean,
+    val phoneIp: String?,
+    val tvIp: String?,
+    val tvFoundByDiscovery: Boolean?,
+    val notificationsGranted: Boolean,
+    val bluetoothPermissionGranted: Boolean,
+    val microphoneGranted: Boolean,
+    val bluetoothEnabled: Boolean,
+    /** null = belum diketahui; false = profil HID Device tidak tersedia (ROM menonaktifkannya). */
+    val hidProfileAvailable: Boolean?,
+    val hidRegisterConflict: Boolean,
+    val irEmitterPresent: Boolean,
+    val batteryOptimizationIgnored: Boolean,
+)
+
+object HealthChecks {
+    /** Heuristik /24 untuk IPv4; null bila salah satu bukan IPv4 valid. */
+    fun sameSubnet24(a: String?, b: String?): Boolean? {
+        fun prefix(ip: String?): String? = ip?.split('.')?.takeIf { p -> p.size == 4 && p.all { it.toIntOrNull() in 0..255 } }?.take(3)?.joinToString(".")
+        val pa = prefix(a) ?: return null
+        val pb = prefix(b) ?: return null
+        return pa == pb
+    }
+
+    fun evaluate(i: HealthInputs): List<HealthRow> = buildList {
+        add(HealthRow(HealthItem.WIFI, if (i.wifiConnected) HealthStatus.OK else HealthStatus.PROBLEM, if (i.wifiConnected) FixAction.NONE else FixAction.OPEN_WIFI_SETTINGS))
+        when (sameSubnet24(i.phoneIp, i.tvIp)) {
+            true -> add(HealthRow(HealthItem.SAME_SUBNET, HealthStatus.OK, FixAction.NONE))
+            false -> add(HealthRow(HealthItem.SAME_SUBNET, HealthStatus.PROBLEM, FixAction.OPEN_WIFI_SETTINGS, "${mask(i.phoneIp)} / ${mask(i.tvIp)}"))
+            null -> add(HealthRow(HealthItem.SAME_SUBNET, HealthStatus.WARNING, FixAction.NONE))
+        }
+        add(HealthRow(HealthItem.DISCOVERY, when (i.tvFoundByDiscovery) { true -> HealthStatus.OK; false -> HealthStatus.PROBLEM; null -> HealthStatus.WARNING }, if (i.tvFoundByDiscovery == true) FixAction.NONE else FixAction.RUN_DISCOVERY))
+        add(permission(HealthItem.NOTIFICATIONS, i.notificationsGranted))
+        add(permission(HealthItem.BLUETOOTH_PERMISSION, i.bluetoothPermissionGranted))
+        add(permission(HealthItem.MICROPHONE, i.microphoneGranted))
+        add(HealthRow(HealthItem.BLUETOOTH_ENABLED, if (i.bluetoothEnabled) HealthStatus.OK else HealthStatus.WARNING, if (i.bluetoothEnabled) FixAction.NONE else FixAction.OPEN_BLUETOOTH_SETTINGS))
+        add(HealthRow(HealthItem.HID_PROFILE, when (i.hidProfileAvailable) { true -> HealthStatus.OK; false -> HealthStatus.PROBLEM; null -> HealthStatus.WARNING }, FixAction.NONE))
+        add(HealthRow(HealthItem.HID_CONFLICT, if (i.hidRegisterConflict) HealthStatus.PROBLEM else HealthStatus.OK, FixAction.NONE))
+        add(HealthRow(HealthItem.IR_EMITTER, if (i.irEmitterPresent) HealthStatus.OK else HealthStatus.WARNING, FixAction.NONE))
+        add(HealthRow(HealthItem.BATTERY_OPTIMIZATION, if (i.batteryOptimizationIgnored) HealthStatus.OK else HealthStatus.WARNING, if (i.batteryOptimizationIgnored) FixAction.NONE else FixAction.OPEN_BATTERY_SETTINGS))
+    }
+
+    private fun permission(item: HealthItem, granted: Boolean) =
+        HealthRow(item, if (granted) HealthStatus.OK else HealthStatus.WARNING, if (granted) FixAction.NONE else FixAction.REQUEST_PERMISSION)
+
+    private fun mask(ip: String?) = ip?.substringBeforeLast('.', "")?.let { "$it.x" } ?: "?"
+
+    /** Ringkasan untuk chip/ikon: status terburuk. */
+    fun overall(rows: List<HealthRow>): HealthStatus = rows.maxOfOrNull { it.status } ?: HealthStatus.OK
+}

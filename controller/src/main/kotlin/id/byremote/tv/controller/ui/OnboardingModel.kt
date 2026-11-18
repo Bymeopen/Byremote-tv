@@ -1,0 +1,57 @@
+package id.byremote.tv.controller.ui
+
+import id.byremote.tv.controller.ChannelType
+
+enum class TvKind { GOOGLE_TV, SAMSUNG_LG, NON_SMART, UNKNOWN }
+
+enum class CardNote {
+    NONE,
+    /** Samsung/LG: kontrol Wi-Fi belum didukung (v1.1). */
+    WIFI_NOT_SUPPORTED_YET,
+    /** Ponsel tanpa pemancar IR. */
+    NO_IR_EMITTER,
+    /** Tidak ada saluran yang bisa dipakai untuk jenis ini di ponsel ini. */
+    NO_USABLE_CHANNEL,
+}
+
+data class TvKindCard(val kind: TvKind, val channels: List<ChannelType>, val note: CardNote)
+
+enum class OnboardingStep { KIND, DISCOVERY, PAIRING, ROOM_NAME, IR_WIZARD, BLUETOOTH_GUIDE, DONE }
+
+/**
+ * Pemilih jenis TV dan alur onboarding (FR-ONB-001): ≤3 layar sampai remote pertama pada jalur Google TV.
+ * Kartu hanya memuat saluran yang benar-benar dapat dipakai di ponsel ini; alasan lain dinyatakan jujur lewat [CardNote].
+ */
+object OnboardingModel {
+    fun cards(hasIrEmitter: Boolean, hasBluetoothHid: Boolean): List<TvKindCard> {
+        fun channels(vararg wanted: ChannelType) = wanted.filter { it != ChannelType.IR || hasIrEmitter }.filter { it != ChannelType.BT_HID || hasBluetoothHid }
+        fun card(kind: TvKind, wanted: List<ChannelType>, extra: CardNote = CardNote.NONE): TvKindCard {
+            val usable = channels(*wanted.toTypedArray())
+            val note = when {
+                usable.isEmpty() -> CardNote.NO_USABLE_CHANNEL
+                ChannelType.IR in wanted && !hasIrEmitter && extra == CardNote.NONE -> CardNote.NO_IR_EMITTER
+                else -> extra
+            }
+            return TvKindCard(kind, usable, note)
+        }
+        return listOf(
+            card(TvKind.GOOGLE_TV, listOf(ChannelType.REMOTE_V2, ChannelType.BT_HID)),
+            card(TvKind.SAMSUNG_LG, listOf(ChannelType.IR, ChannelType.BT_HID), CardNote.WIFI_NOT_SUPPORTED_YET),
+            card(TvKind.NON_SMART, listOf(ChannelType.IR)),
+            card(TvKind.UNKNOWN, listOf(ChannelType.REMOTE_V2, ChannelType.IR, ChannelType.BT_HID)),
+        )
+    }
+
+    /** Langkah berikutnya setelah memilih jenis; saluran pertama pada kartu menentukan jalur. */
+    fun nextAfterKind(card: TvKindCard): OnboardingStep = when (card.channels.firstOrNull()) {
+        ChannelType.REMOTE_V2 -> OnboardingStep.DISCOVERY
+        ChannelType.IR -> OnboardingStep.IR_WIZARD
+        ChannelType.BT_HID -> OnboardingStep.BLUETOOTH_GUIDE
+        null -> OnboardingStep.KIND
+    }
+
+    /** Jalur Google TV: KIND → DISCOVERY → PAIRING → ROOM_NAME → remote. Jumlah layar sampai remote pertama (FR-ONB-001 ≤3 layar interaktif). */
+    fun googleTvPath(): List<OnboardingStep> = listOf(OnboardingStep.KIND, OnboardingStep.DISCOVERY, OnboardingStep.PAIRING, OnboardingStep.DONE)
+
+    const val DEFAULT_ROOM_NAME_KEY = "living_room"
+}

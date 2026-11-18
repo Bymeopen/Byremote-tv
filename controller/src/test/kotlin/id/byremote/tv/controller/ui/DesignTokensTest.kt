@@ -1,0 +1,70 @@
+package id.byremote.tv.controller.ui
+
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
+
+class DesignTokensTest {
+    private val schemes = mapOf("terang" to Palette.LIGHT, "gelap" to Palette.DARK)
+
+    @Test fun contrastFormulaMatchesKnownWcagValues() {
+        assertEquals(21.0, Contrast.ratio(0xFF000000, 0xFFFFFFFF), 0.001)
+        assertEquals(1.0, Contrast.ratio(0xFF777777, 0xFF777777), 0.001)
+        assertEquals(4.48, Contrast.ratio(0xFF777777, 0xFFFFFFFF), 0.02) // #777 di atas putih: gagal AA (4,5), nilai rujukan umum
+    }
+
+    // NFR-A11Y-01: teks ≥4,5:1.
+    @Test fun everyTextPairingMeetsAaInBothThemes() {
+        for ((name, s) in schemes) {
+            val pairs = mapOf(
+                "onBackground/background" to (s.onBackground to s.background),
+                "onSurface/surface" to (s.onSurface to s.surface),
+                "onSurfaceVariant/surface" to (s.onSurfaceVariant to s.surface),
+                "onSurfaceVariant/background" to (s.onSurfaceVariant to s.background),
+                "onPrimary/primary" to (s.onPrimary to s.primary),
+                "onPrimaryContainer/primaryContainer" to (s.onPrimaryContainer to s.primaryContainer),
+                "onError/error" to (s.onError to s.error),
+                "onSurface/primaryContainer" to (s.onSurface to s.primaryContainer),
+                "success/surface (teks status)" to (s.success to s.surface),
+                "warning/surface (teks status)" to (s.warning to s.surface),
+                "error/surface (teks galat)" to (s.error to s.surface),
+                "primary/surface (tautan/aksi)" to (s.primary to s.surface),
+            )
+            for ((label, p) in pairs) assertTrue(Contrast.ratio(p.first, p.second) >= Contrast.TEXT_MIN, "$name $label = ${Contrast.ratio(p.first, p.second)}")
+        }
+    }
+
+    // Ikon dan batas komponen ≥3:1.
+    @Test fun outlinesAndIconsMeet3To1() {
+        for ((name, s) in schemes) {
+            assertTrue(Contrast.ratio(s.outline, s.surface) >= Contrast.ICON_MIN, "$name outline/surface")
+            assertTrue(Contrast.ratio(s.outline, s.background) >= Contrast.ICON_MIN, "$name outline/background")
+            assertTrue(Contrast.ratio(s.primary, s.background) >= Contrast.ICON_MIN, "$name primary/background")
+        }
+    }
+
+    @Test fun statusColorsAreDistinguishableFromEachOther() {
+        for ((name, s) in schemes) assertEquals(3, setOf(s.success, s.warning, s.error).size, name)
+    }
+
+    @Test fun spacingScaleIsStrictlyIncreasingAndUsesFourPointGrid() {
+        assertEquals(Spacing.SCALE.sorted(), Spacing.SCALE)
+        assertTrue(Spacing.SCALE.all { it % 4 == 0 })
+    }
+
+    @Test fun typographyHasExactlyThreeLevelsInDescendingOrder() {
+        val levels = listOf(TypeScale.TITLE, TypeScale.BODY, TypeScale.LABEL)
+        assertEquals(levels.sortedDescending(), levels)
+        assertEquals(3, levels.toSet().size)
+    }
+
+    @Test fun touchTargetsAndMotionFollowThePrd() {
+        assertEquals(48, Sizes.MIN_TOUCH)
+        assertTrue(Sizes.DPAD_SEGMENT_MIN >= 64 && Sizes.DPAD_OK_MIN >= 72 && Sizes.KEY_HEIGHT >= Sizes.MIN_TOUCH && Sizes.TV_CARD_MIN >= 72)
+        assertTrue(Motion.MAX_MS <= 200)
+        assertEquals(500L, Motion.POWER_HOLD_MS)
+        assertTrue(Sizes.MIN_GAP >= 8)
+    }
+
+    @Test fun lightAndDarkSchemesDiffer() = assertTrue(Palette.LIGHT.background != Palette.DARK.background && Palette.LIGHT.primary != Palette.DARK.primary)
+}

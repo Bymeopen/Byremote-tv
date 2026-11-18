@@ -1,5 +1,6 @@
 plugins {
     alias(libs.plugins.android.application)
+    alias(libs.plugins.kotlin.compose)
 }
 
 android {
@@ -18,6 +19,9 @@ android {
         // Disengaja: targetSdk tetap 36 sampai alur izin jaringan lokal selesai (FR-SET-003); compileSdk dipin ke yang diverifikasi.
         disable += setOf("OldTargetApi", "GradleDependency")
     }
+
+    buildFeatures { compose = true }
+    testOptions { unitTests.isIncludeAndroidResources = true }
 
     // Database IR (ir-db/) ikut dikemas sebagai aset; path di app: tv/<Merek>/<berkas>.ir
     sourceSets.getByName("main").assets.srcDir("$rootDir/ir-db")
@@ -41,4 +45,20 @@ dependencies {
     implementation(libs.room.runtime)
     implementation(libs.coroutines.core)
     implementation(libs.coroutines.android)
+    implementation(platform(libs.compose.bom))
+    implementation(libs.compose.ui)
+    implementation(libs.compose.foundation)
+    implementation(libs.compose.material3)
+    implementation(libs.compose.material.icons.core)
+    implementation(libs.compose.ui.tooling.preview)
+    implementation(libs.activity.compose)
+    implementation(libs.lifecycle.viewmodel.compose)
+    implementation(libs.lifecycle.runtime.compose)
+
+    testImplementation(libs.junit4)
+    testImplementation(libs.robolectric)
+    testImplementation(platform(libs.compose.bom))
+    testImplementation(libs.compose.ui.test.junit4)
+    testImplementation(libs.compose.ui.test.manifest)
+    testImplementation(libs.kotlin.test)
 }

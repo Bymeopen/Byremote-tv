@@ -98,11 +98,7 @@ Perubahan non-UI yang diperlukan: `ConnectionService` (aksi notifikasi opsional)
 
 **Diputuskan pemilik:** (1) **tanpa kata ganti** pada teks UI; kalimat pendek: apa yang terjadi + apa yang dilakukan.
 
-**Default yang saya pakai karena belum dijawab (mudah diubah; beri tahu bila ingin lain):**
-2. Power: tap langsung kirim; tombol dipisah visual dari D-pad, jarak ≥8 dp, di luar zona jempol utama.
-3. Volume fisik ponsel → TV: aktif hanya saat layar Remote terlihat; sakelar di Pengaturan.
-4. M6: irisan inti dulu (Remote, Keyboard, Onboarding/Pairing); sisanya iteratif.
-5. Aksi di notifikasi (Vol±/Play): tampil (sesuai FR-QS-001); sakelar untuk menyembunyikan; "Putuskan" selalu ada.
+**Jawaban pemilik atas pertanyaan lain:** (2) Power **tahan 0,5 detik**; (3) volume fisik **mati default**; (4) M6 **semua 9 layar sekaligus**; (5) aksi notifikasi **mati default**. Dicatat di `docs/adr/0006-keputusan-ux-pemilik.md` (termasuk deviasi dari FR-QS-001).
 
 Pertanyaan asli (untuk arsip):
 

@@ -1,0 +1,246 @@
+package id.byremote.tv.controller.ui
+
+import id.byremote.tv.controller.Cap
+import id.byremote.tv.controller.ChannelStatus
+import id.byremote.tv.controller.ChannelType
+import id.byremote.tv.controller.DisabledReason
+import id.byremote.tv.controller.Health
+import id.byremote.tv.controller.RemoteKey
+import id.byremote.tv.protocol.PairingFailure
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+
+class KeyboardSheetModelTest {
+    // FR-KBD-001
+    @Test fun swipingTheHandleDownFromPeekHidesAndUpExpands() {
+        val m = KeyboardSheetModel(SheetPosition.PEEK)
+        m.onHandleDragEnd(+60f); assertEquals(SheetPosition.HIDDEN, m.position)
+        m.onHandleDragEnd(-60f); assertEquals(SheetPosition.PEEK, m.position)
+        m.onHandleDragEnd(-60f); assertEquals(SheetPosition.EXPANDED, m.position)
+        m.onHandleDragEnd(+60f); assertEquals(SheetPosition.PEEK, m.position)
+    }
+
+    @Test fun smallDragsAreIgnored() {
+        val m = KeyboardSheetModel(SheetPosition.PEEK)
+        m.onHandleDragEnd(47f); m.onHandleDragEnd(-47f)
+        assertEquals(SheetPosition.PEEK, m.position)
+    }
+
+    // Seretan dari touchpad tidak boleh menggeser panel.
+    @Test fun dragsStartedOutsideTheHandleNeverMoveTheSheet() {
+        for (start in SheetPosition.entries) {
+            val m = KeyboardSheetModel(start)
+            m.onDragOutsideHandle(-500f); m.onDragOutsideHandle(+500f)
+            assertEquals(start, m.position)
+        }
+    }
+
+    @Test fun tappingTheHandleCyclesThroughAllPositions() {
+        val m = KeyboardSheetModel(SheetPosition.HIDDEN)
+        val seen = List(4) { m.onHandleTap(); m.position }
+        assertEquals(listOf(SheetPosition.PEEK, SheetPosition.EXPANDED, SheetPosition.HIDDEN, SheetPosition.PEEK), seen)
+    }
+
+    // FR-KBD-003 dan TalkBack
+    @Test fun imeShowRequestRaisesOnlyAHiddenSheet() {
+        val hidden = KeyboardSheetModel(SheetPosition.HIDDEN).also { it.onImeShowRequest() }
+        val expanded = KeyboardSheetModel(SheetPosition.EXPANDED).also { it.onImeShowRequest() }
+        assertEquals(SheetPosition.PEEK, hidden.position)
+        assertEquals(SheetPosition.EXPANDED, expanded.position)
+    }
+
+    @Test fun accessibilityToggleShowsAndHides() {
+        val m = KeyboardSheetModel(SheetPosition.EXPANDED)
+        m.onAccessibilityToggle(); assertEquals(SheetPosition.HIDDEN, m.position)
+        m.onAccessibilityToggle(); assertEquals(SheetPosition.PEEK, m.position)
+    }
+}
+
+class PowerHoldModelTest {
+    @Test fun shortTapNeverFires() {
+        val m = PowerHoldModel(); m.press(0)
+        assertFalse(m.tick(499)); m.release()
+        assertFalse(m.tick(10_000)); assertFalse(m.isPressed)
+    }
+
+    @Test fun firesExactlyOncePerPressAtHalfASecond() {
+        val m = PowerHoldModel(); m.press(1_000)
+        assertFalse(m.tick(1_499)); assertTrue(m.tick(1_500)); assertFalse(m.tick(1_600)); assertFalse(m.tick(5_000))
+        m.release(); m.press(6_000)
+        assertTrue(m.tick(6_500)) // tekanan baru dapat memicu lagi
+    }
+
+    @Test fun progressRisesLinearlyAndResetsOnRelease() {
+        val m = PowerHoldModel(); assertEquals(0f, m.progress(5))
+        m.press(0)
+        assertEquals(0.5f, m.progress(250), 0.001f); assertEquals(1f, m.progress(900))
+        m.release(); assertEquals(0f, m.progress(900))
+    }
+
+    @Test fun tickWithoutPressDoesNothing() = assertFalse(PowerHoldModel().tick(10_000))
+}
+
+class PairingCodeModelTest {
+    @Test fun onlyHexCharactersAreAcceptedUpToSix() {
+        val m = PairingCodeModel()
+        assertFalse(m.append('G')); assertFalse(m.append('z')); assertFalse(m.append(' '))
+        "a1B2c3".forEach { assertTrue(m.append(it)) }
+        assertEquals("A1B2C3", m.code); assertTrue(m.isComplete)
+        assertFalse(m.append('4')); assertEquals("A1B2C3", m.code)
+    }
+
+    @Test fun keypadHasExactlySixteenHexKeys() {
+        assertEquals(16, PairingCodeModel.KEYS.size)
+        assertTrue(PairingCodeModel.KEYS.all { it in '0'..'9' || it in 'A'..'F' })
+    }
+
+    @Test fun backspaceAndSubmitState() {
+        val m = PairingCodeModel(); "12345".forEach { m.append(it) }
+        assertFalse(m.canSubmit)
+        m.backspace(); assertEquals("1234", m.code)
+        "56".forEach { m.append(it) }; assertTrue(m.canSubmit)
+    }
+
+    @Test fun rejectionShowsErrorAndClearsCodeThenTypingClearsTheError() {
+        val m = PairingCodeModel(); "ABCDEF".forEach { m.append(it) }
+        m.onRejected(PairingFailure.BAD_SECRET)
+        assertEquals(PairingFailure.BAD_SECRET, m.error); assertEquals("", m.code)
+        m.append('1'); assertNull(m.error)
+    }
+}
+
+class TouchpadGestureModelTest {
+    private val m = TouchpadGestureModel()
+    @Test fun swipesBelowThresholdAreIgnoredAndAboveMapToDirections() {
+        assertNull(m.swipe(23f, 5f))
+        assertEquals(RemoteKey.RIGHT, m.swipe(24f, 5f)); assertEquals(RemoteKey.LEFT, m.swipe(-30f, 10f))
+        assertEquals(RemoteKey.DOWN, m.swipe(5f, 40f)); assertEquals(RemoteKey.UP, m.swipe(-5f, -40f))
+    }
+    @Test fun dominantAxisWinsAndTapIsOk() {
+        assertEquals(RemoteKey.DOWN, m.swipe(30f, 31f)); assertEquals(RemoteKey.RIGHT, m.swipe(31f, 30f))
+        assertEquals(RemoteKey.OK, m.tap())
+    }
+    @Test fun longSwipesRepeat() {
+        assertEquals(0, m.repeats(24f, 0f)); assertEquals(0, m.repeats(47f, 0f)); assertEquals(1, m.repeats(48f, 0f)); assertEquals(3, m.repeats(0f, -96f))
+        assertEquals(0, m.repeats(10f, 10f))
+    }
+}
+
+class SettingsModelTest {
+    // Keputusan pemilik (ADR 0006)
+    @Test fun ownerDefaults() {
+        val s = Settings()
+        assertFalse(s.physicalVolumeKeys); assertFalse(s.notificationActions)
+        assertEquals(ThemeMode.SYSTEM, s.theme); assertEquals(NavMode.DPAD, s.defaultNav); assertTrue(s.haptics)
+    }
+    @Test fun keyHeightNeverBelowTouchMinimum() {
+        for (size in ButtonSize.entries) assertTrue(Settings(buttonSize = size).keyHeightDp() >= Sizes.MIN_TOUCH)
+        assertTrue(Settings(buttonSize = ButtonSize.LARGE).keyHeightDp() > Settings().keyHeightDp())
+    }
+    @Test fun sensitivityMustBeInRange() {
+        for (bad in listOf(0, 4, -1)) assertTrue(runCatching { Settings(touchpadSensitivity = bad) }.isFailure)
+    }
+}
+
+class OnboardingModelTest {
+    private fun card(kind: TvKind, ir: Boolean, hid: Boolean = true) = OnboardingModel.cards(ir, hid).first { it.kind == kind }
+
+    @Test fun googleTvOffersNetworkThenBluetoothAndGoesToDiscovery() {
+        val c = card(TvKind.GOOGLE_TV, ir = true)
+        assertEquals(listOf(ChannelType.REMOTE_V2, ChannelType.BT_HID), c.channels)
+        assertEquals(OnboardingStep.DISCOVERY, OnboardingModel.nextAfterKind(c))
+    }
+    @Test fun samsungLgOffersIrAndBluetoothWithTheWifiNote() {
+        val c = card(TvKind.SAMSUNG_LG, ir = true)
+        assertEquals(listOf(ChannelType.IR, ChannelType.BT_HID), c.channels); assertEquals(CardNote.WIFI_NOT_SUPPORTED_YET, c.note)
+        assertEquals(OnboardingStep.IR_WIZARD, OnboardingModel.nextAfterKind(c))
+    }
+    @Test fun withoutIrEmitterSamsungFallsBackToBluetoothAndNonSmartHasNoChannel() {
+        val s = card(TvKind.SAMSUNG_LG, ir = false)
+        assertEquals(listOf(ChannelType.BT_HID), s.channels); assertEquals(OnboardingStep.BLUETOOTH_GUIDE, OnboardingModel.nextAfterKind(s))
+        val n = card(TvKind.NON_SMART, ir = false)
+        assertTrue(n.channels.isEmpty()); assertEquals(CardNote.NO_USABLE_CHANNEL, n.note); assertEquals(OnboardingStep.KIND, OnboardingModel.nextAfterKind(n))
+    }
+    @Test fun nonSmartWithIrGoesToTheWizard() = assertEquals(OnboardingStep.IR_WIZARD, OnboardingModel.nextAfterKind(card(TvKind.NON_SMART, ir = true)))
+    @Test fun noBluetoothHidRemovesHidEverywhere() {
+        for (c in OnboardingModel.cards(hasIrEmitter = true, hasBluetoothHid = false)) assertFalse(ChannelType.BT_HID in c.channels)
+    }
+    @Test fun fourCardsAndGoogleTvPathIsAtMostThreeInteractiveScreens() {
+        assertEquals(4, OnboardingModel.cards(true, true).size)
+        assertTrue(OnboardingModel.googleTvPath().count { it != OnboardingStep.DONE } <= 3)
+    }
+}
+
+class HealthChecksTest {
+    private fun ok() = HealthInputs(true, "192.168.1.20", "192.168.1.50", true, true, true, true, true, true, false, true, true)
+    private fun row(i: HealthInputs, item: HealthItem) = HealthChecks.evaluate(i).first { it.item == item }
+
+    @Test fun allGoodIsAllOk() {
+        val rows = HealthChecks.evaluate(ok())
+        assertTrue(rows.all { it.status == HealthStatus.OK && it.fix == FixAction.NONE }, rows.toString())
+        assertEquals(HealthStatus.OK, HealthChecks.overall(rows))
+    }
+    @Test fun differentSubnetIsAProblemWithMaskedDetail() {
+        val r = row(ok().copy(tvIp = "10.0.0.7"), HealthItem.SAME_SUBNET)
+        assertEquals(HealthStatus.PROBLEM, r.status); assertEquals("192.168.1.x / 10.0.0.x", r.detail)
+    }
+    @Test fun subnetHelperHandlesGarbage() {
+        assertEquals(true, HealthChecks.sameSubnet24("192.168.1.2", "192.168.1.200")); assertEquals(false, HealthChecks.sameSubnet24("192.168.1.2", "192.168.2.2"))
+        assertNull(HealthChecks.sameSubnet24(null, "1.2.3.4")); assertNull(HealthChecks.sameSubnet24("fe80::1", "1.2.3.4")); assertNull(HealthChecks.sameSubnet24("300.1.1.1", "1.1.1.1"))
+    }
+    @Test fun missingPermissionsAreWarningsWithAGrantAction() {
+        val i = ok().copy(notificationsGranted = false, bluetoothPermissionGranted = false, microphoneGranted = false)
+        for (item in listOf(HealthItem.NOTIFICATIONS, HealthItem.BLUETOOTH_PERMISSION, HealthItem.MICROPHONE)) {
+            assertEquals(HealthStatus.WARNING, row(i, item).status); assertEquals(FixAction.REQUEST_PERMISSION, row(i, item).fix)
+        }
+    }
+    @Test fun hidProfileMissingAndConflictAreProblems() {
+        assertEquals(HealthStatus.PROBLEM, row(ok().copy(hidProfileAvailable = false), HealthItem.HID_PROFILE).status)
+        assertEquals(HealthStatus.WARNING, row(ok().copy(hidProfileAvailable = null), HealthItem.HID_PROFILE).status)
+        assertEquals(HealthStatus.PROBLEM, row(ok().copy(hidRegisterConflict = true), HealthItem.HID_CONFLICT).status)
+    }
+    @Test fun wifiBatteryAndIrRows() {
+        assertEquals(FixAction.OPEN_WIFI_SETTINGS, row(ok().copy(wifiConnected = false), HealthItem.WIFI).fix)
+        assertEquals(FixAction.OPEN_BATTERY_SETTINGS, row(ok().copy(batteryOptimizationIgnored = false), HealthItem.BATTERY_OPTIMIZATION).fix)
+        assertEquals(HealthStatus.WARNING, row(ok().copy(irEmitterPresent = false), HealthItem.IR_EMITTER).status)
+        assertEquals(FixAction.RUN_DISCOVERY, row(ok().copy(tvFoundByDiscovery = false), HealthItem.DISCOVERY).fix)
+    }
+    @Test fun overallIsTheWorstStatus() {
+        assertEquals(HealthStatus.PROBLEM, HealthChecks.overall(HealthChecks.evaluate(ok().copy(wifiConnected = false))))
+        assertEquals(HealthStatus.WARNING, HealthChecks.overall(HealthChecks.evaluate(ok().copy(irEmitterPresent = false))))
+        assertEquals(HealthStatus.OK, HealthChecks.overall(emptyList()))
+    }
+    @Test fun oneRowPerItem() = assertEquals(HealthItem.entries.size, HealthChecks.evaluate(ok()).size)
+}
+
+class RemoteUiStateTest {
+    private val all = Cap.entries.toSet()
+    private fun v2(h: Health = Health.OK) = ChannelStatus(ChannelType.REMOTE_V2, all - Cap.MOUSE - Cap.VOICE, RemoteKey.entries.toSet(), h, true)
+    private fun ir(h: Health = Health.OK) = ChannelStatus(ChannelType.IR, setOf(Cap.NAV, Cap.VOLUME, Cap.POWER_OFF, Cap.POWER_ON), setOf(RemoteKey.POWER, RemoteKey.VOL_UP), h, true)
+
+    @Test fun wifiChipAndVolumeBarOnlyWithV2() {
+        val s = RemoteUiState.from(listOf(v2(), ir()), ChannelType.REMOTE_V2, VolumeLevel(7, 15, false), "com.app")
+        assertEquals(ChipKind.WIFI, s.chip); assertNull(s.banner); assertEquals(VolumeLevel(7, 15, false), s.volume); assertEquals("com.app", s.currentApp)
+        val ir = RemoteUiState.from(listOf(v2(Health.FAILED), ir()), ChannelType.IR, VolumeLevel(7, 15, false), "com.app")
+        assertEquals(ChipKind.IR, ir.chip); assertNull(ir.volume); assertNull(ir.currentApp)
+    }
+    @Test fun disconnectedShowsBannerWithIrAlternativeWhenAvailable() {
+        val s = RemoteUiState.from(listOf(v2(Health.FAILED), ir(Health.FAILED)), null, null, null)
+        assertEquals(ChipKind.DISCONNECTED, s.chip); assertEquals(ConnectionBanner(irAlternative = true), s.banner)
+        assertEquals(ConnectionBanner(irAlternative = false), RemoteUiState.from(listOf(v2(Health.FAILED)), null, null, null).banner)
+        assertEquals(DisabledReason.NOT_CONNECTED, s.key(RemoteKey.VOL_UP).reason)
+    }
+    @Test fun everyKeyAndCapabilityHasAStateWithAReasonWhenDisabled() {
+        val s = RemoteUiState.from(listOf(ir()), ChannelType.IR, null, null)
+        assertEquals(RemoteKey.entries.toSet(), s.keys.keys); assertEquals(Cap.entries.toSet(), s.capabilities.keys)
+        for (c in s.keys.values + s.capabilities.values) assertEquals(!c.enabled, c.reason != null)
+        assertEquals(DisabledReason.TEXT_NOT_ON_IR, s.cap(Cap.TEXT).reason); assertEquals(DisabledReason.IR_CODE_MISSING, s.key(RemoteKey.HOME).reason)
+        assertTrue(s.key(RemoteKey.VOL_UP).enabled); assertEquals(ChannelType.IR, s.key(RemoteKey.VOL_UP).via)
+    }
+    @Test fun staleActiveChannelFallsBackToAConnectedOne() {
+        assertEquals(ChipKind.IR, RemoteUiState.from(listOf(v2(Health.FAILED), ir()), ChannelType.REMOTE_V2, null, null).chip)
+    }
+}
