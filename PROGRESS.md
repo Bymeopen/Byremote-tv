@@ -23,7 +23,7 @@ AGP 9.5.1 + Gradle 9.9.1 + Kotlin 2.4.21: terbukti membangun (M0).
 | M1 core-protocol | DONE (JVM) | `./gradlew :core-protocol:test` → 43 tes, 0 gagal; sanity mutation `PairingSecret` (4 tes merah, dikembalikan, hijau lagi). Sisa M1: mock server TLS (dipindah ke M2 bersama transport, lihat bawah) |
 | M2 driver-atv | DONE (JVM+mock) | `driver-atv` (JVM): TLS pin TOFU, PairingSession, ControlSession (keyup `finally`, voice, power cerdas), backoff/Reconnector, probe port, dedup discovery, wake 6465 (eksperimental). 43 tes terhadap mock TLS. Mutasi: keyup/finally (2 dan 1 tes merah), pin TOFU (5 merah), backoff (1 merah); dipulihkan, hijau. **Sisa M2 → M5**: adaptor Android `NsdManager` + multicast lock ≤30 s dan identitas klien Android Keystore (Q-16) di `app`; reconnect berbasis IP-terakhir-lalu-discovery dirangkai di orkestrator |
 | M3 driver-ir/ir-db | DONE (JVM) | `driver-ir`: parser `.ir`, encoder NEC/NECext/Samsung32/RC5/SIRC/SIRC15/SIRC20 + raw, batas <2 s, `IrSender` (di luar main thread, tekan-tahan = kirim berulang), pemilih carrier, wizard. 32 tes; encoder dicocokkan dengan 5 tangkapan raw nyata (NEC, Samsung32, SIRC; RC5 hanya vs spesifikasi). Mutasi: inversi NEC (2 merah), batas 2 s (1), wizard (2), hold (JVM tes macet → gagal). `ir-db`: 85 berkas MIT + provenance (ADR 0003). **Sisa → M5**: adaptor `ConsumerIrManager` di `app` + FR-IR-001 deteksi emitter, FR-IR-005 impor berkas di UI. Kaseikyo/RC6/RCA/RC5X/Pioneer belum didukung (ditolak dengan nama) |
-| M4 driver-bthid | TODO | |
+| M4 driver-bthid | DONE (JVM) | `driver-bthid`: `BtHidManager` (state machine §9.3 berbasis channel, token generasi, timeout per state, deteksi profil/konflik, re-register, reconnect 2-4-8 s lalu menyerah), descriptor + report builder, scancode ASCII US (tes keunikan seluruh ASCII cetak), `HidInput` (key-up di `finally`, mouse dipecah). 38 tes waktu virtual. Tes menemukan bug indeks backoff (diperbaiki). Mutasi: token generasi (2), timeout CONNECTING, ambang menyerah, key-up, Shift: semua terdeteksi; 1 mutan ekuivalen → kode mubazir dihapus. **Sisa → M5**: adaptor `BluetoothHidDevice` di `app`, FGS. Semua perilaku nyata PENDING-DEVICE (S-05..S-09) |
 | M5 orkestrator/data/layanan | TODO | |
 | M6 UI | TODO | |
 | M7 pengerasan/audit | TODO | |
@@ -35,11 +35,12 @@ AGP 9.5.1 + Gradle 9.9.1 + Kotlin 2.4.21: terbukti membangun (M0).
 - Basis CC0 Lucaslhm hanya 3 dari 397 berkas TV yang memenuhi syarat lisensi (ADR 0003); dipakai flipperdevices/IRDB (MIT). Polytron/Xiaomi/Aqua/Coocaa tanpa kode.
 - `git sparse-checkout set docs` yang salah dijalankan di repo proyek (karena `cd` gagal) sempat menyembunyikan folder; dipulihkan dengan `git sparse-checkout disable`, tanpa kehilangan commit. Aturan: selalu `cd X || exit`.
 
+- Ketegangan FR-BT-003 (≤60 s vs menyerah setelah 3 kali) diselesaikan di ADR 0004; perlu bukti S-07.
+
 ## Keputusan terbuka
 - Q-17b: lisensi `polo.proto` di AOSP belum diverifikasi (lihat NOTICE).
 - Namespace `id.byremote.tv` bersifat sementara (ADR 0001).
 - Mock server TLS Remote v2 ditaruh bersama transport TLS (M2) karena butuh soket; mesin pesan sudah teruji tanpa I/O.
 
 ## Langkah berikutnya
-1. M4 `driver-bthid` (state machine murni §9.3).
-2. M5: adaptor Android NSD + Keystore, orkestrator, Room, FGS.
+1. M5: adaptor Android NSD + Keystore, orkestrator, Room, FGS.

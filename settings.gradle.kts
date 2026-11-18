@@ -16,4 +16,5 @@ rootProject.name = "byremote-tv"
 include(":core-protocol")
 include(":driver-atv")
 include(":driver-ir")
+include(":driver-bthid")
 include(":app")

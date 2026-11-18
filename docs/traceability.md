@@ -29,4 +29,13 @@ Status: `JVM` = lulus tes unit JVM · `MOCK` = lulus tes terhadap mock · `DEV` 
 | FR-IR-004 (DB offline + provenance) | `ir-db/`, `scripts/import-flipper-irdb.py`, `check-ir-provenance.py` | `FlipperIrParserTest.everyShippedIrFileParsesCleanlyAndEncodes` | JVM; ADR 0003 |
 | FR-IR-005 (impor `.ir`, protokol tak dikenal ditolak) | driver-ir `FlipperIrParser`, `IrEncoder` | `FlipperIrParserTest`, `IrEncoderRealDataTest` | JVM; UI impor TODO M6 |
 | FR-IR-001 (deteksi emitter) | driver-ir `IrTransmitter.hasEmitter`; adaptor TODO M5 | `IrSenderTest.noEmitterSendsNothing` | sebagian |
+| FR-BT-001 (state machine, callback basi, 15 s) | driver-bthid `BtHidManager` | `BtHidManagerTest` (+mutasi) | JVM; DEV (S-05) |
+| FR-BT-002 (re-register otomatis) | `BtHidManager` | `BtHidManagerTest` | JVM; butuh FGS (M5); DEV (S-05, H-09) |
+| FR-BT-003 (reconnect, backoff ≥2 s, menyerah) | `BtHidManager` | `BtHidManagerTest` | JVM; ADR 0004; DEV (S-07, S-08) |
+| FR-BT-004 (konflik registerApp) | `BtHidManager` | `BtHidManagerTest` | JVM; DEV (S-05) |
+| FR-BT-005 (profil tidak tersedia 5 s, pulih terlambat) | `BtHidManager` | `BtHidManagerTest` | JVM; DEV (S-06) |
+| FR-BT-006 (descriptor, Consumer-only) | `HidDescriptors` | `HidDescriptorsTest` | JVM; DEV |
+| FR-BT-007 (ASCII/US, non-ASCII dibuang) | `HidKeyboardText`, `HidInput` | `HidKeyboardTextTest`, `HidInputTest` | JVM |
+| FR-BT-008 (HOGP) | — | — | Tidak-dikerjakan (v2, PRD) |
+| FR-TP-002 (mouse HID relatif, bagian driver) | `HidInput.moveMouse` | `HidInputTest` | JVM; UI TODO M6 |
 | Semua FR lain Must/Should | — | — | TODO (lihat PROGRESS.md) |

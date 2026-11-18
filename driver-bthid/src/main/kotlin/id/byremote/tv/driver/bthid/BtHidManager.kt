@@ -1,0 +1,228 @@
+package id.byremote.tv.driver.bthid
+
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharedFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.launch
+
+/** Batas waktu per state (§9.3 PRD) dan kebijakan reconnect (FR-BT-003). */
+class HidTimings(
+    val proxyBindingMs: Long = 5_000,
+    val registeringMs: Long = 5_000,
+    val connectingMs: Long = 15_000,
+    val disconnectingMs: Long = 5_000,
+    /** Backoff minimum 2 detik karena Google TV bisa me-restart aplikasi saat `Configuration.keyboard` berubah [Komunitas]. */
+    val reconnectBackoffMs: List<Long> = listOf(2_000, 4_000, 8_000),
+)
+
+/**
+ * State machine HID (FR-BT-001..005). Semua input diproses serial oleh satu coroutine; status berubah hanya karena callback
+ * platform, perintah pengguna, atau timeout. Setiap callback membawa token generasi; yang basi diabaikan.
+ * Generasi naik pada [start], re-register, [stop], dan Bluetooth mati.
+ */
+class BtHidManager(
+    private val platform: HidPlatform,
+    private val scope: CoroutineScope,
+    private val timings: HidTimings = HidTimings(),
+    private val profile: HidProfile = HidProfile.FULL,
+) {
+    private sealed interface Input {
+        data class ProxyReady(val gen: Long) : Input
+        data class AppStatus(val gen: Long, val registered: Boolean) : Input
+        data class Link(val gen: Long, val address: String, val event: LinkEvent) : Input
+        data class BluetoothEnabled(val enabled: Boolean) : Input
+        data class Timeout(val seq: Long) : Input
+        data class Reconnect(val seq: Long) : Input
+        data class UserConnect(val address: String) : Input
+        data object UserDisconnect : Input
+        data object Start : Input
+        data object Stop : Input
+    }
+
+    private val inbox = Channel<Input>(Channel.UNLIMITED)
+    private val mutableState = MutableStateFlow<HidState>(HidState.Idle)
+    private val mutableNotices = MutableSharedFlow<HidNotice>(extraBufferCapacity = NOTICE_BUFFER)
+
+    val state: StateFlow<HidState> get() = mutableState
+    val notices: SharedFlow<HidNotice> get() = mutableNotices
+
+    // Hanya disentuh dari coroutine pemroses.
+    private var generation = 0L
+    private var seq = 0L
+    private var timer: Job? = null
+    private var wantedAddress: String? = null
+    private var consecutiveFailures = 0
+    private var started = false
+
+    init {
+        scope.launch { for (input in inbox) process(input) }
+    }
+
+    fun start() = post(Input.Start)
+    fun stop() = post(Input.Stop)
+    fun connect(address: String) = post(Input.UserConnect(address))
+    fun disconnect() = post(Input.UserDisconnect)
+
+    // Callback dari adaptor platform:
+    fun onProxyReady(generation: Long) = post(Input.ProxyReady(generation))
+    fun onAppStatusChanged(generation: Long, registered: Boolean) = post(Input.AppStatus(generation, registered))
+    fun onConnectionStateChanged(generation: Long, address: String, event: LinkEvent) = post(Input.Link(generation, address, event))
+    fun onBluetoothStateChanged(enabled: Boolean) = post(Input.BluetoothEnabled(enabled))
+
+    private fun post(input: Input) { inbox.trySend(input) }
+
+    private fun process(input: Input) {
+        when (input) {
+            Input.Start -> { started = true; beginBinding() }
+            Input.Stop -> shutdown()
+            is Input.BluetoothEnabled -> onBluetooth(input.enabled)
+            is Input.ProxyReady -> if (input.gen == generation) onProxyReady()
+            is Input.AppStatus -> if (input.gen == generation) onAppStatus(input.registered)
+            is Input.Link -> if (input.gen == generation) onLink(input.address, input.event)
+            is Input.Timeout -> if (input.seq == seq) onTimeout()
+            is Input.Reconnect -> if (input.seq == seq) attemptConnect()
+            is Input.UserConnect -> { wantedAddress = input.address; consecutiveFailures = 0; if (state.value == HidState.Registered) attemptConnect() }
+            Input.UserDisconnect -> onUserDisconnect()
+        }
+    }
+
+    private fun transition(next: HidState, timeoutMs: Long? = null) {
+        seq++
+        timer?.cancel()
+        timer = null
+        mutableState.value = next
+        if (timeoutMs != null) {
+            val mine = seq
+            timer = scope.launch { delay(timeoutMs); inbox.send(Input.Timeout(mine)) }
+        }
+    }
+
+    private fun beginBinding() {
+        generation++
+        transition(HidState.ProxyBinding, timings.proxyBindingMs)
+        platform.bindProfile(generation)
+    }
+
+    private fun beginRegistering() {
+        transition(HidState.Registering, timings.registeringMs)
+        platform.register(generation, HidDescriptors.descriptor(profile))
+    }
+
+    private fun onProxyReady() {
+        if (state.value == HidState.ProxyBinding || state.value == HidState.ProfileUnavailable) beginRegistering()
+    }
+
+    private fun onAppStatus(registered: Boolean) {
+        val s = state.value
+        when {
+            registered && (s == HidState.Registering || s == HidState.RegisterConflict) -> {
+                transition(HidState.Registered)
+                wantedAddress?.let { attemptConnect() }
+            }
+            !registered && (s == HidState.Registering) -> conflict()
+            !registered && (s == HidState.Registered || s is HidState.Connecting || s is HidState.Connected || s is HidState.Disconnecting) -> {
+                // FR-BT-002: dilepas sistem tanpa diminta (mis. tidak di foreground / Bluetooth berkedip) → daftar ulang.
+                generation++
+                beginRegistering()
+                mutableNotices.tryEmit(HidNotice.ReRegistered)
+            }
+        }
+    }
+
+    private fun conflict() {
+        transition(HidState.RegisterConflict)
+        mutableNotices.tryEmit(HidNotice.RegisterConflict)
+    }
+
+    private fun attemptConnect() {
+        val address = wantedAddress ?: return
+        if (state.value != HidState.Registered) return
+        transition(HidState.Connecting(address), timings.connectingMs)
+        if (!platform.connect(address)) onConnectFailed()
+    }
+
+    private fun onConnectFailed() {
+        consecutiveFailures++
+        transition(HidState.Registered)
+        if (consecutiveFailures >= timings.reconnectBackoffMs.size) {
+            wantedAddress = null // berhenti agresif; koneksi dari sisi TV tetap diterima (FR-BT-003)
+            mutableNotices.tryEmit(HidNotice.ReconnectGaveUp)
+        } else scheduleReconnect()
+    }
+
+    private fun scheduleReconnect() {
+        val wait = timings.reconnectBackoffMs[(consecutiveFailures - 1).coerceIn(0, timings.reconnectBackoffMs.lastIndex)]
+        val mine = seq
+        timer = scope.launch { delay(wait); inbox.send(Input.Reconnect(mine)) }
+    }
+
+    private fun onLink(address: String, event: LinkEvent) {
+        val s = state.value
+        when (event) {
+            LinkEvent.CONNECTED -> if (s is HidState.Connecting || s == HidState.Registered) {
+                consecutiveFailures = 0 // juga menerima koneksi yang diinisiasi TV
+                transition(HidState.Connected(address))
+            }
+            LinkEvent.DISCONNECTED -> when {
+                s is HidState.Connected && s.address == address -> {
+                    transition(HidState.Registered)
+                    if (wantedAddress != null) scheduleReconnect()
+                }
+                s is HidState.Connecting && s.address == address -> onConnectFailed()
+                s is HidState.Disconnecting && s.address == address -> transition(HidState.Registered)
+            }
+        }
+    }
+
+    private fun onUserDisconnect() {
+        wantedAddress = null
+        consecutiveFailures = 0
+        val s = state.value
+        val address = when (s) { is HidState.Connected -> s.address; is HidState.Connecting -> s.address; else -> return }
+        transition(HidState.Disconnecting(address), timings.disconnectingMs)
+        platform.disconnect(address)
+    }
+
+    private fun onTimeout() {
+        when (state.value) {
+            HidState.ProxyBinding -> {
+                transition(HidState.ProfileUnavailable)
+                mutableNotices.tryEmit(HidNotice.ProfileUnavailable)
+            }
+            HidState.Registering -> conflict()
+            is HidState.Connecting -> onConnectFailed()
+            is HidState.Disconnecting -> {
+                platform.unregister() // paksa lepas, lalu daftar ulang dari awal
+                beginBinding()
+            }
+            else -> Unit
+        }
+    }
+
+    private fun onBluetooth(enabled: Boolean) {
+        if (!enabled) {
+            if (!started) return
+            platform.release()
+            transition(HidState.BluetoothOff)
+        } else if (started && state.value == HidState.BluetoothOff) beginBinding()
+    }
+
+    private fun shutdown() {
+        started = false
+        generation++
+        wantedAddress = null
+        consecutiveFailures = 0
+        platform.unregister()
+        platform.release()
+        transition(HidState.Idle)
+    }
+
+    companion object {
+        private const val NOTICE_BUFFER = 16
+    }
+}
