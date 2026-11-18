@@ -14,7 +14,7 @@ def check(root: pathlib.Path) -> list[str]:
     if not isinstance(entries, dict):
         return ["PROVENANCE.json harus berupa objek {path: {source, commit, license}}"]
     files = sorted(str(p.relative_to(root)) for p in root.rglob("*")
-                   if p.is_file() and p.name not in ("PROVENANCE.json", "README.md"))
+                   if p.is_file() and p.name not in ("PROVENANCE.json", "README.md") and "LICENSES" not in p.relative_to(root).parts)
     for f in files:
         e = entries.get(f)
         if e is None:

@@ -18,5 +18,9 @@ Atribusi komponen pihak ketiga
    cek repositori AOSP sebelum rilis, tercatat sebagai Q-17b di PROGRESS.md].
 4. Protocol Buffers (protobuf-javalite), BSD-3-Clause. Kotlin dan kotlinx.coroutines, Apache-2.0.
 
+5. Database IR (ir-db/tv): subset flipperdevices/IRDB, MIT, Copyright (c) Flipper Zero,
+   https://github.com/flipperdevices/IRDB (commit f7b15366521cc81ba11b341538f0097bddbb748b).
+   Teks lisensi: ir-db/LICENSES/flipperdevices-IRDB-MIT.txt; provenance per berkas: ir-db/PROVENANCE.json.
+
 Dependensi uji (tidak dikirim di APK): BouncyCastle (MIT), kotlin-test.
 Daftar lengkap dependensi runtime akan dipindai di M7 (docs/audit-v1.md).

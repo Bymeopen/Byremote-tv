@@ -1,0 +1,75 @@
+package id.byremote.tv.driver.ir
+
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+
+/** Pembungkus `ConsumerIrManager` (adaptor Android di `app`). `transmit` bersifat sinkron/memblokir. */
+interface IrTransmitter {
+    val hasEmitter: Boolean
+    /** Rentang frekuensi pembawa yang didukung perangkat, dalam Hz (dari `getCarrierFrequencies()`). */
+    val carrierRangesHz: List<IntRange>
+    fun transmit(carrierHz: Int, durationsUs: IntArray)
+}
+
+sealed interface SendResult {
+    data object Sent : SendResult
+    data object NoEmitter : SendResult
+    data object UnsupportedCarrier : SendResult
+    /** Pola ≥ 2 detik tidak dikirim oleh `ConsumerIrManager` [Fakta]. */
+    data object TooLong : SendResult
+}
+
+/** Memilih frekuensi pembawa yang didukung: persis bila dalam rentang, bila tidak tepi terdekat dalam 5%. */
+object CarrierSelector {
+    private const val TOLERANCE = 0.05 // [Opini]: selisih ≤5% umumnya masih diterima penerima IR
+
+    fun pick(desiredHz: Int, ranges: List<IntRange>): Int? {
+        if (ranges.any { desiredHz in it }) return desiredHz
+        val nearest = ranges.flatMap { listOf(it.first, it.last) }.minByOrNull { kotlin.math.abs(it - desiredHz) } ?: return null
+        return nearest.takeIf { kotlin.math.abs(it - desiredHz) <= desiredHz * TOLERANCE }
+    }
+}
+
+/** Pengirim IR: validasi, kirim di luar main thread (NFR-REL-01), dan tekan-tahan = kirim berulang (FR-IR-002). */
+class IrSender(
+    private val transmitter: IrTransmitter,
+    private val io: CoroutineDispatcher = Dispatchers.IO,
+) {
+    suspend fun send(pattern: IrPattern): SendResult {
+        if (!transmitter.hasEmitter) return SendResult.NoEmitter
+        if (pattern.totalUs >= IrPattern.MAX_TOTAL_US) return SendResult.TooLong
+        val carrier = CarrierSelector.pick(pattern.carrierHz, transmitter.carrierRangesHz) ?: return SendResult.UnsupportedCarrier
+        withContext(io) { transmitter.transmit(carrier, pattern.durationsUs) }
+        return SendResult.Sent
+    }
+
+    /** Kirim sekali, lalu ulangi tiap [repeatIntervalMs] selama [whileHeld] berjalan; berhenti segera saat dilepas. */
+    suspend fun hold(pattern: IrPattern, repeatIntervalMs: Long = DEFAULT_REPEAT_MS, whileHeld: suspend () -> Unit): SendResult {
+        val first = send(pattern)
+        if (first != SendResult.Sent) return first
+        coroutineScope {
+            val repeater = launch {
+                while (true) {
+                    delay(repeatIntervalMs)
+                    send(pattern)
+                }
+            }
+            try {
+                whileHeld()
+            } finally {
+                repeater.cancelAndJoin()
+            }
+        }
+        return SendResult.Sent
+    }
+
+    companion object {
+        /** Sekitar satu frame NEC (±108 ms) [Perkiraan]; frame penuh diulang, bukan kode repeat khusus. */
+        const val DEFAULT_REPEAT_MS: Long = 110
+    }
+}

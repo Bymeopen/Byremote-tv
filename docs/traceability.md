@@ -24,4 +24,9 @@ Status: `JVM` = lulus tes unit JVM · `MOCK` = lulus tes terhadap mock · `DEV` 
 | FR-PWR-001 (power cerdas) | driver-atv `ControlSession.wake` | `ControlSessionTest` | MOCK |
 | FR-PWR-002 (wake 6465, eksperimental) | driver-atv `WakePortClient` | `WakePortTest` | MOCK; isi pesan 6465 [Belum diverifikasi], DEV (S-11) |
 | FR-VOI-001 (suara) | driver-atv `ControlSession.startVoice` | `ControlSessionTest` | MOCK; audio DEV (S-04) |
+| FR-IR-002 (transmit di thread latar, <2 s, tekan-tahan) | driver-ir `IrSender`, `IrEncoder` | `IrSenderTest`, `IrEncoderRealDataTest` (+mutasi) | JVM; pengiriman fisik DEV (S-15) |
+| FR-IR-003 (wizard coba kode) | driver-ir `CodeTrialWizard`, `IrCandidates` | `CodeTrialWizardTest` | JVM; UI TODO M6 |
+| FR-IR-004 (DB offline + provenance) | `ir-db/`, `scripts/import-flipper-irdb.py`, `check-ir-provenance.py` | `FlipperIrParserTest.everyShippedIrFileParsesCleanlyAndEncodes` | JVM; ADR 0003 |
+| FR-IR-005 (impor `.ir`, protokol tak dikenal ditolak) | driver-ir `FlipperIrParser`, `IrEncoder` | `FlipperIrParserTest`, `IrEncoderRealDataTest` | JVM; UI impor TODO M6 |
+| FR-IR-001 (deteksi emitter) | driver-ir `IrTransmitter.hasEmitter`; adaptor TODO M5 | `IrSenderTest.noEmitterSendsNothing` | sebagian |
 | Semua FR lain Must/Should | — | — | TODO (lihat PROGRESS.md) |

@@ -15,4 +15,5 @@ dependencyResolutionManagement {
 rootProject.name = "byremote-tv"
 include(":core-protocol")
 include(":driver-atv")
+include(":driver-ir")
 include(":app")

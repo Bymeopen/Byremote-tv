@@ -12,7 +12,7 @@ jobs:
       - name: Provenance IR
         run: scripts/check-ir-provenance.py
       - name: Tes JVM
-        run: ./gradlew :core-protocol:test :driver-atv:test --no-daemon
+        run: ./gradlew :core-protocol:test :driver-atv:test :driver-ir:test --no-daemon
       - name: Semua @Test benar-benar berjalan
         run: scripts/check-test-counts.py
       - name: Build APK debug + lint
