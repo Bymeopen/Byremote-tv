@@ -16,11 +16,11 @@ class ForgetTvTest {
 
     private class Tvs(private val order: ArrayList<String>) : TvStore {
         val deleted = mutableListOf<Long>()
-        override fun delete(tvId: Long) { order += "tv"; deleted += tvId }
+        override suspend fun delete(tvId: Long) { order += "tv"; deleted += tvId }
     }
 
     // FR-SET-004
-    @Test fun forgettingRemovesKeyAndPinThenTheTvRecord() {
+    @Test fun forgettingRemovesKeyAndPinThenTheTvRecord() = kotlinx.coroutines.runBlocking {
         val c = Creds(); val t = Tvs(c.order); val log = DiagLog { 0 }
         ForgetTv(c, t, log).forget(1)
         assertFalse(c.hasAny(1))
@@ -30,7 +30,7 @@ class ForgetTvTest {
         assertTrue(log.export().contains("tv_forgotten"))
     }
 
-    @Test fun ifCredentialsSurviveTheTvRecordIsKeptAndAnErrorIsRaised() {
+    @Test fun ifCredentialsSurviveTheTvRecordIsKeptAndAnErrorIsRaised() = kotlinx.coroutines.runBlocking<Unit> {
         val c = Creds(deletes = false); val t = Tvs(c.order)
         assertFailsWith<IllegalStateException> { ForgetTv(c, t, DiagLog { 0 }).forget(1) }
         assertTrue(t.deleted.isEmpty())

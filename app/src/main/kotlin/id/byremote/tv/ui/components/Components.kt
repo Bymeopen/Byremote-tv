@@ -1,0 +1,254 @@
+package id.byremote.tv.ui.components
+
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.waitForUpOrCancellation
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.sizeIn
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.disabled
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import id.byremote.tv.controller.ChannelType
+import id.byremote.tv.controller.ui.ChipKind
+import id.byremote.tv.controller.ui.HealthStatus
+import id.byremote.tv.controller.ui.Motion
+import id.byremote.tv.controller.ui.PowerHoldModel
+import id.byremote.tv.controller.ui.Sizes
+import id.byremote.tv.controller.ui.Spacing
+import id.byremote.tv.ui.theme.LocalStatusColors
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+
+/** Opasitas kontrol nonaktif (≈38%, PRD/riset): masih dapat diketuk untuk menampilkan alasan. */
+const val DISABLED_ALPHA = 0.38f
+
+/**
+ * Tombol remote. Bila [enabled] false tetap dapat diketuk: yang terjadi adalah [onDisabledTap] (menampilkan alasan),
+ * bukan diam-diam tidak berfungsi. Tinggi minimum mengikuti target sentuh 48 dp.
+ */
+@Composable
+fun KeyButton(
+    label: String?,
+    description: String,
+    icon: ImageVector?,
+    enabled: Boolean,
+    onClick: () -> Unit,
+    onDisabledTap: () -> Unit,
+    modifier: Modifier = Modifier,
+    height: Dp = Sizes.KEY_HEIGHT.dp,
+    haptics: Boolean = true,
+    onHoldStart: (() -> Unit)? = null,
+    onHoldEnd: (() -> Unit)? = null,
+) {
+    val haptic = LocalHapticFeedback.current
+    val shape = RoundedCornerShape(id.byremote.tv.controller.ui.Radius.SMALL.dp)
+    Box(
+        modifier = modifier
+            .heightIn(min = maxOf(height, Sizes.MIN_TOUCH.dp))
+            .sizeIn(minWidth = Sizes.MIN_TOUCH.dp)
+            .alpha(if (enabled) 1f else DISABLED_ALPHA)
+            .background(MaterialTheme.colorScheme.primaryContainer, shape)
+            .border(BorderStroke(1.dp, MaterialTheme.colorScheme.outline), shape)
+            .semantics(mergeDescendants = true) {
+                contentDescription = description
+                role = Role.Button
+                // Aksi semantik: TalkBack/switch access mengaktifkan lewat sini (gesture kustom di bawah tidak terlihat oleh layanan aksesibilitas).
+                onClick(label = description) { if (enabled) onClick() else onDisabledTap(); true }
+                if (!enabled) disabled()
+            }
+            .pointerInput(enabled, onHoldStart, onHoldEnd) {
+                awaitEachGesture {
+                    awaitFirstDown()
+                    if (!enabled) {
+                        if (waitForUpOrCancellation() != null) onDisabledTap()
+                    } else {
+                        onHoldStart?.invoke()
+                        val up = waitForUpOrCancellation()
+                        onHoldEnd?.invoke()
+                        if (up != null) {
+                            if (haptics) haptic.performHapticFeedback(HapticFeedbackType.Confirm)
+                            onClick()
+                        }
+                    }
+                }
+            },
+        contentAlignment = Alignment.Center,
+    ) {
+        Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S.dp), verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(horizontal = Spacing.M.dp)) {
+            if (icon != null) Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.onPrimaryContainer, modifier = Modifier.size(24.dp))
+            if (label != null) Text(label, color = MaterialTheme.colorScheme.onPrimaryContainer, style = MaterialTheme.typography.labelLarge)
+        }
+    }
+}
+
+/** Power: harus ditahan 0,5 detik (ADR 0006); progres terlihat; TalkBack punya aksi kustom "kirim" (tanpa menahan). */
+@Composable
+fun PowerHoldButton(
+    description: String,
+    sendActionLabel: String,
+    enabled: Boolean,
+    onFire: () -> Unit,
+    onDisabledTap: () -> Unit,
+    onShortTap: () -> Unit,
+    modifier: Modifier = Modifier,
+    clock: () -> Long = System::currentTimeMillis,
+) {
+    val model = remember { PowerHoldModel() }
+    var progress by remember { androidx.compose.runtime.mutableFloatStateOf(0f) }
+    val haptic = LocalHapticFeedback.current
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    val shape = RoundedCornerShape(id.byremote.tv.controller.ui.Radius.SMALL.dp)
+    Column(modifier.alpha(if (enabled) 1f else DISABLED_ALPHA)) {
+        Box(
+            Modifier
+                .sizeIn(minWidth = Sizes.MIN_TOUCH.dp, minHeight = Sizes.MIN_TOUCH.dp)
+                .background(MaterialTheme.colorScheme.error, shape)
+                .semantics(mergeDescendants = true) {
+                    contentDescription = description
+                    role = Role.Button
+                    // Pengguna TalkBack tidak bisa "menahan": aktivasi semantik langsung mengirim.
+                    onClick(label = sendActionLabel) { if (enabled) onFire() else onDisabledTap(); true }
+                    customActions = listOf(CustomAccessibilityAction(sendActionLabel) { if (enabled) onFire() else onDisabledTap(); true })
+                    if (!enabled) disabled()
+                }
+                .pointerInput(enabled) {
+                    awaitEachGesture {
+                        awaitFirstDown()
+                        if (!enabled) { if (waitForUpOrCancellation() != null) onDisabledTap(); return@awaitEachGesture }
+                        model.press(clock())
+                        // Loop indikator + pemicu dijalankan langsung dari gestur (bukan lewat state/recompose) agar deterministik.
+                        val ticker = scope.launch {
+                            while (true) {
+                                progress = model.progress(clock())
+                                if (model.tick(clock())) { haptic.performHapticFeedback(HapticFeedbackType.Confirm); onFire() }
+                                delay(30)
+                            }
+                        }
+                        val up = waitForUpOrCancellation()
+                        ticker.cancel()
+                        val short = !model.tick(clock()) && !model.hasFired && up != null
+                        model.release(); progress = 0f
+                        if (short) onShortTap() // tap singkat: hanya petunjuk "tahan", tidak mengirim apa pun
+                    }
+                },
+            contentAlignment = Alignment.Center,
+        ) { Icon(PowerIcon, contentDescription = null, tint = MaterialTheme.colorScheme.onError, modifier = Modifier.size(24.dp)) }
+        LinearProgressIndicator(progress = { progress }, modifier = Modifier.width(Sizes.MIN_TOUCH.dp).padding(top = Spacing.XS.dp), color = MaterialTheme.colorScheme.error, trackColor = MaterialTheme.colorScheme.background)
+    }
+}
+
+@Composable
+fun StatusChip(kind: ChipKind, text: String, modifier: Modifier = Modifier, onClick: () -> Unit) {
+    val colors = LocalStatusColors.current
+    val color = when (kind) {
+        ChipKind.WIFI, ChipKind.BLUETOOTH -> colors.success
+        ChipKind.IR -> MaterialTheme.colorScheme.primary
+        ChipKind.DISCONNECTED -> MaterialTheme.colorScheme.error
+    }
+    Row(
+        modifier
+            .heightIn(min = Sizes.MIN_TOUCH.dp)
+            .border(BorderStroke(1.dp, color), RoundedCornerShape(id.byremote.tv.controller.ui.Radius.FULL.dp))
+            .clickable(role = Role.Button, onClick = onClick)
+            .padding(horizontal = Spacing.M.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(Spacing.S.dp),
+    ) {
+        Box(Modifier.size(10.dp).background(color, RoundedCornerShape(50)))
+        Text(text, color = color, style = MaterialTheme.typography.labelLarge)
+    }
+}
+
+@Composable
+fun HealthDot(status: HealthStatus) {
+    val colors = LocalStatusColors.current
+    val c = when (status) { HealthStatus.OK -> colors.success; HealthStatus.WARNING -> colors.warning; HealthStatus.PROBLEM -> MaterialTheme.colorScheme.error }
+    Box(Modifier.size(12.dp).background(c, RoundedCornerShape(50)))
+}
+
+@Composable
+fun PrimaryAction(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true) {
+    Button(onClick, modifier.heightIn(min = Sizes.KEY_HEIGHT.dp).fillMaxWidth(), enabled = enabled, shape = RoundedCornerShape(id.byremote.tv.controller.ui.Radius.SMALL.dp),
+        colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary, contentColor = MaterialTheme.colorScheme.onPrimary)) { Text(text, style = MaterialTheme.typography.labelLarge) }
+}
+
+@Composable
+fun SecondaryAction(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true) {
+    OutlinedButton(onClick, modifier.heightIn(min = Sizes.MIN_TOUCH.dp), enabled = enabled, shape = RoundedCornerShape(id.byremote.tv.controller.ui.Radius.SMALL.dp),
+        contentPadding = PaddingValues(horizontal = Spacing.L.dp)) { Text(text, style = MaterialTheme.typography.labelLarge) }
+}
+
+@Composable
+fun ScreenTitle(text: String, modifier: Modifier = Modifier) =
+    Text(text, style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onBackground, modifier = modifier.semantics { role = Role.Button; contentDescription = text }.padding(vertical = Spacing.S.dp))
+
+@Composable
+fun SectionLabel(text: String) =
+    Text(text, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = Spacing.L.dp, bottom = Spacing.XS.dp))
+
+@Composable
+fun Hint(text: String, modifier: Modifier = Modifier, error: Boolean = false) =
+    Text(text, style = MaterialTheme.typography.bodyLarge, color = if (error) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Start, modifier = modifier)
+
+@Composable
+fun Divider() = HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.4f))
+
+/** Baris daftar ≥56 dp yang seluruhnya dapat diketuk. */
+@Composable
+fun ListRow(title: String, modifier: Modifier = Modifier, subtitle: String? = null, trailing: @Composable (() -> Unit)? = null, onClick: (() -> Unit)? = null) {
+    Row(
+        modifier.fillMaxWidth().heightIn(min = Sizes.KEY_HEIGHT.dp).let { if (onClick != null) it.clickable(role = Role.Button, onClick = onClick) else it }.padding(vertical = Spacing.S.dp),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.M.dp),
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text(title, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
+            if (subtitle != null) Text(subtitle, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        trailing?.invoke()
+    }
+}

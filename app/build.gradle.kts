@@ -5,7 +5,8 @@ plugins {
 
 android {
     namespace = "id.byremote.tv"
-    compileSdk = 36
+    // Compose 1.12 mensyaratkan compileSdk 37; targetSdk TETAP 36 (FR-SET-003: perilaku runtime Android 17 belum diadopsi).
+    compileSdk = 37
 
     defaultConfig {
         applicationId = "id.byremote.tv"
@@ -17,10 +18,11 @@ android {
 
     lint {
         // Disengaja: targetSdk tetap 36 sampai alur izin jaringan lokal selesai (FR-SET-003); compileSdk dipin ke yang diverifikasi.
-        disable += setOf("OldTargetApi", "GradleDependency")
+        // UseKtx: core-ktx sengaja tidak dipakai (ukuran APK). PluralsCandidate: bahasa Indonesia tidak punya bentuk jamak.
+        disable += setOf("OldTargetApi", "GradleDependency", "UseKtx", "PluralsCandidate")
     }
 
-    buildFeatures { compose = true }
+    buildFeatures { compose = true; buildConfig = true }
     testOptions { unitTests.isIncludeAndroidResources = true }
 
     // Database IR (ir-db/) ikut dikemas sebagai aset; path di app: tv/<Merek>/<berkas>.ir
@@ -59,6 +61,6 @@ dependencies {
     testImplementation(libs.robolectric)
     testImplementation(platform(libs.compose.bom))
     testImplementation(libs.compose.ui.test.junit4)
-    testImplementation(libs.compose.ui.test.manifest)
+    debugImplementation(libs.compose.ui.test.manifest)
     testImplementation(libs.kotlin.test)
 }

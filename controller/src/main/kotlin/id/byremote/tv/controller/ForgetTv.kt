@@ -7,12 +7,12 @@ interface CredentialStore {
 }
 
 interface TvStore {
-    fun delete(tvId: Long)
+    suspend fun delete(tvId: Long)
 }
 
 /** FR-SET-004: "Lupakan TV" menghapus kunci klien dan pin sertifikat, lalu catatan TV. Kredensial dihapus lebih dulu. */
 class ForgetTv(private val credentials: CredentialStore, private val tvs: TvStore, private val log: DiagLog) {
-    fun forget(tvId: Long) {
+    suspend fun forget(tvId: Long) {
         credentials.deleteAll(tvId)
         check(!credentials.hasAny(tvId)) { "kredensial TV $tvId masih ada setelah dihapus" }
         tvs.delete(tvId)

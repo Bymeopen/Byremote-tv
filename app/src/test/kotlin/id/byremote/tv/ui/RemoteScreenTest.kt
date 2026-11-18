@@ -1,0 +1,260 @@
+package id.byremote.tv.ui
+
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.size
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.test.assertHasClickAction
+import androidx.compose.ui.test.assertHeightIsAtLeast
+import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertWidthIsAtLeast
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.down
+import androidx.compose.ui.test.moveBy
+import androidx.compose.ui.test.up
+import androidx.compose.ui.test.center
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.dp
+import id.byremote.tv.R
+import id.byremote.tv.controller.ChannelType
+import id.byremote.tv.controller.DisabledReason
+import id.byremote.tv.controller.RemoteKey
+import id.byremote.tv.controller.ui.KeyboardSheetModel
+import id.byremote.tv.controller.ui.NavMode
+import id.byremote.tv.controller.ui.RemoteUiState
+import id.byremote.tv.controller.ui.Settings
+import id.byremote.tv.controller.ui.SheetPosition
+import id.byremote.tv.controller.ui.VolumeLevel
+import id.byremote.tv.ui.screens.RemoteScreen
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
+import id.byremote.tv.controller.Health
+
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [34], qualifiers = "w360dp-h800dp-xxhdpi")
+class RemoteScreenTest {
+    @get:Rule val rule = createComposeRule()
+    private val actions = FakeActions()
+
+    private fun show(state: RemoteUiState, nav: NavMode = NavMode.DPAD, sheet: KeyboardSheetModel = KeyboardSheetModel(), settings: Settings = Settings(), fieldRequested: Boolean = false, tick: Int = 0) {
+        rule.setContent { Themed(settings) { RemoteScreen("Ruang Tamu", state, settings, nav, fieldRequested, tick, actions, sheetModel = sheet) } }
+    }
+
+    private val allUp = States.ui(States.v2(), States.hid(), States.ir(), volume = VolumeLevel(7, 15, false), app = "com.app")
+
+    private val coreControls = listOf(
+        R.string.cd_up, R.string.cd_down, R.string.cd_left, R.string.cd_right, R.string.cd_ok, R.string.cd_back, R.string.cd_home, R.string.cd_menu,
+        R.string.cd_mic, R.string.cd_vol_up, R.string.cd_vol_down, R.string.cd_mute, R.string.cd_settings, R.string.cd_sheet_toggle, R.string.cd_nav_to_touchpad,
+    )
+
+    // NFR-A11Y-01: setiap kontrol inti ada, punya label, dapat diaktifkan secara semantik, dan ≥48 dp.
+    @Test fun everyCoreControlHasALabelAClickActionAndAtLeast48dp() {
+        show(allUp)
+        for (res in coreControls) {
+            rule.onNodeWithContentDescription(str(res)).assertExists().assertHasClickAction().assertWidthIsAtLeast(48.dp).assertHeightIsAtLeast(48.dp)
+        }
+        rule.onNodeWithContentDescription(str(R.string.cd_power)).assertExists().assertWidthIsAtLeast(48.dp).assertHeightIsAtLeast(48.dp)
+        rule.onNodeWithContentDescription(str(R.string.cd_sheet_handle)).assertExists().assertHeightIsAtLeast(48.dp)
+    }
+
+    @Test fun dpadSegmentsAreAtLeast64dpAndOkAtLeast72dp() {
+        show(allUp)
+        for (res in listOf(R.string.cd_up, R.string.cd_down, R.string.cd_left, R.string.cd_right)) rule.onNodeWithContentDescription(str(res)).assertWidthIsAtLeast(64.dp).assertHeightIsAtLeast(64.dp)
+        rule.onNodeWithContentDescription(str(R.string.cd_ok)).assertWidthIsAtLeast(72.dp).assertHeightIsAtLeast(72.dp)
+    }
+
+    @Test fun tappingEnabledControlsSendsTheirKeys() {
+        show(allUp)
+        mapOf(R.string.cd_up to RemoteKey.UP, R.string.cd_ok to RemoteKey.OK, R.string.cd_back to RemoteKey.BACK, R.string.cd_home to RemoteKey.HOME,
+            R.string.cd_menu to RemoteKey.MENU, R.string.cd_vol_up to RemoteKey.VOL_UP, R.string.cd_vol_down to RemoteKey.VOL_DOWN, R.string.cd_mute to RemoteKey.MUTE,
+        ).forEach { (res, key) -> rule.onNodeWithContentDescription(str(res)).performClick(); assertTrue(key in actions.pressed, "$key tidak terkirim") }
+    }
+
+    // Tekan-tahan pada D-pad: holdStart lalu holdEnd; ketukan tetap tercatat satu kali.
+    @Test fun dpadPressReportsHoldStartThenEndThenTap() {
+        show(allUp)
+        rule.onNodeWithContentDescription(str(R.string.cd_up)).performClick()
+        assertEquals(listOf("holdStart:UP", "holdEnd"), actions.calls.filter { it.startsWith("hold") })
+        assertEquals(listOf(RemoteKey.UP), actions.pressed)
+    }
+
+    @Test fun holdToRepeatOffNeverReportsHolds() {
+        show(allUp, settings = Settings(holdToRepeat = false))
+        rule.onNodeWithContentDescription(str(R.string.cd_up)).performClick()
+        assertTrue(actions.calls.none { it.startsWith("hold") }); assertEquals(listOf(RemoteKey.UP), actions.pressed)
+    }
+
+    // Kontrol tak tersedia: tetap tampil, nonaktif, dan menjelaskan alasannya saat diketuk (tidak diam-diam gagal).
+    @Test fun unavailableControlsAreDisabledAndExplainWhenTapped() {
+        show(States.ui(States.ir(), active = ChannelType.IR))
+        rule.onNodeWithContentDescription(str(R.string.cd_home)).assertIsNotEnabled().performClick()
+        assertEquals(listOf(DisabledReason.IR_CODE_MISSING), actions.reasons)
+        assertTrue(actions.pressed.isEmpty())
+        rule.onNodeWithContentDescription(str(R.string.cd_vol_up)).assertIsEnabled().performClick()
+        assertEquals(listOf(RemoteKey.VOL_UP), actions.pressed)
+    }
+
+    @Test fun disconnectedShowsBannerWithReconnectAndOptionalIrAlternative() {
+        show(States.ui(States.v2(Health.FAILED), States.ir(Health.FAILED), active = null))
+        rule.onNodeWithText(str(R.string.banner_disconnected)).assertExists()
+        rule.onNodeWithText(str(R.string.chip_disconnected)).assertExists()
+        rule.onNodeWithText(str(R.string.banner_reconnect)).performClick()
+        rule.onNodeWithText(str(R.string.banner_use_ir)).performClick()
+        assertEquals(listOf("reconnect", "useIr"), actions.calls.filter { it == "reconnect" || it == "useIr" })
+    }
+
+    @Test fun noIrAlternativeWhenThereIsNoIrChannel() {
+        show(States.ui(States.v2(Health.FAILED), active = null))
+        rule.onNodeWithText(str(R.string.banner_use_ir)).assertDoesNotExist()
+    }
+
+    @Test fun chipAndAppInfoFollowTheActiveChannel() {
+        show(allUp)
+        rule.onNodeWithText(str(R.string.chip_wifi)).assertExists().performClick()
+        assertTrue("health" in actions.calls)
+        rule.onNodeWithText(str(R.string.info_current_app, "com.app")).assertExists()
+    }
+
+    @Test fun appInfoIsHiddenWithoutNetworkChannel() {
+        show(States.ui(States.v2(Health.FAILED), States.ir(), active = ChannelType.IR, app = "com.app"))
+        rule.onNodeWithText(str(R.string.info_current_app, "com.app")).assertDoesNotExist()
+        rule.onNodeWithText(str(R.string.chip_ir)).assertExists()
+    }
+
+    @Test fun topBarOpensPickerAndSettings() {
+        show(allUp)
+        rule.onNodeWithContentDescription(str(R.string.cd_tv_picker, "Ruang Tamu")).performClick()
+        rule.onNodeWithContentDescription(str(R.string.cd_settings)).performClick()
+        assertEquals(listOf("picker", "settings"), actions.calls.filter { it == "picker" || it == "settings" })
+    }
+
+    @Test fun micReportsHoldStartAndEnd() {
+        show(allUp)
+        rule.onNodeWithContentDescription(str(R.string.cd_mic)).performClick()
+        assertEquals(listOf("micDown", "micUp"), actions.calls.filter { it.startsWith("mic") })
+    }
+
+    // ---- panel keyboard (FR-KBD-001/003)
+    @Test fun handleTapCyclesPeekExpandedHiddenAndTheToggleButtonRestoresIt() {
+        val sheet = KeyboardSheetModel(SheetPosition.PEEK)
+        show(allUp, sheet = sheet)
+        rule.onNodeWithText(str(R.string.kb_hint)).assertExists()
+        rule.onNodeWithContentDescription(str(R.string.cd_sheet_handle)).performClick()
+        rule.waitForIdle(); assertEquals(SheetPosition.EXPANDED, sheet.position)
+        rule.onNodeWithText(str(R.string.kb_send)).assertExists()
+        rule.onNodeWithContentDescription(str(R.string.cd_sheet_handle)).performClick()
+        rule.waitForIdle(); assertEquals(SheetPosition.HIDDEN, sheet.position)
+        rule.onNodeWithContentDescription(str(R.string.cd_sheet_toggle)).performClick()
+        rule.waitForIdle(); assertEquals(SheetPosition.PEEK, sheet.position)
+    }
+
+    @Test fun draggingTheHandleDownHidesTheSheetFromPeek() {
+        val sheet = KeyboardSheetModel(SheetPosition.PEEK)
+        show(allUp, sheet = sheet)
+        rule.onNodeWithContentDescription(str(R.string.cd_sheet_handle)).performTouchInput { down(center); moveBy(Offset(0f, 300f)); up() }
+        rule.waitForIdle(); assertEquals(SheetPosition.HIDDEN, sheet.position)
+    }
+
+    // Seretan pada touchpad (di luar handle) tidak menggeser panel dan menghasilkan arah D-pad.
+    @Test fun swipingTheTouchpadNeverMovesTheSheet() {
+        val sheet = KeyboardSheetModel(SheetPosition.PEEK)
+        show(allUp, nav = NavMode.TOUCHPAD, sheet = sheet)
+        rule.onNodeWithContentDescription(str(R.string.pad_hint)).performTouchInput { down(center); moveBy(Offset(300f, 0f)); up() }
+        rule.waitForIdle()
+        assertEquals(SheetPosition.PEEK, sheet.position)
+        assertTrue(actions.pressed.isNotEmpty() && actions.pressed.all { it == RemoteKey.RIGHT }, "arah salah: ${actions.pressed}") // sapuan panjang mengulang
+    }
+
+    @Test fun touchpadTapIsOkAndTalkBackHasDirectionalActions() {
+        show(allUp, nav = NavMode.TOUCHPAD)
+        rule.onNodeWithContentDescription(str(R.string.pad_hint)).performClick()
+        assertEquals(listOf(RemoteKey.OK), actions.pressed)
+        rule.onNodeWithContentDescription(str(R.string.cd_nav_to_dpad)).performClick()
+        assertTrue("nav:DPAD" in actions.calls)
+    }
+
+    @Test fun imeShowRequestRaisesAHiddenSheetToPeek() {
+        val sheet = KeyboardSheetModel(SheetPosition.HIDDEN)
+        show(allUp, sheet = sheet, tick = 1)
+        rule.waitForIdle(); assertEquals(SheetPosition.PEEK, sheet.position)
+    }
+
+    @Test fun textFieldIsDisabledWithTheIrReasonWhenOnlyIrIsConnected() {
+        show(States.ui(States.ir(), active = ChannelType.IR)) // tanpa saluran jaringan/HID yang dikonfigurasi
+        rule.onNodeWithText(str(R.string.reason_text_not_on_ir)).assertExists()
+    }
+
+    @Test fun networkWithoutRequestedFieldShowsTheHint() {
+        show(allUp, fieldRequested = false)
+        rule.onNodeWithText(str(R.string.kb_net_no_field)).assertExists()
+    }
+
+    @Test fun expandedPanelsExposeNumbersMediaAndApps() {
+        val sheet = KeyboardSheetModel(SheetPosition.EXPANDED)
+        show(allUp, sheet = sheet)
+        rule.onNodeWithContentDescription(str(R.string.tab_numbers)).performClick()
+        rule.onNodeWithContentDescription(str(R.string.cd_digit, "5")).assertExists().performClick()
+        rule.onNodeWithContentDescription(str(R.string.cd_ch_up)).performClick()
+        assertTrue(RemoteKey.DIGIT_5 in actions.pressed && RemoteKey.CHANNEL_UP in actions.pressed)
+        rule.onNodeWithContentDescription(str(R.string.tab_media)).performClick()
+        rule.onNodeWithContentDescription(str(R.string.cd_rewind)).performClick()
+        assertTrue(RemoteKey.REWIND in actions.pressed)
+        rule.onNodeWithContentDescription(str(R.string.tab_apps)).performClick()
+        rule.onNodeWithText("YouTube").performClick()
+        assertEquals(listOf("https://www.youtube.com"), actions.apps)
+    }
+
+    @Test fun channelKeysOverBluetoothAreDisabledWithTheirReason() {
+        val sheet = KeyboardSheetModel(SheetPosition.EXPANDED)
+        show(States.ui(States.hid(), active = ChannelType.BT_HID), sheet = sheet)
+        rule.onNodeWithContentDescription(str(R.string.tab_numbers)).performClick()
+        rule.onNodeWithContentDescription(str(R.string.cd_ch_up)).assertIsNotEnabled().performClick()
+        assertEquals(listOf(DisabledReason.KEY_UNAVAILABLE), actions.reasons)
+    }
+
+    @Test fun appsAreDisabledWithTheWifiReasonOnIr() {
+        val sheet = KeyboardSheetModel(SheetPosition.EXPANDED)
+        show(States.ui(States.ir(), active = ChannelType.IR), sheet = sheet)
+        rule.onNodeWithContentDescription(str(R.string.tab_apps)).performClick()
+        rule.onNodeWithText(str(R.string.reason_needs_wifi)).assertExists()
+    }
+
+    // Saluran jaringan ada tetapi putus: pesannya "belum terhubung", bukan "tidak didukung" (selaras ControlAvailability).
+    @Test fun textOverADisconnectedNetworkChannelSaysNotConnected() {
+        show(States.ui(States.v2(Health.FAILED), States.ir(), active = ChannelType.IR))
+        rule.onNodeWithText(str(R.string.reason_not_connected)).assertExists()
+    }
+
+    // Skala font 200%: kontrol inti tetap ada.
+    @Test fun coreControlsSurviveFontScaleTwo() {
+        rule.setContent {
+            CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, fontScale = 2f)) {
+                Themed { RemoteScreen("Ruang Tamu", allUp, Settings(), NavMode.DPAD, false, 0, actions) }
+            }
+        }
+        for (res in listOf(R.string.cd_power, R.string.cd_sheet_handle, R.string.cd_back, R.string.cd_vol_up, R.string.cd_ok)) rule.onNodeWithContentDescription(str(res)).assertExists()
+    }
+
+    // Layar besar dipaksa adaptif di Android 16 (batasan orientasi/resizable diabaikan ≥600 dp): kontrol inti tetap ada di lebar sempit dan lebar.
+    @Test fun layoutRendersAtNarrowWidth() {
+        rule.setContent { Box(Modifier.size(320.dp, 560.dp)) { Themed { RemoteScreen("TV", allUp, Settings(), NavMode.DPAD, false, 0, actions) } } }
+        for (res in listOf(R.string.cd_ok, R.string.cd_power, R.string.cd_vol_up, R.string.cd_sheet_handle)) rule.onNodeWithContentDescription(str(res)).assertExists()
+    }
+
+    @Test fun layoutRendersAtWideWidth() {
+        rule.setContent { Box(Modifier.size(840.dp, 480.dp)) { Themed { RemoteScreen("TV", allUp, Settings(), NavMode.DPAD, false, 0, actions) } } }
+        for (res in listOf(R.string.cd_ok, R.string.cd_power, R.string.cd_vol_up, R.string.cd_sheet_handle)) rule.onNodeWithContentDescription(str(res)).assertExists()
+    }
+}

@@ -1,0 +1,251 @@
+package id.byremote.tv.ui
+
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.center
+import androidx.compose.ui.test.down
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onLast
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.up
+import id.byremote.tv.R
+import id.byremote.tv.controller.ChannelType
+import id.byremote.tv.controller.ui.ButtonSize
+import id.byremote.tv.controller.ui.CardNote
+import id.byremote.tv.controller.ui.HealthChecks
+import id.byremote.tv.controller.ui.HealthInputs
+import id.byremote.tv.controller.ui.OnboardingModel
+import id.byremote.tv.controller.ui.Settings
+import id.byremote.tv.controller.ui.TvKind
+import id.byremote.tv.protocol.PairingFailure
+import id.byremote.tv.ui.components.PowerHoldButton
+import id.byremote.tv.ui.screens.AboutScreen
+import id.byremote.tv.ui.screens.BluetoothGuideScreen
+import id.byremote.tv.ui.screens.ChannelSwitch
+import id.byremote.tv.ui.screens.DiscoveryScreen
+import id.byremote.tv.ui.screens.FoundTv
+import id.byremote.tv.ui.screens.HealthScreen
+import id.byremote.tv.ui.screens.HidProblem
+import id.byremote.tv.ui.screens.IrWizardScreen
+import id.byremote.tv.ui.screens.IrWizardUi
+import id.byremote.tv.ui.screens.KindScreen
+import id.byremote.tv.ui.screens.PairingScreen
+import id.byremote.tv.ui.screens.PickerRoom
+import id.byremote.tv.ui.screens.PickerTv
+import id.byremote.tv.ui.screens.ProbeUi
+import id.byremote.tv.ui.screens.SettingsScreen
+import id.byremote.tv.ui.screens.TvPickerScreen
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
+
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [34], qualifiers = "w360dp-h800dp-xxhdpi")
+class PowerHoldTest {
+    @get:Rule val rule = createComposeRule()
+    private var now = 0L
+    private var fired = 0
+    private var short = 0
+    private var disabledTaps = 0
+
+    private fun show(enabled: Boolean = true) {
+        rule.mainClock.autoAdvance = false // waktu uji dikendalikan penuh: jam tahan Power disuntikkan lewat [now]
+        rule.setContent { Themed { PowerHoldButton("power", "kirim", enabled, { fired++ }, { disabledTaps++ }, { short++ }, clock = { now }) } }
+    }
+
+    private fun hold(ms: Long) {
+        rule.onNodeWithContentDescription("power").performTouchInput { down(center) }
+        rule.mainClock.advanceTimeBy(100) // biarkan down diproses dan efek loop mulai pada now saat ini, sebelum jam digeser
+        now += ms
+        rule.mainClock.advanceTimeBy(ms + 60)
+    }
+
+    // Keputusan pemilik (ADR 0006): Power harus ditahan 0,5 detik.
+    @Test fun heldForHalfASecondFiresExactlyOnce() {
+        show()
+        hold(499); assertEquals(0, fired)
+        now += 2; rule.mainClock.advanceTimeBy(100); assertEquals(1, fired)
+        now += 400; rule.mainClock.advanceTimeBy(500); assertEquals(1, fired)
+        rule.onNodeWithContentDescription("power").performTouchInput { up() }
+        rule.waitForIdle(); assertEquals(1, fired); assertEquals(0, short)
+    }
+
+    @Test fun aShortTapOnlyShowsTheHoldHintAndSendsNothing() {
+        show()
+        hold(100)
+        rule.onNodeWithContentDescription("power").performTouchInput { up() }
+        rule.waitForIdle(); assertEquals(0, fired); assertEquals(1, short)
+    }
+
+    @Test fun releasingBeforeTheThresholdNeverFiresLater() {
+        show()
+        hold(300); rule.onNodeWithContentDescription("power").performTouchInput { up() }
+        now += 1_000; rule.mainClock.advanceTimeBy(1_100); rule.waitForIdle()
+        assertEquals(0, fired)
+    }
+
+    // TalkBack tidak bisa menahan: aktivasi semantik langsung mengirim.
+    @Test fun semanticActivationSendsImmediatelyForTalkBack() {
+        show()
+        rule.onNodeWithContentDescription("power").performSemanticsAction(SemanticsActions.OnClick)
+        assertEquals(1, fired)
+    }
+
+    @Test fun disabledPowerExplainsInsteadOfFiring() {
+        show(enabled = false)
+        rule.onNodeWithContentDescription("power").assertIsNotEnabled()
+        rule.onNodeWithContentDescription("power").performTouchInput { down(center); up() }
+        rule.waitForIdle(); assertEquals(0, fired); assertEquals(1, disabledTaps)
+    }
+}
+
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [34], qualifiers = "w360dp-h800dp-xxhdpi")
+class SecondaryScreensTest {
+    @get:Rule val rule = createComposeRule()
+
+    @Test fun kindScreenShowsNotesAndChoosingACardReportsIt() {
+        var chosen: TvKind? = null
+        rule.setContent { Themed { KindScreen(OnboardingModel.cards(hasIrEmitter = false, hasBluetoothHid = true), { chosen = it.kind }, null) } }
+        rule.onNodeWithText(str(R.string.note_wifi_later)).assertExists()
+        rule.onNodeWithText(str(R.string.note_no_channel)).assertExists() // TV biasa tanpa IR
+        rule.onNodeWithText(str(R.string.card_samsung_lg)).performClick()
+        assertEquals(TvKind.SAMSUNG_LG, chosen)
+    }
+
+    @Test fun kindCardsWithIrShowNoIrNote() {
+        rule.setContent { Themed { KindScreen(OnboardingModel.cards(true, true), {}, null) } }
+        rule.onNodeWithText(str(R.string.note_no_ir)).assertDoesNotExist()
+        assertTrue(OnboardingModel.cards(true, true).none { it.note == CardNote.NO_IR_EMITTER })
+    }
+
+    // FR-DISC-003: keypad hanya heksadesimal; kirim aktif hanya saat 6 karakter.
+    @Test fun pairingKeypadHasSixteenHexKeysAndSubmitNeedsSixCharacters() {
+        val typed = ArrayList<Char>()
+        var submits = 0
+        rule.setContent { Themed { PairingScreen("Sharp", "A1B2C", null, false, false, { typed += it }, {}, { submits++ }, {}) } }
+        for (k in "0123456789ABCDEF") rule.onNodeWithContentDescription(str(R.string.cd_hex_key, k.toString())).assertExists()
+        rule.onNodeWithContentDescription(str(R.string.cd_hex_key, "G")).assertDoesNotExist()
+        rule.onNodeWithContentDescription(str(R.string.cd_hex_key, "F")).performClick()
+        assertEquals(listOf('F'), typed)
+        rule.onNodeWithText(str(R.string.action_pair)).assertIsNotEnabled()
+        assertEquals(0, submits)
+    }
+
+    @Test fun pairingSubmitEnabledAtSixAndWrongCodeMessageShown() {
+        var submits = 0
+        rule.setContent { Themed { PairingScreen("Sharp", "A1B2C3", PairingFailure.BAD_SECRET, false, false, {}, {}, { submits++ }, {}) } }
+        rule.onNodeWithText(str(R.string.action_pair)).assertIsEnabled().performClick()
+        assertEquals(1, submits)
+        rule.onNodeWithText(str(R.string.pair_wrong)).assertExists()
+        rule.onNodeWithContentDescription(str(R.string.cd_hex_key, "A")).assertIsNotEnabled() // kode penuh: keypad terkunci
+    }
+
+    @Test fun pairingShowsConnectionLostMessage() {
+        rule.setContent { Themed { PairingScreen("Sharp", "", null, true, false, {}, {}, {}, {}) } }
+        rule.onNodeWithText(str(R.string.pair_timeout)).assertExists()
+    }
+
+    @Test fun discoveryListsOneEntryPerTvWithPairedBadgeAndInlineErrors() {
+        val picked = ArrayList<String>()
+        rule.setContent {
+            Themed { DiscoveryScreen(listOf(FoundTv("a", "Sharp", "192.168.1.x", true), FoundTv("b", "TCL", "192.168.1.x", false)), false, "Rumah", false, false, false, ProbeUi.NO_REMOTE_SERVICE, { picked += it.id }, {}, {}, {}, {}, {}) }
+        }
+        rule.onNodeWithText(str(R.string.disc_paired_badge)).assertExists()
+        rule.onNodeWithText("TCL").performClick()
+        assertEquals(listOf("b"), picked)
+        rule.onNodeWithText(str(R.string.disc_probe_adb)).assertExists()
+    }
+
+    @Test fun discoveryNoWifiAndTimeoutMessages() {
+        rule.setContent { Themed { DiscoveryScreen(emptyList(), false, null, true, false, false, null, {}, {}, {}, {}, {}, {}) } }
+        rule.onNodeWithText(str(R.string.disc_no_wifi)).assertExists()
+    }
+
+    @Test fun bluetoothGuideShowsMandatoryHidErrorTexts() {
+        rule.setContent { Themed { BluetoothGuideScreen(HidProblem.REGISTER_CONFLICT, {}, {}, {}, {}) } }
+        rule.onNodeWithText(str(R.string.err_hid_conflict)).assertExists()
+    }
+
+    @Test fun bluetoothGuideProfileUnavailableText() {
+        rule.setContent { Themed { BluetoothGuideScreen(HidProblem.PROFILE_UNAVAILABLE, {}, {}, {}, {}) } }
+        rule.onNodeWithText(str(R.string.err_hid_profile)).assertExists()
+    }
+
+    @Test fun irWizardStatesRenderTheirTexts() {
+        var worked = 0
+        rule.setContent { Themed { IrWizardScreen(IrWizardUi.Testing(0, 5, false), {}, {}, { worked++ }, {}, {}, {}) } }
+        rule.onNodeWithText(str(R.string.ir_testing, 1, 5)).assertExists()
+        rule.onNodeWithText(str(R.string.ir_works)).performClick(); assertEquals(1, worked)
+    }
+
+    @Test fun irWizardNoEmitterAndExhaustedMessages() {
+        rule.setContent { Themed { IrWizardScreen(IrWizardUi.NoEmitter, {}, {}, {}, {}, {}, {}) } }
+        rule.onNodeWithText(str(R.string.ir_no_emitter)).assertExists()
+    }
+
+    @Test fun healthShowsTheMandatorySubnetMessageAndOffersFixes() {
+        val rows = HealthChecks.evaluate(HealthInputs(true, "192.168.1.20", "10.0.0.7", true, false, true, true, true, true, false, true, false))
+        var fixed = 0
+        rule.setContent { Themed { HealthScreen(rows, null, false, { fixed++ }, {}, {}, {}) } }
+        rule.onNodeWithText(str(R.string.err_subnet_different, "192.168.1.x", "10.0.0.x")).assertExists()
+        rule.onNodeWithText(str(R.string.fix_open_battery)).performScrollTo().performClick()
+        assertEquals(1, fixed)
+    }
+
+    @Test fun settingsDefaultsFollowTheOwnerDecisionAndTogglesReportChanges() {
+        var last: Settings? = null
+        rule.setContent { Themed { SettingsScreen(Settings(), ChannelType.entries.map { ChannelSwitch(it, true) }, false, { last = it }, { _, _ -> }, {}, {}, {}, {}) } }
+        rule.onNodeWithText(str(R.string.set_physical_volume)).performClick()
+        assertEquals(true, last?.physicalVolumeKeys)
+        rule.onNodeWithText(str(R.string.set_notification_actions)).performClick()
+        assertEquals(true, last?.notificationActions)
+        assertEquals(false, Settings().physicalVolumeKeys); assertEquals(false, Settings().notificationActions)
+    }
+
+    @Test fun settingsLargeButtonSizeIsReported() {
+        var last: Settings? = null
+        rule.setContent { Themed { SettingsScreen(Settings(), emptyList(), false, { last = it }, { _, _ -> }, {}, {}, {}, {}) } }
+        rule.onNodeWithText(str(R.string.size_large)).performClick()
+        assertEquals(ButtonSize.LARGE, last?.buttonSize)
+    }
+
+    @Test fun forgetAllAsksForConfirmation() {
+        var forgot = 0
+        rule.setContent { Themed { SettingsScreen(Settings(), emptyList(), false, {}, { _, _ -> }, {}, { forgot++ }, {}, {}) } }
+        rule.onNodeWithText(str(R.string.set_forget_all)).performScrollTo().performClick()
+        assertEquals(0, forgot)
+        rule.onNodeWithText(str(R.string.action_delete)).performClick()
+        assertEquals(1, forgot)
+    }
+
+    @Test fun aboutShowsDisclaimerPrivacyAndLicense() {
+        rule.setContent { Themed { AboutScreen("1.0.0-rc", {}) } }
+        for (r in listOf(R.string.about_disclaimer, R.string.about_privacy, R.string.about_license)) rule.onNodeWithText(str(r)).assertExists()
+        rule.onNodeWithText(str(R.string.about_version, "1.0.0-rc")).assertExists()
+    }
+
+    @Test fun pickerSelectsAddsAndConfirmsForget() {
+        val log = ArrayList<String>()
+        val rooms = listOf(PickerRoom("Ruang Tamu", listOf(PickerTv(1, "Sharp", listOf(ChannelType.REMOTE_V2, ChannelType.IR), null, true))))
+        rule.setContent { Themed { TvPickerScreen(rooms, { log += "select$it" }, { log += "add" }, { id, n -> log += "rename$id$n" }, { log += "forget$it" }, {}) } }
+        rule.onNodeWithText("Sharp").performClick()
+        rule.onNodeWithText(str(R.string.picker_add)).performClick()
+        rule.onNodeWithText(str(R.string.action_forget)).performClick()
+        assertEquals(listOf("select1", "add"), log)
+        rule.onAllNodesWithText(str(R.string.action_forget)).onLast().performClick()
+        assertEquals("forget1", log.last())
+    }
+}
+

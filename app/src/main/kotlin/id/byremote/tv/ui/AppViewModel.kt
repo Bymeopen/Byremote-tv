@@ -1,0 +1,703 @@
+package id.byremote.tv.ui
+
+import android.Manifest
+import android.app.Application
+import android.bluetooth.BluetoothAdapter
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.media.AudioFormat
+import android.media.AudioRecord
+import android.media.MediaRecorder
+import android.net.ConnectivityManager
+import android.net.NetworkCapabilities
+import android.net.wifi.WifiManager
+import android.os.Build
+import android.os.Handler
+import android.os.Looper
+import android.os.PowerManager
+import android.provider.Settings as AndroidSettings
+import android.speech.RecognitionListener
+import android.speech.RecognizerIntent
+import android.speech.SpeechRecognizer
+import androidx.core.content.ContextCompat
+import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.viewModelScope
+import id.byremote.tv.AppContainer
+import id.byremote.tv.ByremoteApp
+import id.byremote.tv.R
+import id.byremote.tv.SettingsStore
+import id.byremote.tv.controller.Cap
+import id.byremote.tv.controller.ChannelType
+import id.byremote.tv.controller.Command
+import id.byremote.tv.controller.CommandResult
+import id.byremote.tv.controller.DisabledReason
+import id.byremote.tv.controller.DriverFlags
+import id.byremote.tv.controller.ForgetTv
+import id.byremote.tv.controller.MouseMove
+import id.byremote.tv.controller.RemoteKey
+import id.byremote.tv.controller.TvStore
+import id.byremote.tv.controller.powerOnCommand
+import id.byremote.tv.controller.ui.FixAction
+import id.byremote.tv.controller.ui.HealthChecks
+import id.byremote.tv.controller.ui.HealthInputs
+import id.byremote.tv.controller.ui.HealthRow
+import id.byremote.tv.controller.ui.NavMode
+import id.byremote.tv.controller.ui.OnboardingModel
+import id.byremote.tv.controller.ui.OnboardingStep
+import id.byremote.tv.controller.ui.PairingCodeModel
+import id.byremote.tv.controller.ui.RemoteUiState
+import id.byremote.tv.controller.ui.Settings
+import id.byremote.tv.controller.ui.TvKindCard
+import id.byremote.tv.controller.ui.VolumeLevel
+import id.byremote.tv.data.ChannelEntity
+import id.byremote.tv.data.RoomEntity
+import id.byremote.tv.data.TvEntity
+import id.byremote.tv.driver.atv.AtvKeyMap
+import id.byremote.tv.driver.atv.DiscoveredTv
+import id.byremote.tv.driver.atv.DiscoveryResults
+import id.byremote.tv.driver.atv.LinkState
+import id.byremote.tv.driver.atv.PairingOutcome
+import id.byremote.tv.driver.atv.PairingSession
+import id.byremote.tv.driver.atv.ProbeResult
+import id.byremote.tv.driver.atv.RemoteServiceProbe
+import id.byremote.tv.driver.atv.TcpProbe
+import id.byremote.tv.driver.atv.VoiceSession
+import id.byremote.tv.driver.atv.VoiceStart
+import id.byremote.tv.driver.ir.CodeTrialWizard
+import id.byremote.tv.driver.ir.FlipperIrParser
+import id.byremote.tv.driver.ir.IrCandidates
+import id.byremote.tv.protocol.PairingFailure
+import id.byremote.tv.protocol.RemoteEvent
+import id.byremote.tv.protocol.TvPorts
+import id.byremote.tv.service.ConnectionService
+import id.byremote.tv.ui.screens.FoundTv
+import id.byremote.tv.ui.screens.HidProblem
+import id.byremote.tv.ui.screens.IrWizardUi
+import id.byremote.tv.ui.screens.PickerRoom
+import id.byremote.tv.ui.screens.PickerTv
+import id.byremote.tv.ui.screens.ProbeUi
+import id.byremote.tv.ui.screens.RemoteActions
+import id.byremote.tv.ui.screens.reasonRes
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.channels.BufferOverflow
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharedFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.launchIn
+import kotlinx.coroutines.flow.onEach
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
+
+/** Seluruh keadaan dan aksi UI. Layar sendiri stateless; ViewModel inilah yang menyambung ke orkestrator, driver, Room, dan sistem. */
+class AppViewModel(application: Application) : AndroidViewModel(application), RemoteActions {
+    private val container: AppContainer get() = (getApplication<ByremoteApp>()).container
+    private val ctx get() = getApplication<ByremoteApp>()
+    private val store = SettingsStore(application)
+
+    private val mutableSettings = MutableStateFlow(store.load())
+    val settings: StateFlow<Settings> = mutableSettings.asStateFlow()
+    private val mutableFlags = MutableStateFlow(store.loadFlags())
+    val flags: StateFlow<DriverFlags> = mutableFlags.asStateFlow()
+
+    private val mutableStack = MutableStateFlow<List<Screen>>(listOf(Screen.Remote))
+    val stack: StateFlow<List<Screen>> = mutableStack.asStateFlow()
+    val screen: Screen get() = mutableStack.value.last()
+
+    private val mutableNav = MutableStateFlow(mutableSettings.value.defaultNav)
+    val nav: StateFlow<NavMode> = mutableNav.asStateFlow()
+
+    private val mutableEvents = MutableSharedFlow<UiEvent>(extraBufferCapacity = 16, onBufferOverflow = BufferOverflow.DROP_OLDEST)
+    val events: SharedFlow<UiEvent> = mutableEvents
+
+    private val mutableRemoteUi = MutableStateFlow<RemoteUiState?>(null)
+    val remoteUi: StateFlow<RemoteUiState?> = mutableRemoteUi.asStateFlow()
+    private val mutableTvName = MutableStateFlow("")
+    val tvName: StateFlow<String> = mutableTvName.asStateFlow()
+    private val mutableImeTick = MutableStateFlow(0)
+    val imeRequestTick: StateFlow<Int> = mutableImeTick.asStateFlow()
+    private val mutableFieldRequested = MutableStateFlow(false)
+    val networkFieldRequested: StateFlow<Boolean> = mutableFieldRequested.asStateFlow()
+    private val mutableIdentityChanged = MutableStateFlow<TvEntity?>(null)
+    val identityChanged: StateFlow<TvEntity?> = mutableIdentityChanged.asStateFlow()
+    private val mutableHasTv = MutableStateFlow<Boolean?>(null)
+    val hasTv: StateFlow<Boolean?> = mutableHasTv.asStateFlow()
+
+    private var activeTv: TvEntity? = null
+    private var holdJob: Job? = null
+    private var suppressNextPress = false
+
+    init {
+        container.sessions.flags = mutableFlags.value
+        // Status kontrol diturunkan dari kesehatan driver; polling ringan lebih sederhana daripada menggabung banyak StateFlow.
+        flow { while (true) { emit(snapshot()); delay(UI_POLL_MS) } }.distinctUntilChanged().onEach { mutableRemoteUi.value = it }.launchIn(viewModelScope)
+        viewModelScope.launch { restoreLastTv() }
+    }
+
+    private fun snapshot(): RemoteUiState? {
+        val controller = container.sessions.controller.value ?: return null
+        val session = container.sessions.session
+        val remote = session?.remote?.value
+        val volume = remote?.volume?.let { VolumeLevel(it.level, it.max, it.muted) }
+        val statuses = controller.statuses()
+        return RemoteUiState.from(statuses, controller.activeChannel(Cap.NAV), volume, remote?.currentApp?.takeIf { it.isNotEmpty() })
+    }
+
+    private suspend fun restoreLastTv() {
+        val tv = container.database.tvs().mostRecentlyUsed()
+        mutableHasTv.value = tv != null
+        if (tv == null) { mutableStack.value = listOf(Screen.Kind); return }
+        activate(tv)
+    }
+
+    // ---------------- navigasi ----------------
+    fun go(s: Screen) { mutableStack.value = mutableStack.value + s }
+    fun goBack(): Boolean {
+        val st = mutableStack.value
+        if (st.size <= 1) return false
+        if (screen == Screen.Discovery) stopDiscovery()
+        if (screen == Screen.Pairing) cancelPairing()
+        mutableStack.value = st.dropLast(1)
+        return true
+    }
+    private fun resetTo(s: Screen) { mutableStack.value = listOf(s) }
+    private fun message(@androidx.annotation.StringRes res: Int, vararg args: Any) { mutableEvents.tryEmit(UiEvent.Message(res, args.toList())) }
+
+    // ---------------- pengaturan ----------------
+    fun updateSettings(s: Settings) {
+        mutableSettings.value = s; store.save(s)
+        if (s.defaultNav != mutableNav.value) mutableNav.value = s.defaultNav
+    }
+
+    fun setChannelEnabled(type: ChannelType, enabled: Boolean) = updateFlags(mutableFlags.value.withChannel(type, enabled))
+    fun setWakePortExperimental(on: Boolean) = updateFlags(
+        mutableFlags.value.copy(experimental = if (on) mutableFlags.value.experimental + id.byremote.tv.controller.Experimental.WAKE_PORT_6465 else mutableFlags.value.experimental - id.byremote.tv.controller.Experimental.WAKE_PORT_6465),
+    )
+    private fun updateFlags(f: DriverFlags) { mutableFlags.value = f; store.saveFlags(f); container.sessions.flags = f }
+
+    fun forgetAll() = viewModelScope.launch {
+        val db = container.database
+        val rooms = db.rooms().all()
+        container.sessions.deactivate()
+        for (room in rooms) for (tv in db.tvs().byRoom(room.id)) forget(tv.id)
+        activeTv = null; mutableTvName.value = ""; mutableHasTv.value = false
+        resetTo(Screen.Kind)
+    }
+
+    // ---------------- TV aktif ----------------
+    private suspend fun activate(tv: TvEntity) {
+        activeTv = tv
+        mutableTvName.value = tv.name
+        val channels = container.database.channels().forTv(tv.id)
+        val ir = channels.firstOrNull { it.type == ChannelType.IR.name }?.config?.removePrefix("ir=")
+        val hid = channels.firstOrNull { it.type == ChannelType.BT_HID.name }?.config?.removePrefix("mac=")
+        container.sessions.activate(tv, ir, hid)
+        container.database.tvs().touch(tv.id, System.currentTimeMillis())
+        observeTvEvents()
+        // Izin tepat waktu (FR-ONB-002): notifikasi diminta saat sesi pertama dimulai.
+        if (Build.VERSION.SDK_INT >= 33 && !hasPermission(Manifest.permission.POST_NOTIFICATIONS)) mutableEvents.tryEmit(UiEvent.RequestPermission(Manifest.permission.POST_NOTIFICATIONS))
+        ConnectionService.start(ctx)
+        mutableHasTv.value = true
+        resetTo(Screen.Remote)
+    }
+
+    private var eventsJob: Job? = null
+    private fun observeTvEvents() {
+        eventsJob?.cancel()
+        mutableFieldRequested.value = false
+        eventsJob = viewModelScope.launch {
+            // Sesi Remote v2 berganti tiap reconnect; ikuti sesi yang sedang aktif.
+            var observed: id.byremote.tv.driver.atv.ControlSession? = null
+            var inner: Job? = null
+            while (isActive) {
+                val s = container.sessions.session
+                if (s != null && s !== observed) {
+                    observed = s; inner?.cancel()
+                    inner = launch {
+                        launch { s.events.collect { e -> if (e == RemoteEvent.ImeShowRequested) { mutableImeTick.value += 1; mutableFieldRequested.value = true } } }
+                        launch { s.link.collect { st -> if (st is LinkState.Closed && st.cause == id.byremote.tv.driver.atv.CloseCause.IDENTITY_CHANGED) mutableIdentityChanged.value = activeTv } }
+                    }
+                }
+                delay(UI_POLL_MS)
+            }
+        }
+    }
+
+    fun repairIdentity() {
+        val tv = mutableIdentityChanged.value ?: return
+        mutableIdentityChanged.value = null
+        viewModelScope.launch { forget(tv.id); startAddFlow() }
+    }
+    fun dismissIdentityChanged() { mutableIdentityChanged.value = null }
+
+    fun selectTv(id: Long) = viewModelScope.launch { container.database.tvs().get(id)?.let { activate(it) } }
+
+    fun renameTv(id: Long, name: String) = viewModelScope.launch {
+        val tv = container.database.tvs().get(id) ?: return@launch
+        container.database.tvs().update(tv.copy(name = name))
+        if (activeTv?.id == id) mutableTvName.value = name
+    }
+
+    fun forgetTv(id: Long) = viewModelScope.launch {
+        val wasActive = activeTv?.id == id
+        forget(id)
+        if (wasActive) {
+            container.sessions.deactivate(); activeTv = null
+            val next = container.database.tvs().mostRecentlyUsed()
+            if (next != null) activate(next) else { mutableHasTv.value = false; resetTo(Screen.Kind) }
+        }
+    }
+
+    private suspend fun forget(id: Long) {
+        val db = container.database
+        ForgetTv(container.credentials, object : TvStore { override suspend fun delete(tvId: Long) = db.tvs().delete(tvId) }, container.log).forget(id)
+    }
+
+    val pickerRooms: StateFlow<List<PickerRoom>> = flow {
+        while (true) {
+            val db = container.database
+            val rooms = db.rooms().all()
+            emit(rooms.map { r ->
+                PickerRoom(r.name, db.tvs().byRoom(r.id).map { tv ->
+                    PickerTv(tv.id, tv.name, db.channels().forTv(tv.id).mapNotNull { c -> ChannelType.entries.firstOrNull { it.name == c.type } }, null, tv.id == activeTv?.id)
+                })
+            }.filter { it.tvs.isNotEmpty() })
+            delay(UI_POLL_MS)
+        }
+    }.distinctUntilChanged().let { f ->
+        val state = MutableStateFlow<List<PickerRoom>>(emptyList()); f.onEach { state.value = it }.launchIn(viewModelScope); state.asStateFlow()
+    }
+
+    // ---------------- RemoteActions ----------------
+    override fun press(key: RemoteKey) {
+        if (suppressNextPress) { suppressNextPress = false; return }
+        viewModelScope.launch {
+            val d = container.sessions.press(key)
+            if (d != null && d.result is CommandResult.Failed) message(R.string.msg_send_failed)
+        }
+    }
+
+    override fun holdStart(key: RemoteKey) {
+        holdJob?.cancel()
+        suppressNextPress = false
+        holdJob = viewModelScope.launch {
+            delay(HOLD_START_MS)
+            suppressNextPress = true // ketukan yang menyusul saat dilepas tidak boleh menambah satu kirim lagi
+            val session = container.sessions.session
+            val v2 = session?.takeIf { it.link.value == LinkState.Ready && container.sessions.controller.value?.activeChannel(Cap.NAV) == ChannelType.REMOTE_V2 }
+            if (v2 != null) v2.holdKey(AtvKeyMap.codeFor(key)) { awaitCancellation() } // START_LONG, END_LONG di finally (FR-NET-002)
+            else while (isActive) { container.sessions.press(key); delay(HOLD_REPEAT_MS) }
+        }
+    }
+
+    override fun holdEnd() { holdJob?.cancel(); holdJob = null }
+
+    override fun powerFire() {
+        viewModelScope.launch {
+            val on = container.sessions.session?.remote?.value?.isOn
+            val d = if (on == true) container.sessions.send(RemoteKey.POWER.command()) else container.sessions.send(powerOnCommand())
+            if (d != null && d.result is CommandResult.Failed) message(R.string.msg_send_failed)
+        }
+    }
+
+    override fun powerShortTap() = message(R.string.msg_power_hold)
+
+    override fun reconnect() {
+        updateFlags(DriverFlags(ChannelType.entries.toSet(), mutableFlags.value.experimental))
+        activeTv?.let { tv -> viewModelScope.launch { activate(tv) } }
+    }
+
+    /** "Pakai IR": mematikan sementara saluran lain sampai "Sambungkan ulang". */
+    override fun useIr() = updateFlags(mutableFlags.value.withChannel(ChannelType.REMOTE_V2, false).withChannel(ChannelType.BT_HID, false))
+
+    override fun showReason(reason: DisabledReason) = message(reasonRes(reason))
+
+    override fun sendText(text: String) {
+        if (text.any { it.code > 0x7E || (it.code < 0x20 && it != '\n' && it != '\t') } && container.sessions.controller.value?.activeChannel(Cap.TEXT) == ChannelType.BT_HID) message(R.string.msg_hid_non_ascii)
+        viewModelScope.launch { container.sessions.send(Command(Cap.TEXT, "type", text)) }
+    }
+
+    override fun launchApp(link: String) { viewModelScope.launch { container.sessions.send(Command(Cap.APP_LAUNCH, "launch", link)) } }
+    override fun openTvPicker() = go(Screen.Picker)
+    override fun openHealth() = go(Screen.Health)
+    override fun openSettings() = go(Screen.Settings)
+    override fun openTouchpad() = go(Screen.Touchpad)
+    override fun setNavMode(mode: NavMode) { mutableNav.value = mode }
+
+    override fun mouseMove(dx: Int, dy: Int) { viewModelScope.launch { container.sessions.send(Command(Cap.MOUSE, "move", MouseMove(dx, dy))) } }
+    override fun mouseClick() {
+        viewModelScope.launch {
+            container.sessions.send(Command(Cap.MOUSE, "down", MouseMove(0, 0, 1)))
+            container.sessions.send(Command(Cap.MOUSE, "up", MouseMove(0, 0, 0)))
+        }
+    }
+
+    // ---------------- suara (FR-VOI) ----------------
+    private var recordJob: Job? = null
+    private var voice: VoiceSession? = null
+    private var recognizer: SpeechRecognizer? = null
+
+    private fun hasPermission(p: String) = ContextCompat.checkSelfPermission(ctx, p) == PackageManager.PERMISSION_GRANTED
+
+    override fun micDown() {
+        if (!hasPermission(Manifest.permission.RECORD_AUDIO)) { mutableEvents.tryEmit(UiEvent.RequestPermission(Manifest.permission.RECORD_AUDIO)); message(R.string.msg_mic_permission); return }
+        micUp()
+        recordJob = viewModelScope.launch {
+            val session = container.sessions.session
+            val v2 = session?.takeIf { s -> s.link.value == LinkState.Ready && container.sessions.controller.value?.statuses()?.any { it.type == ChannelType.REMOTE_V2 && it.connected } == true }
+            if (v2 != null) streamToTv(v2) else startSpeechToText()
+        }
+    }
+
+    private suspend fun streamToTv(session: id.byremote.tv.driver.atv.ControlSession) {
+        when (val start = session.startVoice()) {
+            VoiceStart.Busy -> message(R.string.msg_voice_busy)
+            VoiceStart.NoAssistant, VoiceStart.NotConnected -> message(R.string.msg_voice_unavailable)
+            is VoiceStart.Started -> {
+                voice = start.session
+                val bufSize = maxOf(AudioRecord.getMinBufferSize(VOICE_RATE, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT), VOICE_CHUNK)
+                @Suppress("MissingPermission") // izin diperiksa di micDown()
+                val rec = AudioRecord(MediaRecorder.AudioSource.MIC, VOICE_RATE, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT, bufSize)
+                try {
+                    rec.startRecording()
+                    withContext(Dispatchers.IO) {
+                        val buf = ByteArray(VOICE_CHUNK)
+                        while (isActive) { val n = rec.read(buf, 0, buf.size); if (n > 0) start.session.sendPcm(buf.copyOf(n)) else if (n < 0) break }
+                    }
+                } finally {
+                    withContext(NonCancellable) { rec.stop(); rec.release(); start.session.end(); voice = null }
+                }
+            }
+        }
+    }
+
+    /** HID/IR tanpa asisten TV: STT sistem mengubah suara menjadi teks (FR-VOI-002). */
+    private fun startSpeechToText() {
+        if (!SpeechRecognizer.isRecognitionAvailable(ctx)) { message(R.string.msg_voice_unavailable); return }
+        Handler(Looper.getMainLooper()).post {
+            val r = SpeechRecognizer.createSpeechRecognizer(ctx).also { recognizer = it }
+            r.setRecognitionListener(object : RecognitionListener {
+                override fun onResults(results: android.os.Bundle?) {
+                    results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull()?.let { sendText(it) }
+                }
+                override fun onError(error: Int) { message(R.string.msg_voice_unavailable) }
+                override fun onReadyForSpeech(params: android.os.Bundle?) = Unit
+                override fun onBeginningOfSpeech() = Unit
+                override fun onRmsChanged(rmsdB: Float) = Unit
+                override fun onBufferReceived(buffer: ByteArray?) = Unit
+                override fun onEndOfSpeech() = Unit
+                override fun onPartialResults(partialResults: android.os.Bundle?) = Unit
+                override fun onEvent(eventType: Int, params: android.os.Bundle?) = Unit
+            })
+            r.startListening(Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM))
+        }
+    }
+
+    override fun micUp() {
+        recordJob?.cancel(); recordJob = null
+        val r = recognizer; recognizer = null
+        if (r != null) Handler(Looper.getMainLooper()).post { r.stopListening(); r.destroy() }
+    }
+
+    /** FR-VOI-003: tidak merekam di latar; dipanggil saat Activity berhenti. */
+    fun onAppStopped() { micUp(); holdEnd() }
+
+    // ---------------- onboarding ----------------
+    fun kindCards() = OnboardingModel.cards(container.irTransmitter.hasEmitter, BluetoothAdapter.getDefaultAdapter() != null)
+
+    fun startAddFlow() { mutableStack.value = mutableStack.value.filter { it == Screen.Remote }.ifEmpty { listOf(Screen.Remote) } + Screen.Kind }
+
+    fun chooseKind(card: TvKindCard) {
+        when (OnboardingModel.nextAfterKind(card)) {
+            OnboardingStep.DISCOVERY -> { go(Screen.Discovery); startDiscovery() }
+            OnboardingStep.IR_WIZARD -> { loadBrands(); go(Screen.IrWizard) }
+            OnboardingStep.BLUETOOTH_GUIDE -> go(Screen.BluetoothGuide)
+            else -> Unit
+        }
+    }
+
+    private val results = DiscoveryResults()
+    private val mutableFound = MutableStateFlow<List<FoundTv>>(emptyList())
+    val found: StateFlow<List<FoundTv>> = mutableFound.asStateFlow()
+    private val mutableScanning = MutableStateFlow(false)
+    val scanning: StateFlow<Boolean> = mutableScanning.asStateFlow()
+    private val mutableTimedOut = MutableStateFlow(false)
+    val timedOut: StateFlow<Boolean> = mutableTimedOut.asStateFlow()
+    private val mutableProbe = MutableStateFlow<ProbeUi?>(null)
+    val probe: StateFlow<ProbeUi?> = mutableProbe.asStateFlow()
+    private var discoveryJob: Job? = null
+    private val discoveredByName = HashMap<String, DiscoveredTv>()
+
+    fun wifiConnected(): Boolean {
+        val cm = ctx.getSystemService(ConnectivityManager::class.java)
+        val caps = cm?.getNetworkCapabilities(cm.activeNetwork)
+        return caps?.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) == true
+    }
+
+    @Suppress("DEPRECATION")
+    fun ssid(): String? = ctx.applicationContext.getSystemService(WifiManager::class.java)?.connectionInfo?.ssid?.trim('"')?.takeIf { it != "<unknown ssid>" }
+
+    fun startDiscovery() {
+        discoveryJob?.cancel()
+        mutableTimedOut.value = false; mutableScanning.value = true; mutableProbe.value = null
+        discoveryJob = viewModelScope.launch {
+            val db = container.database
+            val pairedIds = db.rooms().all().flatMap { r -> db.tvs().byRoom(r.id) }.mapNotNull { it.mdnsId }.toSet()
+            launch { delay(DISCOVERY_TIMEOUT_MS); if (mutableFound.value.isEmpty()) mutableTimedOut.value = true }
+            try {
+                container.discovery.discover().collect { tv ->
+                    discoveredByName[tv.instanceName] = tv
+                    results.upsert(tv)
+                    mutableFound.value = results.listing(pairedIds).map { FoundTv(it.tv.instanceName, it.tv.displayName, maskHost(it.tv.host), it.alreadyPaired) }
+                }
+            } catch (e: IllegalArgumentException) { container.log.log("discovery_failed") } catch (e: SecurityException) { container.log.log("discovery_failed") }
+            mutableScanning.value = false
+        }
+    }
+
+    private fun stopDiscovery() { discoveryJob?.cancel(); mutableScanning.value = false }
+    private fun maskHost(h: String) = h.substringBeforeLast('.', h).let { if (h.contains('.')) "$it.x" else h }
+
+    fun probeIp(ip: String) = viewModelScope.launch {
+        val r = RemoteServiceProbe.probe { TcpProbe.isOpen(ip, it) }
+        mutableProbe.value = when (r) { ProbeResult.Reachable -> ProbeUi.REACHABLE; ProbeResult.SleepingViaWakePort -> ProbeUi.SLEEPING; ProbeResult.NoRemoteService -> ProbeUi.NO_REMOTE_SERVICE; ProbeResult.Unreachable -> ProbeUi.UNREACHABLE }
+        if (r == ProbeResult.Reachable) { discoveredByName["manual:$ip"] = DiscoveredTv("manual:$ip", ip, ip, TvPorts.CONTROL, null); pickFound(FoundTv("manual:$ip", ip, maskHost(ip), false)) }
+    }
+
+    // ---- pairing
+    val pairingModel = PairingCodeModel()
+    private val mutablePairing = MutableStateFlow(PairingUi("", null, false, false, ""))
+    val pairing: StateFlow<PairingUi> = mutablePairing.asStateFlow()
+    private var pairingJob: Job? = null
+    private var codeRequest: CompletableDeferred<String?>? = null
+    private var pendingTvId: Long? = null
+
+    class PairingUi(val code: String, val error: PairingFailure?, val connectionLost: Boolean, val busy: Boolean, val tvName: String)
+
+    private fun publishPairing(lost: Boolean = false, busy: Boolean = false, name: String = mutablePairing.value.tvName) {
+        mutablePairing.value = PairingUi(pairingModel.code, pairingModel.error, lost, busy, name)
+    }
+
+    fun pickFound(tv: FoundTv) {
+        val d = discoveredByName[tv.id] ?: return
+        stopDiscovery()
+        pairingModel.clear(); publishPairing(name = d.displayName)
+        go(Screen.Pairing)
+        pairingJob = viewModelScope.launch {
+            val roomId = defaultRoomId()
+            val tvId = container.database.tvs().insert(TvEntity(roomId = roomId, name = d.displayName, brand = "", os = "Android TV", lastIp = d.host, macWifi = null, macLan = null, mdnsId = d.instanceName.takeUnless { it.startsWith("manual:") }, certFingerprint = null))
+            pendingTvId = tvId
+            val identity = try { container.credentials.identityFor(tvId) } catch (e: java.security.GeneralSecurityException) { container.log.log("keystore_failed"); abortPairing(tvId); return@launch }
+            val outcome = PairingSession("Byremote TV").pair(d.host, identity) { rejection ->
+                rejection?.let { pairingModel.onRejected(it); publishPairing() }
+                val deferred = CompletableDeferred<String?>().also { codeRequest = it }
+                deferred.await()
+            }
+            when (outcome) {
+                is PairingOutcome.Paired -> {
+                    val db = container.database
+                    db.tvs().get(tvId)?.let { db.tvs().update(it.copy(certFingerprint = outcome.serverFingerprint)) }
+                    db.channels().upsert(ChannelEntity(tvId, ChannelType.REMOTE_V2.name, 0, true, System.currentTimeMillis(), 0, null))
+                    pendingTvId = tvId
+                    mutableStack.value = mutableStack.value.filter { it != Screen.Pairing && it != Screen.Discovery } + Screen.RoomName
+                }
+                is PairingOutcome.Failed -> { pairingModel.onRejected(outcome.reason); publishPairing(); abortPairing(tvId, keepScreen = true) }
+                PairingOutcome.ConnectionLost -> { publishPairing(lost = true); abortPairing(tvId, keepScreen = true) }
+                PairingOutcome.Cancelled -> abortPairing(tvId)
+            }
+        }
+    }
+
+    private suspend fun abortPairing(tvId: Long, keepScreen: Boolean = false) {
+        withContext(NonCancellable) { runCatching { forget(tvId) } }
+        pendingTvId = null
+        if (!keepScreen) { mutableStack.value = mutableStack.value.filter { it != Screen.Pairing } }
+    }
+
+    fun pairingKey(c: Char) { if (pairingModel.append(c)) publishPairing() }
+    fun pairingBackspace() { pairingModel.backspace(); publishPairing() }
+    fun pairingSubmit() {
+        if (!pairingModel.canSubmit) return
+        val code = pairingModel.code
+        publishPairing(busy = true)
+        codeRequest?.complete(code); codeRequest = null
+    }
+    private fun cancelPairing() { codeRequest?.complete(null); codeRequest = null; pairingJob?.cancel() }
+
+    private suspend fun defaultRoomId(): Long {
+        val db = container.database
+        val rooms = db.rooms().all()
+        return rooms.firstOrNull()?.id ?: db.rooms().insert(RoomEntity(name = ctx.getString(R.string.room_hint)))
+    }
+
+    fun finishRoomName(name: String) = viewModelScope.launch {
+        val id = pendingTvId ?: return@launch
+        val db = container.database
+        val rooms = db.rooms().all()
+        val roomId = rooms.firstOrNull { it.name.equals(name, ignoreCase = true) }?.id ?: db.rooms().insert(RoomEntity(name = name))
+        db.tvs().get(id)?.let { db.tvs().update(it.copy(roomId = roomId)); activate(it.copy(roomId = roomId)) }
+        pendingTvId = null
+    }
+
+    // ---- Bluetooth
+    private val mutableHidProblem = MutableStateFlow<HidProblem?>(null)
+    val hidProblem: StateFlow<HidProblem?> = mutableHidProblem.asStateFlow()
+
+    fun requestDiscoverable() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && !hasPermission(Manifest.permission.BLUETOOTH_CONNECT)) { mutableHidProblem.value = HidProblem.PERMISSION_MISSING; return }
+        mutableHidProblem.value = null
+        mutableEvents.tryEmit(UiEvent.Launch(Intent(BluetoothAdapter.ACTION_REQUEST_DISCOVERABLE)))
+    }
+
+    fun grantBluetooth() {
+        // Izin Bluetooth runtime baru ada di API 31; di bawahnya izin manifest sudah cukup.
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) mutableHidProblem.value = null
+        else mutableEvents.tryEmit(UiEvent.RequestPermission(Manifest.permission.BLUETOOTH_CONNECT))
+    }
+    fun onBluetoothPermissionResult(granted: Boolean) { mutableHidProblem.value = if (granted) null else HidProblem.PERMISSION_MISSING }
+
+    fun connectBluetooth(mac: String) = viewModelScope.launch {
+        val db = container.database
+        val tvId = db.tvs().insert(TvEntity(roomId = defaultRoomId(), name = ctx.getString(R.string.chip_bluetooth), brand = "", os = "", lastIp = null, macWifi = null, macLan = null, mdnsId = null, certFingerprint = null))
+        db.channels().upsert(ChannelEntity(tvId, ChannelType.BT_HID.name, 1, true, null, 0, "mac=$mac"))
+        pendingTvId = tvId
+        mutableStack.value = mutableStack.value.filter { it != Screen.BluetoothGuide } + Screen.RoomName
+    }
+
+    // ---- wizard IR
+    private val mutableIr = MutableStateFlow<IrWizardUi>(IrWizardUi.PickBrand(emptyList()))
+    val irWizard: StateFlow<IrWizardUi> = mutableIr.asStateFlow()
+    private var wizard: CodeTrialWizard? = null
+    private var foundCandidateLabel: String? = null
+
+    private fun loadBrands() {
+        if (!container.irTransmitter.hasEmitter) { mutableIr.value = IrWizardUi.NoEmitter; return }
+        val brands = ctx.assets.list("tv")?.sorted().orEmpty()
+        mutableIr.value = IrWizardUi.PickBrand(brands)
+    }
+
+    fun irBrand(brand: String) {
+        val files = ctx.assets.list("tv/$brand").orEmpty().filter { it.endsWith(".ir") }.map { f ->
+            val path = "tv/$brand/$f"
+            path to FlipperIrParser.parse(ctx.assets.open(path).bufferedReader().use { it.readText() })
+        }
+        wizard = CodeTrialWizard(IrCandidates.from(files)).also { publishWizard(it) }
+    }
+
+    private fun publishWizard(w: CodeTrialWizard) {
+        mutableIr.value = when (val s = w.state) {
+            is CodeTrialWizard.State.Testing -> IrWizardUi.Testing(s.candidateIndex, s.total, s.step == CodeTrialWizard.Step.VOL_UP)
+            is CodeTrialWizard.State.Found -> { foundCandidateLabel = s.candidate.label; IrWizardUi.Found }
+            CodeTrialWizard.State.Exhausted -> IrWizardUi.Exhausted
+        }
+    }
+
+    fun irSend() { val p = wizard?.currentPattern() ?: return; viewModelScope.launch { container.irSender.send(p) } }
+    fun irWorked() { wizard?.let { it.answer(true); publishWizard(it) } }
+    fun irNext() { wizard?.let { it.answer(false); publishWizard(it) } }
+
+    fun irFinish() = viewModelScope.launch {
+        val label = foundCandidateLabel ?: return@launch
+        val db = container.database
+        val tvId = db.tvs().insert(TvEntity(roomId = defaultRoomId(), name = ctx.getString(R.string.chip_ir), brand = label.split('/').getOrElse(1) { "" }, os = "", lastIp = null, macWifi = null, macLan = null, mdnsId = null, certFingerprint = null))
+        db.channels().upsert(ChannelEntity(tvId, ChannelType.IR.name, 2, true, null, 0, "ir=$label"))
+        pendingTvId = tvId
+        mutableStack.value = mutableStack.value.filter { it != Screen.IrWizard } + Screen.RoomName
+    }
+
+    // ---------------- kesehatan ----------------
+    private val mutableHealth = MutableStateFlow<List<HealthRow>>(emptyList())
+    val health: StateFlow<List<HealthRow>> = mutableHealth.asStateFlow()
+    private val mutableLatency = MutableStateFlow<String?>(null)
+    val latency: StateFlow<String?> = mutableLatency.asStateFlow()
+    private val mutableTestRunning = MutableStateFlow(false)
+    val testRunning: StateFlow<Boolean> = mutableTestRunning.asStateFlow()
+
+    fun refreshHealth() = viewModelScope.launch {
+        val bt = BluetoothAdapter.getDefaultAdapter()
+        val pm = ctx.getSystemService(PowerManager::class.java)
+        val hidState = container.hidManager.state.value
+        val tv = activeTv
+        val inputs = HealthInputs(
+            wifiConnected = wifiConnected(), phoneIp = phoneIp(), tvIp = tv?.lastIp, tvFoundByDiscovery = null,
+            notificationsGranted = Build.VERSION.SDK_INT < 33 || hasPermission(Manifest.permission.POST_NOTIFICATIONS),
+            bluetoothPermissionGranted = Build.VERSION.SDK_INT < 31 || hasPermission(Manifest.permission.BLUETOOTH_CONNECT),
+            microphoneGranted = hasPermission(Manifest.permission.RECORD_AUDIO),
+            bluetoothEnabled = bt?.isEnabled == true,
+            hidProfileAvailable = when (hidState) { id.byremote.tv.driver.bthid.HidState.ProfileUnavailable -> false; id.byremote.tv.driver.bthid.HidState.Idle, id.byremote.tv.driver.bthid.HidState.ProxyBinding -> null; else -> true },
+            hidRegisterConflict = hidState == id.byremote.tv.driver.bthid.HidState.RegisterConflict,
+            irEmitterPresent = container.irTransmitter.hasEmitter,
+            batteryOptimizationIgnored = pm?.isIgnoringBatteryOptimizations(ctx.packageName) == true,
+        )
+        mutableHealth.value = HealthChecks.evaluate(inputs)
+    }
+
+    @Suppress("DEPRECATION")
+    private fun phoneIp(): String? {
+        val ip = ctx.applicationContext.getSystemService(WifiManager::class.java)?.connectionInfo?.ipAddress ?: return null
+        if (ip == 0) return null
+        return "${ip and 0xFF}.${ip shr 8 and 0xFF}.${ip shr 16 and 0xFF}.${ip shr 24 and 0xFF}"
+    }
+
+    fun fix(row: HealthRow) {
+        val intent = when (row.fix) {
+            FixAction.OPEN_WIFI_SETTINGS -> Intent(AndroidSettings.ACTION_WIFI_SETTINGS)
+            FixAction.OPEN_BLUETOOTH_SETTINGS -> Intent(AndroidSettings.ACTION_BLUETOOTH_SETTINGS)
+            FixAction.OPEN_BATTERY_SETTINGS -> Intent(AndroidSettings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)
+            FixAction.OPEN_APP_SETTINGS -> Intent(AndroidSettings.ACTION_APPLICATION_DETAILS_SETTINGS, android.net.Uri.parse("package:${ctx.packageName}"))
+            FixAction.REQUEST_PERMISSION -> { requestPermissionFor(row); return }
+            FixAction.RUN_DISCOVERY -> { go(Screen.Discovery); startDiscovery(); return }
+            FixAction.NONE -> return
+        }
+        mutableEvents.tryEmit(UiEvent.Launch(intent))
+    }
+
+    private fun requestPermissionFor(row: HealthRow) {
+        val p = when (row.item) {
+            id.byremote.tv.controller.ui.HealthItem.NOTIFICATIONS -> if (Build.VERSION.SDK_INT >= 33) Manifest.permission.POST_NOTIFICATIONS else return
+            id.byremote.tv.controller.ui.HealthItem.BLUETOOTH_PERMISSION -> if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) Manifest.permission.BLUETOOTH_CONNECT else return
+            id.byremote.tv.controller.ui.HealthItem.MICROPHONE -> Manifest.permission.RECORD_AUDIO
+            else -> return
+        }
+        mutableEvents.tryEmit(UiEvent.RequestPermission(p))
+    }
+
+    /** Latensi didekati dengan waktu sambung TCP ke port kontrol (20 percobaan); bukan ping protokol [Opini]. */
+    fun testConnection() = viewModelScope.launch {
+        val host = activeTv?.lastIp
+        if (host == null) { mutableLatency.value = ctx.getString(R.string.health_latency_none); return@launch }
+        mutableTestRunning.value = true
+        val samples = ArrayList<Long>()
+        repeat(LATENCY_SAMPLES) {
+            val t0 = System.nanoTime()
+            if (TcpProbe.isOpen(host, TvPorts.CONTROL, 1_000)) samples += (System.nanoTime() - t0) / 1_000_000
+        }
+        mutableLatency.value = if (samples.isEmpty()) ctx.getString(R.string.health_latency_none)
+        else samples.sorted().let { s -> ctx.getString(R.string.health_latency, s.average().toInt(), s[((s.size - 1) * 0.95).toInt()].toInt(), LATENCY_SAMPLES) }
+        mutableTestRunning.value = false
+    }
+
+    fun copyReport() { mutableEvents.tryEmit(UiEvent.CopyToClipboard(container.log.export())) }
+
+    override fun onCleared() { micUp() }
+
+    private companion object {
+        const val UI_POLL_MS = 500L
+        const val HOLD_START_MS = 400L
+        const val HOLD_REPEAT_MS = 120L
+        const val DISCOVERY_TIMEOUT_MS = 15_000L
+        const val VOICE_RATE = 8_000
+        const val VOICE_CHUNK = 8 * 1024
+        const val LATENCY_SAMPLES = 20
+    }
+}

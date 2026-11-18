@@ -1,0 +1,119 @@
+package id.byremote.tv.ui
+
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Surface
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.unit.dp
+import id.byremote.tv.BuildConfig
+import id.byremote.tv.controller.ChannelType
+import id.byremote.tv.controller.ui.OnboardingModel
+import id.byremote.tv.ui.screens.AboutScreen
+import id.byremote.tv.ui.screens.BluetoothGuideScreen
+import id.byremote.tv.ui.screens.ChannelSwitch
+import id.byremote.tv.ui.screens.DiscoveryScreen
+import id.byremote.tv.ui.screens.HealthScreen
+import id.byremote.tv.ui.screens.IdentityChangedDialog
+import id.byremote.tv.ui.screens.IrWizardScreen
+import id.byremote.tv.ui.screens.KindScreen
+import id.byremote.tv.ui.screens.PairingScreen
+import id.byremote.tv.ui.screens.RemoteScreen
+import id.byremote.tv.ui.screens.RoomNameScreen
+import id.byremote.tv.ui.screens.SettingsScreen
+import id.byremote.tv.ui.screens.TouchpadFullScreen
+import id.byremote.tv.ui.screens.TvPickerScreen
+import id.byremote.tv.ui.theme.ByremoteTheme
+
+/** Akar UI: tema, navigasi (back stack di ViewModel), snackbar alasan/galat, dan dialog identitas TV berubah. */
+@Composable
+fun AppRoot(vm: AppViewModel, onEvent: (UiEvent) -> Unit) {
+    val settings by vm.settings.collectAsState()
+    val stack by vm.stack.collectAsState()
+    val screen = stack.last()
+    val snackbar = remember { SnackbarHostState() }
+    val resources = LocalResources.current
+
+    LaunchedEffect(Unit) {
+        vm.events.collect { e ->
+            if (e is UiEvent.Message) snackbar.showSnackbar(resources.getString(e.res, *e.args.toTypedArray())) else onEvent(e)
+        }
+    }
+    BackHandler(enabled = stack.size > 1) { vm.goBack() }
+
+    ByremoteTheme(settings) {
+        Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+            Box(Modifier.fillMaxSize()) {
+                Routes(vm, screen, canGoBack = stack.size > 1)
+                SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).windowInsetsPadding(WindowInsets.navigationBars).padding(bottom = 96.dp))
+                val changed by vm.identityChanged.collectAsState()
+                changed?.let { IdentityChangedDialog(it.name, onRepair = vm::repairIdentity, onDismiss = vm::dismissIdentityChanged) }
+            }
+        }
+    }
+}
+
+@Composable
+private fun Routes(vm: AppViewModel, screen: Screen, canGoBack: Boolean) {
+    val settings by vm.settings.collectAsState()
+    val nav by vm.nav.collectAsState()
+    val ui by vm.remoteUi.collectAsState()
+    when (screen) {
+        Screen.Remote -> {
+            val tvName by vm.tvName.collectAsState()
+            val tick by vm.imeRequestTick.collectAsState()
+            val field by vm.networkFieldRequested.collectAsState()
+            val state = ui
+            if (state != null) RemoteScreen(tvName, state, settings, nav, field, tick, vm)
+        }
+        Screen.Touchpad -> ui?.let { TouchpadFullScreen(it, settings, vm, onBack = { vm.goBack() }) }
+        Screen.Picker -> {
+            val rooms by vm.pickerRooms.collectAsState()
+            TvPickerScreen(rooms, onSelect = vm::selectTv, onAdd = vm::startAddFlow, onRename = vm::renameTv, onForget = vm::forgetTv, onBack = { vm.goBack() })
+        }
+        Screen.Kind -> KindScreen(vm.kindCards(), vm::chooseKind, onBack = if (canGoBack) ({ vm.goBack() }) else null)
+        Screen.Discovery -> {
+            val found by vm.found.collectAsState(); val scanning by vm.scanning.collectAsState(); val timedOut by vm.timedOut.collectAsState(); val probe by vm.probe.collectAsState()
+            DiscoveryScreen(found, scanning, vm.ssid(), noWifi = !vm.wifiConnected(), permissionMissing = false, timedOut = timedOut, probe = probe,
+                onPick = vm::pickFound, onGrant = {}, onRetry = vm::startDiscovery, onProbeIp = vm::probeIp, onBluetooth = { vm.go(Screen.BluetoothGuide) }, onBack = { vm.goBack() })
+        }
+        Screen.Pairing -> {
+            val p by vm.pairing.collectAsState()
+            PairingScreen(p.tvName, p.code, p.error, p.connectionLost, p.busy, vm::pairingKey, vm::pairingBackspace, vm::pairingSubmit, onCancel = { vm.goBack() })
+        }
+        Screen.RoomName -> RoomNameScreen(androidx.compose.ui.res.stringResource(id.byremote.tv.R.string.room_hint), vm::finishRoomName)
+        Screen.BluetoothGuide -> {
+            val problem by vm.hidProblem.collectAsState()
+            BluetoothGuideScreen(problem, vm::requestDiscoverable, vm::grantBluetooth, vm::connectBluetooth, onBack = { vm.goBack() })
+        }
+        Screen.IrWizard -> {
+            val wiz by vm.irWizard.collectAsState()
+            IrWizardScreen(wiz, vm::irBrand, vm::irSend, vm::irWorked, vm::irNext, vm::irFinish, onBack = { vm.goBack() })
+        }
+        Screen.Health -> {
+            val rows by vm.health.collectAsState(); val latency by vm.latency.collectAsState(); val running by vm.testRunning.collectAsState()
+            LaunchedEffect(Unit) { vm.refreshHealth() }
+            HealthScreen(rows, latency, running, vm::fix, vm::testConnection, vm::copyReport, onBack = { vm.goBack() })
+        }
+        Screen.Settings -> {
+            val flags by vm.flags.collectAsState()
+            SettingsScreen(settings, ChannelType.entries.map { ChannelSwitch(it, flags.isEnabled(it)) }, flags.isOn(id.byremote.tv.controller.Experimental.WAKE_PORT_6465),
+                vm::updateSettings, vm::setChannelEnabled, vm::setWakePortExperimental, vm::forgetAll, onAbout = { vm.go(Screen.About) }, onBack = { vm.goBack() })
+        }
+        Screen.About -> AboutScreen(BuildConfig.VERSION_NAME, onBack = { vm.goBack() })
+    }
+}

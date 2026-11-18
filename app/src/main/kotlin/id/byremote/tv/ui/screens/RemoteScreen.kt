@@ -1,0 +1,181 @@
+package id.byremote.tv.ui.screens
+
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
+import id.byremote.tv.R
+import id.byremote.tv.controller.Cap
+import id.byremote.tv.controller.RemoteKey
+import id.byremote.tv.controller.ui.ChipKind
+import id.byremote.tv.controller.ui.KeyboardSheetModel
+import id.byremote.tv.controller.ui.NavMode
+import id.byremote.tv.controller.ui.RemoteUiState
+import id.byremote.tv.controller.ui.Settings
+import id.byremote.tv.controller.ui.SheetPosition
+import id.byremote.tv.controller.ui.Sizes
+import id.byremote.tv.controller.ui.Spacing
+import id.byremote.tv.ui.components.ArrowDownIcon
+import id.byremote.tv.ui.components.ArrowLeftIcon
+import id.byremote.tv.ui.components.ArrowRightIcon
+import id.byremote.tv.ui.components.ArrowUpIcon
+import id.byremote.tv.ui.components.BackIcon
+import id.byremote.tv.ui.components.DpadRing
+import id.byremote.tv.ui.components.DpadZone
+import id.byremote.tv.ui.components.DropDownIcon
+import id.byremote.tv.ui.components.HomeIcon
+import id.byremote.tv.ui.components.Hint
+import id.byremote.tv.ui.components.KeyButton
+import id.byremote.tv.ui.components.MenuIcon
+import id.byremote.tv.ui.components.MicIcon
+import id.byremote.tv.ui.components.MuteIcon
+import id.byremote.tv.ui.components.PowerHoldButton
+import id.byremote.tv.ui.components.SecondaryAction
+import id.byremote.tv.ui.components.SettingsIcon
+import id.byremote.tv.ui.components.StatusChip
+import id.byremote.tv.ui.components.TouchpadIcon
+import id.byremote.tv.ui.components.VolumeDownIcon
+import id.byremote.tv.ui.components.VolumeUpIcon
+import id.byremote.tv.ui.components.PrimaryAction
+
+@Composable
+fun chipText(kind: ChipKind): String = stringResource(
+    when (kind) { ChipKind.WIFI -> R.string.chip_wifi; ChipKind.BLUETOOTH -> R.string.chip_bluetooth; ChipKind.IR -> R.string.chip_ir; ChipKind.DISCONNECTED -> R.string.chip_disconnected },
+)
+
+/**
+ * Layar Remote (atas → bawah): bilah (TV ▾ · chip saluran · Power) → info aplikasi → area navigasi → Back/Home/Mic → volume → panel.
+ * Edge-to-edge: inset sistem dan IME ditangani di sini. Kontrol tak tersedia tetap tampak (nonaktif) dan menjelaskan alasannya saat diketuk.
+ */
+@Composable
+fun RemoteScreen(
+    tvName: String,
+    state: RemoteUiState,
+    settings: Settings,
+    nav: NavMode,
+    networkFieldRequested: Boolean,
+    imeRequestTick: Int,
+    actions: RemoteActions,
+    modifier: Modifier = Modifier,
+    sheetModel: KeyboardSheetModel = remember { KeyboardSheetModel() },
+) {
+    val keyH = settings.keyHeightDp().dp
+    LaunchedEffect(imeRequestTick) { if (imeRequestTick > 0) sheetModel.onImeShowRequest() }
+    BoxWithConstraints(modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing).imePadding()) {
+        val maxSheet = maxHeight * 0.5f
+        Column(Modifier.fillMaxSize().padding(horizontal = Spacing.L.dp), verticalArrangement = Arrangement.spacedBy(Spacing.S.dp)) {
+            TopBar(tvName, state, settings, actions)
+            state.banner?.let { b ->
+                Column(verticalArrangement = Arrangement.spacedBy(Spacing.S.dp)) {
+                    Hint(stringResource(R.string.banner_disconnected), error = true)
+                    Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S.dp)) {
+                        PrimaryAction(stringResource(R.string.banner_reconnect), actions::reconnect, Modifier.weight(1f))
+                        if (b.irAlternative) SecondaryAction(stringResource(R.string.banner_use_ir), actions::useIr)
+                    }
+                }
+            }
+            state.currentApp?.let { Text(stringResource(R.string.info_current_app, it), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+            Box(Modifier.weight(1f).fillMaxWidth()) {
+                if (nav == NavMode.DPAD) Dpad(state, settings, actions, Modifier.fillMaxSize()) else TouchpadSurface(settings, mouseMode = false, actions = actions, modifier = Modifier.fillMaxSize())
+                KeyButton(
+                    null, stringResource(if (nav == NavMode.DPAD) R.string.cd_nav_to_touchpad else R.string.cd_nav_to_dpad), TouchpadIcon, true,
+                    { actions.setNavMode(if (nav == NavMode.DPAD) NavMode.TOUCHPAD else NavMode.DPAD) }, {}, Modifier.align(Alignment.TopEnd), height = Sizes.MIN_TOUCH.dp,
+                )
+            }
+            SystemRow(state, settings, actions, keyH)
+            VolumeRow(state, settings, actions, keyH)
+            KeyboardSheet(sheetModel, state, actions, settings.haptics, networkFieldRequested, maxSheet, Modifier.fillMaxWidth())
+        }
+    }
+}
+
+@Composable
+private fun TopBar(tvName: String, state: RemoteUiState, settings: Settings, actions: RemoteActions) {
+    val pick = stringResource(R.string.cd_tv_picker, tvName)
+    Row(Modifier.fillMaxWidth().heightIn(min = Sizes.TOP_BAR.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.S.dp)) {
+        Row(
+            Modifier.weight(1f).heightIn(min = Sizes.MIN_TOUCH.dp).semantics { role = Role.Button; contentDescription = pick }.clickable(onClick = actions::openTvPicker),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(tvName, style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onBackground, maxLines = 1)
+            androidx.compose.material3.Icon(DropDownIcon, null, tint = MaterialTheme.colorScheme.onBackground)
+        }
+        StatusChip(state.chip, chipText(state.chip), onClick = actions::openHealth)
+        val power = state.key(RemoteKey.POWER); val powerOn = state.cap(Cap.POWER_ON)
+        val enabled = power.enabled || powerOn.enabled
+        PowerHoldButton(
+            description = stringResource(R.string.cd_power), sendActionLabel = stringResource(R.string.action_send_power), enabled = enabled,
+            onFire = actions::powerFire, onDisabledTap = { (power.reason ?: powerOn.reason)?.let(actions::showReason) }, onShortTap = actions::powerShortTap,
+        )
+        KeyButton(null, stringResource(R.string.cd_settings), SettingsIcon, true, actions::openSettings, {}, height = Sizes.MIN_TOUCH.dp, haptics = settings.haptics)
+    }
+}
+
+@Composable
+private fun Dpad(state: RemoteUiState, settings: Settings, actions: RemoteActions, modifier: Modifier) {
+    fun zone(k: RemoteKey, icon: androidx.compose.ui.graphics.vector.ImageVector, desc: String) = DpadZone(k, icon, desc, state.key(k).enabled)
+    DpadRing(
+        zone(RemoteKey.UP, ArrowUpIcon, stringResource(R.string.cd_up)), zone(RemoteKey.DOWN, ArrowDownIcon, stringResource(R.string.cd_down)),
+        zone(RemoteKey.LEFT, ArrowLeftIcon, stringResource(R.string.cd_left)), zone(RemoteKey.RIGHT, ArrowRightIcon, stringResource(R.string.cd_right)),
+        zone(RemoteKey.OK, id.byremote.tv.ui.components.CheckIcon, stringResource(R.string.cd_ok)),
+        onTap = actions::press, onDisabledTap = { k -> state.key(k).reason?.let(actions::showReason) },
+        onHoldStart = { if (settings.holdToRepeat) actions.holdStart(it) }, onHoldEnd = { if (settings.holdToRepeat) actions.holdEnd() },
+        modifier = modifier, haptics = settings.haptics,
+    )
+}
+
+@Composable
+private fun SystemRow(state: RemoteUiState, settings: Settings, actions: RemoteActions, h: androidx.compose.ui.unit.Dp) {
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.S.dp)) {
+        val back = state.key(RemoteKey.BACK); val home = state.key(RemoteKey.HOME); val menu = state.key(RemoteKey.MENU)
+        KeyButton(null, stringResource(R.string.cd_back), BackIcon, back.enabled, { actions.press(RemoteKey.BACK) }, { back.reason?.let(actions::showReason) }, Modifier.weight(1f), h, settings.haptics)
+        KeyButton(null, stringResource(R.string.cd_home), HomeIcon, home.enabled, { actions.press(RemoteKey.HOME) }, { home.reason?.let(actions::showReason) }, Modifier.weight(1f), h, settings.haptics)
+        KeyButton(null, stringResource(R.string.cd_menu), MenuIcon, menu.enabled, { actions.press(RemoteKey.MENU) }, { menu.reason?.let(actions::showReason) }, Modifier.weight(1f), h, settings.haptics)
+        val voice = state.cap(Cap.VOICE); val text = state.cap(Cap.TEXT)
+        val micEnabled = voice.enabled || text.enabled
+        KeyButton(null, stringResource(R.string.cd_mic), MicIcon, micEnabled, {}, { (voice.reason ?: text.reason)?.let(actions::showReason) }, Modifier.weight(1f), h, settings.haptics, onHoldStart = actions::micDown, onHoldEnd = actions::micUp)
+    }
+}
+
+@Composable
+private fun VolumeRow(state: RemoteUiState, settings: Settings, actions: RemoteActions, h: androidx.compose.ui.unit.Dp) {
+    Column(verticalArrangement = Arrangement.spacedBy(Spacing.XS.dp)) {
+        state.volume?.let { v ->
+            val progress = if (v.max > 0) v.level.toFloat() / v.max else 0f
+            LinearProgressIndicator(progress = { progress }, modifier = Modifier.fillMaxWidth().semantics { contentDescription = "${v.level}/${v.max}" }, color = MaterialTheme.colorScheme.primary, trackColor = MaterialTheme.colorScheme.primaryContainer)
+        }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.S.dp)) {
+            val down = state.key(RemoteKey.VOL_DOWN); val mute = state.key(RemoteKey.MUTE); val up = state.key(RemoteKey.VOL_UP)
+            KeyButton(null, stringResource(R.string.cd_vol_down), VolumeDownIcon, down.enabled, { actions.press(RemoteKey.VOL_DOWN) }, { down.reason?.let(actions::showReason) }, Modifier.weight(1f), h, settings.haptics,
+                onHoldStart = if (settings.holdToRepeat) ({ actions.holdStart(RemoteKey.VOL_DOWN) }) else null, onHoldEnd = if (settings.holdToRepeat) actions::holdEnd else null)
+            KeyButton(null, stringResource(R.string.cd_mute), MuteIcon, mute.enabled, { actions.press(RemoteKey.MUTE) }, { mute.reason?.let(actions::showReason) }, Modifier.weight(1f), h, settings.haptics)
+            KeyButton(null, stringResource(R.string.cd_vol_up), VolumeUpIcon, up.enabled, { actions.press(RemoteKey.VOL_UP) }, { up.reason?.let(actions::showReason) }, Modifier.weight(1f), h, settings.haptics,
+                onHoldStart = if (settings.holdToRepeat) ({ actions.holdStart(RemoteKey.VOL_UP) }) else null, onHoldEnd = if (settings.holdToRepeat) actions::holdEnd else null)
+        }
+    }
+}

@@ -15,8 +15,10 @@ jobs:
         run: scripts/audit-deps.sh
       - name: Provenance IR
         run: scripts/check-ir-provenance.py
+      - name: Cek string ID+EN
+        run: python3 scripts/gen-strings.py --check
       - name: Tes JVM
-        run: ./gradlew :core-protocol:test :driver-atv:test :driver-ir:test :driver-bthid:test :controller:test :data:testDebugUnitTest --no-daemon
+        run: ./gradlew :core-protocol:test :driver-atv:test :driver-ir:test :driver-bthid:test :controller:test :data:testDebugUnitTest :app:testDebugUnitTest --no-daemon
       - name: Semua @Test benar-benar berjalan
         run: scripts/check-test-counts.py
       - name: Build APK debug + lint

@@ -10,7 +10,7 @@ Status: `JVM` = lulus tes unit JVM · `MOCK` = lulus tes terhadap mock · `DEV` 
 | FR-NET-001 (ping dibalas) | core-protocol `RemoteEngine` | `RemoteEngineTest.pingIsEchoed` | JVM; sesi persisten TODO M2 |
 | FR-NET-003 (status volume/power/app) | core-protocol `RemoteEngine` | `RemoteEngineTest` | JVM |
 | FR-VOI-001 (chunk suara) | core-protocol `RemoteCommands.voiceChunks` | `RemoteEngineTest` | JVM; audio nyata DEV (S-04) |
-| FR-KBD-003 (event show request) | core-protocol `RemoteEvent.ImeShowRequested` | `RemoteEngineTest` | JVM; UI TODO M6 |
+| FR-KBD-003 (event show request) | core-protocol `RemoteEvent.ImeShowRequested` | `RemoteEngineTest` | JVM + UI (M6) |
 | FR-SEC-001 (tanpa pelacak) | `scripts/audit-deps.sh` | diuji manual pada input baik/buruk | skrip teruji; CI TODO |
 | FR-IR-004 (provenance) | `scripts/check-ir-provenance.py` | diuji manual pada input baik/buruk | skrip teruji |
 | NFR-PRV/§11 izin | `scripts/check-permissions.sh` | diuji dengan dump palsu | skrip teruji; APK nyata TODO |
@@ -25,7 +25,7 @@ Status: `JVM` = lulus tes unit JVM · `MOCK` = lulus tes terhadap mock · `DEV` 
 | FR-PWR-002 (wake 6465, eksperimental) | driver-atv `WakePortClient` | `WakePortTest` | MOCK; isi pesan 6465 [Belum diverifikasi], DEV (S-11) |
 | FR-VOI-001 (suara) | driver-atv `ControlSession.startVoice` | `ControlSessionTest` | MOCK; audio DEV (S-04) |
 | FR-IR-002 (transmit di thread latar, <2 s, tekan-tahan) | driver-ir `IrSender`, `IrEncoder` | `IrSenderTest`, `IrEncoderRealDataTest` (+mutasi) | JVM; pengiriman fisik DEV (S-15) |
-| FR-IR-003 (wizard coba kode) | driver-ir `CodeTrialWizard`, `IrCandidates` | `CodeTrialWizardTest` | JVM; UI TODO M6 |
+| FR-IR-003 (wizard coba kode) | driver-ir `CodeTrialWizard`, `IrCandidates` | `CodeTrialWizardTest` | JVM + UI (M6) |
 | FR-IR-004 (DB offline + provenance) | `ir-db/`, `scripts/import-flipper-irdb.py`, `check-ir-provenance.py` | `FlipperIrParserTest.everyShippedIrFileParsesCleanlyAndEncodes` | JVM; ADR 0003 |
 | FR-IR-005 (impor `.ir`, protokol tak dikenal ditolak) | driver-ir `FlipperIrParser`, `IrEncoder` | `FlipperIrParserTest`, `IrEncoderRealDataTest` | JVM; UI impor TODO M6 |
 | FR-IR-001 (deteksi emitter) | driver-ir `IrTransmitter.hasEmitter`; adaptor TODO M5 | `IrSenderTest.noEmitterSendsNothing` | sebagian |
@@ -37,16 +37,22 @@ Status: `JVM` = lulus tes unit JVM · `MOCK` = lulus tes terhadap mock · `DEV` 
 | FR-BT-006 (descriptor, Consumer-only) | `HidDescriptors` | `HidDescriptorsTest` | JVM; DEV |
 | FR-BT-007 (ASCII/US, non-ASCII dibuang) | `HidKeyboardText`, `HidInput` | `HidKeyboardTextTest`, `HidInputTest` | JVM |
 | FR-BT-008 (HOGP) | — | — | Tidak-dikerjakan (v2, PRD) |
-| FR-TP-002 (mouse HID relatif, bagian driver) | `HidInput.moveMouse` | `HidInputTest` | JVM; UI TODO M6 |
+| FR-TP-002 (mouse HID relatif, bagian driver) | `HidInput.moveMouse` | `HidInputTest` | JVM + UI (M6) |
 | FR-FB-001/002 (prioritas, histeresis, transparansi) | controller `RemoteController` | `RemoteControllerTest` (+mutasi) | JVM |
-| FR-SET-002 (kill switch, eksperimental mati) | controller `DriverFlags` | `RemoteControllerTest` | JVM; UI TODO M6 |
+| FR-SET-002 (kill switch, eksperimental mati) | controller `DriverFlags` | `RemoteControllerTest` | JVM + UI (M6) |
 | FR-SET-004 (Lupakan TV) | controller `ForgetTv`; `AndroidCredentialStore` | `ForgetTvTest` (fake); Keystore nyata DEV | JVM/DEV |
 | FR-SEC-001 (redaksi log) | controller `DiagLog` | `DiagLogTest` (+mutasi, regresi IPv6) | JVM |
 | FR-ROOM-001/002 (Ruang>TV>Saluran, TV terakhir) | data `AppDatabase` | `AppDatabaseTest` (Robolectric) | JVM (Robolectric) |
 | FR-SVC-001 (FGS connectedDevice, tanpa crash bila ditolak) | app `ConnectionService` | lint + kompilasi; perilaku DEV | DEV (S-12, S-14) |
-| FR-QS-001 (notifikasi + kontrol) | app `ConnectionService` | kompilasi; DEV | DEV |
+| FR-QS-001 (notifikasi + kontrol; deviasi: aksi Vol±/Play mati default, "Putuskan" selalu ada, ADR 0006) | app `ConnectionService` | kompilasi; `SettingsModelTest`; DEV | DEV |
 | FR-QS-002 (tile) | app `RemoteTileService` | kompilasi; DEV | DEV |
 | FR-IR-001 (deteksi emitter) | app `IrTransmitterAdapter` | kompilasi; DEV (S-15) | DEV |
 | FR-DISC-001 (NSD + multicast lock ≤30 s) | app `NsdDiscovery` | kompilasi; DEV (S-01) | DEV |
 | FR-NET-006 (IP terakhir lalu discovery) | app `TvSessionManager` | kompilasi; DEV (S-10) | DEV |
 | Semua FR lain Must/Should (UI/onboarding/kesehatan/pengaturan/touchpad/keyboard) | — | — | TODO M6 |
+| FR-KBD-001/003 (panel papan ketik) | controller `KeyboardSheetModel`; app `KeyboardSheet` | `KeyboardSheetModelTest`, `RemoteScreenTest` | JVM/Robolectric; IME nyata DEV |
+| FR-TP (touchpad penuh) | controller `TouchpadGestureModel`; app `TouchpadSurface` | `TouchpadGestureModelTest`, `SecondaryScreensTest` | JVM/Robolectric; DEV |
+| FR-ONB (onboarding) | controller `OnboardingModel`; app `Onboarding` | `OnboardingModelTest` | JVM |
+| FR-HLT (kesehatan) | controller `HealthChecks` | `HealthChecksTest` | JVM; `tvFoundByDiscovery` nyata TODO |
+| FR-SET (pengaturan, default keputusan pemilik) | controller `Settings`; app `Secondary` | `SettingsModelTest`, `SecondaryScreensTest` | JVM/Robolectric |
+| Power ditahan 0,5 dtk (ADR 0006) | controller `PowerHoldModel`; app `PowerHoldButton` | `PowerHoldModelTest`, `PowerHoldTest` | JVM/Robolectric |

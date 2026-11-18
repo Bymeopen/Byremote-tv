@@ -72,7 +72,7 @@ enum class RemoteKey(val cap: Cap) {
     fun command() = Command(cap, name, this)
 }
 
-data class MouseMove(val dx: Int, val dy: Int)
+data class MouseMove(val dx: Int, val dy: Int, val buttons: Int = 0)
 
 /** Perintah "nyalakan TV": tombol POWER dengan kemampuan POWER_ON (prioritasnya berbeda dari POWER_OFF). */
 fun powerOnCommand() = Command(Cap.POWER_ON, RemoteKey.POWER.name, RemoteKey.POWER)

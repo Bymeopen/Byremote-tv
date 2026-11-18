@@ -10,6 +10,9 @@ class PowerHoldModel(private val holdMs: Long = Motion.POWER_HOLD_MS) {
 
     val isPressed: Boolean get() = pressedAt != null
 
+    /** True bila tekanan ini sudah mengirim; dipakai agar lepas setelah terkirim tidak dianggap tap singkat. */
+    val hasFired: Boolean get() = fired
+
     fun press(nowMs: Long) { pressedAt = nowMs; fired = false }
 
     /** 0..1 untuk indikator progres. */

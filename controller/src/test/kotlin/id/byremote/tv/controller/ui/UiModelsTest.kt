@@ -80,6 +80,12 @@ class PowerHoldModelTest {
         m.release(); assertEquals(0f, m.progress(900))
     }
 
+    @Test fun hasFiredIsTrueOnlyAfterTheThresholdAndResetsOnRelease() {
+        val m = PowerHoldModel(); m.press(0)
+        assertFalse(m.hasFired); m.tick(500); assertTrue(m.hasFired)
+        m.release(); assertFalse(m.hasFired)
+    }
+
     @Test fun tickWithoutPressDoesNothing() = assertFalse(PowerHoldModel().tick(10_000))
 }
 

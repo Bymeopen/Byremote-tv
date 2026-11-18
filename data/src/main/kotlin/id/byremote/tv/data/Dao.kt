@@ -13,6 +13,7 @@ import kotlinx.coroutines.flow.Flow
 interface RoomDao {
     @Insert suspend fun insert(room: RoomEntity): Long
     @Query("SELECT * FROM room ORDER BY name") fun observeAll(): Flow<List<RoomEntity>>
+    @Query("SELECT * FROM room ORDER BY name") suspend fun all(): List<RoomEntity>
     @Query("DELETE FROM room WHERE id = :id") suspend fun delete(id: Long)
 }
 
@@ -22,6 +23,7 @@ interface TvDao {
     @Update suspend fun update(tv: TvEntity)
     @Query("SELECT * FROM tv WHERE id = :id") suspend fun get(id: Long): TvEntity?
     @Query("SELECT * FROM tv WHERE roomId = :roomId ORDER BY name") fun observeByRoom(roomId: Long): Flow<List<TvEntity>>
+    @Query("SELECT * FROM tv WHERE roomId = :roomId ORDER BY name") suspend fun byRoom(roomId: Long): List<TvEntity>
     @Query("SELECT * FROM tv ORDER BY lastUsedAt DESC LIMIT 1") suspend fun mostRecentlyUsed(): TvEntity?
     @Query("UPDATE tv SET lastUsedAt = :at WHERE id = :id") suspend fun touch(id: Long, at: Long)
     @Query("UPDATE tv SET lastIp = :ip WHERE id = :id") suspend fun updateIp(id: Long, ip: String)

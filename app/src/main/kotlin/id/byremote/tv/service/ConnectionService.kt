@@ -13,6 +13,7 @@ import android.os.IBinder
 import id.byremote.tv.ByremoteApp
 import id.byremote.tv.MainActivity
 import id.byremote.tv.R
+import id.byremote.tv.SettingsStore
 import id.byremote.tv.controller.RemoteKey
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -91,10 +92,15 @@ class ConnectionService : Service() {
             .setContentText(getString(R.string.notif_text))
             .setOngoing(true)
             .setContentIntent(PendingIntent.getActivity(this, 0, Intent(this, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE))
-            .addAction(action(R.string.action_vol_down, ACTION_VOL_DOWN, 1))
-            .addAction(action(R.string.action_vol_up, ACTION_VOL_UP, 2))
-            .addAction(action(R.string.action_play_pause, ACTION_PLAY_PAUSE, 3))
-            .addAction(action(R.string.action_disconnect, ACTION_STOP, 4))
+            .apply {
+                // Keputusan pemilik (ADR 0006): tombol Vol±/Play mati default; "Putuskan" selalu ada.
+                if (SettingsStore(this@ConnectionService).load().notificationActions) {
+                    addAction(action(R.string.action_vol_down, ACTION_VOL_DOWN, 1))
+                    addAction(action(R.string.action_vol_up, ACTION_VOL_UP, 2))
+                    addAction(action(R.string.action_play_pause, ACTION_PLAY_PAUSE, 3))
+                }
+                addAction(action(R.string.action_disconnect, ACTION_STOP, 4))
+            }
             .build()
 
     companion object {

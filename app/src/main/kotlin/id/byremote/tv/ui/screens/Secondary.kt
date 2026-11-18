@@ -1,0 +1,237 @@
+package id.byremote.tv.ui.screens
+
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Switch
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.unit.dp
+import id.byremote.tv.R
+import id.byremote.tv.controller.ChannelType
+import id.byremote.tv.controller.ui.ButtonSize
+import id.byremote.tv.controller.ui.FixAction
+import id.byremote.tv.controller.ui.HealthItem
+import id.byremote.tv.controller.ui.HealthRow
+import id.byremote.tv.controller.ui.HealthStatus
+import id.byremote.tv.controller.ui.NavMode
+import id.byremote.tv.controller.ui.Settings
+import id.byremote.tv.controller.ui.Spacing
+import id.byremote.tv.controller.ui.ThemeMode
+import id.byremote.tv.ui.components.Divider
+import id.byremote.tv.ui.components.HealthDot
+import id.byremote.tv.ui.components.Hint
+import id.byremote.tv.ui.components.ListRow
+import id.byremote.tv.ui.components.PrimaryAction
+import id.byremote.tv.ui.components.SecondaryAction
+import id.byremote.tv.ui.components.SectionLabel
+
+// ---------- Wizard kode IR (FR-IR-003) ----------
+
+/** Keadaan wizard untuk UI; dipetakan dari `CodeTrialWizard.State`. */
+sealed interface IrWizardUi {
+    data object NoEmitter : IrWizardUi
+    data class PickBrand(val brands: List<String>) : IrWizardUi
+    data class Testing(val index: Int, val total: Int, val testingVolume: Boolean) : IrWizardUi
+    data object Found : IrWizardUi
+    data object Exhausted : IrWizardUi
+}
+
+@Composable
+fun IrWizardScreen(state: IrWizardUi, onBrand: (String) -> Unit, onSend: () -> Unit, onWorked: () -> Unit, onNext: () -> Unit, onFinish: () -> Unit, onBack: () -> Unit) {
+    var query by rememberSaveable { mutableStateOf("") }
+    ScreenScaffold(stringResource(R.string.ir_title), onBack) {
+        when (state) {
+            IrWizardUi.NoEmitter -> Hint(stringResource(R.string.ir_no_emitter), error = true)
+            is IrWizardUi.PickBrand -> {
+                OutlinedTextField(query, { query = it }, singleLine = true, modifier = Modifier.fillMaxWidth(), label = { Text(stringResource(R.string.ir_search_hint)) })
+                for (b in state.brands.filter { it.contains(query, ignoreCase = true) }) ListRow(b, onClick = { onBrand(b) })
+            }
+            is IrWizardUi.Testing -> {
+                Text(stringResource(R.string.ir_testing, state.index + 1, state.total), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
+                Hint(stringResource(if (state.testingVolume) R.string.ir_hint_volume else R.string.ir_hint_power))
+                PrimaryAction(stringResource(if (state.testingVolume) R.string.ir_send_volume else R.string.ir_send_power), onSend)
+                SecondaryAction(stringResource(R.string.ir_works), onWorked, Modifier.fillMaxWidth())
+                SecondaryAction(stringResource(R.string.ir_next), onNext, Modifier.fillMaxWidth())
+            }
+            IrWizardUi.Found -> { Hint(stringResource(R.string.ir_found)); PrimaryAction(stringResource(R.string.action_done), onFinish) }
+            IrWizardUi.Exhausted -> Hint(stringResource(R.string.ir_exhausted), error = true)
+        }
+    }
+}
+
+// ---------- Kesehatan koneksi (FR-HLT) ----------
+
+@Composable
+private fun healthTitle(i: HealthItem) = stringResource(
+    when (i) {
+        HealthItem.WIFI -> R.string.health_wifi; HealthItem.SAME_SUBNET -> R.string.health_subnet; HealthItem.DISCOVERY -> R.string.health_discovery
+        HealthItem.NOTIFICATIONS -> R.string.health_notifications; HealthItem.BLUETOOTH_PERMISSION -> R.string.health_bt_permission
+        HealthItem.MICROPHONE -> R.string.health_microphone; HealthItem.BLUETOOTH_ENABLED -> R.string.health_bt_enabled
+        HealthItem.HID_PROFILE -> R.string.health_hid_profile; HealthItem.HID_CONFLICT -> R.string.health_hid_conflict
+        HealthItem.IR_EMITTER -> R.string.health_ir; HealthItem.BATTERY_OPTIMIZATION -> R.string.health_battery
+    },
+)
+
+@Composable
+private fun fixLabel(f: FixAction): String? = when (f) {
+    FixAction.NONE -> null
+    FixAction.OPEN_WIFI_SETTINGS -> stringResource(R.string.fix_open_wifi)
+    FixAction.REQUEST_PERMISSION -> stringResource(R.string.disc_grant)
+    FixAction.OPEN_BLUETOOTH_SETTINGS -> stringResource(R.string.fix_open_bluetooth)
+    FixAction.OPEN_BATTERY_SETTINGS -> stringResource(R.string.fix_open_battery)
+    FixAction.RUN_DISCOVERY -> stringResource(R.string.fix_run_discovery)
+    FixAction.OPEN_APP_SETTINGS -> stringResource(R.string.fix_open_app_settings)
+}
+
+@Composable
+private fun statusText(s: HealthStatus) = stringResource(when (s) { HealthStatus.OK -> R.string.status_ok; HealthStatus.WARNING -> R.string.status_warning; HealthStatus.PROBLEM -> R.string.status_problem })
+
+@Composable
+fun HealthScreen(rows: List<HealthRow>, testResult: String?, testRunning: Boolean, onFix: (HealthRow) -> Unit, onTest: () -> Unit, onCopy: () -> Unit, onBack: () -> Unit) {
+    ScreenScaffold(stringResource(R.string.health_title), onBack) {
+        for (r in rows) {
+            val title = healthTitle(r.item)
+            val status = statusText(r.status)
+            // Pesan wajib PRD §10 untuk subnet berbeda; detail dari model berbentuk "192.168.1.x / 10.0.0.x".
+            val detail = if (r.item == HealthItem.SAME_SUBNET && r.status == HealthStatus.PROBLEM) r.detail?.split(" / ")?.takeIf { it.size == 2 }?.let { stringResource(R.string.err_subnet_different, it[0], it[1]) } else r.detail
+            Row(Modifier.fillMaxWidth().semantics { stateDescription = status }, horizontalArrangement = Arrangement.spacedBy(Spacing.M.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                HealthDot(r.status)
+                ListRow(title, Modifier.weight(1f), subtitle = detail ?: status, trailing = fixLabel(r.fix)?.let { l -> { SecondaryAction(l, { onFix(r) }) } })
+            }
+            Divider()
+        }
+        testResult?.let { Hint(it) }
+        PrimaryAction(stringResource(R.string.health_test), onTest, enabled = !testRunning)
+        SecondaryAction(stringResource(R.string.health_copy), onCopy, Modifier.fillMaxWidth())
+    }
+}
+
+// ---------- Pengaturan (FR-SET) ----------
+
+class ChannelSwitch(val type: ChannelType, val enabled: Boolean)
+
+@Composable
+private fun SwitchRow(title: String, checked: Boolean, onChange: (Boolean) -> Unit, subtitle: String? = null) {
+    ListRow(title, subtitle = subtitle, onClick = { onChange(!checked) }, trailing = { Switch(checked, null) })
+}
+
+@Composable
+private fun <T> ChoiceRow(title: String, options: List<Pair<T, String>>, selected: T, onSelect: (T) -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(Spacing.XS.dp)) {
+        Text(title, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
+        Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S.dp)) {
+            for ((v, label) in options) {
+                if (v == selected) PrimaryAction(label, { onSelect(v) }, Modifier.weight(1f)) else SecondaryAction(label, { onSelect(v) }, Modifier.weight(1f))
+            }
+        }
+    }
+}
+
+@Composable
+fun SettingsScreen(settings: Settings, channels: List<ChannelSwitch>, wakePortExperimental: Boolean, onChange: (Settings) -> Unit, onChannel: (ChannelType, Boolean) -> Unit, onWakePort: (Boolean) -> Unit, onForgetAll: () -> Unit, onAbout: () -> Unit, onBack: () -> Unit) {
+    var confirm by rememberSaveable { mutableStateOf(false) }
+    ScreenScaffold(stringResource(R.string.settings_title), onBack) {
+        SectionLabel(stringResource(R.string.set_remote))
+        ChoiceRow(stringResource(R.string.set_nav_default), listOf(NavMode.DPAD to stringResource(R.string.nav_dpad), NavMode.TOUCHPAD to stringResource(R.string.nav_touchpad)), settings.defaultNav) { onChange(settings.copy(defaultNav = it)) }
+        SwitchRow(stringResource(R.string.set_physical_volume), settings.physicalVolumeKeys, { onChange(settings.copy(physicalVolumeKeys = it)) }, stringResource(R.string.set_physical_volume_sub))
+        SwitchRow(stringResource(R.string.set_haptics), settings.haptics, { onChange(settings.copy(haptics = it)) })
+        SwitchRow(stringResource(R.string.set_hold_repeat), settings.holdToRepeat, { onChange(settings.copy(holdToRepeat = it)) })
+        SwitchRow(stringResource(R.string.set_enter_ok), settings.enterAsOk, { onChange(settings.copy(enterAsOk = it)) }, stringResource(R.string.set_enter_ok_sub))
+        ChoiceRow(stringResource(R.string.set_touchpad_sensitivity), (1..3).map { it to it.toString() }, settings.touchpadSensitivity) { onChange(settings.copy(touchpadSensitivity = it)) }
+        SectionLabel(stringResource(R.string.set_quick))
+        SwitchRow(stringResource(R.string.set_notification_actions), settings.notificationActions, { onChange(settings.copy(notificationActions = it)) }, stringResource(R.string.set_notification_actions_sub))
+        SectionLabel(stringResource(R.string.set_display))
+        ChoiceRow(stringResource(R.string.set_theme), listOf(ThemeMode.SYSTEM to stringResource(R.string.theme_system), ThemeMode.LIGHT to stringResource(R.string.theme_light), ThemeMode.DARK to stringResource(R.string.theme_dark)), settings.theme) { onChange(settings.copy(theme = it)) }
+        ChoiceRow(stringResource(R.string.set_button_size), listOf(ButtonSize.STANDARD to stringResource(R.string.size_standard), ButtonSize.LARGE to stringResource(R.string.size_large)), settings.buttonSize) { onChange(settings.copy(buttonSize = it)) }
+        SwitchRow(stringResource(R.string.set_high_contrast), settings.highContrast, { onChange(settings.copy(highContrast = it)) })
+        SectionLabel(stringResource(R.string.set_channels))
+        for (c in channels) SwitchRow(stringResource(channelName(c.type)), c.enabled, { onChannel(c.type, it) })
+        SwitchRow(stringResource(R.string.set_wake_port), wakePortExperimental, onWakePort, stringResource(R.string.set_wake_port_sub))
+        SectionLabel(stringResource(R.string.set_data))
+        SecondaryAction(stringResource(R.string.set_forget_all), { confirm = true }, Modifier.fillMaxWidth())
+        SecondaryAction(stringResource(R.string.about_title), onAbout, Modifier.fillMaxWidth())
+    }
+    if (confirm) AlertDialog(
+        onDismissRequest = { confirm = false },
+        title = { Text(stringResource(R.string.set_forget_all)) }, text = { Text(stringResource(R.string.set_forget_all_body)) },
+        confirmButton = { TextButton({ confirm = false; onForgetAll() }) { Text(stringResource(R.string.action_delete)) } },
+        dismissButton = { TextButton({ confirm = false }) { Text(stringResource(R.string.action_cancel)) } },
+    )
+}
+
+fun channelName(t: ChannelType): Int = when (t) { ChannelType.REMOTE_V2 -> R.string.chip_wifi; ChannelType.BT_HID -> R.string.chip_bluetooth; ChannelType.IR -> R.string.chip_ir }
+
+// ---------- Tentang / Lisensi (FR-ONB-003) ----------
+
+@Composable
+fun AboutScreen(versionName: String, onBack: () -> Unit) {
+    ScreenScaffold(stringResource(R.string.about_title), onBack) {
+        Text(stringResource(R.string.app_name), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
+        Hint(stringResource(R.string.about_version, versionName))
+        Hint(stringResource(R.string.about_privacy))
+        Hint(stringResource(R.string.about_disclaimer))
+        Hint(stringResource(R.string.about_license))
+        Hint(stringResource(R.string.about_third_party))
+        Hint(stringResource(R.string.about_source))
+    }
+}
+
+// ---------- Pemilih TV / Ruangan (FR-ROOM) ----------
+
+class PickerTv(val id: Long, val name: String, val chips: List<ChannelType>, val subtitle: String?, val selected: Boolean)
+class PickerRoom(val name: String, val tvs: List<PickerTv>)
+
+@Composable
+fun TvPickerScreen(rooms: List<PickerRoom>, onSelect: (Long) -> Unit, onAdd: () -> Unit, onRename: (Long, String) -> Unit, onForget: (Long) -> Unit, onBack: () -> Unit) {
+    var rename by rememberSaveable { mutableStateOf<Long?>(null) }
+    var newName by rememberSaveable { mutableStateOf("") }
+    var forget by rememberSaveable { mutableStateOf<Long?>(null) }
+    ScreenScaffold(stringResource(R.string.picker_title), onBack) {
+        for (room in rooms) {
+            SectionLabel(room.name)
+            for (tv in room.tvs) ListRow(
+                tv.name, subtitle = tv.subtitle, onClick = { onSelect(tv.id) },
+                trailing = {
+                    Row(horizontalArrangement = Arrangement.spacedBy(Spacing.XS.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                        for (c in tv.chips) Text(stringResource(channelName(c)), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+                        SecondaryAction(stringResource(R.string.action_rename), { rename = tv.id; newName = tv.name })
+                        SecondaryAction(stringResource(R.string.action_forget), { forget = tv.id })
+                    }
+                },
+            )
+        }
+        PrimaryAction(stringResource(R.string.picker_add), onAdd)
+    }
+    rename?.let { id ->
+        AlertDialog(
+            onDismissRequest = { rename = null }, title = { Text(stringResource(R.string.action_rename)) },
+            text = { OutlinedTextField(newName, { newName = it }, singleLine = true) },
+            confirmButton = { TextButton({ onRename(id, newName.trim()); rename = null }, enabled = newName.isNotBlank()) { Text(stringResource(R.string.action_done)) } },
+            dismissButton = { TextButton({ rename = null }) { Text(stringResource(R.string.action_cancel)) } },
+        )
+    }
+    forget?.let { id ->
+        AlertDialog(
+            onDismissRequest = { forget = null }, title = { Text(stringResource(R.string.action_forget)) }, text = { Text(stringResource(R.string.forget_body)) },
+            confirmButton = { TextButton({ onForget(id); forget = null }) { Text(stringResource(R.string.action_forget)) } },
+            dismissButton = { TextButton({ forget = null }) { Text(stringResource(R.string.action_cancel)) } },
+        )
+    }
+}

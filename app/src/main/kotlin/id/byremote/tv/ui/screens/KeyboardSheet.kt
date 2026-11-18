@@ -1,0 +1,217 @@
+package id.byremote.tv.ui.screens
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.Orientation
+import androidx.compose.foundation.gestures.draggable
+import androidx.compose.foundation.gestures.rememberDraggableState
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.unit.dp
+import id.byremote.tv.R
+import id.byremote.tv.controller.Cap
+import id.byremote.tv.controller.ChannelType
+import id.byremote.tv.controller.RemoteKey
+import id.byremote.tv.controller.ui.KeyboardSheetModel
+import id.byremote.tv.controller.ui.RemoteUiState
+import id.byremote.tv.controller.ui.SheetPosition
+import id.byremote.tv.controller.ui.Sizes
+import id.byremote.tv.controller.ui.Spacing
+import id.byremote.tv.ui.components.AppsIcon
+import id.byremote.tv.ui.components.BackspaceIcon
+import id.byremote.tv.ui.components.EnterIcon
+import id.byremote.tv.ui.components.FastForwardIcon
+import id.byremote.tv.ui.components.GuideIcon
+import id.byremote.tv.ui.components.Hint
+import id.byremote.tv.ui.components.InfoIcon
+import id.byremote.tv.ui.components.InputIcon
+import id.byremote.tv.ui.components.KeyButton
+import id.byremote.tv.ui.components.KeyboardIcon
+import id.byremote.tv.ui.components.NextIcon
+import id.byremote.tv.ui.components.NumbersIcon
+import id.byremote.tv.ui.components.PauseIcon
+import id.byremote.tv.ui.components.PlayIcon
+import id.byremote.tv.ui.components.PrevIcon
+import id.byremote.tv.ui.components.PrimaryAction
+import id.byremote.tv.ui.components.RewindIcon
+import id.byremote.tv.ui.components.ArrowDownIcon
+import id.byremote.tv.ui.components.ArrowUpIcon
+
+enum class SheetTab { KEYBOARD, NUMBERS, MEDIA, APPS }
+
+/**
+ * Panel persisten non-modal dengan tiga posisi (FR-KBD-001). Hanya handle yang dapat diseret; ketukan handle memutar posisi;
+ * tombol eksplisit untuk TalkBack. Isi mengikuti kemampuan saluran: kontrol tak tersedia nonaktif dengan alasan.
+ */
+@Composable
+fun KeyboardSheet(
+    model: KeyboardSheetModel,
+    state: RemoteUiState,
+    actions: RemoteActions,
+    haptics: Boolean,
+    networkFieldRequested: Boolean,
+    maxExpandedHeight: androidx.compose.ui.unit.Dp,
+    modifier: Modifier = Modifier,
+    positionTick: Int = 0,
+) {
+    var tab by rememberSaveable { mutableIntStateOf(SheetTab.KEYBOARD.ordinal) }
+    var draft by rememberSaveable { mutableStateOf("") }
+    var drag by remember { mutableFloatStateOf(0f) }
+    var recompose by remember { mutableIntStateOf(0) }
+    val density = LocalDensity.current
+    @Suppress("UNUSED_EXPRESSION") positionTick; @Suppress("UNUSED_EXPRESSION") recompose
+    val position = model.position
+
+    Column(modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surface, RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp))) {
+        val toggleLabel = stringResource(R.string.cd_sheet_toggle)
+        val handleLabel = stringResource(R.string.cd_sheet_handle)
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            // Handle: satu-satunya area seret. Role tombol + label (M3), ketukan memutar posisi.
+            Box(
+                Modifier.weight(1f).height(Sizes.MIN_TOUCH.dp)
+                    .semantics { role = Role.Button; contentDescription = handleLabel; stateDescription = position.name }
+                    .clickable { model.onHandleTap(); recompose++ }
+                    .draggable(
+                        orientation = Orientation.Vertical,
+                        state = rememberDraggableState { drag += it },
+                        onDragStopped = { model.onHandleDragEnd(drag / density.density); drag = 0f; recompose++ },
+                    ),
+                contentAlignment = Alignment.Center,
+            ) { Box(Modifier.width(40.dp).height(4.dp).background(MaterialTheme.colorScheme.outline, RoundedCornerShape(2.dp))) }
+            // Tombol eksplisit (TalkBack/switch access): tidak bergantung pada gesture.
+            Box(
+                Modifier.size(Sizes.MIN_TOUCH.dp).semantics { role = Role.Button; contentDescription = toggleLabel }.clickable { model.onAccessibilityToggle(); recompose++ },
+                contentAlignment = Alignment.Center,
+            ) { androidx.compose.material3.Icon(KeyboardIcon, null, tint = MaterialTheme.colorScheme.onSurface, modifier = Modifier.size(24.dp)) }
+        }
+        if (position != SheetPosition.HIDDEN) {
+            Row(Modifier.fillMaxWidth().padding(horizontal = Spacing.M.dp), horizontalArrangement = Arrangement.spacedBy(Spacing.S.dp)) {
+                val tabs = listOf(SheetTab.KEYBOARD to (KeyboardIcon to R.string.tab_keyboard), SheetTab.NUMBERS to (NumbersIcon to R.string.tab_numbers), SheetTab.MEDIA to (PlayIcon to R.string.tab_media), SheetTab.APPS to (AppsIcon to R.string.tab_apps))
+                for ((t, v) in tabs) {
+                    val label = stringResource(v.second)
+                    KeyButton(label = null, description = label, icon = v.first, enabled = true, onClick = { tab = t.ordinal }, onDisabledTap = {}, modifier = Modifier.weight(1f), height = Sizes.MIN_TOUCH.dp, haptics = haptics)
+                }
+            }
+            val current = SheetTab.entries[tab]
+            if (position == SheetPosition.PEEK) {
+                if (current == SheetTab.KEYBOARD) Box(Modifier.padding(Spacing.M.dp)) { TextEntry(draft, { draft = it }, state, actions, networkFieldRequested, compact = true) }
+            } else {
+                Column(Modifier.fillMaxWidth().heightIn(max = maxExpandedHeight).verticalScroll(rememberScrollState()).padding(Spacing.M.dp), verticalArrangement = Arrangement.spacedBy(Spacing.S.dp)) {
+                    when (current) {
+                        SheetTab.KEYBOARD -> TextEntry(draft, { draft = it }, state, actions, networkFieldRequested, compact = false)
+                        SheetTab.NUMBERS -> NumbersPanel(state, actions, haptics)
+                        SheetTab.MEDIA -> MediaPanel(state, actions, haptics)
+                        SheetTab.APPS -> AppsPanel(state, actions)
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun TextEntry(draft: String, onDraft: (String) -> Unit, state: RemoteUiState, actions: RemoteActions, networkFieldRequested: Boolean, compact: Boolean) {
+    val text = state.cap(Cap.TEXT)
+    Column(verticalArrangement = Arrangement.spacedBy(Spacing.S.dp)) {
+        OutlinedTextField(
+            value = draft, onValueChange = onDraft, enabled = text.enabled, singleLine = compact,
+            label = { Text(stringResource(R.string.kb_hint)) }, modifier = Modifier.fillMaxWidth(),
+        )
+        val textReason = text.reason
+        when {
+            !text.enabled && textReason != null -> Hint(reasonText(textReason))
+            text.via == ChannelType.REMOTE_V2 && !networkFieldRequested -> Hint(stringResource(R.string.kb_net_no_field))
+            text.via == ChannelType.BT_HID -> Hint(stringResource(R.string.kb_hid_unconfirmed))
+        }
+        if (!compact) {
+            Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S.dp), modifier = Modifier.fillMaxWidth()) {
+                KeyButton(null, stringResource(R.string.cd_backspace), BackspaceIcon, draft.isNotEmpty(), { onDraft(draft.dropLast(1)) }, {}, Modifier.weight(1f))
+                val ok = state.key(RemoteKey.OK)
+                KeyButton(null, stringResource(R.string.cd_enter), EnterIcon, ok.enabled, { actions.press(RemoteKey.OK) }, { ok.reason?.let(actions::showReason) }, Modifier.weight(1f))
+            }
+            PrimaryAction(stringResource(R.string.kb_send), onClick = { if (draft.isNotEmpty()) actions.sendText(draft) }, enabled = text.enabled && draft.isNotEmpty())
+        }
+    }
+}
+
+@Composable
+private fun KeyRow(state: RemoteUiState, actions: RemoteActions, haptics: Boolean, items: List<Triple<RemoteKey, androidx.compose.ui.graphics.vector.ImageVector, Int>>) {
+    Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S.dp), modifier = Modifier.fillMaxWidth()) {
+        for ((key, icon, desc) in items) {
+            val s = state.key(key)
+            KeyButton(null, stringResource(desc), icon, s.enabled, { actions.press(key) }, { s.reason?.let(actions::showReason) }, Modifier.weight(1f), haptics = haptics)
+        }
+    }
+}
+
+@Composable
+private fun NumbersPanel(state: RemoteUiState, actions: RemoteActions, haptics: Boolean) {
+    val digits = listOf(
+        listOf(RemoteKey.DIGIT_1, RemoteKey.DIGIT_2, RemoteKey.DIGIT_3), listOf(RemoteKey.DIGIT_4, RemoteKey.DIGIT_5, RemoteKey.DIGIT_6),
+        listOf(RemoteKey.DIGIT_7, RemoteKey.DIGIT_8, RemoteKey.DIGIT_9),
+    )
+    for (row in digits) Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S.dp), modifier = Modifier.fillMaxWidth()) {
+        for (k in row) DigitKey(k, state, actions, haptics, Modifier.weight(1f))
+    }
+    Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S.dp), modifier = Modifier.fillMaxWidth()) {
+        val chUp = state.key(RemoteKey.CHANNEL_UP); val chDown = state.key(RemoteKey.CHANNEL_DOWN)
+        KeyButton(null, stringResource(R.string.cd_ch_down), ArrowDownIcon, chDown.enabled, { actions.press(RemoteKey.CHANNEL_DOWN) }, { chDown.reason?.let(actions::showReason) }, Modifier.weight(1f), haptics = haptics)
+        DigitKey(RemoteKey.DIGIT_0, state, actions, haptics, Modifier.weight(1f))
+        KeyButton(null, stringResource(R.string.cd_ch_up), ArrowUpIcon, chUp.enabled, { actions.press(RemoteKey.CHANNEL_UP) }, { chUp.reason?.let(actions::showReason) }, Modifier.weight(1f), haptics = haptics)
+    }
+    KeyRow(state, actions, haptics, listOf(Triple(RemoteKey.GUIDE, GuideIcon, R.string.cd_guide), Triple(RemoteKey.INFO, InfoIcon, R.string.cd_info)))
+}
+
+@Composable
+private fun DigitKey(key: RemoteKey, state: RemoteUiState, actions: RemoteActions, haptics: Boolean, modifier: Modifier) {
+    val s = state.key(key)
+    val label = key.name.removePrefix("DIGIT_")
+    KeyButton(label, stringResource(R.string.cd_digit, label), null, s.enabled, { actions.press(key) }, { s.reason?.let(actions::showReason) }, modifier, haptics = haptics)
+}
+
+@Composable
+private fun MediaPanel(state: RemoteUiState, actions: RemoteActions, haptics: Boolean) {
+    KeyRow(state, actions, haptics, listOf(Triple(RemoteKey.PREVIOUS, PrevIcon, R.string.cd_prev), Triple(RemoteKey.REWIND, RewindIcon, R.string.cd_rewind), Triple(RemoteKey.PLAY_PAUSE, PlayIcon, R.string.cd_play_pause), Triple(RemoteKey.FAST_FORWARD, FastForwardIcon, R.string.cd_ff), Triple(RemoteKey.NEXT, NextIcon, R.string.cd_next)))
+    KeyRow(state, actions, haptics, listOf(Triple(RemoteKey.INPUT, InputIcon, R.string.cd_input), Triple(RemoteKey.INFO, InfoIcon, R.string.cd_info), Triple(RemoteKey.GUIDE, GuideIcon, R.string.cd_guide)))
+}
+
+@Composable
+private fun AppsPanel(state: RemoteUiState, actions: RemoteActions) {
+    val apps = state.cap(Cap.APP_LAUNCH)
+    apps.reason?.let { if (!apps.enabled) Hint(reasonText(it)) }
+    for (chunk in DefaultAppShortcuts.chunked(3)) Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S.dp), modifier = Modifier.fillMaxWidth()) {
+        for (app in chunk) KeyButton(app.name, app.name, null, apps.enabled, { actions.launchApp(app.link) }, { apps.reason?.let(actions::showReason) }, Modifier.weight(1f))
+        repeat(3 - chunk.size) { Box(Modifier.weight(1f)) }
+    }
+}
