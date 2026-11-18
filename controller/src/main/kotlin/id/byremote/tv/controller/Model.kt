@@ -1,0 +1,59 @@
+package id.byremote.tv.controller
+
+/** Kemampuan yang dapat diminta pengguna; satu perintah = satu [Cap]. */
+enum class Cap { NAV, VOLUME, POWER_OFF, POWER_ON, TEXT, VOICE, APP_LAUNCH, MOUSE, STATUS }
+
+enum class ChannelType { REMOTE_V2, BT_HID, IR }
+
+enum class Health { OK, DEGRADED, FAILED }
+
+/** Perintah abstrak; driver menerjemahkan ke protokolnya. [payload] tidak pernah dicatat ke log. */
+class Command(val cap: Cap, val name: String, val payload: Any? = null)
+
+sealed interface CommandResult {
+    data object Ok : CommandResult
+    data object Timeout : CommandResult
+    data class Failed(val reason: String) : CommandResult
+    data object Unsupported : CommandResult
+}
+
+interface TvDriver {
+    val channel: ChannelType
+    val capabilities: Set<Cap>
+    /** Kesehatan koneksi menurut driver sendiri (mis. sesi Remote v2 tertutup = FAILED). */
+    val health: kotlinx.coroutines.flow.StateFlow<Health>
+    suspend fun send(command: Command): CommandResult
+}
+
+/** Hasil pengiriman beserta saluran yang dipakai (FR-FB-002). */
+data class Dispatch(
+    val command: Command,
+    val channel: ChannelType?,
+    val result: CommandResult,
+    /** true bila saluran yang dipakai bukan pilihan pertama menurut prioritas. */
+    val fallback: Boolean,
+)
+
+/** Hierarki penyimpanan (FR-ROOM-001): Ruang > TV > Saluran. */
+data class RoomModel(val id: Long, val name: String)
+data class TvModel(
+    val id: Long,
+    val roomId: Long,
+    val name: String,
+    val brand: String,
+    val os: String,
+    val lastIp: String?,
+    val macWifi: String?,
+    val macLan: String?,
+    val mdnsId: String?,
+    val certFingerprint: String?,
+)
+data class ChannelConfig(
+    val tvId: Long,
+    val type: ChannelType,
+    val priority: Int,
+    val enabled: Boolean,
+    val lastOkAtMs: Long?,
+    val failCount: Int,
+    val config: String?,
+)

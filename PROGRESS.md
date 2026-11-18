@@ -24,7 +24,7 @@ AGP 9.5.1 + Gradle 9.9.1 + Kotlin 2.4.21: terbukti membangun (M0).
 | M2 driver-atv | DONE (JVM+mock) | `driver-atv` (JVM): TLS pin TOFU, PairingSession, ControlSession (keyup `finally`, voice, power cerdas), backoff/Reconnector, probe port, dedup discovery, wake 6465 (eksperimental). 43 tes terhadap mock TLS. Mutasi: keyup/finally (2 dan 1 tes merah), pin TOFU (5 merah), backoff (1 merah); dipulihkan, hijau. **Sisa M2 → M5**: adaptor Android `NsdManager` + multicast lock ≤30 s dan identitas klien Android Keystore (Q-16) di `app`; reconnect berbasis IP-terakhir-lalu-discovery dirangkai di orkestrator |
 | M3 driver-ir/ir-db | DONE (JVM) | `driver-ir`: parser `.ir`, encoder NEC/NECext/Samsung32/RC5/SIRC/SIRC15/SIRC20 + raw, batas <2 s, `IrSender` (di luar main thread, tekan-tahan = kirim berulang), pemilih carrier, wizard. 32 tes; encoder dicocokkan dengan 5 tangkapan raw nyata (NEC, Samsung32, SIRC; RC5 hanya vs spesifikasi). Mutasi: inversi NEC (2 merah), batas 2 s (1), wizard (2), hold (JVM tes macet → gagal). `ir-db`: 85 berkas MIT + provenance (ADR 0003). **Sisa → M5**: adaptor `ConsumerIrManager` di `app` + FR-IR-001 deteksi emitter, FR-IR-005 impor berkas di UI. Kaseikyo/RC6/RCA/RC5X/Pioneer belum didukung (ditolak dengan nama) |
 | M4 driver-bthid | DONE (JVM) | `driver-bthid`: `BtHidManager` (state machine §9.3 berbasis channel, token generasi, timeout per state, deteksi profil/konflik, re-register, reconnect 2-4-8 s lalu menyerah), descriptor + report builder, scancode ASCII US (tes keunikan seluruh ASCII cetak), `HidInput` (key-up di `finally`, mouse dipecah). 38 tes waktu virtual. Tes menemukan bug indeks backoff (diperbaiki). Mutasi: token generasi (2), timeout CONNECTING, ambang menyerah, key-up, Shift: semua terdeteksi; 1 mutan ekuivalen → kode mubazir dihapus. **Sisa → M5**: adaptor `BluetoothHidDevice` di `app`, FGS. Semua perilaku nyata PENDING-DEVICE (S-05..S-09) |
-| M5 orkestrator/data/layanan | TODO | |
+| M5 orkestrator/data/layanan | DOING | `controller` (JVM): `RemoteController` (prioritas per Cap, histeresis, kill switch, last-resort), `DiagLog` (redaksi + ring buffer 5 MB), `ForgetTv`, flags. 23 tes; 7 mutasi terdeteksi (1 awalnya lolos → tes diperkuat). Adaptor Android ditulis di `app/.../android/` (Hid, IR, NSD, Keystore; signature `BluetoothHidDevice`/`ConsumerIrManager` diverifikasi dengan `javap`) tetapi **belum dikompilasi**: `app/build.gradle.kts` belum bergantung pada modul lain. **Sisa**: dependensi `app`, Room + tes migrasi, FGS, notifikasi, tile, manifest/izin, backup rules, AppContainer |
 | M6 UI | TODO | |
 | M7 pengerasan/audit | TODO | |
 | M8 dokumen/lembar uji/rilis | TODO | |
@@ -43,4 +43,5 @@ AGP 9.5.1 + Gradle 9.9.1 + Kotlin 2.4.21: terbukti membangun (M0).
 - Mock server TLS Remote v2 ditaruh bersama transport TLS (M2) karena butuh soket; mesin pesan sudah teruji tanpa I/O.
 
 ## Langkah berikutnya
-1. M5: adaptor Android NSD + Keystore, orkestrator, Room, FGS.
+1. M5 sisa: kompilasi adaptor (tambah dependensi `app`), Room, FGS, notifikasi, tile, manifest.
+2. M6 UI, M7 audit, M8 dokumen.

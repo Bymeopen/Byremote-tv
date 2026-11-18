@@ -1,0 +1,139 @@
+package id.byremote.tv.controller
+
+import kotlinx.coroutines.TimeoutCancellationException
+import kotlinx.coroutines.withTimeout
+
+/** Prioritas saluran per kemampuan (FR-FB-001, §9.2). */
+object DefaultPriorities {
+    val ALL: Map<Cap, List<ChannelType>> = mapOf(
+        Cap.NAV to listOf(ChannelType.REMOTE_V2, ChannelType.BT_HID, ChannelType.IR),
+        Cap.VOLUME to listOf(ChannelType.REMOTE_V2, ChannelType.BT_HID, ChannelType.IR),
+        Cap.POWER_OFF to listOf(ChannelType.REMOTE_V2, ChannelType.BT_HID, ChannelType.IR),
+        Cap.POWER_ON to listOf(ChannelType.REMOTE_V2, ChannelType.IR),
+        Cap.TEXT to listOf(ChannelType.REMOTE_V2, ChannelType.BT_HID),
+        Cap.VOICE to listOf(ChannelType.REMOTE_V2),
+        Cap.APP_LAUNCH to listOf(ChannelType.REMOTE_V2),
+        Cap.MOUSE to listOf(ChannelType.BT_HID),
+        Cap.STATUS to listOf(ChannelType.REMOTE_V2),
+    )
+}
+
+/** Parameter histeresis (FR-FB-001); angkanya [Opini] PRD. */
+class Hysteresis(
+    val successesToRecover: Int = 2,
+    val timeoutsToFail: Int = 2,
+    val timeoutWindowMs: Long = 30_000,
+    val minSwitchIntervalMs: Long = 10_000,
+    val commandTimeoutMs: Long = 3_000,
+)
+
+/**
+ * Orkestrator: memilih saluran per perintah menurut prioritas, kesehatan driver, kill switch, dan histeresis.
+ * Saluran dianggap gagal setelah [Hysteresis.timeoutsToFail] timeout dalam [Hysteresis.timeoutWindowMs], dan pulih setelah
+ * [Hysteresis.successesToRecover] sukses berturut-turut atau saat driver sendiri melaporkan OK kembali.
+ * Saluran aktif per `Cap` bersifat lengket: kembali ke prioritas lebih tinggi hanya setelah [Hysteresis.minSwitchIntervalMs];
+ * pergantian karena saluran aktif tidak bisa dipakai terjadi segera (perintah harus sampai).
+ */
+class RemoteController(
+    private val drivers: List<TvDriver>,
+    private val log: DiagLog,
+    private val flags: () -> DriverFlags = { DriverFlags.STABLE },
+    private val priorities: Map<Cap, List<ChannelType>> = DefaultPriorities.ALL,
+    private val hysteresis: Hysteresis = Hysteresis(),
+    private val clock: () -> Long,
+) {
+    private class Stats {
+        val timeoutAt = ArrayDeque<Long>()
+        var markedFailed = false
+        var successStreak = 0
+        var lastDriverHealth: Health? = null
+    }
+
+    private val stats = ChannelType.entries.associateWith { Stats() }
+    private val current = HashMap<Cap, ChannelType>()
+    private val lastSwitchAt = HashMap<Cap, Long>()
+
+    /** Saluran aktif untuk indikator UI (FR-FB-002). */
+    fun activeChannel(cap: Cap): ChannelType? = current[cap]
+
+    private fun driver(channel: ChannelType) = drivers.firstOrNull { it.channel == channel }
+
+    private fun usable(channel: ChannelType, cap: Cap): Boolean {
+        val d = driver(channel) ?: return false
+        if (!flags().isEnabled(channel) || cap !in d.capabilities) return false
+        val s = stats.getValue(channel)
+        val h = d.health.value
+        if (s.lastDriverHealth == Health.FAILED && h != Health.FAILED) { s.markedFailed = false; s.timeoutAt.clear(); s.successStreak = 0 }
+        s.lastDriverHealth = h
+        return h != Health.FAILED && !s.markedFailed
+    }
+
+    private fun canTry(channel: ChannelType, cap: Cap): Boolean {
+        val d = driver(channel) ?: return false
+        return flags().isEnabled(channel) && cap in d.capabilities && d.health.value != Health.FAILED
+    }
+
+    private fun choose(cap: Cap): ChannelType? {
+        val order = priorities[cap].orEmpty()
+        // Bila semua saluran ditandai gagal, tetap coba yang driver-nya belum FAILED: tanpa upaya ini tidak ada sukses
+        // yang bisa memulihkannya (dan perintah pengguna tidak pernah dikirim).
+        val best = order.firstOrNull { usable(it, cap) } ?: order.firstOrNull { canTry(it, cap) } ?: return null
+        val now = clock()
+        val cur = current[cap]
+        val chosen = when {
+            cur == null -> best
+            cur == best -> cur
+            usable(cur, cap) && now - (lastSwitchAt[cap] ?: Long.MIN_VALUE / 2) < hysteresis.minSwitchIntervalMs -> cur
+            else -> best
+        }
+        if (chosen != cur) {
+            if (cur != null) log.log("channel_switch", mapOf("cap" to cap, "from" to cur, "to" to chosen))
+            current[cap] = chosen
+            lastSwitchAt[cap] = now
+        }
+        return chosen
+    }
+
+    suspend fun send(command: Command): Dispatch {
+        val first = priorities[command.cap]?.firstOrNull()
+        val channel = choose(command.cap)
+        if (channel == null) {
+            log.log("no_channel", mapOf("cap" to command.cap))
+            return Dispatch(command, null, CommandResult.Unsupported, fallback = false)
+        }
+        val fallback = channel != first
+        if (fallback) log.log("fallback", mapOf("cap" to command.cap, "channel" to channel))
+        val result = try {
+            withTimeout(hysteresis.commandTimeoutMs) { checkNotNull(driver(channel)).send(command) }
+        } catch (e: TimeoutCancellationException) {
+            CommandResult.Timeout
+        }
+        record(channel, result)
+        return Dispatch(command, channel, result, fallback)
+    }
+
+    private fun record(channel: ChannelType, result: CommandResult) {
+        val s = stats.getValue(channel)
+        val now = clock()
+        when (result) {
+            CommandResult.Ok -> {
+                s.successStreak++
+                if (s.markedFailed && s.successStreak >= hysteresis.successesToRecover) {
+                    s.markedFailed = false; s.timeoutAt.clear()
+                    log.log("channel_recovered", mapOf("channel" to channel))
+                }
+            }
+            CommandResult.Timeout -> {
+                s.successStreak = 0
+                s.timeoutAt.addLast(now)
+                while (s.timeoutAt.isNotEmpty() && now - s.timeoutAt.first() > hysteresis.timeoutWindowMs) s.timeoutAt.removeFirst()
+                if (!s.markedFailed && s.timeoutAt.size >= hysteresis.timeoutsToFail) {
+                    s.markedFailed = true
+                    log.log("channel_failed", mapOf("channel" to channel))
+                }
+            }
+            is CommandResult.Failed -> s.successStreak = 0
+            CommandResult.Unsupported -> Unit
+        }
+    }
+}

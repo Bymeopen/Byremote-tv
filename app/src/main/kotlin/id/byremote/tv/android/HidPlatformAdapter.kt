@@ -1,0 +1,99 @@
+package id.byremote.tv.android
+
+import android.annotation.SuppressLint
+import android.bluetooth.BluetoothDevice
+import android.bluetooth.BluetoothHidDevice
+import android.bluetooth.BluetoothHidDeviceAppSdpSettings
+import android.bluetooth.BluetoothManager
+import android.bluetooth.BluetoothProfile
+import android.content.Context
+import id.byremote.tv.controller.DiagLog
+import id.byremote.tv.driver.bthid.BtHidManager
+import id.byremote.tv.driver.bthid.HidPlatform
+import id.byremote.tv.driver.bthid.LinkEvent
+import java.util.concurrent.Executor
+
+/**
+ * Adaptor tipis `BluetoothHidDevice`. Tidak ada logika keputusan di sini: setiap hasil diteruskan ke [BtHidManager]
+ * bersama token generasi. Tanpa izin BLUETOOTH_CONNECT (API 31+) panggilan melempar SecurityException; adaptor mencatatnya
+ * dan tidak mengirim callback, sehingga mesin keadaan berakhir di timeout yang sesuai (bukan crash).
+ */
+@SuppressLint("MissingPermission")
+class HidPlatformAdapter(
+    private val context: Context,
+    private val executor: Executor,
+    private val log: DiagLog,
+) : HidPlatform {
+    lateinit var manager: BtHidManager
+
+    @Volatile private var hid: BluetoothHidDevice? = null
+    private val adapter get() = context.getSystemService(BluetoothManager::class.java)?.adapter
+
+    override fun bindProfile(generation: Long) {
+        val bt = adapter ?: run { log.log("hid_no_adapter"); return }
+        val listener = object : BluetoothProfile.ServiceListener {
+            override fun onServiceConnected(profile: Int, proxy: BluetoothProfile) {
+                if (profile != BluetoothProfile.HID_DEVICE) return
+                hid = proxy as BluetoothHidDevice
+                manager.onProxyReady(generation)
+            }
+
+            override fun onServiceDisconnected(profile: Int) {
+                if (profile == BluetoothProfile.HID_DEVICE) hid = null
+            }
+        }
+        guarded("getProfileProxy") { bt.getProfileProxy(context, listener, BluetoothProfile.HID_DEVICE) }
+    }
+
+    override fun register(generation: Long, descriptor: ByteArray) {
+        val proxy = hid ?: return
+        val sdp = BluetoothHidDeviceAppSdpSettings(APP_NAME, APP_DESCRIPTION, APP_PROVIDER, BluetoothHidDevice.SUBCLASS1_COMBO, descriptor)
+        val callback = object : BluetoothHidDevice.Callback() {
+            override fun onAppStatusChanged(pluggedDevice: BluetoothDevice?, registered: Boolean) =
+                manager.onAppStatusChanged(generation, registered)
+
+            override fun onConnectionStateChanged(device: BluetoothDevice, state: Int) {
+                val event = when (state) {
+                    BluetoothProfile.STATE_CONNECTED -> LinkEvent.CONNECTED
+                    BluetoothProfile.STATE_DISCONNECTED -> LinkEvent.DISCONNECTED
+                    else -> return // CONNECTING/DISCONNECTING bukan keadaan terminal
+                }
+                manager.onConnectionStateChanged(generation, device.address, event)
+            }
+        }
+        guarded("registerApp") { proxy.registerApp(sdp, null, null, executor, callback) }
+    }
+
+    override fun unregister() { guarded("unregisterApp") { hid?.unregisterApp() } }
+
+    override fun connect(address: String): Boolean = guarded("connect") { hid?.connect(remote(address)) } ?: false
+    override fun disconnect(address: String): Boolean = guarded("disconnect") { hid?.disconnect(remote(address)) } ?: false
+
+    override fun sendReport(address: String, reportId: Int, data: ByteArray): Boolean =
+        guarded("sendReport") { hid?.sendReport(remote(address), reportId, data) } ?: false
+
+    override fun release() {
+        val proxy = hid ?: return
+        hid = null
+        guarded("closeProfileProxy") { adapter?.closeProfileProxy(BluetoothProfile.HID_DEVICE, proxy) }
+    }
+
+    private fun remote(address: String): BluetoothDevice =
+        checkNotNull(adapter) { "Bluetooth tidak tersedia" }.getRemoteDevice(address)
+
+    private fun <T> guarded(op: String, block: () -> T): T? = try {
+        block()
+    } catch (e: SecurityException) {
+        log.log("hid_permission_denied", mapOf("op" to op))
+        null
+    } catch (e: IllegalArgumentException) {
+        log.log("hid_bad_argument", mapOf("op" to op)) // mis. alamat MAC tidak valid
+        null
+    }
+
+    private companion object {
+        const val APP_NAME = "Byremote TV"
+        const val APP_DESCRIPTION = "Remote TV"
+        const val APP_PROVIDER = "Byremote"
+    }
+}
