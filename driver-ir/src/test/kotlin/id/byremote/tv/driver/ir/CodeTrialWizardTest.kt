@@ -5,6 +5,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlin.test.assertNull
 import kotlin.test.assertSame
+import kotlin.test.assertTrue
 
 class CodeTrialWizardTest {
     private fun cand(label: String, n: Int) = IrCandidate(label, IrPattern(38_000, intArrayOf(n, 1)), IrPattern(38_000, intArrayOf(n, 2)))
@@ -56,5 +57,28 @@ class CodeTrialWizardTest {
         val files = listOf("f1" to FlipperIrParser.parse(text), "f2" to FlipperIrParser.parse(text), "f3" to FlipperIrParser.parse(other),
             "no-power" to FlipperIrParser.parse("Filetype: IR signals file\nVersion: 1\n#\nname: Mute\ntype: parsed\nprotocol: NEC\naddress: 01 00 00 00\ncommand: 01 00 00 00\n"))
         assertEquals(listOf("f1", "f3"), IrCandidates.from(files).map { it.label })
+    }
+
+    private fun parse(vararg blocks: String) = FlipperIrParser.parse("Filetype: IR signals file\nVersion: 1\n" + blocks.joinToString("") { "#\n$it" })
+
+    // Regresi (review): hanya sinyal "Power" pertama dipertimbangkan; alias "PWR" tidak dikenali.
+    @Test fun firstEncodablePowerSignalIsUsedAndAliasesAreRecognised() {
+        val f = parse(
+            "name: Power\ntype: parsed\nprotocol: Kaseikyo\naddress: 01 00 00 00\ncommand: 01 00 00 00\n",
+            "name: PWR\ntype: parsed\nprotocol: NEC\naddress: 04 00 00 00\ncommand: 08 00 00 00\n",
+            "name: Volume_up\ntype: parsed\nprotocol: NEC\naddress: 04 00 00 00\ncommand: 02 00 00 00\n",
+        )
+        assertEquals(1, IrCandidates.from(listOf("x" to f)).size)
+    }
+
+    // Regresi (review): toggle RC5 tetap membuat tekanan ulang dianggap pengulangan oleh TV.
+    @Test fun rc5ToggleAlternatesBetweenSuccessiveSends() {
+        val f = parse(
+            "name: Power\ntype: parsed\nprotocol: RC5\naddress: 00 00 00 00\ncommand: 0C 00 00 00\n",
+            "name: Vol_up\ntype: parsed\nprotocol: RC5\naddress: 00 00 00 00\ncommand: 10 00 00 00\n",
+        )
+        val w = CodeTrialWizard(IrCandidates.from(listOf("x" to f)))
+        val a = w.currentPattern()!!; val b = w.currentPattern()!!; val c = w.currentPattern()!!
+        assertTrue(a != b && a == c)
     }
 }

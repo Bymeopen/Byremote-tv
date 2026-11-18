@@ -14,6 +14,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.coroutines.resume
 
 /**
@@ -29,7 +30,8 @@ class NsdDiscovery(private val context: Context, private val log: DiagLog) {
         val lock = wifi.createMulticastLock(LOCK_TAG).apply { setReferenceCounted(false); acquire() }
         val resolveMutex = Mutex()
 
-        suspend fun resolve(info: NsdServiceInfo): NsdServiceInfo? = suspendCancellableCoroutine { cont ->
+        // Beberapa perangkat tidak pernah memanggil callback resolve; tanpa batas waktu mutex macet dan resolusi lain ikut tertahan.
+        suspend fun resolve(info: NsdServiceInfo): NsdServiceInfo? = withTimeoutOrNull(RESOLVE_TIMEOUT_MS) { suspendCancellableCoroutine { cont ->
             nsd.resolveService(info, object : NsdManager.ResolveListener {
                 override fun onResolveFailed(serviceInfo: NsdServiceInfo, errorCode: Int) {
                     log.log("nsd_resolve_failed", mapOf("error" to errorCode))
@@ -38,7 +40,7 @@ class NsdDiscovery(private val context: Context, private val log: DiagLog) {
 
                 override fun onServiceResolved(serviceInfo: NsdServiceInfo) = cont.resume(serviceInfo)
             })
-        }
+        } }
 
         val listener = object : NsdManager.DiscoveryListener {
             override fun onDiscoveryStarted(serviceType: String) = Unit
@@ -49,12 +51,25 @@ class NsdDiscovery(private val context: Context, private val log: DiagLog) {
             override fun onServiceFound(serviceInfo: NsdServiceInfo) {
                 launch {
                     val resolved = resolveMutex.withLock { resolve(serviceInfo) } ?: return@launch
-                    val host = resolved.host?.hostAddress ?: return@launch
+                    // Alamat IPv6 link-local memuat "%wlan0"; scope tidak berguna untuk koneksi dan tidak boleh ikut tersimpan.
+                    val host = resolved.host?.hostAddress?.substringBefore('%') ?: return@launch
                     trySend(DiscoveredTv(resolved.serviceName, resolved.serviceName, host, resolved.port, MdnsTxt.wakePort(resolved.attributes)))
                 }
             }
         }
-        nsd.discoverServices(MdnsTxt.SERVICE_TYPE, NsdManager.PROTOCOL_DNS_SD, listener)
+        try {
+            nsd.discoverServices(MdnsTxt.SERVICE_TYPE, NsdManager.PROTOCOL_DNS_SD, listener)
+        } catch (e: IllegalArgumentException) {
+            if (lock.isHeld) lock.release() // jangan bocorkan multicast lock bila discovery gagal dimulai
+            log.log("nsd_start_threw", mapOf("type" to e::class.simpleName))
+            close(e)
+            return@callbackFlow awaitClose { }
+        } catch (e: SecurityException) {
+            if (lock.isHeld) lock.release()
+            log.log("nsd_start_threw", mapOf("type" to e::class.simpleName))
+            close(e)
+            return@callbackFlow awaitClose { }
+        }
         launch { kotlinx.coroutines.delay(MAX_DISCOVERY_MS); close() }
         awaitClose {
             try { nsd.stopServiceDiscovery(listener) } catch (e: IllegalArgumentException) { log.log("nsd_not_running") }
@@ -64,6 +79,7 @@ class NsdDiscovery(private val context: Context, private val log: DiagLog) {
 
     companion object {
         const val MAX_DISCOVERY_MS: Long = 30_000
+        private const val RESOLVE_TIMEOUT_MS = 5_000L
         private const val LOCK_TAG = "byremote-mdns"
     }
 }

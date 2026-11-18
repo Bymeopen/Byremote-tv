@@ -4,6 +4,7 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.currentTime
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -73,5 +74,41 @@ class HidInputTest {
         val deltas = p.reports.map { r -> r.third[1].toByte().toInt() to r.third[2].toByte().toInt() }
         assertEquals(listOf(127 to -5, 127 to 0, 46 to 0), deltas)
         assertTrue(p.reports.all { it.second == ReportId.MOUSE })
+    }
+
+    // Regresi (review): operasi paralel pada Report ID yang sama saling melepas tombol.
+    @Test fun concurrentTypingNeverInterleavesPressAndRelease() = runTest {
+        val p = FakeHidPlatform()
+        val input = HidInput(p, { tv }, keyGapMs = 10)
+        val a = launch { input.typeText("ab") }
+        val b = launch { input.typeText("cd") }
+        a.join(); b.join()
+        val kinds = p.reports.map { r -> if (r.third.any { it != 0 }) "P" else "R" }
+        assertEquals(listOf("P", "R", "P", "R", "P", "R", "P", "R"), kinds) // tak pernah dua tekan berturut tanpa lepas
+    }
+
+    @Test fun releaseIsFollowedByAGapSoDoubledLettersAreNotSwallowed() = runTest {
+        val p = FakeHidPlatform()
+        HidInput(p, { tv }, keyGapMs = 10).typeText("ll")
+        assertEquals(40, currentTime) // tekan→10→lepas→10 per huruf
+    }
+
+    @Test fun rejectedPressIsReportedAndStillReleased() = runTest {
+        val p = FakeHidPlatform().also { it.sendResult = false }
+        val r = HidInput(p, { tv }, keyGapMs = 0).typeText("abc")
+        assertEquals(InputResult.SendFailed, r)
+        assertEquals(2, p.reports.size) // satu tekan (ditolak) + satu lepas; huruf berikutnya tidak dicoba
+        assertEquals(InputResult.SendFailed, HidInput(p, { tv }).pressConsumer(ConsumerUsage.MUTE))
+        assertEquals(InputResult.SendFailed, HidInput(p, { tv }).moveMouse(1, 1))
+    }
+
+    @Test fun holdingConsumerDoesNotBlockMouseOrKeyboard() = runTest {
+        val p = FakeHidPlatform()
+        val input = HidInput(p, { tv }, keyGapMs = 0)
+        val hold = launch { input.holdConsumer(ConsumerUsage.VOLUME_UP) { awaitCancellation() } }
+        testScheduler.runCurrent()
+        assertEquals(InputResult.Sent(), input.moveMouse(1, 1))
+        assertEquals(InputResult.Sent(), input.typeText("a"))
+        hold.cancel()
     }
 }

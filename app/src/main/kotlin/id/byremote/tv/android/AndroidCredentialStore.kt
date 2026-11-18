@@ -21,11 +21,13 @@ class AndroidCredentialStore : CredentialStore {
 
     private fun alias(tvId: Long) = "$ALIAS_PREFIX$tvId"
 
+    /** @throws java.security.GeneralSecurityException bila Keystore bermasalah; pemanggil memetakannya ke kegagalan koneksi. */
+    @Synchronized
     fun identityFor(tvId: Long): ClientIdentity {
         val alias = alias(tvId)
         if (!keyStore.containsAlias(alias)) generate(alias)
-        val key = keyStore.getKey(alias, null) as PrivateKey
-        val cert = keyStore.getCertificate(alias) as X509Certificate
+        val key = keyStore.getKey(alias, null) as? PrivateKey ?: throw java.security.KeyStoreException("kunci hilang: $alias")
+        val cert = keyStore.getCertificate(alias) as? X509Certificate ?: throw java.security.KeyStoreException("sertifikat hilang: $alias")
         return ClientIdentity(key, cert)
     }
 
@@ -33,7 +35,7 @@ class AndroidCredentialStore : CredentialStore {
         val now = System.currentTimeMillis()
         val spec = KeyGenParameterSpec.Builder(alias, KeyProperties.PURPOSE_SIGN or KeyProperties.PURPOSE_VERIFY)
             .setKeySize(KEY_BITS)
-            .setDigests(KeyProperties.DIGEST_SHA1, KeyProperties.DIGEST_SHA256, KeyProperties.DIGEST_SHA384, KeyProperties.DIGEST_SHA512)
+            .setDigests(KeyProperties.DIGEST_NONE, KeyProperties.DIGEST_SHA1, KeyProperties.DIGEST_SHA256, KeyProperties.DIGEST_SHA384, KeyProperties.DIGEST_SHA512)
             .setSignaturePaddings(KeyProperties.SIGNATURE_PADDING_RSA_PKCS1, KeyProperties.SIGNATURE_PADDING_RSA_PSS)
             .setCertificateSubject(X500Principal("CN=Byremote TV"))
             .setCertificateNotBefore(Date(now - CLOCK_SKEW_MS))
@@ -42,10 +44,12 @@ class AndroidCredentialStore : CredentialStore {
         KeyPairGenerator.getInstance(KeyProperties.KEY_ALGORITHM_RSA, PROVIDER).apply { initialize(spec) }.generateKeyPair()
     }
 
+    @Synchronized
     override fun deleteAll(tvId: Long) {
         if (keyStore.containsAlias(alias(tvId))) keyStore.deleteEntry(alias(tvId))
     }
 
+    @Synchronized
     override fun hasAny(tvId: Long): Boolean = keyStore.containsAlias(alias(tvId))
 
     private companion object {

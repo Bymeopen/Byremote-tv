@@ -77,4 +77,15 @@ class PairingSessionTest {
         assertNull(tv.keys.poll())
         assertTrue(tv.secretsSeen.size == 1)
     }
+
+    // Regresi (review): sertifikat TV bukan RSA melempar CertificateException mentah dari pair().
+    @Test fun nonRsaServerCertificateFailsGracefully() {
+        val ecTv = MockTv(TestPki.ecIdentity("ec-tv"))
+        try {
+            val outcome = runBlocking(Dispatchers.Default) {
+                withTimeout(20_000) { PairingSession("x").pair("127.0.0.1", clientId, ecTv.pairingPort) { "000000" } }
+            }
+            assertTrue(outcome is PairingOutcome.Failed || outcome == PairingOutcome.ConnectionLost, "outcome: $outcome")
+        } finally { ecTv.close() }
+    }
 }

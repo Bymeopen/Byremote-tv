@@ -26,9 +26,14 @@ class PairingClientEngine(private val clientName: String, private val serviceNam
     var state: PairingState = PairingState.Idle
         private set
 
+    /** Urutan handshake yang diharapkan; pesan di luar urutan menggagalkan pairing (TV cacat/jahat tidak bisa melompat ke Paired). */
+    private enum class Phase { IDLE, AWAIT_REQUEST_ACK, AWAIT_OPTIONS, AWAIT_CONFIGURATION_ACK, AWAIT_CODE, AWAIT_SECRET_ACK, DONE }
+    private var phase = Phase.IDLE
+
     fun start(): OuterMessage {
         check(state == PairingState.Idle) { "pairing sudah dimulai" }
         state = PairingState.Negotiating
+        phase = Phase.AWAIT_REQUEST_ACK
         return base().setPairingRequest(
             com.google.polo.wire.protobuf.PoloProto.PairingRequest.newBuilder()
                 .setClientName(clientName).setServiceName(serviceName),
@@ -44,26 +49,28 @@ class PairingClientEngine(private val clientName: String, private val serviceNam
             return emptyList()
         }
         return when {
-            msg.hasPairingRequestAck() -> listOf(
+            msg.hasPairingRequestAck() && phase == Phase.AWAIT_REQUEST_ACK -> listOf(
                 base().setOptions(
                     Options.newBuilder()
                         .setPreferredRole(Options.RoleType.ROLE_TYPE_INPUT)
                         .addInputEncodings(hexEncoding()),
                 ).build(),
-            )
-            msg.hasOptions() -> listOf(
+            ).also { phase = Phase.AWAIT_OPTIONS }
+            msg.hasOptions() && phase == Phase.AWAIT_OPTIONS -> listOf(
                 base().setConfiguration(
                     com.google.polo.wire.protobuf.PoloProto.Configuration.newBuilder()
                         .setClientRole(Options.RoleType.ROLE_TYPE_INPUT)
                         .setEncoding(hexEncoding()),
                 ).build(),
-            )
-            msg.hasConfigurationAck() -> {
+            ).also { phase = Phase.AWAIT_CONFIGURATION_ACK }
+            msg.hasConfigurationAck() && phase == Phase.AWAIT_CONFIGURATION_ACK -> {
                 state = PairingState.AwaitingCode
+                phase = Phase.AWAIT_CODE
                 emptyList()
             }
-            msg.hasSecretAck() -> {
+            msg.hasSecretAck() && phase == Phase.AWAIT_SECRET_ACK -> {
                 state = PairingState.Paired
+                phase = Phase.DONE
                 emptyList()
             }
             else -> {
@@ -82,6 +89,7 @@ class PairingClientEngine(private val clientName: String, private val serviceNam
         return when (val r = PairingSecret.evaluate(code, client, server)) {
             is SecretResult.Accepted -> {
                 state = PairingState.AwaitingSecretAck
+                phase = Phase.AWAIT_SECRET_ACK
                 CodeSubmission.Send(
                     base().setSecret(
                         com.google.polo.wire.protobuf.PoloProto.Secret.newBuilder()

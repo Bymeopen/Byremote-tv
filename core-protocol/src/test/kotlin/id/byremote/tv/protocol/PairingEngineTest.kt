@@ -86,4 +86,27 @@ class PairingEngineTest {
         assertTrue(e.onMessage(tv { pairingRequestAck = PairingRequestAck.getDefaultInstance() }).isEmpty())
         assertIs<PairingState.Failed>(e.state)
     }
+
+    // Regresi (review): ack/opsi di luar urutan tidak boleh melompatkan pairing ke Paired.
+    @Test fun secretAckBeforeTheCodeWasSentFailsInsteadOfPairing() {
+        val e = negotiated()
+        e.onMessage(tv { secretAck = SecretAck.newBuilder().setSecret(com.google.protobuf.ByteString.copyFrom(ByteArray(32))).build() })
+        assertEquals(PairingState.Failed(PairingFailure.UNEXPECTED_MESSAGE), e.state)
+    }
+
+    @Test fun secretAckDuringNegotiationFails() {
+        val e = PairingClientEngine("x").also { it.start() }
+        e.onMessage(tv { secretAck = SecretAck.newBuilder().setSecret(com.google.protobuf.ByteString.copyFrom(ByteArray(32))).build() })
+        assertEquals(PairingState.Failed(PairingFailure.UNEXPECTED_MESSAGE), e.state)
+    }
+
+    @Test fun optionsBeforeRequestAckFailsAndDuplicateAckFails() {
+        val a = PairingClientEngine("x").also { it.start() }
+        a.onMessage(tv { options = Options.newBuilder().setPreferredRole(Options.RoleType.ROLE_TYPE_OUTPUT).build() })
+        assertEquals(PairingState.Failed(PairingFailure.UNEXPECTED_MESSAGE), a.state)
+        val b = PairingClientEngine("x").also { it.start() }
+        b.onMessage(tv { pairingRequestAck = PairingRequestAck.getDefaultInstance() })
+        b.onMessage(tv { pairingRequestAck = PairingRequestAck.getDefaultInstance() })
+        assertEquals(PairingState.Failed(PairingFailure.UNEXPECTED_MESSAGE), b.state)
+    }
 }

@@ -7,6 +7,10 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: 21 }
+      - name: Tes skrip audit
+        run: scripts/test-scripts.sh
+      - name: Pola terlarang di kode produksi
+        run: scripts/audit-forbidden-patterns.sh
       - name: Audit dependensi terlarang
         run: scripts/audit-deps.sh
       - name: Provenance IR

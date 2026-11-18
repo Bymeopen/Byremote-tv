@@ -18,12 +18,14 @@ class HidTimings(
     val disconnectingMs: Long = 5_000,
     /** Backoff minimum 2 detik karena Google TV bisa me-restart aplikasi saat `Configuration.keyboard` berubah [Komunitas]. */
     val reconnectBackoffMs: List<Long> = listOf(2_000, 4_000, 8_000),
+    /** Setelah sekian kegagalan berturut-turut berhenti mencoba agresif (FR-BT-003). */
+    val maxConsecutiveFailures: Int = 3,
 )
 
 /**
  * State machine HID (FR-BT-001..005). Semua input diproses serial oleh satu coroutine; status berubah hanya karena callback
  * platform, perintah pengguna, atau timeout. Setiap callback membawa token generasi; yang basi diabaikan.
- * Generasi naik pada [start], re-register, [stop], dan Bluetooth mati.
+ * Generasi naik pada [start], re-register, [stop], dan setiap pengikatan ulang proxy (BT mati hanya melepas proxy; generasi naik saat BT menyala lagi).
  */
 class BtHidManager(
     private val platform: HidPlatform,
@@ -38,6 +40,7 @@ class BtHidManager(
         data class BluetoothEnabled(val enabled: Boolean) : Input
         data class Timeout(val seq: Long) : Input
         data class Reconnect(val seq: Long) : Input
+        data class ProxyLost(val gen: Long) : Input
         data class UserConnect(val address: String) : Input
         data object UserDisconnect : Input
         data object Start : Input
@@ -58,6 +61,7 @@ class BtHidManager(
     private var wantedAddress: String? = null
     private var consecutiveFailures = 0
     private var started = false
+    private var proxyHeld = false
 
     init {
         scope.launch { for (input in inbox) process(input) }
@@ -73,12 +77,15 @@ class BtHidManager(
     fun onAppStatusChanged(generation: Long, registered: Boolean) = post(Input.AppStatus(generation, registered))
     fun onConnectionStateChanged(generation: Long, address: String, event: LinkEvent) = post(Input.Link(generation, address, event))
     fun onBluetoothStateChanged(enabled: Boolean) = post(Input.BluetoothEnabled(enabled))
+    /** Layanan profil HID mati di bawah kita (mis. proses Bluetooth restart): ikat ulang. */
+    fun onProxyLost(generation: Long) = post(Input.ProxyLost(generation))
 
     private fun post(input: Input) { inbox.trySend(input) }
 
     private fun process(input: Input) {
         when (input) {
-            Input.Start -> if (!started) { started = true; beginBinding() }
+            Input.Start -> if (!started) { started = true; beginBinding() } else if (isStuck()) beginBinding() // start() ulang = coba lagi
+            is Input.ProxyLost -> if (input.gen == generation && started && state.value != HidState.BluetoothOff) beginBinding()
             Input.Stop -> shutdown()
             is Input.BluetoothEnabled -> onBluetooth(input.enabled)
             is Input.ProxyReady -> if (input.gen == generation) onProxyReady()
@@ -86,7 +93,7 @@ class BtHidManager(
             is Input.Link -> if (input.gen == generation) onLink(input.address, input.event)
             is Input.Timeout -> if (input.seq == seq) onTimeout()
             is Input.Reconnect -> if (input.seq == seq) attemptConnect()
-            is Input.UserConnect -> { wantedAddress = input.address; consecutiveFailures = 0; if (state.value == HidState.Registered) attemptConnect() }
+            is Input.UserConnect -> onUserConnect(input.address)
             Input.UserDisconnect -> onUserDisconnect()
         }
     }
@@ -102,7 +109,11 @@ class BtHidManager(
         }
     }
 
+    private fun isStuck() = state.value == HidState.ProfileUnavailable || state.value == HidState.RegisterConflict
+
     private fun beginBinding() {
+        if (proxyHeld) platform.release() // proxy lama harus dilepas sebelum mengikat ulang (hindari kebocoran)
+        proxyHeld = true
         generation++
         transition(HidState.ProxyBinding, timings.proxyBindingMs)
         platform.bindProfile(generation)
@@ -149,7 +160,7 @@ class BtHidManager(
     private fun onConnectFailed() {
         consecutiveFailures++
         transition(HidState.Registered)
-        if (consecutiveFailures >= timings.reconnectBackoffMs.size) {
+        if (consecutiveFailures >= timings.maxConsecutiveFailures) {
             wantedAddress = null // berhenti agresif; koneksi dari sisi TV tetap diterima (FR-BT-003)
             mutableNotices.tryEmit(HidNotice.ReconnectGaveUp)
         } else scheduleReconnect()
@@ -166,6 +177,7 @@ class BtHidManager(
         when (event) {
             LinkEvent.CONNECTED -> if (s is HidState.Connecting || s == HidState.Registered) {
                 consecutiveFailures = 0 // juga menerima koneksi yang diinisiasi TV
+                if (wantedAddress == null) wantedAddress = address // TV tersimpan: putus berikutnya memicu reconnect (FR-BT-003)
                 transition(HidState.Connected(address))
             }
             LinkEvent.DISCONNECTED -> when {
@@ -174,16 +186,36 @@ class BtHidManager(
                     if (wantedAddress != null) scheduleReconnect()
                 }
                 s is HidState.Connecting && s.address == address -> onConnectFailed()
-                s is HidState.Disconnecting && s.address == address -> transition(HidState.Registered)
+                s is HidState.Disconnecting && s.address == address -> {
+                    transition(HidState.Registered)
+                    if (wantedAddress != null) attemptConnect() // pergantian TV: sambungkan tujuan baru
+                }
             }
+        }
+    }
+
+    private fun onUserConnect(address: String) {
+        wantedAddress = address
+        consecutiveFailures = 0
+        when (val s = state.value) {
+            HidState.Registered -> attemptConnect()
+            is HidState.Connecting -> if (s.address != address) beginDisconnect(s.address)
+            is HidState.Connected -> if (s.address != address) beginDisconnect(s.address)
+            else -> Unit // dilanjutkan otomatis saat REGISTERED (onAppStatus / transisi dari Disconnecting)
         }
     }
 
     private fun onUserDisconnect() {
         wantedAddress = null
         consecutiveFailures = 0
-        val s = state.value
-        val address = when (s) { is HidState.Connected -> s.address; is HidState.Connecting -> s.address; else -> return }
+        when (val s = state.value) {
+            is HidState.Connected -> beginDisconnect(s.address)
+            is HidState.Connecting -> beginDisconnect(s.address)
+            else -> Unit
+        }
+    }
+
+    private fun beginDisconnect(address: String) {
         transition(HidState.Disconnecting(address), timings.disconnectingMs)
         platform.disconnect(address)
     }
@@ -197,7 +229,7 @@ class BtHidManager(
             HidState.Registering -> conflict()
             is HidState.Connecting -> onConnectFailed()
             is HidState.Disconnecting -> {
-                platform.unregister() // paksa lepas, lalu daftar ulang dari awal
+                platform.unregister() // paksa lepas; beginBinding() juga melepas proxy lama sebelum mengikat ulang
                 beginBinding()
             }
             else -> Unit
@@ -208,8 +240,9 @@ class BtHidManager(
         if (!enabled) {
             if (!started) return
             platform.release()
+            proxyHeld = false
             transition(HidState.BluetoothOff)
-        } else if (started && state.value == HidState.BluetoothOff) beginBinding()
+        } else if (started && (state.value == HidState.BluetoothOff || isStuck())) beginBinding()
     }
 
     private fun shutdown() {
@@ -219,6 +252,7 @@ class BtHidManager(
         consecutiveFailures = 0
         platform.unregister()
         platform.release()
+        proxyHeld = false
         transition(HidState.Idle)
     }
 

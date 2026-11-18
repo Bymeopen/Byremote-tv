@@ -1,31 +1,39 @@
 package id.byremote.tv.driver.ir
 
+import id.byremote.tv.controller.RemoteKey
+
 /** Satu set kode yang diuji: Power lalu Vol+. */
-class IrCandidate(val label: String, val power: IrPattern, val volUp: IrPattern)
+class IrCandidate(
+    val label: String,
+    val power: IrPattern,
+    val volUp: IrPattern,
+    /** Sinyal asal; bila ada, wizard meng-encode ulang dengan toggle RC5 bergantian pada tiap pengiriman. */
+    val powerSignal: IrSignal? = null,
+    val volUpSignal: IrSignal? = null,
+)
 
 object IrCandidates {
-    private val POWER_NAMES = setOf("power")
-    private val VOL_UP_NAMES = setOf("vol_up", "volume_up", "vol+", "vol_plus", "volup")
-
     /**
      * Membangun kandidat dari berkas (label berkas → hasil parse). Berkas tanpa Power/Vol+ yang dapat di-encode dilewati;
      * kandidat dengan pasangan pola identik hanya muncul sekali, supaya pengguna tidak menguji kode yang sama dua kali.
+     * Nama sinyal dikenali lewat [IrKeyNames] (satu daftar alias); bila ada beberapa sinyal bernama sama, yang pertama
+     * yang bisa di-encode dipakai.
      */
     fun from(files: List<Pair<String, ParseResult>>): List<IrCandidate> {
         val seen = HashSet<Pair<IrPattern, IrPattern>>()
         val out = ArrayList<IrCandidate>()
         for ((label, parsed) in files) {
-            val power = pattern(parsed, POWER_NAMES) ?: continue
-            val volUp = pattern(parsed, VOL_UP_NAMES) ?: continue
-            if (seen.add(power to volUp)) out += IrCandidate(label, power, volUp)
+            val (power, powerSignal) = encodable(parsed, RemoteKey.POWER) ?: continue
+            val (volUp, volUpSignal) = encodable(parsed, RemoteKey.VOL_UP) ?: continue
+            if (seen.add(power to volUp)) out += IrCandidate(label, power, volUp, powerSignal, volUpSignal)
         }
         return out
     }
 
-    private fun pattern(parsed: ParseResult, names: Set<String>): IrPattern? {
-        val signal = parsed.signals.firstOrNull { it.name.lowercase() in names } ?: return null
-        return (IrEncoder.encode(signal) as? EncodeResult.Encoded)?.pattern
-    }
+    private fun encodable(parsed: ParseResult, key: RemoteKey): Pair<IrPattern, IrSignal>? =
+        parsed.signals.firstNotNullOfOrNull { s ->
+            if (IrKeyNames.keyFor(s.name) != key) null else (IrEncoder.encode(s) as? EncodeResult.Encoded)?.let { it.pattern to s }
+        }
 }
 
 /**
@@ -44,10 +52,17 @@ class CodeTrialWizard(private val candidates: List<IrCandidate>) {
     var state: State = if (candidates.isEmpty()) State.Exhausted else State.Testing(0, Step.POWER, candidates.size)
         private set
 
-    /** Pola yang harus dikirim sekarang, atau null bila wizard selesai. */
+    private var sends = 0
+
+    /**
+     * Pola yang harus dikirim sekarang, atau null bila wizard selesai. Setiap pemanggilan dianggap satu penekanan baru:
+     * bit toggle RC5 berganti, supaya pengiriman ulang pada langkah yang sama tidak diabaikan TV.
+     */
     fun currentPattern(): IrPattern? = (state as? State.Testing)?.let {
         val c = candidates[it.candidateIndex]
-        if (it.step == Step.POWER) c.power else c.volUp
+        val toggle = sends++ % 2 == 1
+        val (pattern, signal) = if (it.step == Step.POWER) c.power to c.powerSignal else c.volUp to c.volUpSignal
+        (signal?.let { s -> IrEncoder.encode(s, toggle) as? EncodeResult.Encoded })?.pattern ?: pattern
     }
 
     /** Jawaban pengguna untuk langkah yang sedang diuji. Tidak berefek setelah wizard selesai. */

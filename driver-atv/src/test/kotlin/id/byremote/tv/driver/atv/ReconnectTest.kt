@@ -1,6 +1,7 @@
 package id.byremote.tv.driver.atv
 
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.test.currentTime
 import kotlinx.coroutines.test.runTest
 import kotlin.random.Random
@@ -25,23 +26,34 @@ class ReconnectTest {
         assertTrue((1..50).map { policy.delayMs(3) }.toSet().size > 10)
     }
 
-    @Test fun delaysGrowThenResetAfterASuccessfulConnection() = runTest {
+    // Regresi (review): koneksi yang langsung ditutup TV tidak boleh mereset backoff (loop 1 detik tanpa henti).
+    @Test fun connectionsThatDieImmediatelyDoNotResetTheBackoff() = runTest {
+        val times = mutableListOf<Long>()
+        val script = ArrayDeque<Attempt>(listOf(
+            Attempt.Connected { CloseCause.PEER_CLOSED }, Attempt.Connected { CloseCause.PEER_CLOSED },
+            Attempt.Connected { CloseCause.PEER_CLOSED }, Attempt.Connected { CloseCause.LOCAL_CLOSE },
+        ))
+        Reconnector(BackoffPolicy(Random(3)), now = { currentTime }).run { times += currentTime; script.removeFirst() }
+        val gaps = times.zipWithNext { a, b -> b - a }
+        gaps.zip(listOf(1_000L, 2_000, 4_000)).forEachIndexed { i, (gap, base) -> assertTrue(within(base, gap), "jeda $i = $gap, harapan ≈ $base") }
+    }
+
+    @Test fun delaysGrowThenResetAfterAStableConnection() = runTest {
         val times = mutableListOf<Long>()
         val script = ArrayDeque<Attempt>(listOf(
             Attempt.Failed(CloseCause.IO_ERROR),
             Attempt.Failed(CloseCause.IO_ERROR),
-            Attempt.Failed(CloseCause.IO_ERROR),
-            Attempt.Connected { CloseCause.PEER_CLOSED },
+            Attempt.Connected { delay(31_000); CloseCause.PEER_CLOSED }, // stabil ≥30 s → backoff kembali ke awal
             Attempt.Failed(CloseCause.IO_ERROR),
             Attempt.Connected { CloseCause.LOCAL_CLOSE },
         ))
-        val end = Reconnector(BackoffPolicy(Random(3))).run { times += currentTime; script.removeFirst() }
+        val end = Reconnector(BackoffPolicy(Random(3)), now = { currentTime }).run { times += currentTime; script.removeFirst() }
         assertEquals(CloseCause.LOCAL_CLOSE, end)
         val gaps = times.zipWithNext { a, b -> b - a }
-        // gagal×3 → 1s, 2s, 4s; tersambung lalu putus → reset ke 1s; gagal sekali → 2s berikutnya.
-        val bases = listOf(1_000L, 2_000, 4_000, 1_000, 2_000)
-        assertEquals(bases.size, gaps.size)
-        gaps.zip(bases).forEachIndexed { i, (gap, base) -> assertTrue(within(base, gap), "jeda $i = $gap, harapan ≈ $base") }
+        // gagal → 1s, gagal → 2s, tersambung 31s lalu putus → reset → 1s, gagal → 2s.
+        val expected = listOf(1_000L, 2_000, 31_000 + 1_000, 2_000)
+        assertEquals(expected.size, gaps.size)
+        gaps.zip(expected).forEachIndexed { i, (gap, base) -> assertTrue(within(base, gap), "jeda $i = $gap, harapan ≈ $base") }
     }
 
     @Test fun identityChangeStopsImmediatelyWithoutRetry() = runTest {

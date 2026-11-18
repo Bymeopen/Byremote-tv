@@ -71,6 +71,19 @@ class IrTvDriverTest {
             val m = IrKeyNames.mapSignals(FlipperIrParser.parse(f.readText()).signals)
             RemoteKey.POWER in m && RemoteKey.VOL_UP in m
         }
+        assertTrue(files.isNotEmpty(), "ir-db kosong atau path salah")
         assertEquals(files.size, ok) // impor mewajibkan Power + Vol_up; pemetaan nama harus mengenali semuanya
+    }
+
+    // Regresi (review): toggle RC5 berganti walau pengiriman gagal.
+    @Test fun rc5ToggleDoesNotAdvanceWhenTheSendFails() = runTest {
+        val tx = FakeTx()
+        val d = IrTvDriver(IrSender(tx, Dispatchers.Unconfined), { true }, mapOf(RemoteKey.VOL_UP to sig("Vol_up", "RC5", 5, 16)))
+        d.send(RemoteKey.VOL_UP.command())
+        tx.emitter = false
+        d.send(RemoteKey.VOL_UP.command()) // gagal: tidak terkirim
+        tx.emitter = true
+        d.send(RemoteKey.VOL_UP.command())
+        assertNotEquals(tx.sent[0].toList(), tx.sent[1].toList()) // tekanan kedua yang benar-benar terkirim memakai toggle berbeda
     }
 }

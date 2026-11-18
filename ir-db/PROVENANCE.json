@@ -3,510 +3,595 @@
   "commit": "f7b15366521cc81ba11b341538f0097bddbb748b",
   "license": "MIT",
   "path": "database/categories/TVs/Changhong/Changhong_169_xm_1_184/Changhong_169_xm_1_184.ir",
+  "sha256": "b8eac6c26dee0bc38047d20c4ec79aa73f339906d5d0e59198695f56d1c6d942",
   "source": "https://github.com/flipperdevices/IRDB"
  },
  "tv/Changhong/Changhong_169_xm_1_188.ir": {
   "commit": "f7b15366521cc81ba11b341538f0097bddbb748b",
   "license": "MIT",
   "path": "database/categories/TVs/Changhong/Changhong_169_xm_1_188/Changhong_169_xm_1_188.ir",
+  "sha256": "0dd6e38a7c1fabe2b938c20c0311c4708ff97ba1918ab059bf9f9382a3070a18",
   "source": "https://github.com/flipperdevices/IRDB"
  },
  "tv/Changhong/Changhong_169_xm_1_192.ir": {
   "commit": "f7b15366521cc81ba11b341538f0097bddbb748b",
   "license": "MIT",
   "path": "database/categories/TVs/Changhong/Changhong_169_xm_1_192/Changhong_169_xm_1_192.ir",
+  "sha256": "4af6a5e5d24ef7c91f14506614a8488d3f840f065bd7b2e0fb649b250ab1ff49",
   "source": "https://github.com/flipperdevices/IRDB"
  },
  "tv/Changhong/Changhong_169_xm_1_2945.ir": {
   "commit": "f7b15366521cc81ba11b341538f0097bddbb748b",
   "license": "MIT",
   "path": "database/categories/TVs/Changhong/Changhong_169_xm_1_2945/Changhong_169_xm_1_2945.ir",
+  "sha256": "40ef7db12f1b101bf750610a7d5db16105fecb3f3de7d66ac7ce780fa562cc57",
   "source": "https://github.com/flipperdevices/IRDB"
  },
  "tv/Changhong/Changhong_169_xm_1_3599.ir": {
   "commit": "f7b15366521cc81ba11b341538f0097bddbb748b",
   "license": "MIT",
   "path": "database/categories/TVs/Changhong/Changhong_169_xm_1_3599/Changhong_169_xm_1_3599.ir",
+  "sha256": "82844d3934eef003fdb0343bacfd90daa0134b5ed18a180404524afad007a138",
   "source": "https://github.com/flipperdevices/IRDB"
  },
  "tv/Changhong/Changhong_169_xm_1_4087.ir": {
   "commit": "f7b15366521cc81ba11b341538f0097bddbb748b",
   "license": "MIT",
   "path": "database/categories/TVs/Changhong/Changhong_169_xm_1_4087/Changhong_169_xm_1_4087.ir",
+  "sha256": "f632c02c0909963db4aa82c389449016a1703863a9eab22e899b45f922466a6f",
   "source": "https://github.com/flipperdevices/IRDB"
  },
  "tv/Changhong/Changhong_169_xm_1_4182.ir": {
   "commit": "f7b15366521cc81ba11b341538f0097bddbb748b",
   "license": "MIT",
   "path": "database/categories/TVs/Changhong/Changhong_169_xm_1_4182/Changhong_169_xm_1_4182.ir",
+  "sha256": "7618c899b181f4a2a84cec1608ac05223f380135e8065ce25fb96f93aa3c4393",
   "source": "https://github.com/flipperdevices/IRDB"
  },
  "tv/Changhong/Changhong_169_xm_1_4187.ir": {
   "commit": "f7b15366521cc81ba11b341538f0097bddbb748b",
   "license": "MIT",
   "path": "database/categories/TVs/Changhong/Changhong_169_xm_1_4187/Changhong_169_xm_1_4187.ir",
+  "sha256": "831840670e783fe056dc76f4cf26732f3299a631c9281f4362610ba8891d82e1",
   "source": "https://github.com/flipperdevices/IRDB"
  },
  "tv/Haier/Haier_74_xm_1_1797.ir": {
   "commit": "f7b15366521cc81ba11b341538f0097bddbb748b",
   "license": "MIT",
   "path": "database/categories/TVs/Haier/Haier_74_xm_1_1797/Haier_74_xm_1_1797.ir",
+  "sha256": "c207bf08b896967d5e33c2306e929a9b91daf1e25867a95e3928bf9d6862a834",
   "source": "https://github.com/flipperdevices/IRDB"
  },
  "tv/Haier/Haier_74_xm_1_1803.ir": {
   "commit": "f7b15366521cc81ba11b341538f0097bddbb748b",
   "license": "MIT",
   "path": "database/categories/TVs/Haier/Haier_74_xm_1_1803/Haier_74_xm_1_1803.ir",
+  "sha256": "2db34edb70d794c20825bb349ad487f010f44cdba6572064c7942e120f5bc15d",
   "source": "https://github.com/flipperdevices/IRDB"
  },
  "tv/Haier/Haier_74_xm_1_2548.ir": {
   "commit": "f7b15366521cc81ba11b341538f0097bddbb748b",
   "license": "MIT",
   "path": "database/categories/TVs/Haier/Haier_74_xm_1_2548/Haier_74_xm_1_2548.ir",
+  "sha256": "a37410a6f3b3db51a5e5caea50cda942ce3904a671e61b3d54a8f4c9e9106ad8",
   "source": "https://github.com/flipperdevices/IRDB"
  },
  "tv/Haier/Haier_74_xm_1_297.ir": {
   "commit": "f7b15366521cc81ba11b341538f0097bddbb748b",
   "license": "MIT",
   "path": "database/categories/TVs/Haier/Haier_74_xm_1_297/Haier_74_xm_1_297.ir",
+  "sha256": "28edc91c8638d21953b2d269f5c322108b2138d5339200eb3a96fdf3b948232f",
   "source": "https://github.com/flipperdevices/IRDB"
  },
  "tv/Haier/Haier_74_xm_1_299.ir": {
   "commit": "f7b15366521cc81ba11b341538f0097bddbb748b",
   "license": "MIT",
   "path": "database/categories/TVs/Haier/Haier_74_xm_1_299/Haier_74_xm_1_299.ir",
+  "sha256": "f335be1abc45dd22160c979d0f658db74cfac2cb7abed453c2c9779d7f777b00",
   "source": "https://github.com/flipperdevices/IRDB"
  },
  "tv/Haier/Haier_74_xm_1_304.ir": {
   "commit": "f7b15366521cc81ba11b341538f0097bddbb748b",
   "license": "MIT",
   "path": "database/categories/TVs/Haier/Haier_74_xm_1_304/Haier_74_xm_1_304.ir",
+  "sha256": "6666d5ec16670e25e9cffb92c9dcdfe824c9320af14c4f6e4ca978fc3864f34d",
   "source": "https://github.com/flipperdevices/IRDB"
  },
  "tv/Haier/Haier_74_xm_1_326.ir": {
   "commit": "f7b15366521cc81ba11b341538f0097bddbb748b",
   "license": "MIT",
   "path": "database/categories/TVs/Haier/Haier_74_xm_1_326/Haier_74_xm_1_326.ir",
+  "sha256": "9e47ea4ce240d46203d5ba46f47abae607099502c58505f40f8ee75fd91240b6",
   "source": "https://github.com/flipperdevices/IRDB"
  },
  "tv/Haier/Haier_74_xm_1_332.ir": {
   "commit": "f7b15366521cc81ba11b341538f0097bddbb748b",
   "license": "MIT",
   "path": "database/categories/TVs/Haier/Haier_74_xm_1_332/Haier_74_xm_1_332.ir",
+  "sha256": "3137c4b6f80338ff1314571d1bf0132f92e48a4f7a2c68f74e63733fdfea2d5a",
   "source": "https://github.com/flipperdevices/IRDB"
  },
  "tv/Hisense/Hisense_32A4HAU.ir": {
   "commit": "f7b15366521cc81ba11b341538f0097bddbb748b",
   "license": "MIT",
   "path": "database/categories/TVs/Hisense/Hisense_32A4HAU/Hisense_32A4HAU.ir",
+  "sha256": "be60e4a31b6aa204ae26791971d9d60b6202cd0aa88973600887538a2fddc985",
   "source": "https://github.com/flipperdevices/IRDB"
  },
  "tv/Hisense/Hisense_55K3201GUWUS.ir": {
   "commit": "f7b15366521cc81ba11b341538f0097bddbb748b",
   "license": "MIT",
   "path": "database/categories/TVs/Hisense/Hisense_55K3201GUWUS/Hisense_55K3201GUWUS.ir",
+  "sha256": "67f933a8aa3db212e24fdf195fbe53e69e66ede95f6f0dc26bc9ca9f68455b06",
   "source": "https://github.com/flipperdevices/IRDB"
  },
  "tv/Hisense/Hisense_65K3300UW.ir": {
   "commit": "f7b15366521cc81ba11b341538f0097bddbb748b",
   "license": "MIT",
   "path": "database/categories/TVs/Hisense/Hisense_65K3300UW/Hisense_65K3300UW.ir",
+  "sha256": "cbb8399c537df4d74fd0f2c000484fbae65b83659c5c1acc318008eef37d38ea",
   "source": "https://github.com/flipperdevices/IRDB"
  },
  "tv/Hisense/Hisense_75_xm_1_102.ir": {
   "commit": "f7b15366521cc81ba11b341538f0097bddbb748b",
   "license": "MIT",
   "path": "database/categories/TVs/Hisense/Hisense_75_xm_1_102/Hisense_75_xm_1_102.ir",
+  "sha256": "445b49b8762c0b6c43396f5d11f1f1216ddbc7a96aa9bf16b0595105b836dba1",
   "source": "https://github.com/flipperdevices/IRDB"
  },
  "tv/Hisense/Hisense_75_xm_1_109.ir": {
   "commit": "f7b15366521cc81ba11b341538f0097bddbb748b",
   "license": "MIT",
   "path": "database/categories/TVs/Hisense/Hisense_75_xm_1_109/Hisense_75_xm_1_109.ir",
+  "sha256": "52576ddaf78f3b8d56d560e98ad7fbf06d7d09a045bcab297ae8a6478157cbdf",
   "source": "https://github.com/flipperdevices/IRDB"
  },
  "tv/Hisense/Hisense_75_xm_1_120.ir": {
   "commit": "f7b15366521cc81ba11b341538f0097bddbb748b",
   "license": "MIT",
   "path": "database/categories/TVs/Hisense/Hisense_75_xm_1_120/Hisense_75_xm_1_120.ir",
+  "sha256": "03de430cdbc12356481d3e81277a541c88814cdc4c2f4052990955e47c550566",
   "source": "https://github.com/flipperdevices/IRDB"
  },
  "tv/Hisense/Hisense_75_xm_1_125.ir": {
   "commit": "f7b15366521cc81ba11b341538f0097bddbb748b",
   "license": "MIT",
   "path": "database/categories/TVs/Hisense/Hisense_75_xm_1_125/Hisense_75_xm_1_125.ir",
+  "sha256": "d52687e7850063fc74a042048598c1ce265f423771269468397d8b7935c73d04",
   "source": "https://github.com/flipperdevices/IRDB"
  },
  "tv/Hisense/Hisense_75_xm_1_3104.ir": {
   "commit": "f7b15366521cc81ba11b341538f0097bddbb748b",
   "license": "MIT",
   "path": "database/categories/TVs/Hisense/Hisense_75_xm_1_3104/Hisense_75_xm_1_3104.ir",
+  "sha256": "39694547058d6d500cd5528ef89b535dca2124b10520c6015fe92def34e11d0c",
   "source": "https://github.com/flipperdevices/IRDB"
  },
  "tv/Konka/Konka_90_xm_1_1026.ir": {
   "commit": "f7b15366521cc81ba11b341538f0097bddbb748b",
   "license": "MIT",
   "path": "database/categories/TVs/Konka/Konka_90_xm_1_1026/Konka_90_xm_1_1026.ir",
+  "sha256": "d5b52e4681ce8efeeea7ba1a65a071b618c8e97329ed1e1eec8082dbcd082058",
   "source": "https://github.com/flipperdevices/IRDB"
  },
  "tv/Konka/Konka_90_xm_1_2043.ir": {
   "commit": "f7b15366521cc81ba11b341538f0097bddbb748b",
   "license": "MIT",
   "path": "database/categories/TVs/Konka/Konka_90_xm_1_2043/Konka_90_xm_1_2043.ir",
+  "sha256": "d5b52e4681ce8efeeea7ba1a65a071b618c8e97329ed1e1eec8082dbcd082058",
   "source": "https://github.com/flipperdevices/IRDB"
  },
  "tv/Konka/Konka_90_xm_1_338.ir": {
   "commit": "f7b15366521cc81ba11b341538f0097bddbb748b",
   "license": "MIT",
   "path": "database/categories/TVs/Konka/Konka_90_xm_1_338/Konka_90_xm_1_338.ir",
+  "sha256": "87d038f3e33caa567c9d74955df5c4c9fa88c2d926d8f51658236a104c56dd08",
   "source": "https://github.com/flipperdevices/IRDB"
  },
  "tv/Konka/Konka_90_xm_1_3491.ir": {
   "commit": "f7b15366521cc81ba11b341538f0097bddbb748b",
   "license": "MIT",
   "path": "database/categories/TVs/Konka/Konka_90_xm_1_3491/Konka_90_xm_1_3491.ir",
+  "sha256": "530f37d97bcbb0484efe8908a75b1af9ded0a2d12a167f294d367276984d6317",
   "source": "https://github.com/flipperdevices/IRDB"
  },
  "tv/Konka/Konka_90_xm_1_3558.ir": {
   "commit": "f7b15366521cc81ba11b341538f0097bddbb748b",
   "license": "MIT",
   "path": "database/categories/TVs/Konka/Konka_90_xm_1_3558/Konka_90_xm_1_3558.ir",
+  "sha256": "df2ff9e8ca18fd80a65aa9de04c5fba4e18c806dcc9d6c4b6fef61f909acd0df",
   "source": "https://github.com/flipperdevices/IRDB"
  },
  "tv/Konka/Konka_90_xm_1_3929.ir": {
   "commit": "f7b15366521cc81ba11b341538f0097bddbb748b",
   "license": "MIT",
   "path": "database/categories/TVs/Konka/Konka_90_xm_1_3929/Konka_90_xm_1_3929.ir",
+  "sha256": "167ee655c589737d8e94bc51a593ea9320ab5600951ee592a971377cb411315b",
   "source": "https://github.com/flipperdevices/IRDB"
  },
  "tv/Konka/Konka_90_xm_1_3936.ir": {
   "commit": "f7b15366521cc81ba11b341538f0097bddbb748b",
   "license": "MIT",
   "path": "database/categories/TVs/Konka/Konka_90_xm_1_3936/Konka_90_xm_1_3936.ir",
+  "sha256": "ae56e6e92098a742e457f14903b70a89c5769f4ce811e92e5c5d6d34e6f14bc2",
   "source": "https://github.com/flipperdevices/IRDB"
  },
  "tv/Konka/Konka_90_xm_1_5099.ir": {
   "commit": "f7b15366521cc81ba11b341538f0097bddbb748b",
   "license": "MIT",
   "path": "database/categories/TVs/Konka/Konka_90_xm_1_5099/Konka_90_xm_1_5099.ir",
+  "sha256": "d5b52e4681ce8efeeea7ba1a65a071b618c8e97329ed1e1eec8082dbcd082058",
   "source": "https://github.com/flipperdevices/IRDB"
  },
  "tv/LG/LG_22_xm_1_296.ir": {
   "commit": "f7b15366521cc81ba11b341538f0097bddbb748b",
   "license": "MIT",
   "path": "database/categories/TVs/LG/LG_22_xm_1_296/LG_22_xm_1_296.ir",
+  "sha256": "382cbe179dfdde5a0955d352e8d5ae67e5d8428b19cf5cda9e9a0d8e2182befa",
   "source": "https://github.com/flipperdevices/IRDB"
  },
  "tv/LG/LG_24LJ4840.ir": {
   "commit": "f7b15366521cc81ba11b341538f0097bddbb748b",
   "license": "MIT",
   "path": "database/categories/TVs/LG/LG_24LJ4840/LG_24LJ4840.ir",
+  "sha256": "807fe24c24bf54a2e68d20908662c2f6ec4b7a069d6ca0d49bf85e2881f57ee8",
   "source": "https://github.com/flipperdevices/IRDB"
  },
  "tv/LG/LG_27GR95QE_TV.ir": {
   "commit": "f7b15366521cc81ba11b341538f0097bddbb748b",
   "license": "MIT",
   "path": "database/categories/TVs/LG/LG_27GR95QE_TV/LG_27GR95QE_TV.ir",
+  "sha256": "786e086f11a3948044a608441c932b4c9055e0cf5c854757cde4d4559aabd614",
   "source": "https://github.com/flipperdevices/IRDB"
  },
  "tv/LG/LG_32LF650V.ir": {
   "commit": "f7b15366521cc81ba11b341538f0097bddbb748b",
   "license": "MIT",
   "path": "database/categories/TVs/LG/LG_32LF650V/LG_32LF650V.ir",
+  "sha256": "8bfe3e552666d90135d0d6d6ab55aa25cf243185d52329fc2b979466d0cfe0ae",
   "source": "https://github.com/flipperdevices/IRDB"
  },
  "tv/LG/LG_32LN5406.ir": {
   "commit": "f7b15366521cc81ba11b341538f0097bddbb748b",
   "license": "MIT",
   "path": "database/categories/TVs/LG/LG_32LN5406/LG_32LN5406.ir",
+  "sha256": "8dcd81efc28ebabf184e96c7444997ff23a35ae2153d45ec2b02734a1a863bb3",
   "source": "https://github.com/flipperdevices/IRDB"
  },
  "tv/LG/LG_43NANO779PA.ir": {
   "commit": "f7b15366521cc81ba11b341538f0097bddbb748b",
   "license": "MIT",
   "path": "database/categories/TVs/LG/LG_43NANO779PA/LG_43NANO779PA.ir",
+  "sha256": "25a1097f7d5add88d196d121bb6039f63515d8b8bcb06a3096ee18d63947edb7",
   "source": "https://github.com/flipperdevices/IRDB"
  },
  "tv/LG/LG_49SJ810V_ZA.ir": {
   "commit": "f7b15366521cc81ba11b341538f0097bddbb748b",
   "license": "MIT",
   "path": "database/categories/TVs/LG/LG_49SJ810V_ZA/LG_49SJ810V_ZA.ir",
+  "sha256": "433d04684a23c54937ce35944e6701e5f1b2fcc471427e974215ffad71a3cdac",
   "source": "https://github.com/flipperdevices/IRDB"
  },
  "tv/LG/LG_4K_TV.ir": {
   "commit": "f7b15366521cc81ba11b341538f0097bddbb748b",
   "license": "MIT",
   "path": "database/categories/TVs/LG/LG_4K_TV/LG_4K_TV.ir",
+  "sha256": "3c5f2678b576e4c71875caceb568426736eb7f0f569e80cc53119f9e837b2313",
   "source": "https://github.com/flipperdevices/IRDB"
  },
  "tv/Panasonic/Panasonic_137_xm_1_4360.ir": {
   "commit": "f7b15366521cc81ba11b341538f0097bddbb748b",
   "license": "MIT",
   "path": "database/categories/TVs/Panasonic/Panasonic_137_xm_1_4360/Panasonic_137_xm_1_4360.ir",
+  "sha256": "ded9c839799948fc8fa031e62c38d77ce147fcde433df00a2159010f963f0635",
   "source": "https://github.com/flipperdevices/IRDB"
  },
  "tv/Panasonic/Panasonic_137_xm_1_4477.ir": {
   "commit": "f7b15366521cc81ba11b341538f0097bddbb748b",
   "license": "MIT",
   "path": "database/categories/TVs/Panasonic/Panasonic_137_xm_1_4477/Panasonic_137_xm_1_4477.ir",
+  "sha256": "b450b3d7947e4a306fa1db0ea4e10b9cf56f3351648ef1ab027705c9589002ea",
   "source": "https://github.com/flipperdevices/IRDB"
  },
  "tv/Panasonic/Panasonic_137_xm_1_5037.ir": {
   "commit": "f7b15366521cc81ba11b341538f0097bddbb748b",
   "license": "MIT",
   "path": "database/categories/TVs/Panasonic/Panasonic_137_xm_1_5037/Panasonic_137_xm_1_5037.ir",
+  "sha256": "ded9c839799948fc8fa031e62c38d77ce147fcde433df00a2159010f963f0635",
   "source": "https://github.com/flipperdevices/IRDB"
  },
  "tv/Panasonic/Panasonic_TH43HS550K.ir": {
   "commit": "f7b15366521cc81ba11b341538f0097bddbb748b",
   "license": "MIT",
   "path": "database/categories/TVs/Panasonic/Panasonic_TH43HS550K/Panasonic_TH43HS550K.ir",
+  "sha256": "1a29780a910e33ecc18b45edf5a883ca4e251e3139c2ebc97677b4e1b507e2e4",
   "source": "https://github.com/flipperdevices/IRDB"
  },
  "tv/Philips/Philips_22IT_TV_Monitor.ir": {
   "commit": "f7b15366521cc81ba11b341538f0097bddbb748b",
   "license": "MIT",
   "path": "database/categories/TVs/Philips/Philips_22IT_TV_Monitor/Philips_22IT_TV_Monitor.ir",
+  "sha256": "45463acbf9476bc6d39c5ad143540703519951b3bf3a038cf2ec070fb6b01eae",
   "source": "https://github.com/flipperdevices/IRDB"
  },
  "tv/Philips/Philips_67_xm_1_3752.ir": {
   "commit": "f7b15366521cc81ba11b341538f0097bddbb748b",
   "license": "MIT",
   "path": "database/categories/TVs/Philips/Philips_67_xm_1_3752/Philips_67_xm_1_3752.ir",
+  "sha256": "801ef0453d62d01af239dfcd84aa879237b3fb16d29a4020b3d8095d996a1da5",
   "source": "https://github.com/flipperdevices/IRDB"
  },
  "tv/Samsung/Samsung_125_xm_1_131.ir": {
   "commit": "f7b15366521cc81ba11b341538f0097bddbb748b",
   "license": "MIT",
   "path": "database/categories/TVs/Samsung/Samsung_125_xm_1_131/Samsung_125_xm_1_131.ir",
+  "sha256": "939c2bbbe3a026a0c79e8106aca2b06539d6c0fcea60c8b8ea844ebf7d3e4181",
   "source": "https://github.com/flipperdevices/IRDB"
  },
  "tv/Samsung/Samsung_125_xm_1_3114.ir": {
   "commit": "f7b15366521cc81ba11b341538f0097bddbb748b",
   "license": "MIT",
   "path": "database/categories/TVs/Samsung/Samsung_125_xm_1_3114/Samsung_125_xm_1_3114.ir",
+  "sha256": "c1e12c269c1c40229e1694bbec4b1a822b43d75f02bc858dcf19f8abf7741b3a",
   "source": "https://github.com/flipperdevices/IRDB"
  },
  "tv/Samsung/Samsung_125_xm_1_3618.ir": {
   "commit": "f7b15366521cc81ba11b341538f0097bddbb748b",
   "license": "MIT",
   "path": "database/categories/TVs/Samsung/Samsung_125_xm_1_3618/Samsung_125_xm_1_3618.ir",
+  "sha256": "c004c1456a9c6ad2934fe4d3df804ee3b7db2bdbba10a38225bcc2e018a472ac",
   "source": "https://github.com/flipperdevices/IRDB"
  },
  "tv/Samsung/Samsung_125_xm_1_4184.ir": {
   "commit": "f7b15366521cc81ba11b341538f0097bddbb748b",
   "license": "MIT",
   "path": "database/categories/TVs/Samsung/Samsung_125_xm_1_4184/Samsung_125_xm_1_4184.ir",
+  "sha256": "5b1861f4cdd88e97070d5bc9e88988e85a973d00ecf72a5a979b43e6275e6a06",
   "source": "https://github.com/flipperdevices/IRDB"
  },
  "tv/Samsung/Samsung_125_xm_1_4190.ir": {
   "commit": "f7b15366521cc81ba11b341538f0097bddbb748b",
   "license": "MIT",
   "path": "database/categories/TVs/Samsung/Samsung_125_xm_1_4190/Samsung_125_xm_1_4190.ir",
+  "sha256": "a31fc3889ff56e802d7089f1847f315d95fe6569601a07b955d7fa021dbb5643",
   "source": "https://github.com/flipperdevices/IRDB"
  },
  "tv/Samsung/Samsung_125_xm_1_4579.ir": {
   "commit": "f7b15366521cc81ba11b341538f0097bddbb748b",
   "license": "MIT",
   "path": "database/categories/TVs/Samsung/Samsung_125_xm_1_4579/Samsung_125_xm_1_4579.ir",
+  "sha256": "5f8c435b540e8fe1546f411c22d2d909f8277c89776d77cd50bcc04b3abafd82",
   "source": "https://github.com/flipperdevices/IRDB"
  },
  "tv/Samsung/Samsung_125_xm_1_4595.ir": {
   "commit": "f7b15366521cc81ba11b341538f0097bddbb748b",
   "license": "MIT",
   "path": "database/categories/TVs/Samsung/Samsung_125_xm_1_4595/Samsung_125_xm_1_4595.ir",
+  "sha256": "def95890ec7a766b877247c013c68498fda5e2a36f7d8ec85330e56662dbcc83",
   "source": "https://github.com/flipperdevices/IRDB"
  },
  "tv/Samsung/Samsung_AA00721A.ir": {
   "commit": "f7b15366521cc81ba11b341538f0097bddbb748b",
   "license": "MIT",
   "path": "database/categories/TVs/Samsung/Samsung_AA00721A/Samsung_AA00721A.ir",
+  "sha256": "6d349af73b83f1c01556c188f4995639da92bc3c268102928fb7340050410996",
   "source": "https://github.com/flipperdevices/IRDB"
  },
  "tv/Sharp/Sharp_Aquos_32BG3E.ir": {
   "commit": "f7b15366521cc81ba11b341538f0097bddbb748b",
   "license": "MIT",
   "path": "database/categories/TVs/Sharp/Sharp_Aquos_32BG3E/Sharp_Aquos_32BG3E.ir",
+  "sha256": "2ff0388c227a3c51dc12134cf768e903c82254761453213b829dc7b3ba946386",
   "source": "https://github.com/flipperdevices/IRDB"
  },
  "tv/Sharp/Sharp_g0684cesa_NES_TV.ir": {
   "commit": "f7b15366521cc81ba11b341538f0097bddbb748b",
   "license": "MIT",
   "path": "database/categories/TVs/Sharp/Sharp_g0684cesa_NES_TV/Sharp_g0684cesa_NES_TV.ir",
+  "sha256": "60576ac9c3685edd22a2f1f6a64fb806543ec05ab8bf342dc7d0d7e93c29d3b9",
   "source": "https://github.com/flipperdevices/IRDB"
  },
  "tv/Skyworth/Skyworth_57_kk_1_57_2648.ir": {
   "commit": "f7b15366521cc81ba11b341538f0097bddbb748b",
   "license": "MIT",
   "path": "database/categories/TVs/Skyworth/Skyworth_57_kk_1_57_2648/Skyworth_57_kk_1_57_2648.ir",
+  "sha256": "78b1d1344ef5cbaf26716b78cc22deb332db8cc4b3c96ef79eec5c8529a89572",
   "source": "https://github.com/flipperdevices/IRDB"
  },
  "tv/Skyworth/Skyworth_57_xm_1_3280.ir": {
   "commit": "f7b15366521cc81ba11b341538f0097bddbb748b",
   "license": "MIT",
   "path": "database/categories/TVs/Skyworth/Skyworth_57_xm_1_3280/Skyworth_57_xm_1_3280.ir",
+  "sha256": "722b398965c38241e614d7bbb2473f23594ecf212aa5b0de762429ff4e36c64b",
   "source": "https://github.com/flipperdevices/IRDB"
  },
  "tv/Skyworth/Skyworth_57_xm_1_3333.ir": {
   "commit": "f7b15366521cc81ba11b341538f0097bddbb748b",
   "license": "MIT",
   "path": "database/categories/TVs/Skyworth/Skyworth_57_xm_1_3333/Skyworth_57_xm_1_3333.ir",
+  "sha256": "6b5fe5129071359809d4ba3d91bbd17258afe79fe1eda19fd334a21b3a0de9ce",
   "source": "https://github.com/flipperdevices/IRDB"
  },
  "tv/Skyworth/Skyworth_57_xm_1_3335.ir": {
   "commit": "f7b15366521cc81ba11b341538f0097bddbb748b",
   "license": "MIT",
   "path": "database/categories/TVs/Skyworth/Skyworth_57_xm_1_3335/Skyworth_57_xm_1_3335.ir",
+  "sha256": "c1d179eb322a76f7d4cb41925b9016260994c736acdff7796953873f4e861704",
   "source": "https://github.com/flipperdevices/IRDB"
  },
  "tv/Skyworth/Skyworth_57_xm_1_4003.ir": {
   "commit": "f7b15366521cc81ba11b341538f0097bddbb748b",
   "license": "MIT",
   "path": "database/categories/TVs/Skyworth/Skyworth_57_xm_1_4003/Skyworth_57_xm_1_4003.ir",
+  "sha256": "c24fd71c4ab8135c3639b4e8f675c64877a6c1bffaaecfb56365e6532c2f4c3d",
   "source": "https://github.com/flipperdevices/IRDB"
  },
  "tv/Skyworth/Skyworth_57_xm_1_4014.ir": {
   "commit": "f7b15366521cc81ba11b341538f0097bddbb748b",
   "license": "MIT",
   "path": "database/categories/TVs/Skyworth/Skyworth_57_xm_1_4014/Skyworth_57_xm_1_4014.ir",
+  "sha256": "cbe539f8b18d3ad355de98ff18aaec01b6c2cbb9157e6d0e19b49c0ec0311a87",
   "source": "https://github.com/flipperdevices/IRDB"
  },
  "tv/Skyworth/Skyworth_57_xm_1_4018.ir": {
   "commit": "f7b15366521cc81ba11b341538f0097bddbb748b",
   "license": "MIT",
   "path": "database/categories/TVs/Skyworth/Skyworth_57_xm_1_4018/Skyworth_57_xm_1_4018.ir",
+  "sha256": "f83e6ed0100a110ff5b2c24bcacba3ebe443b027a5d966118f4279f34bce1d3c",
   "source": "https://github.com/flipperdevices/IRDB"
  },
  "tv/Skyworth/Skyworth_57_xm_1_4112.ir": {
   "commit": "f7b15366521cc81ba11b341538f0097bddbb748b",
   "license": "MIT",
   "path": "database/categories/TVs/Skyworth/Skyworth_57_xm_1_4112/Skyworth_57_xm_1_4112.ir",
+  "sha256": "c8b2653818396580bdf4f345ba16d9521400a28870ed7802d6620acf1ed98c33",
   "source": "https://github.com/flipperdevices/IRDB"
  },
  "tv/Sony/Sony_141_xm_1_3373.ir": {
   "commit": "f7b15366521cc81ba11b341538f0097bddbb748b",
   "license": "MIT",
   "path": "database/categories/TVs/Sony/Sony_141_xm_1_3373/Sony_141_xm_1_3373.ir",
+  "sha256": "1656d79a1389d94b39f9da249d5fc7c79519a8384386227aec7e65372d037bb1",
   "source": "https://github.com/flipperdevices/IRDB"
  },
  "tv/Sony/Sony_141_xm_1_3649.ir": {
   "commit": "f7b15366521cc81ba11b341538f0097bddbb748b",
   "license": "MIT",
   "path": "database/categories/TVs/Sony/Sony_141_xm_1_3649/Sony_141_xm_1_3649.ir",
+  "sha256": "1e86397d5938809b783a9b7fad6cfbf831fc97521921fb89cfcc1abd8f38530f",
   "source": "https://github.com/flipperdevices/IRDB"
  },
  "tv/Sony/Sony_Bravia_KD55XF80xx49XF80xx43XF80xx.ir": {
   "commit": "f7b15366521cc81ba11b341538f0097bddbb748b",
   "license": "MIT",
   "path": "database/categories/TVs/Sony/Sony_Bravia_KD55XF80xx49XF80xx43XF80xx/Sony_Bravia_KD55XF80xx49XF80xx43XF80xx.ir",
+  "sha256": "83759305ebce644309a9bb00351847742ae8403c8ee2fa1fb1a03aa29b5a7be6",
   "source": "https://github.com/flipperdevices/IRDB"
  },
  "tv/Sony/Sony_Bravia_KDL46W905A.ir": {
   "commit": "f7b15366521cc81ba11b341538f0097bddbb748b",
   "license": "MIT",
   "path": "database/categories/TVs/Sony/Sony_Bravia_KDL46W905A/Sony_Bravia_KDL46W905A.ir",
+  "sha256": "ccfec435a09b70536be046f53613776732949627e5f5cb943e65e1b7fda5020e",
   "source": "https://github.com/flipperdevices/IRDB"
  },
  "tv/Sony/Sony_FW_75BZ40H.ir": {
   "commit": "f7b15366521cc81ba11b341538f0097bddbb748b",
   "license": "MIT",
   "path": "database/categories/TVs/Sony/Sony_FW_75BZ40H/Sony_FW_75BZ40H.ir",
+  "sha256": "1acbffbb62d9ca08ef9251835ce7abbdda371edf2b0cbeb8616e0e43e4b07f20",
   "source": "https://github.com/flipperdevices/IRDB"
  },
  "tv/Sony/Sony_KD55X80CK.ir": {
   "commit": "f7b15366521cc81ba11b341538f0097bddbb748b",
   "license": "MIT",
   "path": "database/categories/TVs/Sony/Sony_KD55X80CK/Sony_KD55X80CK.ir",
+  "sha256": "a6cbe14c1c8c4fef3b1b733c187665d3418b86e130af059744e4af96c9372702",
   "source": "https://github.com/flipperdevices/IRDB"
  },
  "tv/Sony/Sony_RMEA002.ir": {
   "commit": "f7b15366521cc81ba11b341538f0097bddbb748b",
   "license": "MIT",
   "path": "database/categories/TVs/Sony/Sony_RMEA002/Sony_RMEA002.ir",
+  "sha256": "822d021ee88198ee6f9107c958869af3e92f8d21f6674a237e3ac6f4ddb10254",
   "source": "https://github.com/flipperdevices/IRDB"
  },
  "tv/Sony/Sony_RMGD014.ir": {
   "commit": "f7b15366521cc81ba11b341538f0097bddbb748b",
   "license": "MIT",
   "path": "database/categories/TVs/Sony/Sony_RMGD014/Sony_RMGD014.ir",
+  "sha256": "63b98fd914fc28f04334dd814ff02e6c009980605ac23e68e80d483cb1d96fdc",
   "source": "https://github.com/flipperdevices/IRDB"
  },
  "tv/TCL/TCL_28_xm_1_235.ir": {
   "commit": "f7b15366521cc81ba11b341538f0097bddbb748b",
   "license": "MIT",
   "path": "database/categories/TVs/TCL/TCL_28_xm_1_235/TCL_28_xm_1_235.ir",
+  "sha256": "00175474dbf1a285b9c4420aa013c76cd380b0997d5fb7d72a97ac1a79d38c12",
   "source": "https://github.com/flipperdevices/IRDB"
  },
  "tv/TCL/TCL_28_xm_1_246.ir": {
   "commit": "f7b15366521cc81ba11b341538f0097bddbb748b",
   "license": "MIT",
   "path": "database/categories/TVs/TCL/TCL_28_xm_1_246/TCL_28_xm_1_246.ir",
+  "sha256": "2a982e33ef2461d44d6dd25e85f24fcaddde3f453352a1ed383f00c9ce877a27",
   "source": "https://github.com/flipperdevices/IRDB"
  },
  "tv/TCL/TCL_28_xm_1_3800.ir": {
   "commit": "f7b15366521cc81ba11b341538f0097bddbb748b",
   "license": "MIT",
   "path": "database/categories/TVs/TCL/TCL_28_xm_1_3800/TCL_28_xm_1_3800.ir",
+  "sha256": "4a877f37bb6c53816b363cfd86fe93ff3faa4276580695bfc8e0efbd785374cd",
   "source": "https://github.com/flipperdevices/IRDB"
  },
  "tv/TCL/TCL_28_xm_1_4339.ir": {
   "commit": "f7b15366521cc81ba11b341538f0097bddbb748b",
   "license": "MIT",
   "path": "database/categories/TVs/TCL/TCL_28_xm_1_4339/TCL_28_xm_1_4339.ir",
+  "sha256": "4a877f37bb6c53816b363cfd86fe93ff3faa4276580695bfc8e0efbd785374cd",
   "source": "https://github.com/flipperdevices/IRDB"
  },
  "tv/TCL/TCL_32S327.ir": {
   "commit": "f7b15366521cc81ba11b341538f0097bddbb748b",
   "license": "MIT",
   "path": "database/categories/TVs/TCL/TCL_32S327/TCL_32S327.ir",
+  "sha256": "f491434562f5263499146bb28698a53c2de8f546f890c7a6ecfb0db6632631c9",
   "source": "https://github.com/flipperdevices/IRDB"
  },
  "tv/Toshiba/Toshiba_32AV502U.ir": {
   "commit": "f7b15366521cc81ba11b341538f0097bddbb748b",
   "license": "MIT",
   "path": "database/categories/TVs/Toshiba/Toshiba_32AV502U/Toshiba_32AV502U.ir",
+  "sha256": "7090b8a4295a1a45e515d456bd8df33c4f6435e46be27f2f279ad6c5f9e976dd",
   "source": "https://github.com/flipperdevices/IRDB"
  },
  "tv/Toshiba/Toshiba_50C350LC.ir": {
   "commit": "f7b15366521cc81ba11b341538f0097bddbb748b",
   "license": "MIT",
   "path": "database/categories/TVs/Toshiba/Toshiba_50C350LC/Toshiba_50C350LC.ir",
+  "sha256": "1d2ca8fa5503cd50b170320841b3f8bd54f318af43155ed056ab212c3530cb83",
   "source": "https://github.com/flipperdevices/IRDB"
  },
  "tv/Toshiba/Toshiba_64_xm_1_1601.ir": {
   "commit": "f7b15366521cc81ba11b341538f0097bddbb748b",
   "license": "MIT",
   "path": "database/categories/TVs/Toshiba/Toshiba_64_xm_1_1601/Toshiba_64_xm_1_1601.ir",
+  "sha256": "bfd2396c7493fa77b0412a7a918b4368fe51c752c04c8c39738e2c4208f870f3",
   "source": "https://github.com/flipperdevices/IRDB"
  },
  "tv/Toshiba/Toshiba_64_xm_1_199.ir": {
   "commit": "f7b15366521cc81ba11b341538f0097bddbb748b",
   "license": "MIT",
   "path": "database/categories/TVs/Toshiba/Toshiba_64_xm_1_199/Toshiba_64_xm_1_199.ir",
+  "sha256": "93ebf365f63d4f5ea8fdc569c47d4b66b46763e2cdac0ae47483bf8f85e1edb4",
   "source": "https://github.com/flipperdevices/IRDB"
  },
  "tv/Toshiba/Toshiba_64_xm_1_212.ir": {
   "commit": "f7b15366521cc81ba11b341538f0097bddbb748b",
   "license": "MIT",
   "path": "database/categories/TVs/Toshiba/Toshiba_64_xm_1_212/Toshiba_64_xm_1_212.ir",
+  "sha256": "8232cceec1a7d8e5ea732cb89366474d19dd4ff76bc3cffafd28279b757acbf2",
   "source": "https://github.com/flipperdevices/IRDB"
  },
  "tv/Toshiba/Toshiba_64_xm_1_215.ir": {
   "commit": "f7b15366521cc81ba11b341538f0097bddbb748b",
   "license": "MIT",
   "path": "database/categories/TVs/Toshiba/Toshiba_64_xm_1_215/Toshiba_64_xm_1_215.ir",
+  "sha256": "8ae1ae96d32342121769cea5793bb23960c0a99bfa5298de55fd0e0552790f8b",
   "source": "https://github.com/flipperdevices/IRDB"
  },
  "tv/Toshiba/Toshiba_64_xm_1_216.ir": {
   "commit": "f7b15366521cc81ba11b341538f0097bddbb748b",
   "license": "MIT",
   "path": "database/categories/TVs/Toshiba/Toshiba_64_xm_1_216/Toshiba_64_xm_1_216.ir",
+  "sha256": "5b93ad8cfdf29bb4f143b6d61ce2dc87ebd855afffb86dd1621af43788b1b983",
   "source": "https://github.com/flipperdevices/IRDB"
  },
  "tv/Toshiba/Toshiba_64_xm_1_228.ir": {
   "commit": "f7b15366521cc81ba11b341538f0097bddbb748b",
   "license": "MIT",
   "path": "database/categories/TVs/Toshiba/Toshiba_64_xm_1_228/Toshiba_64_xm_1_228.ir",
+  "sha256": "806db6f945340fdccee6d9a680cc1475d4a94b0d0ce5ef76b08ca7c58ad620bd",
   "source": "https://github.com/flipperdevices/IRDB"
  }
 }

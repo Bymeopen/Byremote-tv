@@ -18,9 +18,10 @@ object FlipperIrParser {
 
     fun parse(text: String): ParseResult {
         val issues = ArrayList<ParseIssue>()
-        val lines = text.lineSequence().map { it.trimEnd('\r') }.toList()
-        val header = lines.takeWhile { !it.trim().startsWith("#") && !it.trim().startsWith("name:") }
-            .mapNotNull { splitKeyValue(it) }.toMap()
+        // BOM UTF-8 di awal berkas membuat kunci "Filetype" tidak dikenali; komentar sebelum header diabaikan.
+        val lines = text.removePrefix("\uFEFF").lineSequence().map { it.trimEnd('\r') }.toList()
+        val header = lines.takeWhile { !it.trim().startsWith("name:") }
+            .filter { !it.trim().startsWith("#") }.mapNotNull { splitKeyValue(it) }.toMap()
         if (header["Filetype"] != FILETYPE) issues += ParseIssue(0, "Bukan berkas Flipper IR (Filetype tidak sesuai)")
         if (header["Version"] != SUPPORTED_VERSION) issues += ParseIssue(0, "Versi berkas tidak didukung: ${header["Version"] ?: "tidak ada"}")
         if (issues.isNotEmpty()) return ParseResult(emptyList(), issues)
@@ -74,7 +75,7 @@ object FlipperIrParser {
                         { issues += ParseIssue(line, "Sinyal '$name': frequency/duty_cycle tidak valid"); null }
                     data.isNullOrEmpty() || data.any { it == null || it <= 0 } || data.size > MAX_RAW_SAMPLES ->
                         { issues += ParseIssue(line, "Sinyal '$name': data raw kosong, tidak positif, atau terlalu panjang"); null }
-                    else -> IrSignal.Raw(name, freq, duty, data.map { it!! }.toIntArray())
+                    else -> IrSignal.Raw(name, freq, duty, data.filterNotNull().toIntArray())
                 }
             }
             else -> { issues += ParseIssue(line, "Sinyal '$name': type '${f["type"]}' tidak dikenal"); null }

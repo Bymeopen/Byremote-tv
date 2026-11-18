@@ -45,6 +45,14 @@ import javax.net.ssl.X509TrustManager
 
 /** Hanya untuk tes: pembuat identitas RSA self-signed. */
 object TestPki {
+    fun ecIdentity(cn: String): ClientIdentity {
+        val kp = KeyPairGenerator.getInstance("EC").apply { initialize(256) }.generateKeyPair()
+        val name = X500Name("CN=$cn")
+        val now = System.currentTimeMillis()
+        val builder = JcaX509v3CertificateBuilder(name, BigInteger.valueOf(now), Date(now - 86_400_000L), Date(now + 86_400_000L), name, kp.public)
+        return ClientIdentity(kp.private, JcaX509CertificateConverter().getCertificate(builder.build(JcaContentSignerBuilder("SHA256withECDSA").build(kp.private))))
+    }
+
     fun identity(cn: String): ClientIdentity {
         val kp = KeyPairGenerator.getInstance("RSA").apply { initialize(2048) }.generateKeyPair()
         val name = X500Name("CN=$cn")
@@ -65,6 +73,11 @@ class MockTv(private val identity: ClientIdentity) : AutoCloseable {
     @Volatile var imeCounter = 0
     @Volatile var imeFieldCounter = 0
     @Volatile var displayedCode: String? = null
+    /** Bila true, TV berhenti membaca dari klien (simulasi TV macet: buffer TCP klien akan penuh). */
+    @Volatile var stallReads = false
+    val pongs = LinkedBlockingQueue<Int>()
+    /** Turun ke nol saat TV melihat klien menutup koneksi kontrol (EOF). */
+    val clientClosed = java.util.concurrent.CountDownLatch(1)
 
     val keys = LinkedBlockingQueue<Pair<RemoteKeyCode, RemoteDirection>>()
     val texts = LinkedBlockingQueue<Triple<String, Int, Int>>()
@@ -116,6 +129,7 @@ class MockTv(private val identity: ClientIdentity) : AutoCloseable {
         val decoder = FrameDecoder()
         val buf = ByteArray(8192)
         while (true) {
+            while (stallReads) Thread.sleep(20)
             val n = sock.getInputStream().read(buf)
             if (n < 0) return
             decoder.feed(buf.copyOf(n)).forEach(onFrame)
@@ -154,7 +168,8 @@ class MockTv(private val identity: ClientIdentity) : AutoCloseable {
     /** Rumus protokol ditulis ulang di sini secara independen dari kode produksi. */
     private fun digest(client: X509Certificate, server: X509Certificate, tailHex: String): ByteArray {
         fun unsigned(v: BigInteger): ByteArray { val r = v.toByteArray(); return if (r.size > 1 && r[0] == 0.toByte()) r.copyOfRange(1, r.size) else r }
-        val c = client.publicKey as RSAPublicKey; val s = server.publicKey as RSAPublicKey
+        val c = client.publicKey as RSAPublicKey
+        val s = server.publicKey as? RSAPublicKey ?: return ByteArray(32)
         return MessageDigest.getInstance("SHA-256").run {
             update(unsigned(c.modulus)); update(unsigned(c.publicExponent)); update(unsigned(s.modulus)); update(unsigned(s.publicExponent))
             update(tailHex.chunked(2).map { it.toInt(16).toByte() }.toByteArray()); digest()
@@ -177,6 +192,10 @@ class MockTv(private val identity: ClientIdentity) : AutoCloseable {
                 .setTextFieldStatus(RemoteTextFieldStatus.newBuilder().setCounterField(imeFieldCounter))).build().toByteArray())
             write(out, RemoteMessage.newBuilder().setRemoteStart(RemoteStart.newBuilder().setStarted(startOn)).build().toByteArray())
         }
+        try { controlFrames(sock, out) } finally { clientClosed.countDown() }
+    }
+
+    private fun controlFrames(sock: SSLSocket, out: java.io.OutputStream) {
         frames(sock) { raw ->
             val msg = RemoteMessage.parseFrom(raw)
             when {
@@ -187,6 +206,7 @@ class MockTv(private val identity: ClientIdentity) : AutoCloseable {
                         write(out, RemoteMessage.newBuilder().setRemoteVoiceBegin(RemoteVoiceBegin.newBuilder().setSessionId(id)).build().toByteArray())
                     }
                 }
+                msg.hasRemotePingResponse() -> pongs.add(msg.remotePingResponse.val1)
                 msg.hasRemoteImeBatchEdit() -> texts.add(Triple(msg.remoteImeBatchEdit.getEditInfo(0).textFieldStatus.value, msg.remoteImeBatchEdit.imeCounter, msg.remoteImeBatchEdit.fieldCounter))
                 msg.hasRemoteVoiceBegin() -> voiceEvents.add("begin:${msg.remoteVoiceBegin.sessionId}")
                 msg.hasRemoteVoicePayload() -> voiceEvents.add("payload:${msg.remoteVoicePayload.sessionId}:${msg.remoteVoicePayload.samples.size()}")
@@ -195,6 +215,11 @@ class MockTv(private val identity: ClientIdentity) : AutoCloseable {
         }
     }
 
+    /**
+     * Penghalang urutan: kirim ping lalu tunggu pong-nya. Karena klien memproses frame berurutan, semua yang dikirim klien
+     * sebelum pong sudah terbaca TV. Dipakai untuk asersi negatif ("tidak ada event") tanpa menunggu waktu nyata.
+     */
+    fun barrier(id: Int = 7_777): Boolean { ping(id); return generateSequence { pongs.poll(3, TimeUnit.SECONDS) }.take(50).any { it == id } }
     fun ping(value: Int) = clientOut?.let { write(it, RemoteMessage.newBuilder().setRemotePingRequest(RemotePingRequest.newBuilder().setVal1(value)).build().toByteArray()) }
     fun dropClient() { clientSocket?.close() }
     fun <T> LinkedBlockingQueue<T>.next(ms: Long = 3000): T? = poll(ms, TimeUnit.MILLISECONDS)

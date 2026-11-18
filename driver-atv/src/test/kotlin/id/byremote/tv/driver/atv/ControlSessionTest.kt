@@ -61,7 +61,7 @@ class ControlSessionTest {
         val s = session().also { it.connect() }
         assertTrue(s.pressKey(RemoteKeyCode.KEYCODE_HOME))
         assertEquals(RemoteKeyCode.KEYCODE_HOME to RemoteDirection.SHORT, tv.keys.poll(3, java.util.concurrent.TimeUnit.SECONDS))
-        assertNull(tv.keys.poll(200, java.util.concurrent.TimeUnit.MILLISECONDS))
+        assertTrue(tv.barrier()); assertTrue(tv.keys.isEmpty()) // tepat satu event; penghalang menggantikan tunggu waktu nyata
         s.close()
     }
 
@@ -93,7 +93,7 @@ class ControlSessionTest {
         assertIs<LinkState.Closed>(closed)
         assertFalse((closed as LinkState.Closed).cause.isTerminal)
         job.cancelAndJoin()
-        assertNull(tv.keys.poll(300, java.util.concurrent.TimeUnit.MILLISECONDS))
+        assertTrue(tv.keys.isEmpty()) // link sudah Closed: send() kembali false tanpa menulis, jadi tidak ada END_LONG yang bisa datang
         assertFalse(s.pressKey(RemoteKeyCode.KEYCODE_HOME))
     }
 
@@ -133,7 +133,7 @@ class ControlSessionTest {
     @Test fun wakeDoesNothingWhenTvIsAlreadyOn() = run {
         val s = session().also { it.connect() }
         assertEquals(PowerResult.AlreadyOn, s.wake())
-        assertNull(tv.keys.poll(300, java.util.concurrent.TimeUnit.MILLISECONDS))
+        assertTrue(tv.barrier()); assertTrue(tv.keys.isEmpty())
         s.close()
     }
 
@@ -177,6 +177,58 @@ class ControlSessionTest {
         assertEquals(VoiceStart.NoAssistant, s.startVoice(timeoutMs = 300))
         tv.voiceSessionId = 2
         assertIs<VoiceStart.Started>(s.startVoice())
+        s.close()
+    }
+
+    // FR-NET-001: ping dari TV dijawab dengan nilai yang sama lewat kabel (bukan hanya di mesin).
+    @Test fun pingFromTvIsAnsweredOverTheWire() = run {
+        val s = session().also { it.connect() }
+        tv.ping(42)
+        assertEquals(42, tv.pongs.poll(3, java.util.concurrent.TimeUnit.SECONDS))
+        s.close()
+    }
+
+    // Regresi (review): pembatalan scope meninggalkan soket TLS terbuka.
+    @Test fun cancellingTheOwningScopeClosesTheSocket() = run {
+        session().also { it.connect() }
+        scope.coroutineContext[kotlinx.coroutines.Job]?.cancel()
+        assertTrue(tv.clientClosed.await(5, java.util.concurrent.TimeUnit.SECONDS), "soket klien tidak ditutup setelah scope dibatalkan")
+    }
+
+    // Regresi (review): tulis ke TV yang macet memblokir selamanya sambil memegang kunci tulis.
+    @Test fun stalledTvIsCutOffByTheWriteTimeout() = run {
+        val s = ControlSession(scope, writeTimeoutMs = 500).also { it.connect() }
+        tv.stallReads = true
+        val big = "a".repeat(900_000)
+        var failed = false
+        repeat(80) { if (!failed && !s.sendText(big)) failed = true }
+        tv.stallReads = false
+        assertTrue(failed, "tulis tidak pernah gagal pada TV yang macet")
+        assertEquals(LinkState.Closed(CloseCause.IO_ERROR), s.link.value)
+    }
+
+    // Regresi (review): end() ganda / sesi basi tidak boleh melepas slot suara sesi lain.
+    @Test fun voiceEndIsIdempotentAndStaleEndDoesNotFreeTheSlot() = run {
+        tv.voiceSessionId = 5
+        val s = session(voice = true).also { it.connect() }
+        val first = assertIs<VoiceStart.Started>(s.startVoice()).session
+        first.end()
+        val second = assertIs<VoiceStart.Started>(s.startVoice()).session
+        first.end() // basi: tidak boleh melepas slot milik sesi kedua
+        assertEquals(VoiceStart.Busy, s.startVoice())
+        assertEquals(false, first.sendPcm(ByteArray(10)))
+        second.end()
+        assertTrue(tv.barrier())
+        val ends = generateSequence { tv.voiceEvents.poll(100, java.util.concurrent.TimeUnit.MILLISECONDS) }.filter { it.startsWith("end:") }.toList()
+        assertEquals(2, ends.size) // satu per sesi, bukan tiga
+        s.close()
+    }
+
+    @Test fun voiceWithoutVoiceFeatureDoesNotPressSearchOnTheTv() = run {
+        tv.voiceSessionId = 9
+        val s = session(voice = false).also { it.connect() }
+        assertEquals(VoiceStart.NoAssistant, s.startVoice())
+        assertTrue(tv.barrier()); assertTrue(tv.keys.isEmpty())
         s.close()
     }
 }

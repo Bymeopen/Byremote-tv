@@ -41,6 +41,7 @@ object CarrierSelector {
 class IrSender(
     private val transmitter: IrTransmitter,
     private val io: CoroutineDispatcher = Dispatchers.IO,
+    private val nowMs: () -> Long = System::currentTimeMillis,
 ) {
     suspend fun send(pattern: IrPattern): SendResult {
         if (!transmitter.hasEmitter) return SendResult.NoEmitter
@@ -58,15 +59,17 @@ class IrSender(
         }
     }
 
-    /** Kirim sekali, lalu ulangi tiap [repeatIntervalMs] selama [whileHeld] berjalan; berhenti segera saat dilepas. */
+    /** Kirim sekali, lalu ulangi (awal-ke-awal) tiap [repeatIntervalMs] selama [whileHeld] berjalan; berhenti segera saat dilepas. */
     suspend fun hold(pattern: IrPattern, repeatIntervalMs: Long = DEFAULT_REPEAT_MS, whileHeld: suspend () -> Unit): SendResult {
+        var next = nowMs() + repeatIntervalMs // periode dihitung dari awal pengiriman, bukan dari akhirnya (transmit memblokir)
         val first = send(pattern)
         if (first != SendResult.Sent) return first
         coroutineScope {
             val repeater = launch {
                 while (true) {
-                    delay(repeatIntervalMs)
+                    delay((next - nowMs()).coerceAtLeast(0))
                     send(pattern)
+                    next += repeatIntervalMs
                 }
             }
             try {

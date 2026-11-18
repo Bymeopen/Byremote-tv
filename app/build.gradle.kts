@@ -19,6 +19,9 @@ android {
         disable += setOf("OldTargetApi", "GradleDependency")
     }
 
+    // Database IR (ir-db/) ikut dikemas sebagai aset; path di app: tv/<Merek>/<berkas>.ir
+    sourceSets.getByName("main").assets.srcDir("$rootDir/ir-db")
+
     buildTypes {
         release {
             isMinifyEnabled = true

@@ -25,14 +25,20 @@ sealed interface Attempt {
 }
 
 /** Menyambung ulang tanpa input pengguna sampai penyebab penutupan bersifat final ([CloseCause.isTerminal]). */
-class Reconnector(private val policy: BackoffPolicy = BackoffPolicy()) {
+class Reconnector(
+    private val policy: BackoffPolicy = BackoffPolicy(),
+    private val now: () -> Long = System::currentTimeMillis,
+    /** Koneksi yang putus sebelum ini dianggap tidak stabil: backoff tidak direset (hindari loop 1 detik pada TV yang menutup terus). */
+    private val stableAfterMs: Long = STABLE_AFTER_MS,
+) {
     suspend fun run(attempt: suspend () -> Attempt): CloseCause {
         var failures = 0
         while (true) {
             when (val result = attempt()) {
                 is Attempt.Connected -> {
-                    failures = 0
+                    val connectedAt = now()
                     val cause = result.awaitClose()
+                    if (now() - connectedAt >= stableAfterMs) failures = 0
                     if (cause.isTerminal) return cause
                 }
                 is Attempt.Failed -> if (result.cause.isTerminal) return result.cause
@@ -40,5 +46,9 @@ class Reconnector(private val policy: BackoffPolicy = BackoffPolicy()) {
             delay(policy.delayMs(failures))
             failures++
         }
+    }
+
+    companion object {
+        const val STABLE_AFTER_MS: Long = 30_000
     }
 }

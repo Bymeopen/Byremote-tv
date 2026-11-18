@@ -23,7 +23,8 @@ object RemoteCommands {
     const val VOICE_CHUNK_MAX_BYTES: Int = 20 * 1024
     const val VOICE_CHUNK_MIN_BYTES: Int = 8 * 1024
 
-    private const val CLIENT_PACKAGE = "id.byremote.tv"
+    // Sama dengan library rujukan; TV mungkin tidak memeriksanya, tetapi nilai berbeda belum terbukti aman [Belum diverifikasi].
+    private const val CLIENT_PACKAGE = "atvremote"
     private const val CLIENT_VERSION = "1.0.0"
     private const val DEVICE_INFO_UNKNOWN1 = 1
     private const val DEVICE_INFO_UNKNOWN2 = "1"
@@ -57,8 +58,9 @@ object RemoteCommands {
 
     /** Memecah PCM menjadi chunk ≤20 KiB; chunk akhir diisi nol sampai 8 KiB (setelah pemecahan). */
     fun voiceChunks(pcm: ByteArray, sessionId: Int): List<RemoteMessage> =
-        pcm.asList().chunked(VOICE_CHUNK_MAX_BYTES).map { part ->
-            val bytes = part.toByteArray().let { if (it.size < VOICE_CHUNK_MIN_BYTES) it.copyOf(VOICE_CHUNK_MIN_BYTES) else it }
+        (pcm.indices step VOICE_CHUNK_MAX_BYTES).map { start ->
+            val part = pcm.copyOfRange(start, minOf(start + VOICE_CHUNK_MAX_BYTES, pcm.size))
+            val bytes = if (part.size < VOICE_CHUNK_MIN_BYTES) part.copyOf(VOICE_CHUNK_MIN_BYTES) else part
             RemoteMessage.newBuilder().setRemoteVoicePayload(
                 RemoteVoicePayload.newBuilder().setSessionId(sessionId).setSamples(ByteString.copyFrom(bytes)),
             ).build()

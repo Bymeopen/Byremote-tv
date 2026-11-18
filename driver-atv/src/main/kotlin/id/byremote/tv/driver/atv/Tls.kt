@@ -2,8 +2,15 @@ package id.byremote.tv.driver.atv
 
 import id.byremote.tv.protocol.RsaPublic
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.Closeable
+import kotlin.coroutines.resume
+import kotlin.coroutines.resumeWithException
 import java.io.IOException
 import java.net.InetSocketAddress
 import java.net.Socket
@@ -71,20 +78,59 @@ class PinningTrustManager(private val pinnedFingerprint: String?, private val al
 }
 
 /** Satu koneksi TLS terhubung. Semua I/O di Dispatchers.IO (NFR-REL-01). */
-class TvConnection internal constructor(private val socket: SSLSocket, val serverCertificate: X509Certificate) : Closeable {
+class TvConnection internal constructor(
+    private val socket: SSLSocket,
+    private val raw: Socket,
+    val serverCertificate: X509Certificate,
+    private val writeTimeoutMs: Long = TlsConnector.WRITE_TIMEOUT_MS,
+) : Closeable {
     private val writeLock = Any()
+    private val readerThreads = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
+    /**
+     * `soTimeout` hanya berlaku untuk baca; tulis ke TV yang macet memblokir tanpa batas sambil memegang kunci tulis.
+     * Pengawas menutup soket bila tulis melebihi [writeTimeoutMs], sehingga tulis melempar IOException dan balasan ping
+     * serta deteksi idle tidak ikut macet.
+     */
     suspend fun write(bytes: ByteArray) = withContext(Dispatchers.IO) {
-        synchronized(writeLock) {
-            socket.outputStream.write(bytes)
-            socket.outputStream.flush()
+        val watchdog = launch { delay(writeTimeoutMs); abort() }
+        try {
+            synchronized(writeLock) {
+                socket.outputStream.write(bytes)
+                socket.outputStream.flush()
+            }
+        } finally {
+            watchdog.cancel()
         }
     }
 
     /** Mengembalikan jumlah byte terbaca, atau -1 bila peer menutup. SocketTimeoutException berarti idle. */
-    suspend fun read(buffer: ByteArray): Int = withContext(Dispatchers.IO) { socket.inputStream.read(buffer) }
+    suspend fun read(buffer: ByteArray): Int = suspendCancellableCoroutine { cont ->
+        // I/O soket tidak bisa diinterupsi: pembatalan harus memutus TCP agar read yang memblokir ikut berhenti.
+        cont.invokeOnCancellation { abort() }
+        readerThreads.launch {
+            try {
+                cont.resume(socket.inputStream.read(buffer))
+            } catch (e: IOException) {
+                cont.resumeWithException(e)
+            }
+        }
+    }
+
+    /**
+     * Memutus TCP di bawah TLS tanpa mengambil kunci SSLSocket: `SSLSocket.close()` bisa menunggu tulis yang sedang
+     * memblokir, sehingga tidak bisa dipakai untuk membebaskannya.
+     */
+    private fun abort() {
+        try {
+            raw.close()
+        } catch (_: IOException) {
+            // Sudah tertutup.
+        }
+    }
 
     override fun close() {
+        abort()
         try {
             socket.close()
         } catch (_: IOException) {
@@ -95,6 +141,8 @@ class TvConnection internal constructor(private val socket: SSLSocket, val serve
 
 object TlsConnector {
     const val CONNECT_TIMEOUT_MS: Int = 5_000
+    const val WRITE_TIMEOUT_MS: Long = 5_000
+    private val ALLOWED_PROTOCOLS = listOf("TLSv1.3", "TLSv1.2")
 
     /** @throws TvIdentityChangedException bila sertifikat tidak cocok dengan pin. */
     suspend fun connect(
@@ -103,19 +151,26 @@ object TlsConnector {
         identity: ClientIdentity,
         trust: PinningTrustManager,
         readTimeoutMs: Int,
+        writeTimeoutMs: Long = WRITE_TIMEOUT_MS,
     ): TvConnection = withContext(Dispatchers.IO) {
         val ctx = SSLContext.getInstance("TLS")
         ctx.init(arrayOf<KeyManager>(SingleIdentityKeyManager(identity)), arrayOf<TrustManager>(trust), null)
-        val socket = ctx.socketFactory.createSocket() as SSLSocket
+        val raw = Socket()
+        var socket: SSLSocket? = null
         try {
-            socket.connect(InetSocketAddress(host, port), CONNECT_TIMEOUT_MS)
-            socket.soTimeout = CONNECT_TIMEOUT_MS
-            socket.startHandshake()
-            socket.soTimeout = readTimeoutMs
-            TvConnection(socket, trust.observed ?: throw CertificateException("Sertifikat TV tidak teramati"))
+            raw.connect(InetSocketAddress(host, port), CONNECT_TIMEOUT_MS)
+            val ssl = ctx.socketFactory.createSocket(raw, host, port, true) as SSLSocket
+            socket = ssl
+            // Hanya TLS 1.2/1.3: jangan menegosiasi protokol lama pada koneksi yang membawa kunci klien.
+            ssl.enabledProtocols = ssl.supportedProtocols.filter { it in ALLOWED_PROTOCOLS }.toTypedArray()
+            ssl.soTimeout = CONNECT_TIMEOUT_MS
+            ssl.startHandshake()
+            ssl.soTimeout = readTimeoutMs
+            TvConnection(ssl, raw, trust.observed ?: throw CertificateException("Sertifikat TV tidak teramati"), writeTimeoutMs)
         } catch (e: Throwable) {
             // Throwable disengaja: soket harus ditutup pada kegagalan apa pun (termasuk pembatalan); selalu dilempar ulang.
-            try { socket.close() } catch (_: IOException) { /* sudah rusak */ }
+            try { socket?.close() } catch (_: IOException) { /* sudah rusak */ }
+            try { raw.close() } catch (_: IOException) { /* sudah rusak */ }
             throw unwrapIdentityChange(e)
         }
     }

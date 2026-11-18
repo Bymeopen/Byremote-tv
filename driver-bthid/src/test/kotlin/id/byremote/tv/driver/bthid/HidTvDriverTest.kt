@@ -74,7 +74,7 @@ class HidTvDriverTest {
         val (d, p, m) = rig(true)
         assertEquals(Health.OK, d.health.value)
         m.onConnectionStateChanged(p.registerGeneration, tv, LinkEvent.DISCONNECTED); runCurrent()
-        assertEquals(Health.DEGRADED, d.health.value) // REGISTERED/CONNECTING: belum bisa kirim tetapi sedang pulih
+        assertEquals(Health.FAILED, d.health.value) // REGISTERED: belum bisa kirim; DEGRADED akan memblokir fallback ke IR
         m.stop(); runCurrent()
         assertEquals(Health.FAILED, d.health.value)
     }
@@ -82,5 +82,23 @@ class HidTvDriverTest {
     @Test fun everyKeyEitherHasATargetOrIsKnownUnsupported() {
         val unmapped = RemoteKey.entries.filter { HidKeyMap.targetFor(it) == null }
         assertEquals(listOf(RemoteKey.CHANNEL_UP, RemoteKey.CHANNEL_DOWN), unmapped)
+    }
+
+    // Regresi (review): platform menolak report tetapi driver melapor sukses.
+    @Test fun rejectedReportsAreNotReportedAsSuccess() = runTest {
+        val (d, p, _) = rig(true)
+        p.sendResult = false
+        assertEquals(CommandResult.Failed("kirim report gagal"), d.send(RemoteKey.VOL_UP.command()))
+        assertEquals(CommandResult.Failed("kirim report gagal"), d.send(RemoteKey.UP.command()))
+        assertEquals(CommandResult.Failed("kirim report gagal"), d.send(Command(Cap.TEXT, "t", "a")))
+        assertEquals(CommandResult.Failed("kirim report gagal"), d.send(Command(Cap.MOUSE, "m", MouseMove(1, 1))))
+        assertEquals(List(8) { 0 }, p.reports.filter { it.second == ReportId.KEYBOARD }.last().third) // pelepasan tetap dicoba
+    }
+
+    @Test fun closeStopsTheHealthWatcher() = runTest {
+        val (d, p, m) = rig(true)
+        d.close(); runCurrent()
+        m.onConnectionStateChanged(p.registerGeneration, tv, LinkEvent.DISCONNECTED); runCurrent()
+        assertEquals(Health.OK, d.health.value) // tidak lagi mengikuti
     }
 }

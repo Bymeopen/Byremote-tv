@@ -1,6 +1,7 @@
 package id.byremote.tv.controller
 
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.TestScope
@@ -199,5 +200,71 @@ class RemoteControllerTest {
     @Test fun capabilityNotOfferedByDriverIsSkipped() = runTest {
         val a = v2(); val b = hid()
         assertEquals(ChannelType.BT_HID, rig(a, b).c.send(Command(Cap.MOUSE, "move")).channel)
+    }
+}
+
+@OptIn(ExperimentalCoroutinesApi::class)
+class RemoteControllerReviewTest {
+    private class Fake(override val channel: ChannelType, override val capabilities: Set<Cap>) : TvDriver {
+        override val health = MutableStateFlow(Health.OK)
+        @Volatile var behaviour: suspend () -> CommandResult = { CommandResult.Ok }
+        override suspend fun send(command: Command) = behaviour()
+    }
+    private val all = Cap.entries.toSet()
+    private val volUp = Command(Cap.VOLUME, "vol_up")
+
+    private fun TestScope.ctl(vararg d: TvDriver, h: Hysteresis = Hysteresis()) =
+        RemoteController(d.toList(), DiagLog(clock = { currentTime }), hysteresis = h, clock = { currentTime })
+
+    // Regresi (review): perintah teks panjang dipotong oleh batas 3 s.
+    @Test fun longTextIsNotCutAtTheShortCommandTimeout() = runTest {
+        val a = Fake(ChannelType.REMOTE_V2, all)
+        a.behaviour = { delay(10_000); CommandResult.Ok }
+        val c = ctl(a)
+        assertEquals(CommandResult.Ok, c.send(Command(Cap.TEXT, "t", "x")).result)
+        assertEquals(CommandResult.Timeout, c.send(volUp).result) // perintah pendek tetap dibatasi
+    }
+
+    // Regresi (review): saluran yang ditandai gagal tidak pernah dicoba lagi selama saluran lain sehat.
+    @Test fun failedChannelIsProbedAgainAfterTheProbeInterval() = runTest {
+        val a = Fake(ChannelType.REMOTE_V2, all); val b = Fake(ChannelType.BT_HID, all)
+        a.behaviour = { CommandResult.Timeout }
+        val c = ctl(a, b)
+        c.send(volUp); c.send(volUp)                                  // v2 ditandai gagal
+        assertEquals(ChannelType.BT_HID, c.send(volUp).channel)
+        a.behaviour = { CommandResult.Ok }
+        delay(29_000); assertEquals(ChannelType.BT_HID, c.send(volUp).channel) // belum waktunya probe
+        delay(1_000); c.send(volUp)                                   // probe 1 → sukses
+        assertEquals(ChannelType.REMOTE_V2, c.send(volUp).channel)    // sukses ke-2 → pulih
+        delay(10_000)
+        assertEquals(ChannelType.REMOTE_V2, c.send(volUp).channel)
+    }
+
+    @Test fun failedProbeDelaysTheNextProbe() = runTest {
+        val a = Fake(ChannelType.REMOTE_V2, all); val b = Fake(ChannelType.BT_HID, all)
+        a.behaviour = { CommandResult.Timeout }
+        val c = ctl(a, b)
+        c.send(volUp); c.send(volUp); delay(30_000)
+        assertEquals(ChannelType.REMOTE_V2, c.send(volUp).channel)    // probe gagal (timeout)
+        assertEquals(ChannelType.BT_HID, c.send(volUp).channel)
+        delay(29_000); assertEquals(ChannelType.BT_HID, c.send(volUp).channel)
+    }
+
+    // Regresi (review): RemoteController dipakai paralel dari tombol, notifikasi, dan tile.
+    @Test fun concurrentSendsNeverCorruptStateOrThrow() = kotlinx.coroutines.runBlocking(kotlinx.coroutines.Dispatchers.Default) {
+        val a = Fake(ChannelType.REMOTE_V2, all); val b = Fake(ChannelType.BT_HID, all)
+        a.behaviour = { if (java.util.concurrent.ThreadLocalRandom.current().nextInt(3) == 0) CommandResult.Timeout else CommandResult.Ok }
+        val c = RemoteController(listOf(a, b), DiagLog(), hysteresis = Hysteresis(commandTimeoutMs = 1_000), clock = System::currentTimeMillis)
+        val results = kotlinx.coroutines.coroutineScope { (1..4_000).map { async { c.send(volUp) } }.map { it.await() } }
+        assertEquals(4_000, results.size)
+        assertTrue(results.all { it.channel != null })
+        Unit
+    }
+
+    @Test fun commandPayloadsNeverReachTheLog() = runTest {
+        val a = Fake(ChannelType.REMOTE_V2, all)
+        val log = DiagLog(clock = { currentTime })
+        RemoteController(listOf(a), log, clock = { currentTime }).send(Command(Cap.TEXT, "type", "rahasia123"))
+        assertTrue(!log.export().contains("rahasia123"))
     }
 }

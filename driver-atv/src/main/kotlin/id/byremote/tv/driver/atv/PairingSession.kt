@@ -41,6 +41,8 @@ class PairingSession(private val clientName: String) {
             TlsConnector.connect(host, port, identity, trust, RESPONSE_TIMEOUT_MS)
         } catch (e: IOException) {
             return PairingOutcome.ConnectionLost
+        } catch (e: java.security.GeneralSecurityException) {
+            return PairingOutcome.ConnectionLost
         }
         return conn.use { drive(it, identity, requestCode) }
     }
@@ -89,6 +91,8 @@ class PairingSession(private val clientName: String) {
             return PairingOutcome.Failed(PairingFailure.UNEXPECTED_MESSAGE)
         } catch (e: InvalidProtocolBufferException) {
             return PairingOutcome.Failed(PairingFailure.UNEXPECTED_MESSAGE)
+        } catch (e: java.security.GeneralSecurityException) {
+            return PairingOutcome.Failed(PairingFailure.UNEXPECTED_MESSAGE) // mis. sertifikat TV bukan RSA
         }
     }
 

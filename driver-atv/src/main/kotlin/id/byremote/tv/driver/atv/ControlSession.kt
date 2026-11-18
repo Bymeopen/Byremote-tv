@@ -17,6 +17,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -63,8 +64,13 @@ sealed interface VoiceStart {
 }
 
 class VoiceSession internal constructor(private val owner: ControlSession, val id: Int) {
-    suspend fun sendPcm(pcm: ByteArray): Boolean = RemoteCommands.voiceChunks(pcm, id).all { owner.send(it) }
-    suspend fun end() = owner.endVoice(id)
+    private val ended = AtomicBoolean(false)
+
+    /** false setelah [end] atau bila sesi putus; tidak mengirim apa pun pada sesi yang sudah berakhir. */
+    suspend fun sendPcm(pcm: ByteArray): Boolean = !ended.get() && RemoteCommands.voiceChunks(pcm, id).all { owner.send(it) }
+
+    /** Idempoten: `voice_end` terkirim sekali dan slot suara hanya dilepas bila sesi ini yang aktif. */
+    suspend fun end() { if (ended.compareAndSet(false, true)) owner.endVoice(id) }
 }
 
 /**
@@ -75,6 +81,7 @@ class ControlSession(
     private val scope: CoroutineScope,
     enableVoice: Boolean = false,
     enableIme: Boolean = true,
+    private val writeTimeoutMs: Long = TlsConnector.WRITE_TIMEOUT_MS,
 ) {
     private val requestedFeatures = RemoteFeature.PING or RemoteFeature.KEY or RemoteFeature.POWER or
         RemoteFeature.VOLUME or RemoteFeature.APP_LINK or
@@ -82,8 +89,9 @@ class ControlSession(
     private val engine = RemoteEngine(requestedFeatures)
     private val mutableLink = MutableStateFlow<LinkState>(LinkState.Idle)
     private val mutableRemote = MutableStateFlow(engine.state)
-    private val mutableEvents = MutableSharedFlow<RemoteEvent>(extraBufferCapacity = EVENT_BUFFER)
+    private val mutableEvents = MutableSharedFlow<RemoteEvent>(extraBufferCapacity = EVENT_BUFFER, onBufferOverflow = BufferOverflow.DROP_OLDEST)
     private val voiceActive = AtomicBoolean(false)
+    @Volatile private var activeVoiceId: Int? = null
     private val closeLock = Any()
     private var connection: TvConnection? = null
     private var reader: Job? = null
@@ -102,17 +110,29 @@ class ControlSession(
         check(mutableLink.value == LinkState.Idle) { "Sesi sudah dipakai" }
         mutableLink.value = LinkState.Connecting
         val conn = try {
-            TlsConnector.connect(host, port, identity, PinningTrustManager(pinnedFingerprint, allowFirstUse = false), IDLE_TIMEOUT_MS)
+            TlsConnector.connect(host, port, identity, PinningTrustManager(pinnedFingerprint, allowFirstUse = false), IDLE_TIMEOUT_MS, writeTimeoutMs)
         } catch (e: TvIdentityChangedException) {
             return close(CloseCause.IDENTITY_CHANGED)
         } catch (e: IOException) {
             return close(CloseCause.IO_ERROR)
         } catch (e: java.security.GeneralSecurityException) {
             return close(CloseCause.IO_ERROR)
+        } catch (e: CancellationException) {
+            close(CloseCause.LOCAL_CLOSE)
+            throw e
         }
-        synchronized(closeLock) { connection = conn }
-        reader = scope.launch { readLoop(conn) }
-        val ready = withTimeoutOrNull(startTimeoutMs) { mutableLink.first { it is LinkState.Ready || it is LinkState.Closed } }
+        synchronized(closeLock) {
+            // close() bisa terpanggil saat connect berjalan; jangan hidupkan pembaca untuk sesi yang sudah ditutup.
+            if (mutableLink.value is LinkState.Closed) { conn.close(); return mutableLink.value }
+            connection = conn
+            reader = scope.launch { readLoop(conn) }
+        }
+        val ready = try {
+            withTimeoutOrNull(startTimeoutMs) { mutableLink.first { it is LinkState.Ready || it is LinkState.Closed } }
+        } catch (e: CancellationException) {
+            close(CloseCause.LOCAL_CLOSE)
+            throw e
+        }
         return ready ?: close(CloseCause.HANDSHAKE_TIMEOUT)
     }
 
@@ -122,6 +142,7 @@ class ControlSession(
             if (mutableLink.value is LinkState.Closed) return mutableLink.value
             mutableLink.value = closed
             voiceActive.set(false)
+            activeVoiceId = null
             connection?.close()
         }
         reader?.cancel()
@@ -138,6 +159,7 @@ class ControlSession(
                 for (frame in decoder.feed(buffer.copyOf(n))) handle(conn, frame)
             }
         } catch (e: CancellationException) {
+            close(CloseCause.LOCAL_CLOSE) // pembatalan scope tidak boleh meninggalkan soket terbuka (no-op bila sudah Closed)
             throw e
         } catch (e: SocketTimeoutException) {
             close(CloseCause.IDLE_TIMEOUT) // TV mengirim ping tiap ±5 detik; diam 16 detik berarti mati
@@ -209,6 +231,8 @@ class ControlSession(
 
     suspend fun startVoice(timeoutMs: Long = VOICE_BEGIN_TIMEOUT_MS): VoiceStart {
         if (link.value != LinkState.Ready) return VoiceStart.NotConnected
+        // Fitur suara tidak aktif atau tidak didukung TV: jangan menekan KEYCODE_SEARCH di TV lalu menunggu sia-sia.
+        if (remote.value.activeFeatures and RemoteFeature.VOICE == 0) return VoiceStart.NoAssistant
         if (!voiceActive.compareAndSet(false, true)) return VoiceStart.Busy
         val began = coroutineScope {
             // Berlangganan sebelum KEYCODE_SEARCH dikirim agar `voice_begin` tidak terlewat.
@@ -222,12 +246,13 @@ class ControlSession(
             voiceActive.set(false)
             return if (link.value == LinkState.Ready) VoiceStart.NoAssistant else VoiceStart.NotConnected
         }
+        activeVoiceId = began.sessionId
         return VoiceStart.Started(VoiceSession(this, began.sessionId))
     }
 
     internal suspend fun endVoice(id: Int) {
         send(RemoteCommands.voiceEnd(id))
-        voiceActive.set(false)
+        if (activeVoiceId == id) { activeVoiceId = null; voiceActive.set(false) }
     }
 
     companion object {

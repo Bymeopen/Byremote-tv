@@ -205,6 +205,80 @@ class BtHidManagerTest {
         assertEquals(HidState.Registering, r.m.state.value)
     }
 
+    // Regresi (review): pergantian TV saat sudah terhubung/menyambung ke TV lain tidak melakukan apa pun.
+    @Test fun connectingToAnotherTvWhileConnectedSwitchesAfterDisconnect() = runTest {
+        val r = rig()
+        r.registered(); r.connected(tv)
+        val other = "11:22:33:44:55:66"
+        r.m.connect(other); r.settle()
+        assertEquals(HidState.Disconnecting(tv), r.m.state.value)
+        assertEquals(1, r.p.count("disconnect:$tv"))
+        r.m.onConnectionStateChanged(r.p.registerGeneration, tv, LinkEvent.DISCONNECTED); r.settle()
+        assertEquals(HidState.Connecting(other), r.m.state.value)
+        assertEquals(1, r.p.count("connect:$other"))
+    }
+
+    @Test fun connectWhileDisconnectingIsPickedUpWhenRegistered() = runTest {
+        val r = rig()
+        r.registered(); r.connected(tv)
+        r.m.disconnect(); r.settle()
+        r.m.connect(tv); r.settle()
+        assertEquals(HidState.Disconnecting(tv), r.m.state.value)
+        r.m.onConnectionStateChanged(r.p.registerGeneration, tv, LinkEvent.DISCONNECTED); r.settle()
+        assertEquals(HidState.Connecting(tv), r.m.state.value)
+    }
+
+    // Regresi (review): koneksi dari sisi TV tidak mengisi tujuan, sehingga putus berikutnya tidak disambung ulang.
+    @Test fun tvInitiatedConnectionIsRememberedForReconnect() = runTest {
+        val r = rig()
+        r.registered()
+        r.m.onConnectionStateChanged(r.p.registerGeneration, tv, LinkEvent.CONNECTED); r.settle()
+        r.m.onConnectionStateChanged(r.p.registerGeneration, tv, LinkEvent.DISCONNECTED); r.settle()
+        r.advance(2_000)
+        assertEquals(HidState.Connecting(tv), r.m.state.value)
+    }
+
+    // Regresi (review): start() ulang dan BT-on tidak memulihkan ProfileUnavailable/RegisterConflict.
+    @Test fun startAgainRetriesFromProfileUnavailableAndConflict() = runTest {
+        val r = rig()
+        r.m.start(); r.settle(); r.advance(5_000)
+        assertEquals(HidState.ProfileUnavailable, r.m.state.value)
+        r.m.start(); r.settle()
+        assertEquals(HidState.ProxyBinding, r.m.state.value)
+        assertEquals(2, r.p.count("bind"))
+        r.m.onProxyReady(r.p.bindGeneration); r.settle(); r.advance(5_000)
+        assertEquals(HidState.RegisterConflict, r.m.state.value)
+        r.m.start(); r.settle()
+        assertEquals(HidState.ProxyBinding, r.m.state.value)
+    }
+
+    @Test fun bluetoothTurningOnRebindsWhenProfileWasUnavailable() = runTest {
+        val r = rig()
+        r.m.start(); r.settle(); r.advance(5_000)
+        assertEquals(HidState.ProfileUnavailable, r.m.state.value)
+        r.m.onBluetoothStateChanged(true); r.settle()
+        assertEquals(HidState.ProxyBinding, r.m.state.value)
+    }
+
+    @Test fun lostProxyRebindsAndOldProxyIsReleasedFirst() = runTest {
+        val r = rig()
+        r.registered()
+        val gen = r.p.registerGeneration
+        r.m.onProxyLost(gen); r.settle()
+        assertEquals(HidState.ProxyBinding, r.m.state.value)
+        assertEquals(listOf("bind", "register", "release", "bind"), r.p.calls)
+        r.m.onProxyLost(gen); r.settle() // generasi basi
+        assertEquals(2, r.p.count("bind"))
+    }
+
+    @Test fun maxConsecutiveFailuresIsConfigurable() = runTest {
+        val r = rig(HidTimings(maxConsecutiveFailures = 2))
+        r.registered()
+        r.m.connect(tv); r.settle(); r.advance(15_000); r.advance(2_000); r.advance(15_000)
+        assertEquals(listOf<HidNotice>(HidNotice.ReconnectGaveUp), r.notices)
+        assertEquals(2, r.p.count("connect"))
+    }
+
     @Test fun bluetoothEventsBeforeStartAreIgnored() = runTest {
         val r = rig()
         r.m.onBluetoothStateChanged(false); r.m.onBluetoothStateChanged(true); r.settle()

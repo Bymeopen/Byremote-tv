@@ -6,7 +6,7 @@ Syarat berkas: ada sinyal Power dan Vol_up (bentuk 'parsed') dan SEMUA sinyal 'p
 didukung encoder (berkas campuran dilewati agar wizard konsisten).
 Lisensi diambil dari LICENSE klon (harus MIT); commit dari `git rev-parse HEAD` klon.
 """
-import argparse, json, pathlib, shutil, subprocess, sys
+import argparse, hashlib, json, pathlib, shutil, subprocess, sys
 
 SUPPORTED = {"NEC", "NECext", "Samsung32", "RC5", "SIRC", "SIRC15", "SIRC20"}
 BRANDS = ["Samsung", "LG", "Sharp", "TCL", "Polytron", "Xiaomi", "Hisense", "Sony", "Panasonic", "Toshiba",
@@ -56,7 +56,8 @@ def main():
             if not eligible(text): continue
             rel = f"tv/{brand}/{f.name}"
             dest = out / rel; dest.parent.mkdir(parents=True, exist_ok=True); dest.write_text(text)
-            prov[rel] = {"source": SOURCE, "path": str(f.relative_to(clone)), "commit": commit, "license": "MIT"}
+            prov[rel] = {"source": SOURCE, "path": str(f.relative_to(clone)), "commit": commit, "license": "MIT",
+                         "sha256": hashlib.sha256(dest.read_bytes()).hexdigest()}
             picked += 1
         print(f"{brand}: {picked} berkas")
     (out / "LICENSES").mkdir(exist_ok=True)

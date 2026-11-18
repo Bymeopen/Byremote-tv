@@ -5,6 +5,7 @@ class FakeHidPlatform : HidPlatform {
     val calls = ArrayList<String>()
     val reports = ArrayList<Triple<String, Int, List<Int>>>()
     var connectResult = true
+    var sendResult = true
     var bindGeneration = 0L
     var registerGeneration = 0L
     var onSendReport: (reportId: Int, data: ByteArray) -> Unit = { _, _ -> }
@@ -17,7 +18,7 @@ class FakeHidPlatform : HidPlatform {
     override fun sendReport(address: String, reportId: Int, data: ByteArray): Boolean {
         reports += Triple(address, reportId, data.map { it.toInt() and 0xFF })
         onSendReport(reportId, data)
-        return true
+        return sendResult
     }
     override fun release() { calls += "release" }
     fun count(prefix: String) = calls.count { it.startsWith(prefix) }

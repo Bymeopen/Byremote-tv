@@ -85,12 +85,10 @@ object WakePortClient {
         } catch (e: java.security.GeneralSecurityException) {
             return WakeResult.NoResponse
         }
-        var waited = 0L
-        while (waited <= CONTROL_OPEN_TIMEOUT_MS) {
-            if (isControlOpen()) return WakeResult.ControlPortOpened
-            kotlinx.coroutines.delay(POLL_INTERVAL_MS)
-            waited += POLL_INTERVAL_MS
+        val opened = kotlinx.coroutines.withTimeoutOrNull(CONTROL_OPEN_TIMEOUT_MS) {
+            while (!isControlOpen()) kotlinx.coroutines.delay(POLL_INTERVAL_MS)
+            true
         }
-        return WakeResult.NoResponse
+        return if (opened == true) WakeResult.ControlPortOpened else WakeResult.NoResponse
     }
 }

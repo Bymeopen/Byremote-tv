@@ -49,18 +49,17 @@ class IrTvDriver(private val sender: IrSender, private val hasEmitter: () -> Boo
     }
     override val health: StateFlow<Health> = MutableStateFlow(if (hasEmitter() && codes.isNotEmpty()) Health.OK else Health.FAILED)
     private val codeMap = codes
-    private var rc5Toggle = false
+    private val rc5Toggle = java.util.concurrent.atomic.AtomicBoolean(false)
 
     override suspend fun send(command: Command): CommandResult {
         val key = command.payload as? RemoteKey ?: return CommandResult.Unsupported
         val signal = codeMap[key] ?: return CommandResult.Unsupported
-        val pattern = when (val e = IrEncoder.encode(signal, rc5Toggle)) {
+        val pattern = when (val e = IrEncoder.encode(signal, rc5Toggle.get())) {
             is EncodeResult.Encoded -> e.pattern
             else -> return CommandResult.Unsupported
         }
-        rc5Toggle = !rc5Toggle
         return when (sender.send(pattern)) {
-            SendResult.Sent -> CommandResult.Ok
+            SendResult.Sent -> { rc5Toggle.set(!rc5Toggle.get()); CommandResult.Ok } // hanya berganti bila benar terkirim
             SendResult.NoEmitter, SendResult.UnsupportedCarrier, SendResult.TooLong, SendResult.Failed -> CommandResult.Failed("IR gagal")
         }
     }

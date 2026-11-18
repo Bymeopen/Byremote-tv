@@ -25,3 +25,8 @@ dependencies {
     testImplementation(libs.room.testing)
     testImplementation(libs.kotlin.test)
 }
+
+// Lint membaca sumber hasil KSP kedua varian; tanpa urutan ini analisis gagal dengan FileNotFoundException pada ChannelDao_Impl.kt.
+tasks.matching { it.name.startsWith("lintAnalyze") || it.name.startsWith("lintReport") }.configureEach {
+    dependsOn("kspDebugKotlin", "kspReleaseKotlin")
+}

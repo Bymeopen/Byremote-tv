@@ -77,7 +77,9 @@ class ConnectionService : Service() {
     }
 
     private fun action(label: Int, action: String, code: Int): Notification.Action =
-        Notification.Action.Builder(null, getString(label), servicePending(action, code)).build()
+        Notification.Action.Builder(
+            android.graphics.drawable.Icon.createWithResource(this, android.R.drawable.ic_media_play), getString(label), servicePending(action, code),
+        ).build()
 
     private fun servicePending(action: String, code: Int) =
         PendingIntent.getService(this, code, Intent(this, ConnectionService::class.java).setAction(action), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)

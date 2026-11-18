@@ -70,7 +70,7 @@ class IrSenderTest {
     // FR-IR-002: tekan-tahan = transmit berulang; berhenti saat dilepas.
     @Test fun holdRepeatsWhileHeldAndStopsOnRelease() = runTest {
         val tx = FakeTx()
-        val result = IrSender(tx, Dispatchers.Unconfined).hold(pattern, repeatIntervalMs = 110) { delay(1_000) }
+        val result = IrSender(tx, Dispatchers.Unconfined, nowMs = { currentTime }).hold(pattern, repeatIntervalMs = 110) { delay(1_000) }
         assertEquals(SendResult.Sent, result)
         assertEquals(1 + 1_000 / 110, tx.sent.size) // 1 awal + 9 ulangan (110..990 ms)
         val countAtRelease = tx.sent.size
@@ -91,5 +91,21 @@ class IrSenderTest {
         val caller = Thread.currentThread().name
         IrSender(tx).send(pattern)
         assertTrue(tx.threadNames.single() != caller, "transmit berjalan di thread pemanggil: $caller")
+    }
+
+    // Regresi (review): periode dihitung setelah transmit selesai, bukan dari awal pengiriman.
+    @Test fun holdKeepsStartToStartPeriodEvenWhenTransmitTakesTime() = runTest {
+        val starts = ArrayList<Long>()
+        // transmit memblokir ±40 ms (disimulasikan lewat jam yang maju sendiri setiap kirim)
+        var clock = 0L
+        val sender = IrSender(object : IrTransmitter {
+            override val hasEmitter = true
+            override val carrierRangesHz = listOf(30_000..60_000)
+            override fun transmit(carrierHz: Int, durationsUs: IntArray) { starts += clock + currentTime; clock += 40 }
+        }, Dispatchers.Unconfined, nowMs = { clock + currentTime })
+        sender.hold(pattern, repeatIntervalMs = 110) { delay(500) }
+        val gaps = starts.zip(starts.drop(1)).map { (a, b) -> b - a }
+        assertTrue(starts.size >= 4)
+        assertTrue(gaps.all { it in 100L..120L }, "jarak awal-ke-awal: $gaps")
     }
 }

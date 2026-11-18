@@ -67,6 +67,12 @@ class FlipperIrParserTest {
                 assertTrue(e is EncodeResult.Encoded || (e is EncodeResult.Invalid), "${f.name}/${s.name} (${s.protocol}) → $e")
             }
             assertTrue(IrCandidates.from(listOf(f.name to r)).size == 1, "${f.name} tidak menghasilkan kandidat wizard")
+            // Penjagaan (review): bukan hanya "Encoded atau Invalid"; setiap sinyal parsed berkas yang dikirim harus Encoded dan <2 s.
+            for (sig in r.signals.filterIsInstance<IrSignal.Parsed>()) {
+                val e = IrEncoder.encode(sig)
+                assertTrue(e is EncodeResult.Encoded, "${f.name}/${sig.name} (${sig.protocol}) → $e")
+                assertTrue((e as EncodeResult.Encoded).pattern.totalUs < IrPattern.MAX_TOTAL_US)
+            }
         }
     }
 }
@@ -89,6 +95,16 @@ class FlipperIrParserRegressionTest {
         repeat(2_000) {
             val text = (if (it % 2 == 0) header else "") + (1..rnd.nextInt(0, 400)).map { alphabet[rnd.nextInt(alphabet.length)] }.joinToString("")
             FlipperIrParser.parse(text)
+        }
+    }
+
+    // Regresi (review): BOM UTF-8 dan komentar sebelum header menolak seluruh berkas.
+    @Test fun bomAndLeadingCommentsAreTolerated() {
+        val body = "name: P\ntype: parsed\nprotocol: NEC\naddress: 04 00 00 00\ncommand: 08 00 00 00\n"
+        for (text in listOf("\uFEFF" + header + "#\n" + body, "# komentar\n" + header + "#\n" + body, "\uFEFF# c\n" + header + "# \n" + body)) {
+            val r = FlipperIrParser.parse(text)
+            assertTrue(r.isFileValid, text.take(30))
+            assertEquals(1, r.signals.size)
         }
     }
 }

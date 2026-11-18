@@ -26,6 +26,10 @@ class Hysteresis(
     val timeoutWindowMs: Long = 30_000,
     val minSwitchIntervalMs: Long = 10_000,
     val commandTimeoutMs: Long = 3_000,
+    /** Teks/suara memakan waktu sebanding panjangnya; batas 3 s akan memotong tempelan panjang di tengah. */
+    val longCommandTimeoutMs: Long = 30_000,
+    /** Saluran yang ditandai gagal dicoba lagi (setengah-terbuka) setelah selama ini, meski saluran lain masih sehat. */
+    val probeAfterMs: Long = 30_000,
 )
 
 /**
@@ -47,15 +51,18 @@ class RemoteController(
         val timeoutAt = ArrayDeque<Long>()
         var markedFailed = false
         var successStreak = 0
+        var failedAt = 0L
         var lastDriverHealth: Health? = null
     }
 
+    // Semua status di bawah dilindungi [lock]; kunci hanya dipegang sebentar dan tidak pernah selama driver.send().
+    private val lock = Any()
     private val stats = ChannelType.entries.associateWith { Stats() }
     private val current = HashMap<Cap, ChannelType>()
     private val lastSwitchAt = HashMap<Cap, Long>()
 
     /** Saluran aktif untuk indikator UI (FR-FB-002). */
-    fun activeChannel(cap: Cap): ChannelType? = current[cap]
+    fun activeChannel(cap: Cap): ChannelType? = synchronized(lock) { current[cap] }
 
     private fun driver(channel: ChannelType) = drivers.firstOrNull { it.channel == channel }
 
@@ -66,7 +73,9 @@ class RemoteController(
         val h = d.health.value
         if (s.lastDriverHealth == Health.FAILED && h != Health.FAILED) { s.markedFailed = false; s.timeoutAt.clear(); s.successStreak = 0 }
         s.lastDriverHealth = h
-        return h != Health.FAILED && !s.markedFailed
+        if (h == Health.FAILED) return false
+        // Setengah-terbuka: setelah probeAfterMs saluran yang ditandai gagal boleh dicoba lagi (pulih bila 2 sukses berturut-turut).
+        return !s.markedFailed || clock() - s.failedAt >= hysteresis.probeAfterMs
     }
 
     private fun canTry(channel: ChannelType, cap: Cap): Boolean {
@@ -97,7 +106,7 @@ class RemoteController(
 
     suspend fun send(command: Command): Dispatch {
         val first = priorities[command.cap]?.firstOrNull()
-        val channel = choose(command.cap)
+        val channel = synchronized(lock) { choose(command.cap) }
         if (channel == null) {
             log.log("no_channel", mapOf("cap" to command.cap))
             return Dispatch(command, null, CommandResult.Unsupported, fallback = false)
@@ -105,7 +114,8 @@ class RemoteController(
         val fallback = channel != first
         if (fallback) log.log("fallback", mapOf("cap" to command.cap, "channel" to channel))
         val result = try {
-            withTimeout(hysteresis.commandTimeoutMs) { checkNotNull(driver(channel)).send(command) }
+            val limit = if (command.cap == Cap.TEXT || command.cap == Cap.VOICE) hysteresis.longCommandTimeoutMs else hysteresis.commandTimeoutMs
+            withTimeout(limit) { checkNotNull(driver(channel)).send(command) }
         } catch (e: TimeoutCancellationException) {
             CommandResult.Timeout
         } catch (e: CancellationException) {
@@ -115,7 +125,7 @@ class RemoteController(
             log.log("driver_exception", mapOf("channel" to channel, "type" to e::class.simpleName))
             CommandResult.Failed("exception")
         }
-        record(channel, result)
+        synchronized(lock) { record(channel, result) }
         return Dispatch(command, channel, result, fallback)
     }
 
@@ -134,8 +144,11 @@ class RemoteController(
                 s.successStreak = 0
                 s.timeoutAt.addLast(now)
                 while (s.timeoutAt.isNotEmpty() && now - s.timeoutAt.first() > hysteresis.timeoutWindowMs) s.timeoutAt.removeFirst()
-                if (!s.markedFailed && s.timeoutAt.size >= hysteresis.timeoutsToFail) {
+                if (s.markedFailed) {
+                    s.failedAt = now // gagal lagi saat probe: tunda probe berikutnya
+                } else if (s.timeoutAt.size >= hysteresis.timeoutsToFail) {
                     s.markedFailed = true
+                    s.failedAt = now
                     log.log("channel_failed", mapOf("channel" to channel))
                 }
             }

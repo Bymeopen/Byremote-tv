@@ -83,7 +83,7 @@ class AtvTvDriver(private val scope: CoroutineScope) : TvDriver {
             }
             Cap.TEXT -> s.sendText(command.payload as? String ?: return CommandResult.Unsupported)
             Cap.APP_LAUNCH -> s.launchApp(command.payload as? String ?: return CommandResult.Unsupported)
-            Cap.STATUS -> true
+            Cap.STATUS -> s.link.value == LinkState.Ready
             Cap.NAV, Cap.VOLUME, Cap.POWER_OFF -> s.pressKey(AtvKeyMap.codeFor(command.payload as? RemoteKey ?: return CommandResult.Unsupported))
             Cap.VOICE, Cap.MOUSE -> return CommandResult.Unsupported
         }

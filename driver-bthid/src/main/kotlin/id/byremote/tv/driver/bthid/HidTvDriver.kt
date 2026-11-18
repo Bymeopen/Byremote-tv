@@ -9,6 +9,7 @@ import id.byremote.tv.controller.MouseMove
 import id.byremote.tv.controller.RemoteKey
 import id.byremote.tv.controller.TvDriver
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
@@ -62,17 +63,14 @@ class HidTvDriver(private val manager: BtHidManager, private val input: HidInput
     private val mutableHealth = MutableStateFlow(Health.FAILED)
     override val health: StateFlow<Health> get() = mutableHealth
 
-    init {
-        scope.launch {
-            manager.state.collect {
-                mutableHealth.value = when (it) {
-                    is HidState.Connected -> Health.OK
-                    is HidState.Connecting, HidState.Registering, HidState.Registered -> Health.DEGRADED
-                    else -> Health.FAILED
-                }
-            }
+    private val watcher: Job = scope.launch {
+        manager.state.collect {
+            // Hanya CONNECTED yang bisa mengirim. DEGRADED akan lolos filter orkestrator dan memblokir fallback ke IR.
+            mutableHealth.value = if (it is HidState.Connected) Health.OK else Health.FAILED
         }
     }
+
+    fun close() = watcher.cancel()
 
     override suspend fun send(command: Command): CommandResult {
         val result = when (command.cap) {
@@ -85,6 +83,10 @@ class HidTvDriver(private val manager: BtHidManager, private val input: HidInput
             }
             else -> return CommandResult.Unsupported
         }
-        return if (result is InputResult.Sent) CommandResult.Ok else CommandResult.Failed("tidak terhubung")
+        return when (result) {
+            is InputResult.Sent -> CommandResult.Ok
+            InputResult.NotConnected -> CommandResult.Failed("tidak terhubung")
+            InputResult.SendFailed -> CommandResult.Failed("kirim report gagal")
+        }
     }
 }

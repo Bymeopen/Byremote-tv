@@ -29,20 +29,31 @@ class HidPlatformAdapter(
     @Volatile private var hid: BluetoothHidDevice? = null
     private val adapter get() = context.getSystemService(BluetoothManager::class.java)?.adapter
 
+    @Volatile private var bindGeneration = 0L
+
     override fun bindProfile(generation: Long) {
         val bt = adapter ?: run { log.log("hid_no_adapter"); return }
+        bindGeneration = generation
         val listener = object : BluetoothProfile.ServiceListener {
             override fun onServiceConnected(profile: Int, proxy: BluetoothProfile) {
                 if (profile != BluetoothProfile.HID_DEVICE) return
+                if (generation != bindGeneration) {
+                    // Callback dari pengikatan lama: lepaskan proxy-nya, jangan menimpa proxy yang sekarang.
+                    guarded("closeStaleProxy") { bt.closeProfileProxy(BluetoothProfile.HID_DEVICE, proxy) }
+                    return
+                }
                 hid = proxy as BluetoothHidDevice
                 manager.onProxyReady(generation)
             }
 
             override fun onServiceDisconnected(profile: Int) {
-                if (profile == BluetoothProfile.HID_DEVICE) hid = null
+                if (profile != BluetoothProfile.HID_DEVICE || generation != bindGeneration) return
+                hid = null
+                manager.onProxyLost(generation)
             }
         }
-        guarded("getProfileProxy") { bt.getProfileProxy(context, listener, BluetoothProfile.HID_DEVICE) }
+        val started = guarded("getProfileProxy") { bt.getProfileProxy(context, listener, BluetoothProfile.HID_DEVICE) }
+        if (started != true) log.log("hid_bind_refused") // tanpa callback; mesin keadaan berakhir di timeout "profil tidak tersedia"
     }
 
     override fun register(generation: Long, descriptor: ByteArray) {
