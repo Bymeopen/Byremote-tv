@@ -1,5 +1,6 @@
 package id.byremote.tv.controller
 
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.withTimeout
 
@@ -107,6 +108,12 @@ class RemoteController(
             withTimeout(hysteresis.commandTimeoutMs) { checkNotNull(driver(channel)).send(command) }
         } catch (e: TimeoutCancellationException) {
             CommandResult.Timeout
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            // Kontrak driver: kegagalan dikembalikan sebagai Failed. Exception tak terduga tidak boleh menjatuhkan pemanggil.
+            log.log("driver_exception", mapOf("channel" to channel, "type" to e::class.simpleName))
+            CommandResult.Failed("exception")
         }
         record(channel, result)
         return Dispatch(command, channel, result, fallback)

@@ -35,13 +35,17 @@ class DiagLog(private val maxBytes: Int = DEFAULT_MAX_BYTES, private val clock: 
         private val SENSITIVE_PARTS = listOf("key", "token", "code", "pin", "secret", "password", "text", "audio", "samples", "cert", "fingerprint", "pcm", "payload")
         private val IPV4 = Regex("""\b(\d{1,3}\.\d{1,3}\.\d{1,3})\.\d{1,3}\b""")
         private val MAC = Regex("""\b([0-9A-Fa-f]{2}[:-][0-9A-Fa-f]{2}[:-][0-9A-Fa-f]{2})([:-][0-9A-Fa-f]{2}){3}\b""")
+        private val IPV6_FULL = Regex("""\b(?:[0-9A-Fa-f]{1,4}:){7}[0-9A-Fa-f]{1,4}\b""")
+        private val IPV6_COMPRESSED = Regex("""(?<![0-9A-Za-z:])[0-9A-Fa-f:]*::[0-9A-Fa-f:]*(?![0-9A-Za-z:])""")
         private val LONG_HEX = Regex("""\b[0-9A-Fa-f]{32,}\b""")
 
         fun isSensitiveName(name: String): Boolean = SENSITIVE_PARTS.any { name.lowercase().contains(it) }
 
-        /** IP → `192.168.1.x`; MAC → tiga oktet pertama + `xx:xx:xx`; heksadesimal ≥32 karakter (sidik jari/kunci) disembunyikan. */
+        /** IPv4 → `192.168.1.x`; IPv6 → `ipv6:x`; MAC → tiga oktet pertama + `xx:xx:xx`; heksadesimal ≥32 karakter (sidik jari/kunci) disembunyikan. */
         fun mask(value: String): String = value
             .replace(MAC) { "${it.groupValues[1]}:xx:xx:xx" }
+            .replace(IPV6_FULL, "ipv6:x")
+            .replace(IPV6_COMPRESSED, "ipv6:x")
             .replace(IPV4) { "${it.groupValues[1]}.x" }
             .replace(LONG_HEX, REDACTED)
     }

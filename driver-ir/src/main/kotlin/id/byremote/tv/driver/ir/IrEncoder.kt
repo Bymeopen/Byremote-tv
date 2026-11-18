@@ -5,9 +5,13 @@ package id.byremote.tv.driver.ir
  * dicek terhadap tangkapan raw nyata di IrEncoderRealDataTest; perilaku di TV sebenarnya = PENDING-DEVICE (S-15).
  */
 object IrEncoder {
-    fun encode(signal: IrSignal): EncodeResult = when (signal) {
+    /**
+     * @param rc5Toggle bit toggle RC5: harus berganti pada setiap penekanan baru dan tetap sama selama ditahan; bila tidak,
+     * penerima menganggap tekanan berikutnya sebagai pengulangan dan mengabaikannya. Diabaikan oleh protokol lain.
+     */
+    fun encode(signal: IrSignal, rc5Toggle: Boolean = false): EncodeResult = when (signal) {
         is IrSignal.Raw -> raw(signal)
-        is IrSignal.Parsed -> parsed(signal)
+        is IrSignal.Parsed -> parsed(signal, rc5Toggle)
     }
 
     private fun raw(s: IrSignal.Raw): EncodeResult {
@@ -17,11 +21,11 @@ object IrEncoder {
         } else EncodeResult.Encoded(pattern)
     }
 
-    private fun parsed(s: IrSignal.Parsed): EncodeResult = when (s.protocol) {
+    private fun parsed(s: IrSignal.Parsed, rc5Toggle: Boolean): EncodeResult = when (s.protocol) {
         "NEC" -> pulseDistance(38_000, NEC, bytes(s.address and 0xFF, (s.address and 0xFF).inv() and 0xFF, s.command and 0xFF, (s.command and 0xFF).inv() and 0xFF))
         "NECext" -> pulseDistance(38_000, NEC, bytes(s.address and 0xFF, (s.address shr 8) and 0xFF, s.command and 0xFF, (s.command shr 8) and 0xFF))
         "Samsung32" -> pulseDistance(38_000, SAMSUNG, bytes(s.address and 0xFF, s.address and 0xFF, s.command and 0xFF, (s.command and 0xFF).inv() and 0xFF))
-        "RC5" -> rc5(s)
+        "RC5" -> rc5(s, rc5Toggle)
         "SIRC" -> sirc(s, addressBits = 5)
         "SIRC15" -> sirc(s, addressBits = 8)
         "SIRC20" -> sirc(s, addressBits = 13)
@@ -51,12 +55,12 @@ object IrEncoder {
     private const val RC5_ADDRESS_BITS = 5
     private const val RC5_COMMAND_BITS = 6
 
-    private fun rc5(s: IrSignal.Parsed): EncodeResult {
+    private fun rc5(s: IrSignal.Parsed, toggle: Boolean): EncodeResult {
         if (s.address >= (1L shl RC5_ADDRESS_BITS)) return EncodeResult.Invalid("Alamat RC5 melebihi 5 bit")
         if (s.command >= (1L shl RC5_COMMAND_BITS)) return EncodeResult.Invalid("Perintah RC5 melebihi 6 bit (RC5X tidak didukung)")
-        // S1=1, S2=1 (field), toggle=0, alamat 5 bit MSB dulu, perintah 6 bit MSB dulu.
+        // S1=1, S2=1 (field), toggle, alamat 5 bit MSB dulu, perintah 6 bit MSB dulu.
         val bits = ArrayList<Int>().apply {
-            add(1); add(1); add(0)
+            add(1); add(1); add(if (toggle) 1 else 0)
             for (i in RC5_ADDRESS_BITS - 1 downTo 0) add(((s.address shr i) and 1).toInt())
             for (i in RC5_COMMAND_BITS - 1 downTo 0) add(((s.command shr i) and 1).toInt())
         }

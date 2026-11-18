@@ -22,6 +22,8 @@ sealed interface SendResult {
     data object UnsupportedCarrier : SendResult
     /** Pola ≥ 2 detik tidak dikirim oleh `ConsumerIrManager` [Fakta]. */
     data object TooLong : SendResult
+    /** `transmit` melempar (emitter hilang, argumen ditolak, izin dicabut). */
+    data object Failed : SendResult
 }
 
 /** Memilih frekuensi pembawa yang didukung: persis bila dalam rentang, bila tidak tepi terdekat dalam 5%. */
@@ -44,8 +46,16 @@ class IrSender(
         if (!transmitter.hasEmitter) return SendResult.NoEmitter
         if (pattern.totalUs >= IrPattern.MAX_TOTAL_US) return SendResult.TooLong
         val carrier = CarrierSelector.pick(pattern.carrierHz, transmitter.carrierRangesHz) ?: return SendResult.UnsupportedCarrier
-        withContext(io) { transmitter.transmit(carrier, pattern.durationsUs) }
-        return SendResult.Sent
+        return try {
+            withContext(io) { transmitter.transmit(carrier, pattern.durationsUs) }
+            SendResult.Sent
+        } catch (e: IllegalStateException) {
+            SendResult.Failed
+        } catch (e: IllegalArgumentException) {
+            SendResult.Failed
+        } catch (e: SecurityException) {
+            SendResult.Failed
+        }
     }
 
     /** Kirim sekali, lalu ulangi tiap [repeatIntervalMs] selama [whileHeld] berjalan; berhenti segera saat dilepas. */

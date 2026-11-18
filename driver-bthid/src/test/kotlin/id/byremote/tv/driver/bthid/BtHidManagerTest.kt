@@ -193,6 +193,18 @@ class BtHidManagerTest {
         assertEquals(1, r.p.count("register"))
     }
 
+    // Regresi: start() kedua membocorkan proxy dan menaikkan generasi di tengah registrasi.
+    @Test fun startIsIdempotentWhileRunning() = runTest {
+        val r = rig()
+        r.m.start(); r.settle()
+        val gen = r.p.bindGeneration
+        r.m.start(); r.settle()
+        assertEquals(1, r.p.count("bind"))
+        assertEquals(gen, r.p.bindGeneration)
+        r.m.onProxyReady(gen); r.settle()
+        assertEquals(HidState.Registering, r.m.state.value)
+    }
+
     @Test fun bluetoothEventsBeforeStartAreIgnored() = runTest {
         val r = rig()
         r.m.onBluetoothStateChanged(false); r.m.onBluetoothStateChanged(true); r.settle()

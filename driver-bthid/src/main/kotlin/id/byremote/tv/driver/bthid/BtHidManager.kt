@@ -78,7 +78,7 @@ class BtHidManager(
 
     private fun process(input: Input) {
         when (input) {
-            Input.Start -> { started = true; beginBinding() }
+            Input.Start -> if (!started) { started = true; beginBinding() }
             Input.Stop -> shutdown()
             is Input.BluetoothEnabled -> onBluetooth(input.enabled)
             is Input.ProxyReady -> if (input.gen == generation) onProxyReady()

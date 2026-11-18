@@ -81,10 +81,12 @@ object FlipperIrParser {
         }
     }
 
+    private fun isHexDigit(c: Char) = c in '0'..'9' || c in 'a'..'f' || c in 'A'..'F'
+
     /** "07 00 00 00" → 7 (little-endian). Null bila bukan tepat 4 byte hex. */
     private fun hexBytesLe(s: String): Long? {
         val parts = s.split(' ').filter { it.isNotEmpty() }
-        if (parts.size != ADDRESS_BYTES || parts.any { it.length != 2 }) return null
+        if (parts.size != ADDRESS_BYTES || parts.any { it.length != 2 || !it.all(::isHexDigit) }) return null
         var value = 0L
         for ((i, p) in parts.withIndex()) {
             val b = p.toIntOrNull(16) ?: return null

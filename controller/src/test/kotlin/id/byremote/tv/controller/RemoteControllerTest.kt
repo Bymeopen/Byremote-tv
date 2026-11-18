@@ -178,6 +178,24 @@ class RemoteControllerTest {
         assertEquals(ChannelType.IR, r.c.send(volUp).channel)
     }
 
+    @Test fun unexpectedDriverExceptionBecomesFailedNotACrash() = runTest {
+        val a = v2()
+        a.behaviour = { throw java.io.IOException("soket putus") }
+        val r = rig(a)
+        val d = r.c.send(volUp)
+        assertEquals(CommandResult.Failed("exception"), d.result)
+        assertTrue(r.log.export().contains("driver_exception"))
+    }
+
+    @Test fun cancellationIsNotSwallowed() = runTest {
+        val a = v2()
+        a.behaviour = { throw kotlinx.coroutines.CancellationException("batal") }
+        val r = rig(a)
+        var thrown = false
+        try { r.c.send(volUp) } catch (e: kotlinx.coroutines.CancellationException) { thrown = true }
+        assertTrue(thrown)
+    }
+
     @Test fun capabilityNotOfferedByDriverIsSkipped() = runTest {
         val a = v2(); val b = hid()
         assertEquals(ChannelType.BT_HID, rig(a, b).c.send(Command(Cap.MOUSE, "move")).channel)

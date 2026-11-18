@@ -47,6 +47,19 @@ class IrSenderTest {
         assertEquals(38_000, tx.sent.single().first)
     }
 
+    @Test fun transmitterExceptionsBecomeFailedAndHoldDoesNotCrash() = runTest {
+        val tx = object : IrTransmitter {
+            override val hasEmitter = true
+            override val carrierRangesHz = listOf(30_000..60_000)
+            override fun transmit(carrierHz: Int, durationsUs: IntArray) { throw IllegalStateException("emitter hilang") }
+        }
+        val sender = IrSender(tx, Dispatchers.Unconfined)
+        assertEquals(SendResult.Failed, sender.send(pattern))
+        var released = false
+        assertEquals(SendResult.Failed, sender.hold(pattern) { released = true })
+        assertEquals(false, released)
+    }
+
     @Test fun carrierSelector() {
         assertEquals(38_000, CarrierSelector.pick(38_000, listOf(30_000..60_000)))
         assertEquals(38_000, CarrierSelector.pick(40_000, listOf(36_000..38_000)))

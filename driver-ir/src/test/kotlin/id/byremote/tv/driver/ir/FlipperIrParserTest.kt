@@ -70,3 +70,25 @@ class FlipperIrParserTest {
         }
     }
 }
+
+class FlipperIrParserRegressionTest {
+    private val header = "Filetype: IR signals file\nVersion: 1\n"
+
+    // Regresi: "-1"/"+1" lolos toIntOrNull(16) dan merusak alamat dengan tanda negatif.
+    @Test fun signedOrNonHexBytesAreRejected() {
+        for (bad in listOf("-1 00 00 00", "+1 00 00 00", "0x 00 00 00", "zz 00 00 00", "1g 00 00 00")) {
+            val r = FlipperIrParser.parse(header + "#\nname: X\ntype: parsed\nprotocol: NEC\naddress: $bad\ncommand: 08 00 00 00\n")
+            assertTrue(r.signals.isEmpty(), "diterima: $bad")
+            assertEquals(1, r.issues.size)
+        }
+    }
+
+    @Test fun randomGarbageNeverThrows() {
+        val rnd = kotlin.random.Random(11)
+        val alphabet = "abcXYZ019 :#\n\r\tnametyp-.+protocolfrequencydata"
+        repeat(2_000) {
+            val text = (if (it % 2 == 0) header else "") + (1..rnd.nextInt(0, 400)).map { alphabet[rnd.nextInt(alphabet.length)] }.joinToString("")
+            FlipperIrParser.parse(text)
+        }
+    }
+}

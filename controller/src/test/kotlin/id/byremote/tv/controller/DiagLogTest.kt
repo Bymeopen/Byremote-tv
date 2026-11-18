@@ -32,6 +32,16 @@ class DiagLogTest {
         for (raw in listOf("192.168.1.23", "10.0.0.7", "DD:EE:FF", "dd-ee-ff")) assertFalse(out.contains(raw), raw)
     }
 
+    // Regresi: IPv6 (mis. dari NSD) tidak disamarkan.
+    @Test fun ipv6AddressesAreMaskedAndMacIsNotMistakenForIpv6() {
+        val l = log()
+        l.log("host fe80::1ff:fe23:4567:890a and 2001:db8:85a3:0:0:8a2e:370:7334 mac AA:BB:CC:DD:EE:FF", mapOf("h" to "::1"))
+        val out = l.export()
+        for (raw in listOf("fe80", "4567", "2001:db8", "8a2e", "::1")) assertFalse(out.contains(raw), raw)
+        assertTrue(out.contains("AA:BB:CC:xx:xx:xx"))
+        assertTrue(out.contains("ipv6:x"))
+    }
+
     @Test fun longHexBlobsAreHiddenButShortHexSurvives() {
         val l = log()
         l.log("seen", mapOf("note" to "ab".repeat(32) + " code-ish 1A2B3C"))

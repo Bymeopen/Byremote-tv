@@ -117,3 +117,18 @@ class IrEncoderRealDataTest {
         }
     }
 }
+
+class IrEncoderRegressionTest {
+    private fun rc5(toggle: Boolean) = (IrEncoder.encode(IrSignal.Parsed("x", "RC5", 5, 12), rc5Toggle = toggle) as EncodeResult.Encoded).pattern
+
+    @Test fun rc5ToggleBitFlipsThePatternAndNothingElse() {
+        val a = rc5(false); val b = rc5(true)
+        assertTrue(a != b, "toggle tidak mengubah pola")
+        assertEquals(a.totalUs, b.totalUs)
+    }
+
+    @Test fun toggleIsIgnoredByOtherProtocols() {
+        val s = IrSignal.Parsed("x", "NEC", 4, 8)
+        assertEquals(IrEncoder.encode(s, false).let { (it as EncodeResult.Encoded).pattern }, IrEncoder.encode(s, true).let { (it as EncodeResult.Encoded).pattern })
+    }
+}
