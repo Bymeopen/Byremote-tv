@@ -250,3 +250,30 @@ class RemoteUiStateTest {
         assertEquals(ChipKind.IR, RemoteUiState.from(listOf(v2(Health.FAILED), ir()), ChannelType.REMOTE_V2, null, null).chip)
     }
 }
+
+class LogViewTest {
+    private val utc = java.time.ZoneId.of("UTC")
+
+    @Test fun parsesTimeLevelAndBody() {
+        val v = LogView.parse("1700000000123 WARN channel_failed channel=IR", utc)
+        assertEquals(id.byremote.tv.controller.LogLevel.WARN, v.level); assertEquals("11-14 22:13:20.123", v.time); assertEquals("channel_failed channel=IR", v.body)
+    }
+    @Test fun markerAndGarbageAreShownVerbatimWithoutLevel() {
+        for (l in listOf(id.byremote.tv.controller.DiagLog.PREVIOUS_SESSION_MARKER, "bukan log")) {
+            val v = LogView.parse(l, utc); assertNull(v.level); assertNull(v.time); assertEquals(l, v.body)
+        }
+    }
+    @Test fun visibleIsNewestFirstAndBounded() {
+        val lines = (1..(LogView.MAX_VISIBLE + 50)).map { "$it INFO e$it" }
+        val v = LogView.visible(lines, utc)
+        assertEquals(LogView.MAX_VISIBLE, v.size); assertEquals("e${LogView.MAX_VISIBLE + 50}", v.first().body); assertEquals("e51", v.last().body)
+    }
+}
+
+class SettingsChangeTest {
+    @Test fun verboseLogIsOffByDefaultAndChangesAreNamedWithoutValues() {
+        val a = Settings(); assertFalse(a.verboseLog)
+        assertEquals(emptyList(), a.changedFrom(a))
+        assertEquals(listOf("verboseLog", "haptics"), a.copy(verboseLog = true, haptics = false).changedFrom(a).sortedBy { if (it == "verboseLog") 0 else 1 })
+    }
+}

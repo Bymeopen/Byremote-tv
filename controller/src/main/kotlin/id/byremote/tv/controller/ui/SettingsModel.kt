@@ -19,9 +19,20 @@ data class Settings(
     val touchpadSensitivity: Int = 2,
     val swipeThresholdDp: Float = TouchpadGestureModel.DEFAULT_THRESHOLD_DP,
     val highContrast: Boolean = false,
+    /** Merekam peristiwa tingkat DEBUG (tiap tombol, tiap perintah) di log lokal; MATI default. */
+    val verboseLog: Boolean = false,
 ) {
     init { require(touchpadSensitivity in 1..3) { "sensitivitas 1..3" } }
 
     /** Pengali ukuran tombol; tidak pernah di bawah target sentuh minimum. */
     fun keyHeightDp(): Int = if (buttonSize == ButtonSize.LARGE) Sizes.KEY_HEIGHT + Spacing.L else Sizes.KEY_HEIGHT
+
+    /** Nama pengaturan yang nilainya berbeda dari [old]; hanya nama yang masuk log, tidak pernah nilainya. */
+    fun changedFrom(old: Settings): List<String> = buildList {
+        if (theme != old.theme) add("theme"); if (buttonSize != old.buttonSize) add("buttonSize"); if (defaultNav != old.defaultNav) add("defaultNav")
+        if (haptics != old.haptics) add("haptics"); if (holdToRepeat != old.holdToRepeat) add("holdToRepeat"); if (enterAsOk != old.enterAsOk) add("enterAsOk")
+        if (physicalVolumeKeys != old.physicalVolumeKeys) add("physicalVolumeKeys"); if (notificationActions != old.notificationActions) add("notificationActions")
+        if (touchpadSensitivity != old.touchpadSensitivity) add("touchpadSensitivity"); if (swipeThresholdDp != old.swipeThresholdDp) add("swipeThresholdDp")
+        if (highContrast != old.highContrast) add("highContrast"); if (verboseLog != old.verboseLog) add("verboseLog")
+    }
 }

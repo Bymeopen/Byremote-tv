@@ -47,6 +47,9 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import id.byremote.tv.controller.LogLevel
+import id.byremote.tv.controller.ui.LogView
+import id.byremote.tv.ui.screens.LogScreen
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
@@ -206,7 +209,7 @@ class SecondaryScreensTest {
 
     @Test fun settingsDefaultsFollowTheOwnerDecisionAndTogglesReportChanges() {
         var last: Settings? = null
-        rule.setContent { Themed { SettingsScreen(Settings(), ChannelType.entries.map { ChannelSwitch(it, true) }, false, { last = it }, { _, _ -> }, {}, {}, {}, {}) } }
+        rule.setContent { Themed { SettingsScreen(Settings(), ChannelType.entries.map { ChannelSwitch(it, true) }, false, { last = it }, { _, _ -> }, {}, {}, {}, {}, {}) } }
         rule.onNodeWithText(str(R.string.set_physical_volume)).performClick()
         assertEquals(true, last?.physicalVolumeKeys)
         rule.onNodeWithText(str(R.string.set_notification_actions)).performClick()
@@ -216,18 +219,61 @@ class SecondaryScreensTest {
 
     @Test fun settingsLargeButtonSizeIsReported() {
         var last: Settings? = null
-        rule.setContent { Themed { SettingsScreen(Settings(), emptyList(), false, { last = it }, { _, _ -> }, {}, {}, {}, {}) } }
+        rule.setContent { Themed { SettingsScreen(Settings(), emptyList(), false, { last = it }, { _, _ -> }, {}, {}, {}, {}, {}) } }
         rule.onNodeWithText(str(R.string.size_large)).performClick()
         assertEquals(ButtonSize.LARGE, last?.buttonSize)
     }
 
     @Test fun forgetAllAsksForConfirmation() {
         var forgot = 0
-        rule.setContent { Themed { SettingsScreen(Settings(), emptyList(), false, {}, { _, _ -> }, {}, { forgot++ }, {}, {}) } }
+        rule.setContent { Themed { SettingsScreen(Settings(), emptyList(), false, {}, { _, _ -> }, {}, { forgot++ }, {}, {}, {}) } }
         rule.onNodeWithText(str(R.string.set_forget_all)).performScrollTo().performClick()
         assertEquals(0, forgot)
         rule.onNodeWithText(str(R.string.action_delete)).performClick()
         assertEquals(1, forgot)
+    }
+
+    @Test fun verboseLogToggleAndLogEntryAreReachableFromSettings() {
+        var last: Settings? = null; var opened = 0
+        rule.setContent { Themed { SettingsScreen(Settings(), emptyList(), false, { last = it }, { _, _ -> }, {}, {}, {}, { opened++ }, {}) } }
+        rule.onNodeWithText(str(R.string.set_verbose_log)).performScrollTo().performClick()
+        assertEquals(true, last?.verboseLog); assertEquals(false, Settings().verboseLog)
+        rule.onNodeWithText(str(R.string.log_title)).performScrollTo().performClick()
+        assertEquals(1, opened)
+    }
+
+    private val sample = listOf("1700000000000 INFO app_start version=1.0", "1700000001000 WARN channel_failed channel=IR", "1700000002000 ERROR crash type=X")
+
+    @Test fun logScreenShowsLinesNewestFirstWithTextualLevelsAndCount() {
+        rule.setContent { Themed { LogScreen(LogView.visible(sample), sample.size, LogLevel.INFO, {}, {}, {}, {}, {}) } }
+        rule.onNodeWithText(str(R.string.log_count, 3)).assertExists()
+        rule.onNodeWithText("crash type=X").assertExists(); rule.onNodeWithText("channel_failed channel=IR").assertExists()
+        rule.onNodeWithText("ERROR", substring = true).assertExists() // tingkat terbaca sebagai teks, bukan hanya warna
+    }
+
+    @Test fun logScreenFilterCopyAndShareReportToCallers() {
+        var f: LogLevel? = null; var copied = 0; var shared = 0
+        rule.setContent { Themed { LogScreen(LogView.visible(sample), 3, LogLevel.INFO, { f = it }, { copied++ }, { shared++ }, {}, {}) } }
+        rule.onNodeWithText(str(R.string.log_filter_error)).performClick(); assertEquals(LogLevel.ERROR, f)
+        rule.onNodeWithText(str(R.string.log_copy)).performClick(); rule.onNodeWithText(str(R.string.log_share)).performClick()
+        assertEquals(1, copied); assertEquals(1, shared)
+    }
+
+    @Test fun clearingTheLogAsksForConfirmationFirst() {
+        var cleared = 0
+        rule.setContent { Themed { LogScreen(LogView.visible(sample), 3, LogLevel.INFO, {}, {}, {}, { cleared++ }, {}) } }
+        rule.onNodeWithText(str(R.string.log_clear)).performClick(); assertEquals(0, cleared)
+        rule.onNodeWithText(str(R.string.action_cancel)).performClick(); assertEquals(0, cleared)
+        rule.onNodeWithText(str(R.string.log_clear)).performClick(); rule.onNodeWithText(str(R.string.action_delete)).performClick()
+        assertEquals(1, cleared)
+    }
+
+    @Test fun emptyLogDisablesActionsAndShowsEmptyHint() {
+        var copied = 0
+        rule.setContent { Themed { LogScreen(emptyList(), 0, LogLevel.INFO, {}, { copied++ }, {}, {}, {}) } }
+        rule.onNodeWithText(str(R.string.log_empty)).assertExists()
+        rule.onNodeWithText(str(R.string.log_copy)).assertIsNotEnabled()
+        assertEquals(0, copied)
     }
 
     @Test fun aboutShowsDisclaimerPrivacyAndLicense() {

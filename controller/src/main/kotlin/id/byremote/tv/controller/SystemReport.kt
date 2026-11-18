@@ -1,0 +1,46 @@
+package id.byremote.tv.controller
+
+/** Potret keadaan sistem untuk laporan. Sengaja tanpa pengenal perangkat (serial, ID iklan/Android) dan tanpa IP/MAC. */
+data class SystemInfo(
+    val appVersion: String,
+    val versionCode: Int,
+    val sdk: Int,
+    val manufacturer: String,
+    val model: String,
+    val locale: String,
+    val permissions: Map<String, Boolean>,
+    val wifiConnected: Boolean?,
+    val bluetoothOn: Boolean?,
+    val hasIrEmitter: Boolean,
+    val channels: List<ChannelStatus>,
+    val settings: Map<String, String>,
+    val flags: String,
+)
+
+object SystemReport {
+    /** Laporan teks: header sistem, lalu log. Semua nilai bebas disamarkan lewat [DiagLog.mask]. */
+    fun render(info: SystemInfo, nowMs: Long, logLines: List<String>): String = buildString {
+        fun v(x: String) = DiagLog.mask(x).map { if (it.isISOControl()) ' ' else it }.joinToString("").take(120)
+        appendLine("Byremote TV - laporan sistem")
+        appendLine("waktu_ms=$nowMs")
+        appendLine("aplikasi=${v(info.appVersion)} (${info.versionCode})")
+        appendLine("android_sdk=${info.sdk} perangkat=${v(info.manufacturer)} ${v(info.model)} bahasa=${v(info.locale)}")
+        appendLine("wifi=${info.wifiConnected ?: "tidak diketahui"} bluetooth=${info.bluetoothOn ?: "tidak diketahui"} emitter_ir=${info.hasIrEmitter}")
+        appendLine("izin: " + info.permissions.entries.sortedBy { it.key }.joinToString(" ") { "${v(it.key)}=${if (it.value) "ya" else "tidak"}" })
+        appendLine("saluran: " + if (info.channels.isEmpty()) "tidak ada" else info.channels.joinToString("; ") { "${it.type} health=${it.health} terhubung=${it.connected}" })
+        appendLine("pengaturan: " + info.settings.entries.sortedBy { it.key }.joinToString(" ") { "${v(it.key)}=${v(it.value)}" })
+        appendLine("flag: ${v(info.flags)}")
+        appendLine("--- log (${logLines.size} baris) ---")
+        logLines.forEach { appendLine(it) }
+    }
+}
+
+/** Ringkasan crash untuk log: hanya nama kelas dan lokasi frame; pesan pengecualian TIDAK disertakan (bisa memuat data pengguna). */
+object CrashFormat {
+    fun fields(t: Throwable, maxFrames: Int = 6): Map<String, Any?> {
+        val m = linkedMapOf<String, Any?>("type" to t::class.java.name)
+        t.stackTrace.take(maxFrames).forEachIndexed { i, f -> m["f$i"] = "${f.className.substringAfterLast('.')}.${f.methodName}:${f.lineNumber}" }
+        t.cause?.let { m["cause"] = it::class.java.name }
+        return m
+    }
+}

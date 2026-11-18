@@ -25,6 +25,7 @@ class SettingsStore(context: Context) {
             notificationActions = prefs.getBoolean("notificationActions", d.notificationActions),
             touchpadSensitivity = prefs.getInt("touchpadSensitivity", d.touchpadSensitivity).coerceIn(1, 3),
             swipeThresholdDp = prefs.getFloat("swipeThresholdDp", d.swipeThresholdDp), highContrast = prefs.getBoolean("highContrast", d.highContrast),
+            verboseLog = prefs.getBoolean("verboseLog", d.verboseLog),
         )
     }
 
@@ -33,7 +34,7 @@ class SettingsStore(context: Context) {
             .putString("theme", s.theme.name).putString("buttonSize", s.buttonSize.name).putString("defaultNav", s.defaultNav.name)
             .putBoolean("haptics", s.haptics).putBoolean("holdToRepeat", s.holdToRepeat).putBoolean("enterAsOk", s.enterAsOk)
             .putBoolean("physicalVolumeKeys", s.physicalVolumeKeys).putBoolean("notificationActions", s.notificationActions)
-            .putInt("touchpadSensitivity", s.touchpadSensitivity).putFloat("swipeThresholdDp", s.swipeThresholdDp).putBoolean("highContrast", s.highContrast)
+            .putInt("touchpadSensitivity", s.touchpadSensitivity).putFloat("swipeThresholdDp", s.swipeThresholdDp).putBoolean("highContrast", s.highContrast).putBoolean("verboseLog", s.verboseLog)
             .apply()
     }
 

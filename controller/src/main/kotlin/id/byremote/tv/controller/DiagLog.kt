@@ -1,36 +1,62 @@
 package id.byremote.tv.controller
 
+enum class LogLevel { DEBUG, INFO, WARN, ERROR }
+
 /**
  * Log diagnostik lokal (§15 PRD): ring buffer ≤ [maxBytes], tanpa jaringan. Redaksi dua lapis:
  * (1) field bernama sensitif diganti [REDACTED]; (2) IP/MAC dalam nilai apa pun disamarkan.
  * Kunci, token, kode pairing, teks ketikan, dan audio tidak boleh diteruskan sebagai nilai biasa; API ini memaksa penamaan field.
  */
-class DiagLog(private val maxBytes: Int = DEFAULT_MAX_BYTES, private val clock: () -> Long = System::currentTimeMillis) {
-    private val lines = ArrayDeque<String>()
+class DiagLog(
+    private val maxBytes: Int = DEFAULT_MAX_BYTES,
+    private val clock: () -> Long = System::currentTimeMillis,
+    /** Dipanggil untuk setiap baris yang direkam (mis. penulis berkas). Harus cepat dan tidak melempar; kegagalannya diabaikan. */
+    private val sink: ((String) -> Unit)? = null,
+) {
+    private class Entry(val level: LogLevel, val text: String)
+    private val lines = ArrayDeque<Entry>()
+    private var previous: List<String> = emptyList()
     private var bytes = 0
 
+    /** Peristiwa di bawah level ini tidak direkam (DEBUG hanya bila log rinci dinyalakan). */
+    @Volatile var minLevel: LogLevel = LogLevel.INFO
+
     @Synchronized
-    fun log(event: String, fields: Map<String, Any?> = emptyMap()) {
+    fun log(event: String, fields: Map<String, Any?> = emptyMap(), level: LogLevel = LogLevel.INFO) {
+        if (level < minLevel) return
         val rendered = buildString {
-            append(clock()).append(' ').append(if (EVENT_NAME.matches(event)) event else INVALID_EVENT)
+            append(clock()).append(' ').append(level.name).append(' ').append(if (EVENT_NAME.matches(event)) event else INVALID_EVENT)
             for ((k, v) in fields) {
                 val name = k.filter { it.isLetterOrDigit() || it == '_' }.take(MAX_NAME_CHARS).ifEmpty { "_" }
                 append(' ').append(name).append('=')
                 append(if (isSensitiveName(k)) REDACTED else render(v))
             }
         }.take(MAX_LINE_CHARS)
-        lines.addLast(rendered)
+        lines.addLast(Entry(level, rendered))
         bytes += rendered.toByteArray().size + 1
-        while (bytes > maxBytes && lines.isNotEmpty()) bytes -= lines.removeFirst().toByteArray().size + 1
+        while (bytes > maxBytes && lines.isNotEmpty()) bytes -= lines.removeFirst().text.toByteArray().size + 1
+        sink?.let { try { it(rendered) } catch (_: Exception) { /* log tidak boleh menjatuhkan aplikasi */ } }
     }
 
-    @Synchronized fun export(): String = lines.joinToString("\n")
-    @Synchronized fun clear() { lines.clear(); bytes = 0 }
+    /** Memuat baris dari sesi sebelumnya (hasil baca berkas). Baris tak berbentuk log dibuang. */
+    @Synchronized fun preload(old: List<String>) { previous = old.filter { levelOf(it) != null }.takeLast(MAX_PREVIOUS_LINES) }
+
+    /** Baris log (sesi sebelumnya + penanda + sesi ini) pada level ≥ [min], berurutan waktu. */
+    @Synchronized fun lines(min: LogLevel = LogLevel.DEBUG): List<String> {
+        val prev = previous.filter { (levelOf(it) ?: LogLevel.DEBUG) >= min }
+        val cur = lines.filter { it.level >= min }.map { it.text }
+        return if (prev.isEmpty()) cur else prev + PREVIOUS_SESSION_MARKER + cur
+    }
+
+    fun export(min: LogLevel = LogLevel.DEBUG): String = lines(min).joinToString("\n")
+    @Synchronized fun clear() { lines.clear(); previous = emptyList(); bytes = 0 }
     @Synchronized fun sizeBytes(): Int = bytes
 
     companion object {
         const val DEFAULT_MAX_BYTES: Int = 5 * 1024 * 1024
         const val REDACTED = "[REDACTED]"
+        const val PREVIOUS_SESSION_MARKER = "--- akhir sesi sebelumnya ---"
+        private const val MAX_PREVIOUS_LINES = 5_000
         private const val MAX_LINE_CHARS = 2_000
         private const val MAX_NAME_CHARS = 40
         private const val MAX_VALUE_CHARS = 80
@@ -51,9 +77,12 @@ class DiagLog(private val maxBytes: Int = DEFAULT_MAX_BYTES, private val clock: 
         private fun render(v: Any?): String = when (v) {
             null -> "null"
             is Number, is Boolean, is Enum<*> -> v.toString()
-            is String -> mask(v).replace(PAIRING_LIKE, REDACTED).take(MAX_VALUE_CHARS)
+            is String -> mask(v).replace(PAIRING_LIKE, REDACTED).map { if (it.isISOControl()) ' ' else it }.joinToString("").take(MAX_VALUE_CHARS)
             else -> v::class.simpleName ?: "object"
         }
+
+        /** Level pada baris berformat `<ms> <LEVEL> <event> ...`; null bila bukan baris log. */
+        fun levelOf(line: String): LogLevel? = line.split(' ', limit = 3).getOrNull(1)?.let { n -> LogLevel.entries.firstOrNull { it.name == n } }
 
         fun isSensitiveName(name: String): Boolean = SENSITIVE_PARTS.any { name.lowercase().contains(it) }
 

@@ -31,6 +31,10 @@ import id.byremote.tv.controller.ChannelType
 import id.byremote.tv.controller.Command
 import id.byremote.tv.controller.CommandResult
 import id.byremote.tv.controller.DisabledReason
+import id.byremote.tv.controller.SystemReport
+import id.byremote.tv.BuildConfig
+import id.byremote.tv.controller.SystemInfo
+import id.byremote.tv.controller.LogLevel
 import id.byremote.tv.controller.DriverFlags
 import id.byremote.tv.controller.ForgetTv
 import id.byremote.tv.controller.MouseMove
@@ -139,6 +143,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application), Re
 
     init {
         container.sessions.flags = mutableFlags.value
+        container.log.minLevel = if (mutableSettings.value.verboseLog) LogLevel.DEBUG else LogLevel.INFO
         // Status kontrol diturunkan dari kesehatan driver; polling ringan lebih sederhana daripada menggabung banyak StateFlow.
         flow { while (true) { emit(snapshot()); delay(UI_POLL_MS) } }.distinctUntilChanged().onEach { mutableRemoteUi.value = it }.launchIn(viewModelScope)
         viewModelScope.launch { restoreLastTv() }
@@ -161,7 +166,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application), Re
     }
 
     // ---------------- navigasi ----------------
-    fun go(s: Screen) { mutableStack.value = mutableStack.value + s }
+    fun go(s: Screen) { container.log.log("screen_open", mapOf("screen" to s::class.simpleName)); mutableStack.value = mutableStack.value + s }
     fun goBack(): Boolean {
         val st = mutableStack.value
         if (st.size <= 1) return false
@@ -175,6 +180,9 @@ class AppViewModel(application: Application) : AndroidViewModel(application), Re
 
     // ---------------- pengaturan ----------------
     fun updateSettings(s: Settings) {
+        val changed = s.changedFrom(mutableSettings.value)
+        if (changed.isNotEmpty()) container.log.log("settings_changed", mapOf("names" to changed.joinToString(",")))
+        container.log.minLevel = if (s.verboseLog) LogLevel.DEBUG else LogLevel.INFO
         mutableSettings.value = s; store.save(s)
         if (s.defaultNav != mutableNav.value) mutableNav.value = s.defaultNav
     }
@@ -183,7 +191,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application), Re
     fun setWakePortExperimental(on: Boolean) = updateFlags(
         mutableFlags.value.copy(experimental = if (on) mutableFlags.value.experimental + id.byremote.tv.controller.Experimental.WAKE_PORT_6465 else mutableFlags.value.experimental - id.byremote.tv.controller.Experimental.WAKE_PORT_6465),
     )
-    private fun updateFlags(f: DriverFlags) { mutableFlags.value = f; store.saveFlags(f); container.sessions.flags = f }
+    private fun updateFlags(f: DriverFlags) { container.log.log("flags_changed", mapOf("channels" to f.enabledChannels.size, "experimental" to f.experimental.size)); mutableFlags.value = f; store.saveFlags(f); container.sessions.flags = f }
 
     fun forgetAll() = viewModelScope.launch {
         val db = container.database
@@ -283,6 +291,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application), Re
         if (suppressNextPress) { suppressNextPress = false; return }
         viewModelScope.launch {
             val d = container.sessions.press(key)
+            container.log.log("key_press", mapOf("button" to key, "channel" to d?.channel, "result" to (d?.result?.let { it::class.simpleName } ?: "NoController")), LogLevel.DEBUG)
             if (d != null && d.result is CommandResult.Failed) message(R.string.msg_send_failed)
         }
     }
@@ -455,12 +464,13 @@ class AppViewModel(application: Application) : AndroidViewModel(application), Re
             val pairedIds = db.rooms().all().flatMap { r -> db.tvs().byRoom(r.id) }.mapNotNull { it.mdnsId }.toSet()
             launch { delay(DISCOVERY_TIMEOUT_MS); if (mutableFound.value.isEmpty()) mutableTimedOut.value = true }
             try {
+                container.log.log("discovery_start")
                 container.discovery.discover().collect { tv ->
-                    discoveredByName[tv.instanceName] = tv
+                    if (discoveredByName.put(tv.instanceName, tv) == null) container.log.log("discovery_found", mapOf("total" to discoveredByName.size))
                     results.upsert(tv)
                     mutableFound.value = results.listing(pairedIds).map { FoundTv(it.tv.instanceName, it.tv.displayName, maskHost(it.tv.host), it.alreadyPaired) }
                 }
-            } catch (e: IllegalArgumentException) { container.log.log("discovery_failed") } catch (e: SecurityException) { container.log.log("discovery_failed") }
+            } catch (e: IllegalArgumentException) { container.log.log("discovery_failed", level = LogLevel.WARN) } catch (e: SecurityException) { container.log.log("discovery_failed", level = LogLevel.WARN) }
             mutableScanning.value = false
         }
     }
@@ -505,15 +515,16 @@ class AppViewModel(application: Application) : AndroidViewModel(application), Re
             }
             when (outcome) {
                 is PairingOutcome.Paired -> {
+                    container.log.log("pairing_paired")
                     val db = container.database
                     db.tvs().get(tvId)?.let { db.tvs().update(it.copy(certFingerprint = outcome.serverFingerprint)) }
                     db.channels().upsert(ChannelEntity(tvId, ChannelType.REMOTE_V2.name, 0, true, System.currentTimeMillis(), 0, null))
                     pendingTvId = tvId
                     mutableStack.value = mutableStack.value.filter { it != Screen.Pairing && it != Screen.Discovery } + Screen.RoomName
                 }
-                is PairingOutcome.Failed -> { pairingModel.onRejected(outcome.reason); publishPairing(); abortPairing(tvId, keepScreen = true) }
-                PairingOutcome.ConnectionLost -> { publishPairing(lost = true); abortPairing(tvId, keepScreen = true) }
-                PairingOutcome.Cancelled -> abortPairing(tvId)
+                is PairingOutcome.Failed -> { container.log.log("pairing_failed", mapOf("reason" to outcome.reason), LogLevel.WARN); pairingModel.onRejected(outcome.reason); publishPairing(); abortPairing(tvId, keepScreen = true) }
+                PairingOutcome.ConnectionLost -> { container.log.log("pairing_connection_lost", level = LogLevel.WARN); publishPairing(lost = true); abortPairing(tvId, keepScreen = true) }
+                PairingOutcome.Cancelled -> { container.log.log("pairing_cancelled"); abortPairing(tvId) }
             }
         }
     }
@@ -687,12 +698,66 @@ class AppViewModel(application: Application) : AndroidViewModel(application), Re
         mutableTestRunning.value = false
     }
 
-    fun copyReport() { mutableEvents.tryEmit(UiEvent.CopyToClipboard(container.log.export())) }
+    // ---------------- log sistem ----------------
+    /** Baris log pada level ≥ [min], berurutan waktu. */
+    fun logLines(min: LogLevel): List<String> = container.log.lines(min)
+
+    private fun systemInfo(): SystemInfo {
+        val bt = try { BluetoothAdapter.getDefaultAdapter()?.isEnabled } catch (_: SecurityException) { null }
+        val s = mutableSettings.value
+        return SystemInfo(
+            appVersion = BuildConfig.VERSION_NAME, versionCode = BuildConfig.VERSION_CODE, sdk = Build.VERSION.SDK_INT,
+            manufacturer = Build.MANUFACTURER, model = Build.MODEL, locale = java.util.Locale.getDefault().toLanguageTag(),
+            permissions = buildMap {
+                put("RECORD_AUDIO", hasPermission(Manifest.permission.RECORD_AUDIO))
+                if (Build.VERSION.SDK_INT >= 31) put("BLUETOOTH_CONNECT", hasPermission(Manifest.permission.BLUETOOTH_CONNECT))
+                if (Build.VERSION.SDK_INT >= 33) put("POST_NOTIFICATIONS", hasPermission(Manifest.permission.POST_NOTIFICATIONS))
+            },
+            wifiConnected = wifiConnected(), bluetoothOn = bt, hasIrEmitter = container.irTransmitter.hasEmitter,
+            channels = container.sessions.controller.value?.statuses().orEmpty(),
+            settings = mapOf("theme" to s.theme.name, "buttonSize" to s.buttonSize.name, "defaultNav" to s.defaultNav.name, "physicalVolumeKeys" to "${s.physicalVolumeKeys}",
+                "notificationActions" to "${s.notificationActions}", "verboseLog" to "${s.verboseLog}"),
+            flags = mutableFlags.value.toString(),
+        )
+    }
+
+    private fun report(): String = SystemReport.render(systemInfo(), System.currentTimeMillis(), container.log.lines())
+
+    /** Papan klip dibatasi (transaksi Binder ±1 MB): hanya ekor laporan; berkas bagikan memuat semuanya. */
+    fun copyReport() { mutableEvents.tryEmit(UiEvent.CopyToClipboard(report().takeLast(CLIPBOARD_MAX_CHARS))); message(R.string.log_copied) }
+
+    fun shareLog() {
+        viewModelScope.launch(kotlinx.coroutines.Dispatchers.IO) {
+            val text = report()
+            try {
+                val dir = java.io.File(ctx.cacheDir, "logs").apply { mkdirs() }
+                val file = java.io.File(dir, "byremote-log.txt").apply { writeText(text) }
+                val uri = androidx.core.content.FileProvider.getUriForFile(ctx, "${ctx.packageName}.logs", file)
+                val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_STREAM, uri).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                send.clipData = android.content.ClipData.newRawUri("log", uri)
+                container.log.log("log_shared", mapOf("lines" to container.log.lines().size))
+                mutableEvents.tryEmit(UiEvent.Launch(Intent.createChooser(send, ctx.getString(R.string.log_share_title))))
+            } catch (e: java.io.IOException) {
+                container.log.log("log_share_failed", mapOf("type" to e::class.simpleName), LogLevel.WARN); message(R.string.log_share_failed)
+            }
+        }
+    }
+
+    fun clearLog() {
+        container.clearLog()
+        java.io.File(ctx.cacheDir, "logs/byremote-log.txt").delete()
+        message(R.string.log_cleared)
+    }
+
+    fun onPermissionResult(permission: String, granted: Boolean) {
+        container.log.log("permission_result", mapOf("permission" to permission.substringAfterLast('.'), "granted" to granted), if (granted) LogLevel.INFO else LogLevel.WARN)
+    }
 
     override fun onCleared() { micUp() }
 
     private companion object {
         const val UI_POLL_MS = 500L
+        const val CLIPBOARD_MAX_CHARS = 200_000
         const val HOLD_START_MS = 400L
         const val HOLD_REPEAT_MS = 120L
         const val DISCOVERY_TIMEOUT_MS = 15_000L

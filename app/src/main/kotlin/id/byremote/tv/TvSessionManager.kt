@@ -1,5 +1,6 @@
 package id.byremote.tv
 
+import id.byremote.tv.controller.LogLevel
 import id.byremote.tv.controller.Command
 import id.byremote.tv.controller.Dispatch
 import id.byremote.tv.controller.DriverFlags
@@ -53,6 +54,7 @@ class TvSessionManager(private val c: AppContainer) {
     fun activate(tv: TvEntity, irAssetPath: String?, hidAddress: String?) {
         deactivate()
         activeTvId = tv.id
+        c.log.log("tv_activate", mapOf("tv" to tv.id, "paired" to (tv.certFingerprint != null), "ir" to (irAssetPath != null), "hid" to (hidAddress != null)))
         val atv = AtvTvDriver(c.scope)
         val hid = HidTvDriver(c.hidManager, c.hidInput, c.scope)
         val ir = irAssetPath?.let(::loadIr)
@@ -64,6 +66,7 @@ class TvSessionManager(private val c: AppContainer) {
     }
 
     fun deactivate() {
+        activeTvId?.let { c.log.log("tv_deactivate", mapOf("tv" to it)) }
         loop?.cancel(); loop = null
         hidDriver?.close(); hidDriver = null
         currentSession?.close()
@@ -112,6 +115,7 @@ class TvSessionManager(private val c: AppContainer) {
             }
         }
         val opened = session
+        c.log.log("link_attempt", mapOf("state" to state::class.simpleName, "cause" to (state as? LinkState.Closed)?.cause), if (state is LinkState.Ready) LogLevel.INFO else LogLevel.WARN)
         return when (val st = state) {
             LinkState.Ready -> Attempt.Connected { (checkNotNull(opened).link.first { it is LinkState.Closed } as LinkState.Closed).cause }
             is LinkState.Closed -> { opened?.close(); Attempt.Failed(st.cause) }

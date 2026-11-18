@@ -56,3 +56,4 @@ Status: `JVM` = lulus tes unit JVM · `MOCK` = lulus tes terhadap mock · `DEV` 
 | FR-HLT (kesehatan) | controller `HealthChecks` | `HealthChecksTest` | JVM; `tvFoundByDiscovery` nyata TODO |
 | FR-SET (pengaturan, default keputusan pemilik) | controller `Settings`; app `Secondary` | `SettingsModelTest`, `SecondaryScreensTest` | JVM/Robolectric |
 | Power ditahan 0,5 dtk (ADR 0006) | controller `PowerHoldModel`; app `PowerHoldButton` | `PowerHoldModelTest`, `PowerHoldTest` | JVM/Robolectric |
+| Log sistem (ADR 0007; PRD §15) | controller `DiagLog`, `LogFile`, `SystemReport`, `CrashFormat`, `LogView`; app `AppLog`, `LogScreen`, `ByremoteApp` | `LogLevelTest`, `LogFileTest`, `SystemReportTest`, `CrashFormatTest`, `LogViewTest`, `AppLogTest`, `SecondaryScreensTest` | JVM/Robolectric; berkas dan berbagi di perangkat nyata DEV |

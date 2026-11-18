@@ -11,6 +11,7 @@ sealed interface Screen {
     data object Health : Screen
     data object Settings : Screen
     data object About : Screen
+    data object Log : Screen
     data object Kind : Screen
     data object Discovery : Screen
     data object Pairing : Screen

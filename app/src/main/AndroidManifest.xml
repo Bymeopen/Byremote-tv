@@ -34,6 +34,15 @@
             </intent-filter>
         </activity>
 
+        <!-- Hanya untuk membagikan berkas log yang dipilih pengguna (cache/logs); tidak diekspor. -->
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.logs"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/log_share_paths" />
+        </provider>
+
         <service
             android:name=".service.ConnectionService"
             android:exported="false"

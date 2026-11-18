@@ -16,6 +16,9 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalResources
@@ -31,6 +34,7 @@ import id.byremote.tv.ui.screens.HealthScreen
 import id.byremote.tv.ui.screens.IdentityChangedDialog
 import id.byremote.tv.ui.screens.IrWizardScreen
 import id.byremote.tv.ui.screens.KindScreen
+import id.byremote.tv.ui.screens.LogScreen
 import id.byremote.tv.ui.screens.PairingScreen
 import id.byremote.tv.ui.screens.RemoteScreen
 import id.byremote.tv.ui.screens.RoomNameScreen
@@ -112,7 +116,14 @@ private fun Routes(vm: AppViewModel, screen: Screen, canGoBack: Boolean) {
         Screen.Settings -> {
             val flags by vm.flags.collectAsState()
             SettingsScreen(settings, ChannelType.entries.map { ChannelSwitch(it, flags.isEnabled(it)) }, flags.isOn(id.byremote.tv.controller.Experimental.WAKE_PORT_6465),
-                vm::updateSettings, vm::setChannelEnabled, vm::setWakePortExperimental, vm::forgetAll, onAbout = { vm.go(Screen.About) }, onBack = { vm.goBack() })
+                vm::updateSettings, vm::setChannelEnabled, vm::setWakePortExperimental, vm::forgetAll, onAbout = { vm.go(Screen.About) }, onLog = { vm.go(Screen.Log) }, onBack = { vm.goBack() })
+        }
+        Screen.Log -> {
+            var filter by rememberSaveable { androidx.compose.runtime.mutableStateOf(id.byremote.tv.controller.LogLevel.INFO) }
+            var lines by remember { androidx.compose.runtime.mutableStateOf(emptyList<String>()) }
+            // Log hidup: disegarkan berkala selama layar terlihat.
+            LaunchedEffect(filter) { while (true) { lines = vm.logLines(filter); kotlinx.coroutines.delay(2_000) } }
+            LogScreen(id.byremote.tv.controller.ui.LogView.visible(lines), lines.size, filter, { filter = it }, vm::copyReport, vm::shareLog, vm::clearLog, onBack = { vm.goBack() })
         }
         Screen.About -> AboutScreen(BuildConfig.VERSION_NAME, onBack = { vm.goBack() })
     }
