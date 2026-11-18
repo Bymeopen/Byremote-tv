@@ -34,6 +34,11 @@ object AtvKeyMap {
         RemoteKey.PREVIOUS -> RemoteKeyCode.KEYCODE_MEDIA_PREVIOUS
         RemoteKey.CHANNEL_UP -> RemoteKeyCode.KEYCODE_CHANNEL_UP
         RemoteKey.CHANNEL_DOWN -> RemoteKeyCode.KEYCODE_CHANNEL_DOWN
+        RemoteKey.REWIND -> RemoteKeyCode.KEYCODE_MEDIA_REWIND
+        RemoteKey.FAST_FORWARD -> RemoteKeyCode.KEYCODE_MEDIA_FAST_FORWARD
+        RemoteKey.GUIDE -> RemoteKeyCode.KEYCODE_GUIDE
+        RemoteKey.INPUT -> RemoteKeyCode.KEYCODE_TV_INPUT
+        RemoteKey.INFO -> RemoteKeyCode.KEYCODE_INFO
         RemoteKey.DIGIT_0 -> RemoteKeyCode.KEYCODE_0
         RemoteKey.DIGIT_1 -> RemoteKeyCode.KEYCODE_1
         RemoteKey.DIGIT_2 -> RemoteKeyCode.KEYCODE_2
@@ -54,6 +59,7 @@ object AtvKeyMap {
 class AtvTvDriver(private val scope: CoroutineScope) : TvDriver {
     override val channel = ChannelType.REMOTE_V2
     override val capabilities = Cap.entries.toSet() - Cap.MOUSE - Cap.VOICE
+    override val supportedKeys: Set<RemoteKey> = RemoteKey.entries.toSet()
     private val mutableHealth = MutableStateFlow(Health.FAILED)
     override val health: StateFlow<Health> get() = mutableHealth
 

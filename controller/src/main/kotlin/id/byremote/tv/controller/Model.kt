@@ -22,6 +22,8 @@ interface TvDriver {
     val capabilities: Set<Cap>
     /** Kesehatan koneksi menurut driver sendiri (mis. sesi Remote v2 tertutup = FAILED). */
     val health: kotlinx.coroutines.flow.StateFlow<Health>
+    /** Tombol yang benar-benar bisa dikirim saluran ini; null = semua tombol yang kemampuannya didukung. Dipakai UI untuk alasan nonaktif yang akurat. */
+    val supportedKeys: Set<RemoteKey>? get() = null
     suspend fun send(command: Command): CommandResult
 }
 
@@ -63,6 +65,7 @@ enum class RemoteKey(val cap: Cap) {
     POWER(Cap.POWER_OFF), MUTE(Cap.VOLUME), VOL_UP(Cap.VOLUME), VOL_DOWN(Cap.VOLUME),
     UP(Cap.NAV), DOWN(Cap.NAV), LEFT(Cap.NAV), RIGHT(Cap.NAV), OK(Cap.NAV), BACK(Cap.NAV), HOME(Cap.NAV), MENU(Cap.NAV),
     PLAY_PAUSE(Cap.NAV), NEXT(Cap.NAV), PREVIOUS(Cap.NAV), CHANNEL_UP(Cap.NAV), CHANNEL_DOWN(Cap.NAV),
+    REWIND(Cap.NAV), FAST_FORWARD(Cap.NAV), GUIDE(Cap.NAV), INPUT(Cap.NAV), INFO(Cap.NAV),
     DIGIT_0(Cap.NAV), DIGIT_1(Cap.NAV), DIGIT_2(Cap.NAV), DIGIT_3(Cap.NAV), DIGIT_4(Cap.NAV),
     DIGIT_5(Cap.NAV), DIGIT_6(Cap.NAV), DIGIT_7(Cap.NAV), DIGIT_8(Cap.NAV), DIGIT_9(Cap.NAV);
 

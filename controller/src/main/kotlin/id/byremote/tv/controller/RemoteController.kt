@@ -64,6 +64,11 @@ class RemoteController(
     /** Saluran aktif untuk indikator UI (FR-FB-002). */
     fun activeChannel(cap: Cap): ChannelType? = synchronized(lock) { current[cap] }
 
+    /** Status saluran untuk UI (ketersediaan kontrol, chip saluran). */
+    fun statuses(): List<ChannelStatus> = drivers.map { d ->
+        ChannelStatus(d.channel, d.capabilities, d.supportedKeys, d.health.value, flags().isEnabled(d.channel))
+    }
+
     private fun driver(channel: ChannelType) = drivers.firstOrNull { it.channel == channel }
 
     private fun usable(channel: ChannelType, cap: Cap): Boolean {

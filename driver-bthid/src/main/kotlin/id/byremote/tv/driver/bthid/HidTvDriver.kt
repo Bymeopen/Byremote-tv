@@ -53,13 +53,16 @@ object HidKeyMap {
         RemoteKey.DIGIT_7 -> HidKeyboardText.strokeFor('7')?.let { Target.Keyboard(it.keyCode) }
         RemoteKey.DIGIT_8 -> HidKeyboardText.strokeFor('8')?.let { Target.Keyboard(it.keyCode) }
         RemoteKey.DIGIT_9 -> HidKeyboardText.strokeFor('9')?.let { Target.Keyboard(it.keyCode) }
-        RemoteKey.CHANNEL_UP, RemoteKey.CHANNEL_DOWN -> null // tidak ada usage consumer yang dipakai v1
+        // Tidak ada usage consumer yang dipakai v1 untuk tombol berikut; UI menampilkannya nonaktif dengan alasan.
+        RemoteKey.CHANNEL_UP, RemoteKey.CHANNEL_DOWN, RemoteKey.REWIND, RemoteKey.FAST_FORWARD,
+        RemoteKey.GUIDE, RemoteKey.INPUT, RemoteKey.INFO -> null
     }
 }
 
 class HidTvDriver(private val manager: BtHidManager, private val input: HidInput, scope: CoroutineScope) : TvDriver {
     override val channel = ChannelType.BT_HID
     override val capabilities = setOf(Cap.NAV, Cap.VOLUME, Cap.POWER_OFF, Cap.TEXT, Cap.MOUSE)
+    override val supportedKeys: Set<RemoteKey> = RemoteKey.entries.filter { HidKeyMap.targetFor(it) != null }.toSet()
     private val mutableHealth = MutableStateFlow(Health.FAILED)
     override val health: StateFlow<Health> get() = mutableHealth
 

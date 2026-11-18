@@ -25,6 +25,11 @@ object IrKeyNames {
         for (n in listOf("play_pause", "play/pause", "play")) put(n, RemoteKey.PLAY_PAUSE)
         for (n in listOf("ch_next", "ch_up", "channel_up", "ch+", "ch_plus")) put(n, RemoteKey.CHANNEL_UP)
         for (n in listOf("ch_prev", "ch_down", "channel_down", "ch-", "ch_minus")) put(n, RemoteKey.CHANNEL_DOWN)
+        for (n in listOf("rewind", "rew", "rwd", "fast_backward")) put(n, RemoteKey.REWIND)
+        for (n in listOf("fast_forward", "ff", "fwd", "forward")) put(n, RemoteKey.FAST_FORWARD)
+        put("guide", RemoteKey.GUIDE)
+        for (n in listOf("input", "source", "tv_input")) put(n, RemoteKey.INPUT)
+        for (n in listOf("info", "display")) put(n, RemoteKey.INFO)
         RemoteKey.entries.filter { it.name.startsWith("DIGIT_") }.forEach { put(it.name.removePrefix("DIGIT_"), it) }
     }
 
@@ -49,6 +54,7 @@ class IrTvDriver(private val sender: IrSender, private val hasEmitter: () -> Boo
     }
     override val health: StateFlow<Health> = MutableStateFlow(if (hasEmitter() && codes.isNotEmpty()) Health.OK else Health.FAILED)
     private val codeMap = codes
+    override val supportedKeys: Set<RemoteKey> = codes.keys
     private val rc5Toggle = java.util.concurrent.atomic.AtomicBoolean(false)
 
     override suspend fun send(command: Command): CommandResult {

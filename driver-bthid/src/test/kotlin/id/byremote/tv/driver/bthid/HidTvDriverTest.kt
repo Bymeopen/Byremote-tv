@@ -81,7 +81,10 @@ class HidTvDriverTest {
 
     @Test fun everyKeyEitherHasATargetOrIsKnownUnsupported() {
         val unmapped = RemoteKey.entries.filter { HidKeyMap.targetFor(it) == null }
-        assertEquals(listOf(RemoteKey.CHANNEL_UP, RemoteKey.CHANNEL_DOWN), unmapped)
+        assertEquals(
+            listOf(RemoteKey.CHANNEL_UP, RemoteKey.CHANNEL_DOWN, RemoteKey.REWIND, RemoteKey.FAST_FORWARD, RemoteKey.GUIDE, RemoteKey.INPUT, RemoteKey.INFO),
+            unmapped,
+        )
     }
 
     // Regresi (review): platform menolak report tetapi driver melapor sukses.

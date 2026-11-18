@@ -94,9 +94,19 @@ Prinsip render: kontrol tidak didukung → **nonaktif + alasan saat diketuk** (s
 
 Perubahan non-UI yang diperlukan: `ConnectionService` (aksi notifikasi opsional), pembaca pengaturan (SharedPreferences, tanpa dependensi baru), penanganan tombol volume fisik, `HealthChecks`.
 
-## 7. Keputusan untuk pemilik
+## 7. Keputusan
 
-1. **Nada bahasa**: "Anda" (netral, formal) atau "kamu" (santai)? Atau hindari kata ganti bila bisa.
+**Diputuskan pemilik:** (1) **tanpa kata ganti** pada teks UI; kalimat pendek: apa yang terjadi + apa yang dilakukan.
+
+**Default yang saya pakai karena belum dijawab (mudah diubah; beri tahu bila ingin lain):**
+2. Power: tap langsung kirim; tombol dipisah visual dari D-pad, jarak ≥8 dp, di luar zona jempol utama.
+3. Volume fisik ponsel → TV: aktif hanya saat layar Remote terlihat; sakelar di Pengaturan.
+4. M6: irisan inti dulu (Remote, Keyboard, Onboarding/Pairing); sisanya iteratif.
+5. Aksi di notifikasi (Vol±/Play): tampil (sesuai FR-QS-001); sakelar untuk menyembunyikan; "Putuskan" selalu ada.
+
+Pertanyaan asli (untuk arsip):
+
+1. ~~**Nada bahasa**~~ → tanpa kata ganti: "Anda" (netral, formal) atau "kamu" (santai)? Atau hindari kata ganti bila bisa.
 2. **Tombol Power**: tap langsung kirim (cepat) atau tahan 0,5 detik / konfirmasi (aman dari salah tekan)?
 3. **Volume fisik ponsel → TV** saat layar Remote terbuka: aktif default atau mati default?
 4. **Cakupan M6 pertama**: (a) irisan inti dulu (Remote + Keyboard + Onboarding/Pairing), sisanya iteratif; atau (b) semua 9 layar sekaligus.
