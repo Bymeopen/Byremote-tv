@@ -1,0 +1,90 @@
+package id.byremote.tv.driver.bthid
+
+import id.byremote.tv.controller.Cap
+import id.byremote.tv.controller.ChannelType
+import id.byremote.tv.controller.Command
+import id.byremote.tv.controller.CommandResult
+import id.byremote.tv.controller.Health
+import id.byremote.tv.controller.MouseMove
+import id.byremote.tv.controller.RemoteKey
+import id.byremote.tv.controller.TvDriver
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.launch
+
+/** Tombol logis → report HID: consumer control bila ada usage-nya, selain itu tombol keyboard (panah/Enter/digit). */
+object HidKeyMap {
+    sealed interface Target {
+        data class Consumer(val usage: Int) : Target
+        data class Keyboard(val usage: Int) : Target
+    }
+
+    private const val KEY_RIGHT = 0x4F
+    private const val KEY_LEFT = 0x50
+    private const val KEY_DOWN = 0x51
+    private const val KEY_UP = 0x52
+    private const val KEY_ENTER = 0x28
+
+    fun targetFor(key: RemoteKey): Target? = when (key) {
+        RemoteKey.POWER -> Target.Consumer(ConsumerUsage.POWER)
+        RemoteKey.MUTE -> Target.Consumer(ConsumerUsage.MUTE)
+        RemoteKey.VOL_UP -> Target.Consumer(ConsumerUsage.VOLUME_UP)
+        RemoteKey.VOL_DOWN -> Target.Consumer(ConsumerUsage.VOLUME_DOWN)
+        RemoteKey.HOME -> Target.Consumer(ConsumerUsage.HOME)
+        RemoteKey.BACK -> Target.Consumer(ConsumerUsage.BACK)
+        RemoteKey.MENU -> Target.Consumer(ConsumerUsage.MENU)
+        RemoteKey.PLAY_PAUSE -> Target.Consumer(ConsumerUsage.PLAY_PAUSE)
+        RemoteKey.NEXT -> Target.Consumer(ConsumerUsage.NEXT)
+        RemoteKey.PREVIOUS -> Target.Consumer(ConsumerUsage.PREVIOUS)
+        RemoteKey.UP -> Target.Keyboard(KEY_UP)
+        RemoteKey.DOWN -> Target.Keyboard(KEY_DOWN)
+        RemoteKey.LEFT -> Target.Keyboard(KEY_LEFT)
+        RemoteKey.RIGHT -> Target.Keyboard(KEY_RIGHT)
+        RemoteKey.OK -> Target.Keyboard(KEY_ENTER)
+        RemoteKey.DIGIT_0 -> HidKeyboardText.strokeFor('0')?.let { Target.Keyboard(it.keyCode) }
+        RemoteKey.DIGIT_1 -> HidKeyboardText.strokeFor('1')?.let { Target.Keyboard(it.keyCode) }
+        RemoteKey.DIGIT_2 -> HidKeyboardText.strokeFor('2')?.let { Target.Keyboard(it.keyCode) }
+        RemoteKey.DIGIT_3 -> HidKeyboardText.strokeFor('3')?.let { Target.Keyboard(it.keyCode) }
+        RemoteKey.DIGIT_4 -> HidKeyboardText.strokeFor('4')?.let { Target.Keyboard(it.keyCode) }
+        RemoteKey.DIGIT_5 -> HidKeyboardText.strokeFor('5')?.let { Target.Keyboard(it.keyCode) }
+        RemoteKey.DIGIT_6 -> HidKeyboardText.strokeFor('6')?.let { Target.Keyboard(it.keyCode) }
+        RemoteKey.DIGIT_7 -> HidKeyboardText.strokeFor('7')?.let { Target.Keyboard(it.keyCode) }
+        RemoteKey.DIGIT_8 -> HidKeyboardText.strokeFor('8')?.let { Target.Keyboard(it.keyCode) }
+        RemoteKey.DIGIT_9 -> HidKeyboardText.strokeFor('9')?.let { Target.Keyboard(it.keyCode) }
+        RemoteKey.CHANNEL_UP, RemoteKey.CHANNEL_DOWN -> null // tidak ada usage consumer yang dipakai v1
+    }
+}
+
+class HidTvDriver(private val manager: BtHidManager, private val input: HidInput, scope: CoroutineScope) : TvDriver {
+    override val channel = ChannelType.BT_HID
+    override val capabilities = setOf(Cap.NAV, Cap.VOLUME, Cap.POWER_OFF, Cap.TEXT, Cap.MOUSE)
+    private val mutableHealth = MutableStateFlow(Health.FAILED)
+    override val health: StateFlow<Health> get() = mutableHealth
+
+    init {
+        scope.launch {
+            manager.state.collect {
+                mutableHealth.value = when (it) {
+                    is HidState.Connected -> Health.OK
+                    is HidState.Connecting, HidState.Registering, HidState.Registered -> Health.DEGRADED
+                    else -> Health.FAILED
+                }
+            }
+        }
+    }
+
+    override suspend fun send(command: Command): CommandResult {
+        val result = when (command.cap) {
+            Cap.TEXT -> input.typeText(command.payload as? String ?: return CommandResult.Unsupported)
+            Cap.MOUSE -> (command.payload as? MouseMove ?: return CommandResult.Unsupported).let { input.moveMouse(it.dx, it.dy) }
+            Cap.NAV, Cap.VOLUME, Cap.POWER_OFF -> when (val t = HidKeyMap.targetFor(command.payload as? RemoteKey ?: return CommandResult.Unsupported)) {
+                is HidKeyMap.Target.Consumer -> input.pressConsumer(t.usage)
+                is HidKeyMap.Target.Keyboard -> input.pressKeyboardKey(t.usage)
+                null -> return CommandResult.Unsupported
+            }
+            else -> return CommandResult.Unsupported
+        }
+        return if (result is InputResult.Sent) CommandResult.Ok else CommandResult.Failed("tidak terhubung")
+    }
+}

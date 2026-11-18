@@ -1,0 +1,67 @@
+package id.byremote.tv.driver.ir
+
+import id.byremote.tv.controller.Cap
+import id.byremote.tv.controller.ChannelType
+import id.byremote.tv.controller.Command
+import id.byremote.tv.controller.CommandResult
+import id.byremote.tv.controller.Health
+import id.byremote.tv.controller.RemoteKey
+import id.byremote.tv.controller.TvDriver
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+
+/** Nama sinyal pada berkas `.ir` → tombol logis (huruf kecil; beberapa alias umum di basis data). */
+object IrKeyNames {
+    private val BY_NAME: Map<String, RemoteKey> = buildMap {
+        for (n in listOf("power", "pwr")) put(n, RemoteKey.POWER)
+        for (n in listOf("mute", "muting")) put(n, RemoteKey.MUTE)
+        for (n in listOf("vol_up", "volume_up", "vol+", "vol_plus", "volup")) put(n, RemoteKey.VOL_UP)
+        for (n in listOf("vol_dn", "vol_down", "volume_down", "vol-", "vol_minus", "voldown", "vol_dwn")) put(n, RemoteKey.VOL_DOWN)
+        put("up", RemoteKey.UP); put("down", RemoteKey.DOWN); put("left", RemoteKey.LEFT); put("right", RemoteKey.RIGHT)
+        for (n in listOf("ok", "enter", "select")) put(n, RemoteKey.OK)
+        for (n in listOf("back", "return", "exit")) put(n, RemoteKey.BACK)
+        put("home", RemoteKey.HOME)
+        for (n in listOf("menu", "settings")) put(n, RemoteKey.MENU)
+        for (n in listOf("play_pause", "play/pause", "play")) put(n, RemoteKey.PLAY_PAUSE)
+        for (n in listOf("ch_next", "ch_up", "channel_up", "ch+", "ch_plus")) put(n, RemoteKey.CHANNEL_UP)
+        for (n in listOf("ch_prev", "ch_down", "channel_down", "ch-", "ch_minus")) put(n, RemoteKey.CHANNEL_DOWN)
+        RemoteKey.entries.filter { it.name.startsWith("DIGIT_") }.forEach { put(it.name.removePrefix("DIGIT_"), it) }
+    }
+
+    fun keyFor(signalName: String): RemoteKey? = BY_NAME[signalName.trim().lowercase()]
+
+    /** Peta tombol → sinyal dari satu berkas; nama ganda: yang pertama menang. */
+    fun mapSignals(signals: List<IrSignal>): Map<RemoteKey, IrSignal> {
+        val out = LinkedHashMap<RemoteKey, IrSignal>()
+        for (s in signals) keyFor(s.name)?.let { out.putIfAbsent(it, s) }
+        return out
+    }
+}
+
+/**
+ * Driver IR (FR-IR-*). IR tidak punya ack, jadi kesehatan hanya "ada emitter dan ada kode". Bit toggle RC5 berganti
+ * pada setiap penekanan baru supaya penekanan berulang pada tombol sama tidak dianggap pengulangan oleh TV.
+ */
+class IrTvDriver(private val sender: IrSender, private val hasEmitter: () -> Boolean, codes: Map<RemoteKey, IrSignal>) : TvDriver {
+    override val channel = ChannelType.IR
+    override val capabilities: Set<Cap> = buildSet {
+        for ((key, _) in codes) { add(key.cap); if (key == RemoteKey.POWER) add(Cap.POWER_ON) }
+    }
+    override val health: StateFlow<Health> = MutableStateFlow(if (hasEmitter() && codes.isNotEmpty()) Health.OK else Health.FAILED)
+    private val codeMap = codes
+    private var rc5Toggle = false
+
+    override suspend fun send(command: Command): CommandResult {
+        val key = command.payload as? RemoteKey ?: return CommandResult.Unsupported
+        val signal = codeMap[key] ?: return CommandResult.Unsupported
+        val pattern = when (val e = IrEncoder.encode(signal, rc5Toggle)) {
+            is EncodeResult.Encoded -> e.pattern
+            else -> return CommandResult.Unsupported
+        }
+        rc5Toggle = !rc5Toggle
+        return when (sender.send(pattern)) {
+            SendResult.Sent -> CommandResult.Ok
+            SendResult.NoEmitter, SendResult.UnsupportedCarrier, SendResult.TooLong, SendResult.Failed -> CommandResult.Failed("IR gagal")
+        }
+    }
+}

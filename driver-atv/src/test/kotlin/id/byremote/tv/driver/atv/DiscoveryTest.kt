@@ -47,10 +47,7 @@ class DiscoveryTest {
     }
 
     @Test fun tcpProbeDetectsOpenAndClosedPorts() = runBlocking {
-        val open = ServerSocket(0)
-        val port = open.localPort
-        assertTrue(TcpProbe.isOpen("127.0.0.1", port))
-        open.close()
-        assertFalse(TcpProbe.isOpen("127.0.0.1", port))
+        ServerSocket(0).use { assertTrue(TcpProbe.isOpen("127.0.0.1", it.localPort)) }
+        assertFalse(TcpProbe.isOpen("127.0.0.1", 1)) // bukan port ephemeral yang baru ditutup: hindari TCP self-connect
     }
 }

@@ -5,6 +5,7 @@ plugins {
 kotlin { jvmToolchain(21) }
 
 dependencies {
+    api(project(":controller"))
     implementation(libs.coroutines.core)
     testImplementation(libs.kotlin.test)
     testImplementation(libs.coroutines.test)

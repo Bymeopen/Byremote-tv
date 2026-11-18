@@ -25,4 +25,10 @@ android {
 
 dependencies {
     implementation(project(":core-protocol"))
+    implementation(project(":driver-atv"))
+    implementation(project(":driver-ir"))
+    implementation(project(":driver-bthid"))
+    implementation(project(":controller"))
+    implementation(libs.coroutines.core)
+    implementation(libs.coroutines.android)
 }

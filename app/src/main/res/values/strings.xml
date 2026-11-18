@@ -1,3 +1,12 @@
 <resources>
     <string name="app_name">Byremote TV</string>
+    <string name="tile_label">Remote TV</string>
+    <string name="notif_channel_name">Sesi remote</string>
+    <string name="notif_title">Byremote TV terhubung</string>
+    <string name="notif_text">Remote aktif di latar belakang</string>
+    <string name="action_vol_up">Vol +</string>
+    <string name="action_vol_down">Vol −</string>
+    <string name="action_play_pause">Putar/Jeda</string>
+    <string name="action_disconnect">Putuskan</string>
+    <string name="error_fgs_not_allowed">Layanan latar belakang tidak dapat dimulai. Buka aplikasi lalu coba lagi.</string>
 </resources>

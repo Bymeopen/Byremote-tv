@@ -62,9 +62,8 @@ class PairingSessionTest {
     }
 
     @Test fun unreachableTvYieldsConnectionLost() {
-        val port = tv.pairingPort
-        tv.close()
-        val outcome = runBlocking(Dispatchers.Default) { PairingSession("x").pair("127.0.0.1", clientId, port) { null } }
+        // Port 1: di luar rentang ephemeral, jadi tidak bisa terjadi TCP self-connect pada localhost (sumber flaky bila memakai port yang baru ditutup).
+        val outcome = runBlocking(Dispatchers.Default) { PairingSession("x").pair("127.0.0.1", clientId, port = 1) { null } }
         assertEquals(PairingOutcome.ConnectionLost, outcome)
     }
 

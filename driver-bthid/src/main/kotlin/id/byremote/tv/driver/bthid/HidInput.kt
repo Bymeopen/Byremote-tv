@@ -30,6 +30,18 @@ class HidInput(
         return InputResult.Sent(plan.dropped)
     }
 
+    /** Menekan satu tombol keyboard (mis. panah) lalu melepasnya; pelepasan selalu terkirim. */
+    suspend fun pressKeyboardKey(keyCode: Int): InputResult {
+        val address = connectedAddress() ?: return InputResult.NotConnected
+        try {
+            platform.sendReport(address, ReportId.KEYBOARD, HidDescriptors.keyboardReport(0, keyCode))
+            delay(DEFAULT_TAP_MS)
+        } finally {
+            withContext(NonCancellable) { platform.sendReport(address, ReportId.KEYBOARD, HidDescriptors.keyboardRelease()) }
+        }
+        return InputResult.Sent()
+    }
+
     suspend fun pressConsumer(usage: Int, holdMs: Long = DEFAULT_TAP_MS): InputResult {
         val address = connectedAddress() ?: return InputResult.NotConnected
         try {
