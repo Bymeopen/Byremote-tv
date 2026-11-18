@@ -107,6 +107,8 @@ class TvConnection internal constructor(
     /** Mengembalikan jumlah byte terbaca, atau -1 bila peer menutup. SocketTimeoutException berarti idle. */
     suspend fun read(buffer: ByteArray): Int = suspendCancellableCoroutine { cont ->
         // I/O soket tidak bisa diinterupsi: pembatalan harus memutus TCP agar read yang memblokir ikut berhenti.
+        // Membebaskan thread IO yang memblokir pada read. Soket sendiri juga ditutup oleh readLoop saat menerima
+        // CancellationException, jadi efek ini tidak teramati dari luar (mutan ekuivalen untuk tes soket).
         cont.invokeOnCancellation { abort() }
         readerThreads.launch {
             try {

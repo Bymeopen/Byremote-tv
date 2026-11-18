@@ -75,6 +75,8 @@ class MockTv(private val identity: ClientIdentity) : AutoCloseable {
     @Volatile var displayedCode: String? = null
     /** Bila true, TV berhenti membaca dari klien (simulasi TV macet: buffer TCP klien akan penuh). */
     @Volatile var stallReads = false
+    /** Menunda handshake TLS sisi TV pada koneksi kontrol (membuka jendela balapan close() saat open()). */
+    @Volatile var handshakeDelayMs = 0L
     val pongs = LinkedBlockingQueue<Int>()
     /** Turun ke nol saat TV melihat klien menutup koneksi kontrol (EOF). */
     val clientClosed = java.util.concurrent.CountDownLatch(1)
@@ -180,6 +182,11 @@ class MockTv(private val identity: ClientIdentity) : AutoCloseable {
         "%02x".format(digest(client, server, "a1b2")[0].toInt() and 0xFF) + "a1b2"
 
     private fun control(sock: SSLSocket) {
+        try { controlSession(sock) } finally { clientClosed.countDown() } // juga bila tulis awal gagal karena klien sudah menutup
+    }
+
+    private fun controlSession(sock: SSLSocket) {
+        if (handshakeDelayMs > 0) Thread.sleep(handshakeDelayMs)
         val out = sock.outputStream
         clientSocket = sock; clientOut = out
         val all = RemoteFeature.PING or RemoteFeature.KEY or RemoteFeature.IME or RemoteFeature.VOICE or RemoteFeature.POWER or RemoteFeature.VOLUME or RemoteFeature.APP_LINK
@@ -192,7 +199,7 @@ class MockTv(private val identity: ClientIdentity) : AutoCloseable {
                 .setTextFieldStatus(RemoteTextFieldStatus.newBuilder().setCounterField(imeFieldCounter))).build().toByteArray())
             write(out, RemoteMessage.newBuilder().setRemoteStart(RemoteStart.newBuilder().setStarted(startOn)).build().toByteArray())
         }
-        try { controlFrames(sock, out) } finally { clientClosed.countDown() }
+        controlFrames(sock, out)
     }
 
     private fun controlFrames(sock: SSLSocket, out: java.io.OutputStream) {

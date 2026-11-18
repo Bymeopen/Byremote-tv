@@ -231,4 +231,16 @@ class ControlSessionTest {
         assertTrue(tv.barrier()); assertTrue(tv.keys.isEmpty())
         s.close()
     }
+
+    // Regresi (review): close() saat connect masih berjalan tidak boleh meninggalkan soket dan pembaca hidup.
+    @Test fun closeWhileOpenIsStillConnectingClosesTheLateSocket() = run {
+        tv.handshakeDelayMs = 700
+        val s = session()
+        val opening = scope.launch { s.connect() }
+        kotlinx.coroutines.delay(250)
+        assertEquals(LinkState.Closed(CloseCause.LOCAL_CLOSE), s.close())
+        opening.join()
+        assertEquals(LinkState.Closed(CloseCause.LOCAL_CLOSE), s.link.value)
+        assertTrue(tv.clientClosed.await(5, java.util.concurrent.TimeUnit.SECONDS), "soket yang selesai terhubung setelah close() tidak ditutup")
+    }
 }
