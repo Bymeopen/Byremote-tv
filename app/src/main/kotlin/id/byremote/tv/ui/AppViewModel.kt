@@ -68,6 +68,7 @@ import id.byremote.tv.driver.atv.DiscoveryResults
 import id.byremote.tv.driver.atv.LinkState
 import id.byremote.tv.driver.atv.PairingOutcome
 import id.byremote.tv.driver.bthid.HidKeyboardText
+import id.byremote.tv.driver.ir.SendResult
 import id.byremote.tv.driver.atv.TvPresence
 import id.byremote.tv.driver.atv.PairingSession
 import id.byremote.tv.driver.atv.ProbeResult
@@ -525,7 +526,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application), Re
             val pairedTvs = db.rooms().all().flatMap { r -> db.tvs().byRoom(r.id) }
             val pairedIds = pairedTvs.mapNotNull { it.mdnsId }.toSet()
             val pairedHosts = pairedTvs.filter { it.certFingerprint != null }.mapNotNull { it.lastIp }.toSet()
-            launch { delay(DISCOVERY_TIMEOUT_MS); if (mutableFound.value.isEmpty()) mutableTimedOut.value = true }
+            launch { delay(DISCOVERY_TIMEOUT_MS); if (mutableFound.value.isEmpty()) { mutableTimedOut.value = true; container.log.log("discovery_timeout", mapOf("seconds" to DISCOVERY_TIMEOUT_MS / 1000), LogLevel.WARN) } }
             try {
                 container.log.log("discovery_start")
                 container.discovery.discover().collect { tv ->
@@ -534,6 +535,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application), Re
                     mutableFound.value = results.listing(pairedIds, pairedHosts).map { FoundTv(it.tv.instanceName, it.tv.displayName, maskHost(it.tv.host), it.alreadyPaired) }
                 }
             } catch (e: IllegalArgumentException) { container.log.log("discovery_failed", level = LogLevel.WARN) } catch (e: SecurityException) { container.log.log("discovery_failed", level = LogLevel.WARN) }
+            container.log.log("discovery_end", mapOf("total" to discoveredByName.size))
             mutableScanning.value = false
         }
     }
@@ -658,6 +660,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application), Re
     fun requestDiscoverable() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && !hasPermission(Manifest.permission.BLUETOOTH_CONNECT)) { mutableHidProblem.value = HidProblem.PERMISSION_MISSING; return }
         mutableHidProblem.value = null
+        container.log.log("bt_discoverable_requested")
         mutableEvents.tryEmit(UiEvent.Launch(Intent(BluetoothAdapter.ACTION_REQUEST_DISCOVERABLE)))
     }
 
@@ -693,7 +696,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application), Re
             val path = "tv/$brand/$f"
             path to FlipperIrParser.parse(ctx.assets.open(path).bufferedReader().use { it.readText() })
         }
-        wizard = CodeTrialWizard(IrCandidates.from(files)).also { publishWizard(it) }
+        wizard = CodeTrialWizard(IrCandidates.from(files)).also { publishWizard(it); container.log.log("ir_wizard_brand", mapOf("brand" to brand, "files" to files.size, "emitter" to container.irTransmitter.hasEmitter)) }
     }
 
     private fun publishWizard(w: CodeTrialWizard) {
@@ -704,9 +707,17 @@ class AppViewModel(application: Application) : AndroidViewModel(application), Re
         }
     }
 
-    fun irSend() { val p = wizard?.currentPattern() ?: return; viewModelScope.launch { container.irSender.send(p) } }
-    fun irWorked() { wizard?.let { it.answer(true); publishWizard(it) } }
-    fun irNext() { wizard?.let { it.answer(false); publishWizard(it) } }
+    fun irSend() {
+        val p = wizard?.currentPattern() ?: return
+        viewModelScope.launch {
+            val r = container.irSender.send(p)
+            // Hasil pengiriman dulu dibuang: tanpa emitter atau pola ditolak, pengguna menekan "Kirim" tanpa umpan balik apa pun.
+            container.log.log("ir_wizard_send", mapOf("result" to r::class.simpleName), if (r == SendResult.Sent) LogLevel.INFO else LogLevel.WARN)
+            if (r != SendResult.Sent) message(R.string.msg_ir_send_failed)
+        }
+    }
+    fun irWorked() { wizard?.let { container.log.log("ir_wizard_answer", mapOf("worked" to true)); it.answer(true); publishWizard(it) } }
+    fun irNext() { wizard?.let { container.log.log("ir_wizard_answer", mapOf("worked" to false)); it.answer(false); publishWizard(it) } }
 
     fun irFinish() = viewModelScope.launch {
         val label = foundCandidateLabel ?: return@launch
@@ -806,7 +817,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application), Re
         val bt = try { BluetoothAdapter.getDefaultAdapter()?.isEnabled } catch (_: SecurityException) { null }
         val s = mutableSettings.value
         return SystemInfo(
-            appVersion = BuildConfig.VERSION_NAME, versionCode = BuildConfig.VERSION_CODE, sdk = Build.VERSION.SDK_INT,
+            appVersion = BuildConfig.VERSION_NAME, buildId = "${BuildConfig.GIT_ID} (${if (BuildConfig.DEBUG) "debug" else "release"})", versionCode = BuildConfig.VERSION_CODE, sdk = Build.VERSION.SDK_INT,
             manufacturer = Build.MANUFACTURER, model = Build.MODEL, locale = java.util.Locale.getDefault().toLanguageTag(),
             permissions = buildMap {
                 put("RECORD_AUDIO", hasPermission(Manifest.permission.RECORD_AUDIO))

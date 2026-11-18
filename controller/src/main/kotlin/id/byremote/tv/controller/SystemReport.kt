@@ -3,6 +3,8 @@ package id.byremote.tv.controller
 /** Potret keadaan sistem untuk laporan. Sengaja tanpa pengenal perangkat (serial, ID iklan/Android) dan tanpa IP/MAC. */
 data class SystemInfo(
     val appVersion: String,
+    /** Identitas build: commit git + jenis (debug/release). Nama versi sama di semua build rc, jadi tanpa ini laporan tidak bisa dikaitkan ke APK tertentu. */
+    val buildId: String,
     val versionCode: Int,
     val sdk: Int,
     val manufacturer: String,
@@ -23,7 +25,7 @@ object SystemReport {
         fun v(x: String) = DiagLog.mask(x).map { if (it.isISOControl()) ' ' else it }.joinToString("").take(120)
         appendLine("Byremote TV - laporan sistem")
         appendLine("waktu_ms=$nowMs")
-        appendLine("aplikasi=${v(info.appVersion)} (${info.versionCode})")
+        appendLine("aplikasi=${v(info.appVersion)} (${info.versionCode}) build=${v(info.buildId)}")
         appendLine("android_sdk=${info.sdk} perangkat=${v(info.manufacturer)} ${v(info.model)} bahasa=${v(info.locale)}")
         appendLine("wifi=${info.wifiConnected ?: "tidak diketahui"} bluetooth=${info.bluetoothOn ?: "tidak diketahui"} emitter_ir=${info.hasIrEmitter}")
         appendLine("izin: " + info.permissions.entries.sortedBy { it.key }.joinToString(" ") { "${v(it.key)}=${if (it.value) "ya" else "tidak"}" })

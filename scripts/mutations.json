@@ -230,5 +230,13 @@
   "to": "const val MEDIUM_MS = 400",
   "task": ":controller:test",
   "note": "gerak melebihi batas 200 ms"
+ },
+ {
+  "id": "ctl-trim-level",
+  "file": "controller/src/main/kotlin/id/byremote/tv/controller/MemoryTrim.kt",
+  "from": "trimLevel == 10 || trimLevel == 15 -> LogLevel.WARN",
+  "to": "trimLevel >= 10 -> LogLevel.WARN",
+  "task": ":controller:test",
+  "note": "UI_HIDDEN/BACKGROUND kembali dicatat sebagai peringatan"
  }
 ]

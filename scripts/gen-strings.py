@@ -154,6 +154,7 @@ s("shortcuts_err_link_empty", "Tautan wajib diisi", "Link is required"); s("shor
 s("shortcuts_err_duplicate", "Nama sudah dipakai pintasan lain", "Another shortcut already uses this name"); s("shortcuts_err_too_many", "Maksimal 24 pintasan", "At most 24 shortcuts")
 s("disc_probe_not_lan", "Alamat harus berada di jaringan lokal, contoh 192.168.1.20", "The address must be on the local network, for example 192.168.1.20")
 s("msg_forget_failed", "TV gagal dilupakan sepenuhnya. Coba lagi", "Could not fully forget the TV. Try again")
+s("msg_ir_send_failed", "Kode IR gagal dikirim. Periksa pemancar IR ponsel", "Could not send the IR code. Check the phone IR emitter")
 s("msg_app_launch_failed", "Tautan gagal dikirim ke TV", "Could not send the link to the TV")
 # --- log sistem (diagnostik lokal)
 s("cd_touchpad_fullscreen", "Touchpad layar penuh", "Full-screen touchpad")

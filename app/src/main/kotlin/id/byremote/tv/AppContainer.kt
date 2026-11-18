@@ -76,7 +76,7 @@ class AppContainer(val context: Context, private val appLog: AppLog) {
     }
 
     init {
-        log.log("app_start", mapOf("version" to BuildConfig.VERSION_NAME, "sdk" to android.os.Build.VERSION.SDK_INT))
+        log.log("app_start", mapOf("version" to BuildConfig.VERSION_NAME, "build" to BuildConfig.GIT_ID, "sdk" to android.os.Build.VERSION.SDK_INT))
         watchNetwork()
     }
 

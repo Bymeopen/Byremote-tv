@@ -110,7 +110,7 @@ class LogFileTest {
 
 class SystemReportTest {
     private fun info(model: String = "Pixel 7") = SystemInfo(
-        "1.0.0", 1, 34, "Google", model, "id-ID",
+        "1.0.0", "abc1234-dirty (debug)", 1, 34, "Google", model, "id-ID",
         mapOf("RECORD_AUDIO" to false, "BLUETOOTH_CONNECT" to true), true, null, false,
         listOf(ChannelStatus(ChannelType.REMOTE_V2, setOf(Cap.NAV), setOf(RemoteKey.OK), Health.OK, true)),
         mapOf("theme" to "SYSTEM"), "eksperimental=[]",
@@ -118,7 +118,7 @@ class SystemReportTest {
 
     @Test fun headerListsSystemStateAndLogBelow() {
         val r = SystemReport.render(info(), 123L, listOf("1 INFO a", "2 WARN b"))
-        for (x in listOf("android_sdk=34", "Google Pixel 7", "wifi=true", "bluetooth=tidak diketahui", "emitter_ir=false", "RECORD_AUDIO=tidak", "BLUETOOTH_CONNECT=ya", "REMOTE_V2 health=OK terhubung=true", "(2 baris)")) assertTrue(r.contains(x), x)
+        for (x in listOf("build=abc1234-dirty (debug)", "android_sdk=34", "Google Pixel 7", "wifi=true", "bluetooth=tidak diketahui", "emitter_ir=false", "RECORD_AUDIO=tidak", "BLUETOOTH_CONNECT=ya", "REMOTE_V2 health=OK terhubung=true", "(2 baris)")) assertTrue(r.contains(x), x)
         assertTrue(r.endsWith("2 WARN b\n"))
     }
 
@@ -139,4 +139,17 @@ class CrashFormatTest {
     }
 
     @Test fun frameCountIsBounded() = assertTrue(CrashFormat.fields(RuntimeException(), 2).keys.count { it.startsWith("f") } <= 2)
+}
+
+class MemoryTrimTest {
+    // Regresi: UI_HIDDEN/BACKGROUND (rutin saat aplikasi masuk latar) dulu dicatat WARN sehingga log tampak penuh tekanan memori.
+    @Test fun routineBackgroundSignalsAreNotWarningsButRealPressureIs() {
+        assertEquals(LogLevel.DEBUG, MemoryTrim.levelFor(20)); assertEquals(LogLevel.DEBUG, MemoryTrim.levelFor(40)); assertEquals(LogLevel.DEBUG, MemoryTrim.levelFor(5))
+        assertEquals(LogLevel.WARN, MemoryTrim.levelFor(10)); assertEquals(LogLevel.WARN, MemoryTrim.levelFor(15))
+        assertEquals(LogLevel.INFO, MemoryTrim.levelFor(60)); assertEquals(LogLevel.INFO, MemoryTrim.levelFor(80))
+    }
+
+    @Test fun namesAreReadableAndUnknownLevelsKeepTheirNumber() {
+        assertEquals("UI_HIDDEN", MemoryTrim.nameOf(20)); assertEquals("BACKGROUND", MemoryTrim.nameOf(40)); assertEquals("LEVEL_7", MemoryTrim.nameOf(7))
+    }
 }

@@ -5,6 +5,7 @@ import android.net.nsd.NsdManager
 import android.net.nsd.NsdServiceInfo
 import android.net.wifi.WifiManager
 import id.byremote.tv.controller.DiagLog
+import id.byremote.tv.controller.LogLevel
 import id.byremote.tv.driver.atv.DiscoveredTv
 import id.byremote.tv.protocol.MdnsTxt
 import kotlinx.coroutines.channels.awaitClose
@@ -29,6 +30,8 @@ class NsdDiscovery(private val context: Context, private val log: DiagLog) {
         val wifi = context.applicationContext.getSystemService(Context.WIFI_SERVICE) as WifiManager
         val lock = wifi.createMulticastLock(LOCK_TAG).apply { setReferenceCounted(false); acquire() }
         val resolveMutex = Mutex()
+        val seen = java.util.concurrent.atomic.AtomicInteger(); val resolvedCount = java.util.concurrent.atomic.AtomicInteger()
+        log.log("nsd_lock_acquired", level = LogLevel.DEBUG)
 
         // Beberapa perangkat tidak pernah memanggil callback resolve; tanpa batas waktu mutex macet dan resolusi lain ikut tertahan.
         suspend fun resolve(info: NsdServiceInfo): NsdServiceInfo? = withTimeoutOrNull(RESOLVE_TIMEOUT_MS) { suspendCancellableCoroutine { cont ->
@@ -43,14 +46,17 @@ class NsdDiscovery(private val context: Context, private val log: DiagLog) {
         } }
 
         val listener = object : NsdManager.DiscoveryListener {
-            override fun onDiscoveryStarted(serviceType: String) = Unit
-            override fun onDiscoveryStopped(serviceType: String) = Unit
+            override fun onDiscoveryStarted(serviceType: String) { log.log("nsd_started", mapOf("type" to serviceType)) }
+            override fun onDiscoveryStopped(serviceType: String) { log.log("nsd_stopped", level = LogLevel.DEBUG) }
             override fun onStartDiscoveryFailed(serviceType: String, errorCode: Int) { log.log("nsd_start_failed", mapOf("error" to errorCode)); close() }
             override fun onStopDiscoveryFailed(serviceType: String, errorCode: Int) { log.log("nsd_stop_failed", mapOf("error" to errorCode)) }
-            override fun onServiceLost(serviceInfo: NsdServiceInfo) = Unit
+            override fun onServiceLost(serviceInfo: NsdServiceInfo) { log.log("nsd_service_lost", level = LogLevel.DEBUG) }
             override fun onServiceFound(serviceInfo: NsdServiceInfo) {
+                log.log("nsd_service_found", mapOf("count" to seen.incrementAndGet()))
                 launch {
-                    val resolved = resolveMutex.withLock { resolve(serviceInfo) } ?: return@launch
+                    // Tanpa log ini, resolusi yang habis waktu (5 dtk) tampak sama dengan "tidak ada TV".
+                    val resolved = resolveMutex.withLock { resolve(serviceInfo) } ?: run { log.log("nsd_resolve_none", level = LogLevel.WARN); return@launch }
+                    log.log("nsd_resolved", mapOf("count" to resolvedCount.incrementAndGet(), "port" to resolved.port, "hasHost" to (resolved.host != null)))
                     // Alamat IPv6 link-local memuat "%wlan0"; scope tidak berguna untuk koneksi dan tidak boleh ikut tersimpan.
                     val host = resolved.host?.hostAddress?.substringBefore('%') ?: return@launch
                     trySend(DiscoveredTv(resolved.serviceName, resolved.serviceName, host, resolved.port, MdnsTxt.wakePort(resolved.attributes)))
@@ -72,6 +78,7 @@ class NsdDiscovery(private val context: Context, private val log: DiagLog) {
         }
         launch { kotlinx.coroutines.delay(MAX_DISCOVERY_MS); close() }
         awaitClose {
+            log.log("nsd_closed", mapOf("found" to seen.get(), "resolved" to resolvedCount.get()))
             try { nsd.stopServiceDiscovery(listener) } catch (e: IllegalArgumentException) { log.log("nsd_not_running") }
             if (lock.isHeld) lock.release()
         }

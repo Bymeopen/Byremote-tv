@@ -14,6 +14,11 @@ android {
         targetSdk = 36 // FR-SET-003: jangan naik ke 37 sebelum alur izin jaringan lokal selesai
         versionCode = 1
         versionName = "1.0.0-rc"
+        // Identitas build untuk laporan/log: commit + tanda "-dirty" bila ada perubahan belum dicommit. Nama versi sama di semua build rc.
+        val gitId: String = try {
+            providers.exec { commandLine("git", "describe", "--always", "--dirty", "--abbrev=8"); isIgnoreExitValue = true }.standardOutput.asText.get().trim().ifEmpty { "unknown" }
+        } catch (e: Exception) { "unknown" }
+        buildConfigField("String", "GIT_ID", "\"$gitId\"")
     }
 
     lint {

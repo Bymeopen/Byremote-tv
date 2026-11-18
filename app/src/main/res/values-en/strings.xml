@@ -219,6 +219,7 @@
     <string name="shortcuts_err_too_many">At most 24 shortcuts</string>
     <string name="disc_probe_not_lan">The address must be on the local network, for example 192.168.1.20</string>
     <string name="msg_forget_failed">Could not fully forget the TV. Try again</string>
+    <string name="msg_ir_send_failed">Could not send the IR code. Check the phone IR emitter</string>
     <string name="msg_app_launch_failed">Could not send the link to the TV</string>
     <string name="cd_touchpad_fullscreen">Full-screen touchpad</string>
     <string name="log_title">System log</string>
