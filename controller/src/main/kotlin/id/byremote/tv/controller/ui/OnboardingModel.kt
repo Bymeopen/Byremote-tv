@@ -50,7 +50,16 @@ object OnboardingModel {
         null -> OnboardingStep.KIND
     }
 
-    /** Jalur Google TV: KIND → DISCOVERY → PAIRING → ROOM_NAME → remote. Jumlah layar sampai remote pertama (FR-ONB-001 ≤3 layar interaktif). */
+    /**
+     * Jumlah langkah sampai remote pertama untuk indikator "Langkah n dari N" (tanpa layar nama ruangan: nama bawaan dipakai, FR-ONB-001 ≤3).
+     * Google TV dan "tidak tahu" melewati penemuan dan kode (3); Samsung/LG dan TV biasa hanya satu langkah setelah memilih jenis (2).
+     */
+    fun totalSteps(kind: TvKind): Int = when (kind) {
+        TvKind.GOOGLE_TV, TvKind.UNKNOWN -> 3
+        TvKind.SAMSUNG_LG, TvKind.NON_SMART -> 2
+    }
+
+    /** Jalur Google TV: KIND → DISCOVERY → PAIRING → remote (nama ruangan bawaan; ROOM_NAME tidak lagi ditampilkan). Jumlah layar sampai remote pertama (FR-ONB-001 ≤3 layar interaktif). */
     fun googleTvPath(): List<OnboardingStep> = listOf(OnboardingStep.KIND, OnboardingStep.DISCOVERY, OnboardingStep.PAIRING, OnboardingStep.DONE)
 
     const val DEFAULT_ROOM_NAME_KEY = "living_room"

@@ -1,6 +1,16 @@
 package id.byremote.tv.ui
 
 import androidx.activity.compose.BackHandler
+import id.byremote.tv.controller.ui.NavDirection
+import id.byremote.tv.controller.ui.Motion
+import androidx.compose.animation.togetherWith
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
@@ -38,7 +48,6 @@ import id.byremote.tv.ui.screens.KindScreen
 import id.byremote.tv.ui.screens.LogScreen
 import id.byremote.tv.ui.screens.PairingScreen
 import id.byremote.tv.ui.screens.RemoteScreen
-import id.byremote.tv.ui.screens.RoomNameScreen
 import id.byremote.tv.ui.screens.SettingsScreen
 import id.byremote.tv.ui.screens.ShortcutsScreen
 import id.byremote.tv.ui.screens.TouchpadFullScreen
@@ -64,7 +73,20 @@ fun AppRoot(vm: AppViewModel, onEvent: (UiEvent) -> Unit) {
     ByremoteTheme(settings) {
         Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
             Box(Modifier.fillMaxSize()) {
-                Routes(vm, screen, canGoBack = stack.size > 1)
+                // Transisi layar menurut arah tumpukan: maju geser masuk dari kanan, mundur dari kiri, ganti = pudar. ≤200 ms; mengikuti skala animasi sistem.
+                AnimatedContent(
+                    targetState = ScreenKey(stack.size, screen),
+                    transitionSpec = {
+                        val spec = tween<Float>(Motion.MEDIUM_MS, easing = FastOutSlowInEasing)
+                        val slide = tween<androidx.compose.ui.unit.IntOffset>(Motion.MEDIUM_MS, easing = FastOutSlowInEasing)
+                        when (NavDirection.of(initialState.depth, targetState.depth)) {
+                            NavDirection.FORWARD -> (slideInHorizontally(slide) { it / 5 } + fadeIn(spec)) togetherWith (slideOutHorizontally(slide) { -it / 8 } + fadeOut(tween(Motion.SHORT_MS)))
+                            NavDirection.BACK -> (slideInHorizontally(slide) { -it / 5 } + fadeIn(spec)) togetherWith (slideOutHorizontally(slide) { it / 8 } + fadeOut(tween(Motion.SHORT_MS)))
+                            NavDirection.REPLACE -> fadeIn(spec) togetherWith fadeOut(tween(Motion.SHORT_MS))
+                        }
+                    },
+                    label = "screen",
+                ) { key -> Routes(vm, key.screen, canGoBack = key.depth > 1) }
                 SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).windowInsetsPadding(WindowInsets.navigationBars).padding(bottom = 96.dp))
                 val changed by vm.identityChanged.collectAsState()
                 changed?.let { IdentityChangedDialog(it.name, onRepair = vm::repairIdentity, onDismiss = vm::dismissIdentityChanged) }
@@ -94,7 +116,8 @@ private fun Routes(vm: AppViewModel, screen: Screen, canGoBack: Boolean) {
             val rooms by vm.pickerRooms.collectAsState()
             TvPickerScreen(rooms, onSelect = vm::selectTv, onAdd = vm::startAddFlow, onRename = vm::renameTv, onForget = vm::forgetTv, onBack = { vm.goBack() })
         }
-        Screen.Kind -> KindScreen(vm.kindCards(), vm::chooseKind, onBack = if (canGoBack) ({ vm.goBack() }) else null)
+        Screen.Kind -> KindScreen(vm.kindCards(), vm.hasIrEmitter(), vm::chooseKind, onBack = if (canGoBack) ({ vm.goBack() }) else null,
+            onSettings = { vm.go(Screen.Settings) }, onLog = { vm.go(Screen.Log) }, onAbout = { vm.go(Screen.About) })
         Screen.Discovery -> {
             val found by vm.found.collectAsState(); val scanning by vm.scanning.collectAsState(); val timedOut by vm.timedOut.collectAsState(); val probe by vm.probe.collectAsState()
             DiscoveryScreen(found, scanning, vm.ssid(), noWifi = !vm.wifiConnected(), permissionMissing = false, timedOut = timedOut, probe = probe,
@@ -104,7 +127,6 @@ private fun Routes(vm: AppViewModel, screen: Screen, canGoBack: Boolean) {
             val p by vm.pairing.collectAsState()
             PairingScreen(p.tvName, p.code, p.error, p.connectionLost, p.busy, vm::pairingKey, vm::pairingBackspace, vm::pairingSubmit, onCancel = { vm.goBack() }, retryable = p.retryable, onRetry = vm::retryPairing)
         }
-        Screen.RoomName -> RoomNameScreen(androidx.compose.ui.res.stringResource(id.byremote.tv.R.string.room_hint), vm::finishRoomName)
         Screen.BluetoothGuide -> {
             val problem by vm.hidProblem.collectAsState()
             BluetoothGuideScreen(problem, vm::requestDiscoverable, vm::grantBluetooth, vm::connectBluetooth, onBack = { vm.goBack() })
@@ -137,3 +159,6 @@ private fun Routes(vm: AppViewModel, screen: Screen, canGoBack: Boolean) {
         Screen.About -> AboutScreen(BuildConfig.VERSION_NAME, onBack = { vm.goBack() })
     }
 }
+
+/** Kunci transisi: layar + kedalaman tumpukan (kedalaman menentukan arah geser). */
+private data class ScreenKey(val depth: Int, val screen: Screen)

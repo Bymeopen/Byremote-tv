@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Tanpa ActionBar bawaan sistem: seluruh layar digambar Compose (judul sendiri). Tanpa tema ini muncul bilah hitam ganda berjudul nama aplikasi. -->
+    <style name="Theme.Byremote" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/window_bg</item>
+    </style>
+</resources>

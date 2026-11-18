@@ -29,6 +29,7 @@ class PairingCodeModel {
 
     companion object {
         /** Susunan tombol keypad. */
-        val KEYS: List<Char> = ('0'..'9') + ('A'..'F')
+        /** Urutan papan angka heksadesimal 4×4 mengikuti contoh desain: 1-2-3-A, 4-5-6-B, 7-8-9-C, D-E-F-0. */
+        val KEYS: List<Char> = "123A456B789CDEF0".toList()
     }
 }

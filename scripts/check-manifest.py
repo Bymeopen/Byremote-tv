@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Memeriksa manifest APK: (1) backup dikecualikan sepenuhnya, (2) tidak debuggable, (3) komponen yang diekspor hanya yang diizinkan.
 
-(1) allowBackup=false, dan dataExtractionRules (cloud-backup + device-transfer) serta fullBackupContent harus mengecualikan domain
+(0) tema aplikasi diatur (tanpa ActionBar bawaan), (1) allowBackup=false, dan dataExtractionRules (cloud-backup + device-transfer) serta fullBackupContent harus mengecualikan domain
     root, file, database, sharedpref, external (kredensial dan pin sertifikat tidak boleh ikut backup/transfer, PRD §11).
 (3) Hanya: MainActivity (peluncur), RemoteTileService (dilindungi BIND_QUICK_SETTINGS_TILE), dan ProfileInstallReceiver milik androidx
     (dilindungi DUMP). Komponen lain yang exported=true membuat skrip gagal.
@@ -57,6 +57,7 @@ def check(manifest_text, rules_by_id, resources_text=""):
     app = apps[0]["attrs"]
     if app.get("allowBackup") != "false": problems.append(f"allowBackup harus false (nilai: {app.get('allowBackup')})")
     if app.get("debuggable") == "true": problems.append("aplikasi debuggable")
+    if not app.get("theme"): problems.append("android:theme tidak diatur pada <application>: tema bawaan sistem menampilkan ActionBar ganda di atas layar Compose")
     if app.get("usesCleartextTraffic") == "true": problems.append("usesCleartextTraffic=true")
     for attr in ("fullBackupContent", "dataExtractionRules"):
         rid = app.get(attr)

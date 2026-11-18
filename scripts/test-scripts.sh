@@ -108,7 +108,7 @@ A='http://schemas.android.com/apk/res/android'
 mkman() { # dir allowBackup extra-komponen
   local d="$1"; mkdir -p "$d"
   { echo "N: android=$A (line=2)"; echo "  E: manifest (line=2)"; echo "    E: application (line=4)"
-    echo "      A: $A:allowBackup(0x01010280)=$2"; echo "      A: $A:fullBackupContent(0x010104eb)=@0x7f0b0000"; echo "      A: $A:dataExtractionRules(0x0101063e)=@0x7f0b0001"
+    echo "      A: $A:allowBackup(0x01010280)=$2"; [ "${NOTHEME:-0}" = 1 ] || echo "      A: $A:theme(0x01010000)=@0x7f0c0000"; echo "      A: $A:fullBackupContent(0x010104eb)=@0x7f0b0000"; echo "      A: $A:dataExtractionRules(0x0101063e)=@0x7f0b0001"
     echo "        E: activity (line=6)"; echo "          A: $A:name(0x01010003)=\"id.byremote.tv.MainActivity\" (Raw: \"id.byremote.tv.MainActivity\")"; echo "          A: $A:exported(0x01010010)=true"
     echo "        E: service (line=9)"; echo "          A: $A:name(0x01010003)=\"id.byremote.tv.service.RemoteTileService\" (Raw: \"x\")"; echo "          A: $A:permission(0x01010006)=\"android.permission.BIND_QUICK_SETTINGS_TILE\" (Raw: \"x\")"; echo "          A: $A:exported(0x01010010)=true"
     printf "%b" "$3"; } > "$d/manifest.txt"
@@ -122,6 +122,8 @@ mkrules() { # dir cloud-domains transfer-domains full-domains
 ALL="root file database sharedpref external"
 mkman "$T/man_ok" false ""; mkrules "$T/man_ok" "$ALL" "$ALL" "$ALL"
 expect "manifest dengan backup penuh dikecualikan lulus" 0 python3 "$here/check-manifest.py" --from-dir "$T/man_ok"
+NOTHEME=1 mkman "$T/man_nt" false ""; mkrules "$T/man_nt" "$ALL" "$ALL" "$ALL"
+expect "aplikasi tanpa android:theme gagal (ActionBar bawaan)" nonzero python3 "$here/check-manifest.py" --from-dir "$T/man_nt"
 mkman "$T/man_bk" true ""; mkrules "$T/man_bk" "$ALL" "$ALL" "$ALL"
 expect "allowBackup=true gagal" nonzero python3 "$here/check-manifest.py" --from-dir "$T/man_bk"
 mkman "$T/man_c" false ""; mkrules "$T/man_c" "root file database sharedpref" "$ALL" "$ALL"

@@ -482,6 +482,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application), Re
     fun onAppStopped() { micUp(); holdEnd() }
 
     // ---------------- onboarding ----------------
+    fun hasIrEmitter(): Boolean = container.irTransmitter.hasEmitter
     fun kindCards() = OnboardingModel.cards(container.irTransmitter.hasEmitter, BluetoothAdapter.getDefaultAdapter() != null)
 
     fun startAddFlow() { mutableStack.value = mutableStack.value.filter { it == Screen.Remote }.ifEmpty { listOf(Screen.Remote) } + Screen.Kind }
@@ -601,7 +602,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application), Re
                     db.tvs().get(tvId)?.let { db.tvs().update(it.copy(certFingerprint = outcome.serverFingerprint)) }
                     db.channels().upsert(ChannelEntity(tvId, ChannelType.REMOTE_V2.name, 0, true, System.currentTimeMillis(), 0, null))
                     pendingTvId = tvId
-                    mutableStack.value = mutableStack.value.filter { it != Screen.Pairing && it != Screen.Discovery } + Screen.RoomName
+                    finishOnboarding()
                 }
                 is PairingOutcome.Failed -> {
                     container.log.log("pairing_failed", mapOf("reason" to outcome.reason), LogLevel.WARN)
@@ -643,13 +644,11 @@ class AppViewModel(application: Application) : AndroidViewModel(application), Re
         return rooms.firstOrNull()?.id ?: db.rooms().insert(RoomEntity(name = ctx.getString(R.string.room_hint)))
     }
 
-    fun finishRoomName(name: String) = viewModelScope.launch {
-        val id = pendingTvId ?: return@launch
-        val db = container.database
-        val rooms = db.rooms().all()
-        val roomId = rooms.firstOrNull { it.name.equals(name, ignoreCase = true) }?.id ?: db.rooms().insert(RoomEntity(name = name))
-        db.tvs().get(id)?.let { db.tvs().update(it.copy(roomId = roomId)); activate(it.copy(roomId = roomId)) }
+    /** Akhir onboarding: TV yang baru dipasangkan langsung diaktifkan (layar Remote). Ruangan memakai nama bawaan; tidak ada layar tambahan (FR-ONB-001 ≤3 langkah). */
+    private suspend fun finishOnboarding() {
+        val id = pendingTvId ?: return
         pendingTvId = null
+        container.database.tvs().get(id)?.let { activate(it) }
     }
 
     // ---- Bluetooth
@@ -674,7 +673,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application), Re
         val tvId = db.tvs().insert(TvEntity(roomId = defaultRoomId(), name = ctx.getString(R.string.chip_bluetooth), brand = "", os = "", lastIp = null, macWifi = null, macLan = null, mdnsId = null, certFingerprint = null))
         db.channels().upsert(ChannelEntity(tvId, ChannelType.BT_HID.name, 1, true, null, 0, "mac=$mac"))
         pendingTvId = tvId
-        mutableStack.value = mutableStack.value.filter { it != Screen.BluetoothGuide } + Screen.RoomName
+        finishOnboarding()
     }
 
     // ---- wizard IR
@@ -715,7 +714,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application), Re
         val tvId = db.tvs().insert(TvEntity(roomId = defaultRoomId(), name = ctx.getString(R.string.chip_ir), brand = label.split('/').getOrElse(1) { "" }, os = "", lastIp = null, macWifi = null, macLan = null, mdnsId = null, certFingerprint = null))
         db.channels().upsert(ChannelEntity(tvId, ChannelType.IR.name, 2, true, null, 0, "ir=$label"))
         pendingTvId = tvId
-        mutableStack.value = mutableStack.value.filter { it != Screen.IrWizard } + Screen.RoomName
+        finishOnboarding()
     }
 
     // ---------------- kesehatan ----------------

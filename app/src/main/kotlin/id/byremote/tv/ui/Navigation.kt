@@ -16,7 +16,6 @@ sealed interface Screen {
     data object Kind : Screen
     data object Discovery : Screen
     data object Pairing : Screen
-    data object RoomName : Screen
     data object BluetoothGuide : Screen
     data object IrWizard : Screen
 }

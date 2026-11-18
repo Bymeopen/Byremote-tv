@@ -1,5 +1,6 @@
 package id.byremote.tv.ui.screens
 
+import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.Orientation
@@ -96,7 +97,7 @@ fun KeyboardSheet(
     @Suppress("UNUSED_EXPRESSION") positionTick; @Suppress("UNUSED_EXPRESSION") recompose
     val position = model.position
 
-    Column(modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surface, RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp))) {
+    Column(modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surface, RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp)).animateContentSize(androidx.compose.animation.core.tween(id.byremote.tv.controller.ui.Motion.MEDIUM_MS))) {
         val toggleLabel = stringResource(R.string.cd_sheet_toggle)
         val handleLabel = stringResource(R.string.cd_sheet_handle)
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -123,7 +124,8 @@ fun KeyboardSheet(
                 val tabs = listOf(SheetTab.KEYBOARD to (KeyboardIcon to R.string.tab_keyboard), SheetTab.NUMBERS to (NumbersIcon to R.string.tab_numbers), SheetTab.MEDIA to (PlayIcon to R.string.tab_media), SheetTab.APPS to (AppsIcon to R.string.tab_apps))
                 for ((t, v) in tabs) {
                     val label = stringResource(v.second)
-                    KeyButton(label = null, description = label, icon = v.first, enabled = true, onClick = { tab = t.ordinal; if (t != SheetTab.KEYBOARD) { model.onNonKeyboardTabSelected(); recompose++ } }, onDisabledTap = {}, modifier = Modifier.weight(1f), height = Sizes.MIN_TOUCH.dp, haptics = haptics)
+                    val shortLabel = if (t == SheetTab.NUMBERS) stringResource(R.string.tab_numbers_short) else label
+                    KeyButton(label = shortLabel, description = label, icon = v.first, enabled = true, stacked = true, onClick = { tab = t.ordinal; if (t != SheetTab.KEYBOARD) { model.onNonKeyboardTabSelected(); recompose++ } }, onDisabledTap = {}, modifier = Modifier.weight(1f), height = Sizes.MIN_TOUCH.dp, haptics = haptics)
                 }
             }
             val current = SheetTab.entries[tab]

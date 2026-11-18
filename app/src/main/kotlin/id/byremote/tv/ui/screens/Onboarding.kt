@@ -1,6 +1,35 @@
 package id.byremote.tv.ui.screens
 
 import androidx.compose.foundation.border
+import id.byremote.tv.controller.ui.Motion
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.animateColorAsState
+import id.byremote.tv.ui.theme.LocalStatusColors
+import id.byremote.tv.ui.components.CloseIcon
+import id.byremote.tv.ui.components.CheckIcon
+import id.byremote.tv.controller.ui.OnboardingModel
+import androidx.compose.material3.RadioButton
+import androidx.compose.foundation.selection.selectable
+import id.byremote.tv.ui.components.BackIcon
+import id.byremote.tv.controller.ui.Radius
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.draw.clip
+import androidx.compose.material3.Icon
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -59,24 +88,74 @@ private fun noteText(n: CardNote): String? = when (n) {
     CardNote.NO_USABLE_CHANNEL -> stringResource(R.string.note_no_channel)
 }
 
-/** Langkah 1: jenis TV. Kartu ≥72 dp; kartu tanpa saluran tetap bisa diketuk untuk melihat alasannya. */
+/** Judul langkah: "Langkah n dari N", pertanyaan/judul, dan keterangan singkat (mengikuti contoh desain pemilik). */
 @Composable
-fun KindScreen(cards: List<TvKindCard>, onChoose: (TvKindCard) -> Unit, onBack: (() -> Unit)?) {
-    ScreenScaffold(stringResource(R.string.onb_title_kind), onBack) {
-        for (c in cards) {
-            val shape = RoundedCornerShape(16.dp)
-            val title = kindTitle(c.kind)
-            Column(
-                Modifier.fillMaxWidth().heightIn(min = Sizes.TV_CARD_MIN.dp).border(1.dp, MaterialTheme.colorScheme.outline, shape).clickable(role = Role.Button) { onChoose(c) }.padding(Spacing.L.dp),
-                verticalArrangement = Arrangement.spacedBy(Spacing.XS.dp),
-            ) {
-                Text(title, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
-                Text(kindSub(c.kind), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                noteText(c.note)?.let { Hint(it, error = c.note == CardNote.NO_USABLE_CHANNEL) }
+private fun StepHeader(step: Int, total: Int, headline: String, sub: String?) {
+    Column(verticalArrangement = Arrangement.spacedBy(Spacing.XS.dp)) {
+        Text(stringResource(R.string.step_of, step, total), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(headline, style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onBackground, modifier = Modifier.semantics { heading() })
+        sub?.let { Text(it, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+    }
+}
+
+/**
+ * Langkah 1: jenis TV. Satu kartu terpilih (radio) lalu tombol "Lanjut" di dasar; jumlah langkah mengikuti jalur kartu terpilih.
+ * Baris kecil di bawah (Pengaturan, Log sistem, Tentang) menjaga log dan pengaturan terjangkau sebelum ada TV terpasang.
+ * Kartu ≥72 dp; kartu tanpa saluran tetap bisa dipilih untuk melihat alasannya.
+ */
+@Composable
+fun KindScreen(
+    cards: List<TvKindCard>, irEmitter: Boolean, onChoose: (TvKindCard) -> Unit, onBack: (() -> Unit)?,
+    onSettings: () -> Unit = {}, onLog: () -> Unit = {}, onAbout: () -> Unit = {},
+) {
+    var selected by rememberSaveable { mutableStateOf(0) }
+    val current = cards.getOrNull(selected) ?: return
+    Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing).padding(horizontal = Spacing.L.dp)) {
+        Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(Spacing.M.dp)) {
+            if (onBack != null) KeyButton(null, stringResource(R.string.cd_back), BackIcon, true, onBack, {}, height = Sizes.MIN_TOUCH.dp)
+            else Spacer(Modifier.height(Spacing.XL.dp))
+            StepHeader(1, OnboardingModel.totalSteps(current.kind), stringResource(R.string.kind_question), stringResource(R.string.kind_hint))
+            Spacer(Modifier.height(Spacing.XS.dp))
+            cards.forEachIndexed { i, c -> KindCard(c, i == selected) { selected = i } }
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.S.dp), modifier = Modifier.padding(top = Spacing.S.dp)) {
+                Icon(if (irEmitter) CheckIcon else CloseIcon, contentDescription = null, tint = if (irEmitter) LocalStatusColors.current.success else MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(20.dp))
+                Text(stringResource(if (irEmitter) R.string.kind_ir_yes else R.string.kind_ir_no), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
+        }
+        PrimaryAction(stringResource(R.string.action_continue), { onChoose(current) }, Modifier.padding(top = Spacing.S.dp))
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
+            FooterLink(stringResource(R.string.settings_title), onSettings)
+            FooterLink(stringResource(R.string.log_title), onLog)
+            FooterLink(stringResource(R.string.kind_about_short), onAbout)
         }
     }
 }
+
+@Composable
+private fun KindCard(c: TvKindCard, selected: Boolean, onSelect: () -> Unit) {
+    val shape = RoundedCornerShape(Radius.MEDIUM.dp)
+    // Pemilihan beralih halus (warna garis, tebal garis, rona latar) alih-alih berubah mendadak.
+    val borderColor by animateColorAsState(if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline, tween(Motion.MEDIUM_MS), label = "kindBorder")
+    val borderWidth by animateDpAsState(if (selected) 2.dp else 1.dp, tween(Motion.MEDIUM_MS), label = "kindBorderWidth")
+    val fill by animateColorAsState(if (selected) lerp(MaterialTheme.colorScheme.surface, MaterialTheme.colorScheme.primary, 0.08f) else MaterialTheme.colorScheme.surface, tween(Motion.MEDIUM_MS), label = "kindFill")
+    Row(
+        Modifier.fillMaxWidth().heightIn(min = Sizes.TV_CARD_MIN.dp).clip(shape).background(fill)
+            .border(borderWidth, borderColor, shape)
+            .selectable(selected = selected, role = Role.RadioButton, onClick = onSelect).padding(Spacing.L.dp),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.M.dp),
+    ) {
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Spacing.XS.dp)) {
+            Text(kindTitle(c.kind), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
+            Text(kindSub(c.kind), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            noteText(c.note)?.let { Hint(it, error = c.note == CardNote.NO_USABLE_CHANNEL) }
+        }
+        RadioButton(selected = selected, onClick = null)
+    }
+}
+
+@Composable
+private fun FooterLink(label: String, onClick: () -> Unit) =
+    TextButton(onClick, Modifier.heightIn(min = Sizes.MIN_TOUCH.dp)) { Text(label, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary) }
 
 class FoundTv(val id: String, val name: String, val maskedHost: String, val alreadyPaired: Boolean)
 
@@ -90,6 +169,7 @@ fun DiscoveryScreen(
 ) {
     var ipDialog by rememberSaveable { mutableStateOf(false) }
     ScreenScaffold(stringResource(R.string.disc_title), onBack) {
+        Text(stringResource(R.string.step_of, 2, 3), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
         when {
             noWifi -> Hint(stringResource(R.string.disc_no_wifi), error = true)
             permissionMissing -> { Hint(stringResource(R.string.disc_permission), error = true); PrimaryAction(stringResource(R.string.disc_grant), onGrant) }
@@ -139,37 +219,46 @@ private fun pairError(f: PairingFailure) = stringResource(
 
 /** Langkah 3: keypad heksadesimal besar; hanya 0-9/A-F tersedia. Kode salah ditolak lokal sebelum dikirim. */
 @Composable
-fun PairingScreen(tvName: String, code: String, error: PairingFailure?, connectionLost: Boolean, busy: Boolean, onKey: (Char) -> Unit, onBackspace: () -> Unit, onSubmit: () -> Unit, onCancel: () -> Unit, retryable: Boolean = false, onRetry: () -> Unit = {}) {
-    ScreenScaffold(stringResource(R.string.pair_title), onCancel) {
-        Text(tvName, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
-        Hint(stringResource(R.string.pair_instruction))
-        val codeDescription = stringResource(R.string.cd_pair_code, code.ifEmpty { "-" }.toCharArray().joinToString(" "))
-        Row(Modifier.fillMaxWidth().semantics { contentDescription = codeDescription }, horizontalArrangement = Arrangement.spacedBy(Spacing.S.dp)) {
-            for (i in 0 until 6) Box(
-                Modifier.weight(1f).heightIn(min = Sizes.TV_CARD_MIN.dp).border(2.dp, if (i == code.length) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline, RoundedCornerShape(8.dp)),
-                contentAlignment = Alignment.Center,
-            ) { Text(code.getOrNull(i)?.toString() ?: "", style = MaterialTheme.typography.titleLarge, fontFamily = FontFamily.Monospace, color = MaterialTheme.colorScheme.onSurface) }
+fun PairingScreen(
+    tvName: String, code: String, error: PairingFailure?, connectionLost: Boolean, busy: Boolean,
+    onKey: (Char) -> Unit, onBackspace: () -> Unit, onSubmit: () -> Unit, onCancel: () -> Unit, retryable: Boolean = false, onRetry: () -> Unit = {},
+) {
+    Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing).padding(horizontal = Spacing.L.dp)) {
+        Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(Spacing.M.dp)) {
+            KeyButton(null, stringResource(R.string.cd_back), BackIcon, true, onCancel, {}, height = Sizes.MIN_TOUCH.dp)
+            StepHeader(3, 3, stringResource(R.string.pair_headline), stringResource(R.string.pair_sub, tvName))
+            val codeDescription = stringResource(R.string.cd_pair_code, code.ifEmpty { "-" }.toCharArray().joinToString(" "))
+            Row(Modifier.fillMaxWidth().semantics(mergeDescendants = true) { contentDescription = codeDescription }, horizontalArrangement = Arrangement.spacedBy(Spacing.S.dp)) {
+                for (i in 0 until 6) {
+                    val shape = RoundedCornerShape(Radius.MEDIUM.dp)
+                    val active = i == code.length
+                    val borderColor by animateColorAsState(if (active) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline, tween(Motion.SHORT_MS), label = "codeBorder")
+                    val borderWidth by animateDpAsState(if (active) 2.dp else 1.dp, tween(Motion.SHORT_MS), label = "codeBorderWidth")
+                    val ch = code.getOrNull(i)
+                    // Karakter yang baru diketik muncul dengan sedikit membesar (pegas), bukan tiba-tiba.
+                    val pop by animateFloatAsState(if (ch != null) 1f else 0.6f, spring(dampingRatio = 0.5f, stiffness = Spring.StiffnessMedium), label = "codePop")
+                    Box(
+                        Modifier.weight(1f).heightIn(min = Sizes.TV_CARD_MIN.dp).background(MaterialTheme.colorScheme.primaryContainer, shape).border(borderWidth, borderColor, shape),
+                        contentAlignment = Alignment.Center,
+                    ) { Text(ch?.toString() ?: "", style = MaterialTheme.typography.titleLarge, fontFamily = FontFamily.Monospace, color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.graphicsLayer { scaleX = pop; scaleY = pop; alpha = if (ch != null) 1f else 0f }) }
+                }
+            }
+            error?.let { Hint(pairError(it), error = true) }
+            if (connectionLost) Hint(stringResource(R.string.pair_timeout), error = true)
+            if (!retryable) {
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Text(stringResource(R.string.pair_charset_hint), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1f))
+                    TextButton(onBackspace, Modifier.heightIn(min = Sizes.MIN_TOUCH.dp), enabled = !busy && code.isNotEmpty()) { Text(stringResource(R.string.action_delete), style = MaterialTheme.typography.labelLarge) }
+                }
+                for (row in PairingCodeModel.KEYS.chunked(4)) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.S.dp)) {
+                    for (k in row) KeyButton(k.toString(), stringResource(R.string.cd_hex_key, k.toString()), null, !busy && code.length < 6, { onKey(k) }, {}, Modifier.weight(1f), height = Sizes.DPAD_SEGMENT_MIN.dp,
+                        labelStyle = MaterialTheme.typography.titleLarge.copy(fontFamily = FontFamily.Monospace))
+                }
+            }
         }
-        error?.let { Hint(pairError(it), error = true) }
-        if (connectionLost) Hint(stringResource(R.string.pair_timeout), error = true)
-        if (retryable) { PrimaryAction(stringResource(R.string.action_retry), onRetry); return@ScreenScaffold } // sesi sudah berakhir: keypad tidak berguna sampai dicoba lagi
-        for (row in PairingCodeModel.KEYS.chunked(4)) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.S.dp)) {
-            for (k in row) KeyButton(k.toString(), stringResource(R.string.cd_hex_key, k.toString()), null, !busy && code.length < 6, { onKey(k) }, {}, Modifier.weight(1f), height = Sizes.DPAD_SEGMENT_MIN.dp)
-        }
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.S.dp)) {
-            SecondaryAction(stringResource(R.string.action_delete), onBackspace, Modifier.weight(1f), enabled = !busy && code.isNotEmpty())
-            PrimaryAction(stringResource(if (busy) R.string.pair_connecting else R.string.action_pair), onSubmit, Modifier.weight(2f), enabled = !busy && code.length == 6)
-        }
-    }
-}
-
-/** Langkah terakhir: nama ruangan (opsional; bawaan "Ruang Tamu"). */
-@Composable
-fun RoomNameScreen(defaultName: String, onDone: (String) -> Unit) {
-    var name by rememberSaveable { mutableStateOf(defaultName) }
-    ScreenScaffold(stringResource(R.string.room_title), null) {
-        OutlinedTextField(name, { name = it }, singleLine = true, modifier = Modifier.fillMaxWidth(), label = { Text(stringResource(R.string.room_hint)) })
-        PrimaryAction(stringResource(R.string.action_done), { onDone(name.trim().ifEmpty { defaultName }) })
+        // Sesi berakhir (koneksi hilang / TV menolak sebelum ada kode): keypad tidak berguna, tawarkan "Coba lagi".
+        if (retryable) PrimaryAction(stringResource(R.string.action_retry), onRetry, Modifier.padding(vertical = Spacing.S.dp))
+        else PrimaryAction(stringResource(if (busy) R.string.pair_connecting else R.string.action_pair), onSubmit, Modifier.padding(vertical = Spacing.S.dp), enabled = !busy && code.length == 6)
     }
 }
 

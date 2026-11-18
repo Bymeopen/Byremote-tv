@@ -2,6 +2,12 @@ package id.byremote.tv.ui.screens
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.border
+import androidx.compose.foundation.background
+import id.byremote.tv.controller.ui.Motion
+import id.byremote.tv.controller.ui.Radius
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.rememberScrollState
@@ -23,6 +29,7 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -132,12 +139,14 @@ fun RemoteScreen(
 private fun TopBar(tvName: String, state: RemoteUiState, settings: Settings, actions: RemoteActions) {
     val pick = stringResource(R.string.cd_tv_picker, tvName)
     Row(Modifier.fillMaxWidth().heightIn(min = Sizes.TOP_BAR.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.S.dp)) {
+        val pill = RoundedCornerShape(Radius.FULL.dp)
         Row(
-            Modifier.weight(1f).heightIn(min = Sizes.MIN_TOUCH.dp).semantics { role = Role.Button; contentDescription = pick }.clickable(onClick = actions::openTvPicker),
+            Modifier.weight(1f).heightIn(min = Sizes.MIN_TOUCH.dp).clip(pill).background(MaterialTheme.colorScheme.primaryContainer).border(1.dp, MaterialTheme.colorScheme.outline, pill)
+                .semantics { role = Role.Button; contentDescription = pick }.clickable(onClick = actions::openTvPicker).padding(horizontal = Spacing.M.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text(tvName, style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onBackground, maxLines = 1)
-            androidx.compose.material3.Icon(DropDownIcon, null, tint = MaterialTheme.colorScheme.onBackground)
+            Text(tvName, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onPrimaryContainer, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+            androidx.compose.material3.Icon(DropDownIcon, null, tint = MaterialTheme.colorScheme.onPrimaryContainer)
         }
         StatusChip(state.chip, chipText(state.chip), onClick = actions::openHealth)
         val power = state.key(RemoteKey.POWER); val powerOn = state.cap(Cap.POWER_ON)
@@ -156,7 +165,7 @@ private fun Dpad(state: RemoteUiState, settings: Settings, actions: RemoteAction
     DpadRing(
         zone(RemoteKey.UP, ArrowUpIcon, stringResource(R.string.cd_up)), zone(RemoteKey.DOWN, ArrowDownIcon, stringResource(R.string.cd_down)),
         zone(RemoteKey.LEFT, ArrowLeftIcon, stringResource(R.string.cd_left)), zone(RemoteKey.RIGHT, ArrowRightIcon, stringResource(R.string.cd_right)),
-        zone(RemoteKey.OK, id.byremote.tv.ui.components.CheckIcon, stringResource(R.string.cd_ok)),
+        DpadZone(RemoteKey.OK, id.byremote.tv.ui.components.CheckIcon, stringResource(R.string.cd_ok), state.key(RemoteKey.OK).enabled, label = stringResource(R.string.label_ok)),
         onTap = actions::press, onDisabledTap = { k -> state.key(k).reason?.let(actions::showReason) },
         onHoldStart = { if (settings.holdToRepeat) actions.holdStart(it) }, onHoldEnd = { if (settings.holdToRepeat) actions.holdEnd() },
         modifier = modifier, haptics = settings.haptics,
@@ -167,22 +176,18 @@ private fun Dpad(state: RemoteUiState, settings: Settings, actions: RemoteAction
 private fun SystemRow(state: RemoteUiState, settings: Settings, actions: RemoteActions, h: androidx.compose.ui.unit.Dp) {
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.S.dp)) {
         val back = state.key(RemoteKey.BACK); val home = state.key(RemoteKey.HOME); val menu = state.key(RemoteKey.MENU)
-        KeyButton(null, stringResource(R.string.cd_back), BackIcon, back.enabled, { actions.press(RemoteKey.BACK) }, { back.reason?.let(actions::showReason) }, Modifier.weight(1f), h, settings.haptics)
-        KeyButton(null, stringResource(R.string.cd_home), HomeIcon, home.enabled, { actions.press(RemoteKey.HOME) }, { home.reason?.let(actions::showReason) }, Modifier.weight(1f), h, settings.haptics)
-        KeyButton(null, stringResource(R.string.cd_menu), MenuIcon, menu.enabled, { actions.press(RemoteKey.MENU) }, { menu.reason?.let(actions::showReason) }, Modifier.weight(1f), h, settings.haptics)
+        KeyButton(stringResource(R.string.cd_back), stringResource(R.string.cd_back), BackIcon, back.enabled, { actions.press(RemoteKey.BACK) }, { back.reason?.let(actions::showReason) }, Modifier.weight(1f), h, settings.haptics, stacked = true)
+        KeyButton(stringResource(R.string.cd_home), stringResource(R.string.cd_home), HomeIcon, home.enabled, { actions.press(RemoteKey.HOME) }, { home.reason?.let(actions::showReason) }, Modifier.weight(1f), h, settings.haptics, stacked = true)
+        KeyButton(stringResource(R.string.cd_menu), stringResource(R.string.cd_menu), MenuIcon, menu.enabled, { actions.press(RemoteKey.MENU) }, { menu.reason?.let(actions::showReason) }, Modifier.weight(1f), h, settings.haptics, stacked = true)
         val voice = state.cap(Cap.VOICE); val text = state.cap(Cap.TEXT)
         val micEnabled = voice.enabled || text.enabled
-        KeyButton(null, stringResource(R.string.cd_mic), MicIcon, micEnabled, {}, { (voice.reason ?: text.reason)?.let(actions::showReason) }, Modifier.weight(1f), h, settings.haptics, a11yOnClick = actions::micToggle, onHoldStart = actions::micDown, onHoldEnd = actions::micUp)
+        KeyButton(stringResource(R.string.label_mic), stringResource(R.string.cd_mic), MicIcon, micEnabled, {}, { (voice.reason ?: text.reason)?.let(actions::showReason) }, Modifier.weight(1f), h, settings.haptics, a11yOnClick = actions::micToggle, stacked = true, onHoldStart = actions::micDown, onHoldEnd = actions::micUp)
     }
 }
 
 @Composable
 private fun VolumeRow(state: RemoteUiState, settings: Settings, actions: RemoteActions, h: androidx.compose.ui.unit.Dp) {
     Column(verticalArrangement = Arrangement.spacedBy(Spacing.XS.dp)) {
-        state.volume?.let { v ->
-            val progress = if (v.max > 0) v.level.toFloat() / v.max else 0f
-            LinearProgressIndicator(progress = { progress }, modifier = Modifier.fillMaxWidth().semantics { contentDescription = "${v.level}/${v.max}" }, color = MaterialTheme.colorScheme.primary, trackColor = MaterialTheme.colorScheme.primaryContainer)
-        }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.S.dp)) {
             val down = state.key(RemoteKey.VOL_DOWN); val mute = state.key(RemoteKey.MUTE); val up = state.key(RemoteKey.VOL_UP)
             KeyButton(null, stringResource(R.string.cd_vol_down), VolumeDownIcon, down.enabled, { actions.press(RemoteKey.VOL_DOWN) }, { down.reason?.let(actions::showReason) }, Modifier.weight(1f), h, settings.haptics,
@@ -190,6 +195,12 @@ private fun VolumeRow(state: RemoteUiState, settings: Settings, actions: RemoteA
             KeyButton(null, stringResource(R.string.cd_mute), MuteIcon, mute.enabled, { actions.press(RemoteKey.MUTE) }, { mute.reason?.let(actions::showReason) }, Modifier.weight(1f), h, settings.haptics)
             KeyButton(null, stringResource(R.string.cd_vol_up), VolumeUpIcon, up.enabled, { actions.press(RemoteKey.VOL_UP) }, { up.reason?.let(actions::showReason) }, Modifier.weight(1f), h, settings.haptics,
                 onHoldStart = if (settings.holdToRepeat) ({ actions.holdStart(RemoteKey.VOL_UP) }) else null, onHoldEnd = if (settings.holdToRepeat) actions::holdEnd else null)
+        }
+        state.volume?.let { v ->
+            val target = if (v.max > 0) v.level.toFloat() / v.max else 0f
+            val progress by androidx.compose.animation.core.animateFloatAsState(target, androidx.compose.animation.core.tween(Motion.MEDIUM_MS), label = "volume")
+            LinearProgressIndicator(progress = { progress }, modifier = Modifier.fillMaxWidth().semantics { contentDescription = "${v.level}/${v.max}" }, color = MaterialTheme.colorScheme.primary, trackColor = MaterialTheme.colorScheme.primaryContainer)
+            Text(stringResource(R.string.vol_label, v.level), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.align(Alignment.End))
         }
     }
 }

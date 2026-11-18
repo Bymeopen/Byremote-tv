@@ -1,6 +1,13 @@
 package id.byremote.tv.ui.components
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -9,6 +16,7 @@ import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.waitForUpOrCancellation
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -86,15 +94,24 @@ fun KeyButton(
     onHoldEnd: (() -> Unit)? = null,
     /** Aksi untuk layanan aksesibilitas bila berbeda dari [onClick] (mis. tombol tahan-bicara: TalkBack tidak bisa menahan, jadi ketuk = mulai/berhenti). */
     a11yOnClick: (() -> Unit)? = null,
+    /** Ikon di atas label (baris tombol sistem dan tab panel, mengikuti contoh desain). */
+    stacked: Boolean = false,
+    labelStyle: androidx.compose.ui.text.TextStyle? = null,
 ) {
     val haptic = LocalHapticFeedback.current
-    val shape = RoundedCornerShape(id.byremote.tv.controller.ui.Radius.SMALL.dp)
+    val shape = RoundedCornerShape(id.byremote.tv.controller.ui.Radius.MEDIUM.dp)
+    // Umpan balik sentuh: skala pegas + warna menuju aksen. Hanya transformasi gambar, tata letak tidak bergeser.
+    var pressed by remember { mutableStateOf(false) }
+    val scale by animateFloatAsState(if (pressed && enabled) Motion.PRESS_SCALE else 1f, spring(dampingRatio = 0.55f, stiffness = Spring.StiffnessMedium), label = "keyScale")
+    val base = MaterialTheme.colorScheme.primaryContainer
+    val fill by animateColorAsState(if (pressed && enabled) lerp(base, MaterialTheme.colorScheme.primary, 0.30f) else base, tween(Motion.SHORT_MS), label = "keyFill")
     Box(
         modifier = modifier
             .heightIn(min = maxOf(height, Sizes.MIN_TOUCH.dp))
             .sizeIn(minWidth = Sizes.MIN_TOUCH.dp)
+            .graphicsLayer { scaleX = scale; scaleY = scale }
             .alpha(if (enabled) 1f else DISABLED_ALPHA)
-            .background(MaterialTheme.colorScheme.primaryContainer, shape)
+            .background(fill, shape)
             .border(BorderStroke(1.dp, MaterialTheme.colorScheme.outline), shape)
             .semantics(mergeDescendants = true) {
                 contentDescription = description
@@ -106,24 +123,31 @@ fun KeyButton(
             .pointerInput(enabled, onHoldStart, onHoldEnd) {
                 awaitEachGesture {
                     awaitFirstDown()
-                    if (!enabled) {
-                        if (waitForUpOrCancellation() != null) onDisabledTap()
-                    } else {
-                        onHoldStart?.invoke()
-                        val up = waitForUpOrCancellation()
-                        onHoldEnd?.invoke()
-                        if (up != null) {
-                            if (haptics) haptic.performHapticFeedback(HapticFeedbackType.Confirm)
-                            onClick()
+                    pressed = true
+                    try {
+                        if (!enabled) {
+                            if (waitForUpOrCancellation() != null) onDisabledTap()
+                        } else {
+                            onHoldStart?.invoke()
+                            val up = waitForUpOrCancellation()
+                            onHoldEnd?.invoke()
+                            if (up != null) {
+                                if (haptics) haptic.performHapticFeedback(HapticFeedbackType.Confirm)
+                                onClick()
+                            }
                         }
-                    }
+                    } finally { pressed = false }
                 }
             },
         contentAlignment = Alignment.Center,
     ) {
-        Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S.dp), verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(horizontal = Spacing.M.dp)) {
+        val textStyle = labelStyle ?: MaterialTheme.typography.labelLarge
+        if (stacked) Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(2.dp), modifier = Modifier.padding(horizontal = Spacing.XS.dp, vertical = Spacing.XS.dp)) {
             if (icon != null) Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.onPrimaryContainer, modifier = Modifier.size(24.dp))
-            if (label != null) Text(label, color = MaterialTheme.colorScheme.onPrimaryContainer, style = MaterialTheme.typography.labelLarge)
+            if (label != null) Text(label, color = MaterialTheme.colorScheme.onPrimaryContainer, style = textStyle, maxLines = 1)
+        } else Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S.dp), verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(horizontal = Spacing.M.dp)) {
+            if (icon != null) Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.onPrimaryContainer, modifier = Modifier.size(24.dp))
+            if (label != null) Text(label, color = MaterialTheme.colorScheme.onPrimaryContainer, style = textStyle)
         }
     }
 }
@@ -144,12 +168,16 @@ fun PowerHoldButton(
     var progress by remember { androidx.compose.runtime.mutableFloatStateOf(0f) }
     val haptic = LocalHapticFeedback.current
     val scope = androidx.compose.runtime.rememberCoroutineScope()
+    var pressedNow by remember { mutableStateOf(false) }
+    val pressScale by animateFloatAsState(if (pressedNow) Motion.PRESS_SCALE else 1f, spring(dampingRatio = 0.55f, stiffness = Spring.StiffnessMedium), label = "powerScale")
     val shape = RoundedCornerShape(id.byremote.tv.controller.ui.Radius.SMALL.dp)
     Column(modifier.alpha(if (enabled) 1f else DISABLED_ALPHA)) {
         Box(
             Modifier
                 .sizeIn(minWidth = Sizes.MIN_TOUCH.dp, minHeight = Sizes.MIN_TOUCH.dp)
-                .background(MaterialTheme.colorScheme.error, shape)
+                .graphicsLayer { scaleX = pressScale; scaleY = pressScale }
+                .background(MaterialTheme.colorScheme.primaryContainer, shape)
+                .border(BorderStroke(1.dp, MaterialTheme.colorScheme.outline), shape)
                 .semantics(mergeDescendants = true) {
                     contentDescription = description
                     role = Role.Button
@@ -162,7 +190,7 @@ fun PowerHoldButton(
                     awaitEachGesture {
                         awaitFirstDown()
                         if (!enabled) { if (waitForUpOrCancellation() != null) onDisabledTap(); return@awaitEachGesture }
-                        model.press(clock())
+                        model.press(clock()); pressedNow = true
                         // Loop indikator + pemicu dijalankan langsung dari gestur (bukan lewat state/recompose) agar deterministik.
                         val ticker = scope.launch {
                             while (true) {
@@ -174,24 +202,28 @@ fun PowerHoldButton(
                         val up = waitForUpOrCancellation()
                         ticker.cancel()
                         val short = !model.tick(clock()) && !model.hasFired && up != null
-                        model.release(); progress = 0f
+                        model.release(); progress = 0f; pressedNow = false
                         if (short) onShortTap() // tap singkat: hanya petunjuk "tahan", tidak mengirim apa pun
                     }
                 },
             contentAlignment = Alignment.Center,
-        ) { Icon(PowerIcon, contentDescription = null, tint = MaterialTheme.colorScheme.onError, modifier = Modifier.size(24.dp)) }
-        LinearProgressIndicator(progress = { progress }, modifier = Modifier.width(Sizes.MIN_TOUCH.dp).padding(top = Spacing.XS.dp), color = MaterialTheme.colorScheme.error, trackColor = MaterialTheme.colorScheme.background)
+        ) { Icon(PowerIcon, contentDescription = null, tint = MaterialTheme.colorScheme.error, modifier = Modifier.size(24.dp)) }
+        // Ruang progres selalu ada (tinggi tetap) supaya bilah atas tidak melompat; isinya hanya tampil selama ditahan.
+        Box(Modifier.width(Sizes.MIN_TOUCH.dp).height(Spacing.XS.dp + 2.dp).padding(top = Spacing.XS.dp)) {
+            if (progress > 0f) LinearProgressIndicator(progress = { progress }, modifier = Modifier.fillMaxWidth(), color = MaterialTheme.colorScheme.error, trackColor = MaterialTheme.colorScheme.background)
+        }
     }
 }
 
 @Composable
 fun StatusChip(kind: ChipKind, text: String, modifier: Modifier = Modifier, onClick: () -> Unit) {
     val colors = LocalStatusColors.current
-    val color = when (kind) {
+    val target = when (kind) {
         ChipKind.WIFI, ChipKind.BLUETOOTH -> colors.success
         ChipKind.IR -> MaterialTheme.colorScheme.primary
         ChipKind.DISCONNECTED -> MaterialTheme.colorScheme.error
     }
+    val color by animateColorAsState(target, tween(Motion.MEDIUM_MS), label = "chipColor") // perpindahan saluran terlihat sebagai peralihan warna, bukan lompatan
     Row(
         modifier
             .heightIn(min = Sizes.MIN_TOUCH.dp)

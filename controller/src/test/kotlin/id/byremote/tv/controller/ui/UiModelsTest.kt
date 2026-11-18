@@ -105,6 +105,8 @@ class PairingCodeModelTest {
         assertFalse(m.append('4')); assertEquals("A1B2C3", m.code)
     }
 
+    @Test fun keypadLayoutFollowsTheDesignExample() = assertEquals("123A456B789CDEF0", PairingCodeModel.KEYS.joinToString(""))
+
     @Test fun keypadHasExactlySixteenHexKeys() {
         assertEquals(16, PairingCodeModel.KEYS.size)
         assertTrue(PairingCodeModel.KEYS.all { it in '0'..'9' || it in 'A'..'F' })
@@ -177,6 +179,11 @@ class OnboardingModelTest {
         val n = card(TvKind.NON_SMART, ir = false)
         assertTrue(n.channels.isEmpty()); assertEquals(CardNote.NO_USABLE_CHANNEL, n.note); assertEquals(OnboardingStep.KIND, OnboardingModel.nextAfterKind(n))
     }
+    @Test fun stepCountMatchesThePathLengthAndNeverExceedsThree() {
+        assertEquals(mapOf(TvKind.GOOGLE_TV to 3, TvKind.UNKNOWN to 3, TvKind.SAMSUNG_LG to 2, TvKind.NON_SMART to 2), TvKind.entries.associateWith(OnboardingModel::totalSteps))
+        assertTrue(TvKind.entries.all { OnboardingModel.totalSteps(it) <= 3 })
+    }
+
     @Test fun nonSmartWithIrGoesToTheWizard() = assertEquals(OnboardingStep.IR_WIZARD, OnboardingModel.nextAfterKind(card(TvKind.NON_SMART, ir = true)))
     @Test fun noBluetoothHidRemovesHidEverywhere() {
         for (c in OnboardingModel.cards(hasIrEmitter = true, hasBluetoothHid = false)) assertFalse(ChannelType.BT_HID in c.channels)

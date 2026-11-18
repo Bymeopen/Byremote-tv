@@ -182,5 +182,53 @@
   "to": "        } catch (e: java.security.GeneralSecurityException) {\n            throw e",
   "task": ":controller:test",
   "note": "T-02: galat Keystore menjatuhkan aplikasi"
+ },
+ {
+  "id": "ui-kind-log",
+  "file": "app/src/main/kotlin/id/byremote/tv/ui/screens/Onboarding.kt",
+  "from": "FooterLink(stringResource(R.string.log_title), onLog)",
+  "to": "FooterLink(stringResource(R.string.log_title), onSettings)",
+  "task": ":app:testDebugUnitTest",
+  "note": "layar awal: tombol Log sistem salah sambung"
+ },
+ {
+  "id": "ui-kind-continue",
+  "file": "app/src/main/kotlin/id/byremote/tv/ui/screens/Onboarding.kt",
+  "from": "PrimaryAction(stringResource(R.string.action_continue), { onChoose(current) }",
+  "to": "PrimaryAction(stringResource(R.string.action_continue), { onChoose(cards.first()) }",
+  "task": ":app:testDebugUnitTest",
+  "note": "layar awal: Lanjut mengabaikan kartu terpilih"
+ },
+ {
+  "id": "ctl-steps-total",
+  "file": "controller/src/main/kotlin/id/byremote/tv/controller/ui/OnboardingModel.kt",
+  "from": "TvKind.SAMSUNG_LG, TvKind.NON_SMART -> 2",
+  "to": "TvKind.SAMSUNG_LG, TvKind.NON_SMART -> 3",
+  "task": ":controller:test",
+  "note": "indikator langkah tidak jujur untuk jalur IR/Bluetooth"
+ },
+ {
+  "id": "ctl-keypad-order",
+  "file": "controller/src/main/kotlin/id/byremote/tv/controller/ui/PairingCodeModel.kt",
+  "from": "\"123A456B789CDEF0\".toList()",
+  "to": "\"0123456789ABCDEF\".toList()",
+  "task": ":controller:test",
+  "note": "keypad kode tidak sesuai contoh desain"
+ },
+ {
+  "id": "ctl-nav-direction",
+  "file": "controller/src/main/kotlin/id/byremote/tv/controller/ui/DesignTokens.kt",
+  "from": "toDepth > fromDepth -> FORWARD",
+  "to": "toDepth > fromDepth -> BACK",
+  "task": ":controller:test",
+  "note": "transisi layar: arah maju/mundur tertukar"
+ },
+ {
+  "id": "ctl-motion-cap",
+  "file": "controller/src/main/kotlin/id/byremote/tv/controller/ui/DesignTokens.kt",
+  "from": "const val MEDIUM_MS = 200",
+  "to": "const val MEDIUM_MS = 400",
+  "task": ":controller:test",
+  "note": "gerak melebihi batas 200 ms"
  }
 ]

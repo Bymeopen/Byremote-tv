@@ -62,6 +62,8 @@ class DesignTokensTest {
         assertEquals(48, Sizes.MIN_TOUCH)
         assertTrue(Sizes.DPAD_SEGMENT_MIN >= 64 && Sizes.DPAD_OK_MIN >= 72 && Sizes.KEY_HEIGHT >= Sizes.MIN_TOUCH && Sizes.TV_CARD_MIN >= 72)
         assertTrue(Motion.MAX_MS <= 200)
+        assertTrue(Motion.SHORT_MS < Motion.MEDIUM_MS && Motion.MEDIUM_MS <= Motion.MAX_MS) // gerak tidak melebihi batas PRD
+        assertTrue(Motion.PRESS_SCALE in 0.85f..0.99f)
         assertEquals(500L, Motion.POWER_HOLD_MS)
         assertTrue(Sizes.MIN_GAP >= 8)
     }
@@ -94,5 +96,10 @@ class DesignTokensTest {
             assertTrue(Contrast.ratio(hc.outline, hc.background) > Contrast.ratio(std.outline, std.background))
             assertTrue(Contrast.ratio(hc.onSurfaceVariant, hc.surface) > Contrast.ratio(std.onSurfaceVariant, std.surface))
         }
+    }
+
+    @Test fun navigationDirectionFollowsStackDepth() {
+        assertEquals(NavDirection.FORWARD, NavDirection.of(1, 2)); assertEquals(NavDirection.BACK, NavDirection.of(3, 1))
+        assertEquals(NavDirection.REPLACE, NavDirection.of(2, 2)) // mis. onboarding selesai: layar diganti, bukan didorong
     }
 }

@@ -47,6 +47,25 @@ object Motion {
     const val MAX_MS = 200
     /** Tahan Power (keputusan pemilik, ADR 0006). */
     const val POWER_HOLD_MS = 500L
+    /** Umpan balik sentuh dan perubahan warna kecil. */
+    const val SHORT_MS = 120
+    /** Transisi layar, pemilihan, dan perubahan ukuran panel. Tidak pernah melebihi [MAX_MS]. */
+    const val MEDIUM_MS = 200
+    /** Skala tombol saat ditekan (pegas): cukup terasa, tidak mengubah tata letak (hanya transformasi gambar). */
+    const val PRESS_SCALE = 0.94f
+}
+
+/** Arah perpindahan layar dari kedalaman tumpukan: maju = geser masuk dari kanan, mundur = dari kiri, ganti = pudar saja. */
+enum class NavDirection {
+    FORWARD, BACK, REPLACE;
+
+    companion object {
+        fun of(fromDepth: Int, toDepth: Int): NavDirection = when {
+            toDepth > fromDepth -> FORWARD
+            toDepth < fromDepth -> BACK
+            else -> REPLACE
+        }
+    }
 }
 
 /** Warna ARGB 0xAARRGGBB. */
@@ -60,22 +79,23 @@ data class Scheme(
 )
 
 object Palette {
-    // Benih teal gelap (sama dengan ikon). Tanpa ungu bawaan template, tanpa gradien.
+    // Mengikuti contoh desain pemilik (2026-11-18): latar gelap netral #0F1014, kartu #161A1E, permukaan tombol #202329, aksen biru #7CC4FF.
+    // Terang: padanan biru tua. Tanpa ungu bawaan template, tanpa gradien.
     val LIGHT = Scheme(
-        background = 0xFFF7FAFA, onBackground = 0xFF111C1E,
-        surface = 0xFFFFFFFF, onSurface = 0xFF111C1E, onSurfaceVariant = 0xFF41555A,
-        primary = 0xFF0F4C5C, onPrimary = 0xFFFFFFFF,
-        primaryContainer = 0xFFD2E8ED, onPrimaryContainer = 0xFF06303B,
+        background = 0xFFF6F8FB, onBackground = 0xFF10141A,
+        surface = 0xFFFFFFFF, onSurface = 0xFF10141A, onSurfaceVariant = 0xFF465060,
+        primary = 0xFF0B5CAD, onPrimary = 0xFFFFFFFF,
+        primaryContainer = 0xFFE3EAF3, onPrimaryContainer = 0xFF0F1A2A,
         error = 0xFFB3261E, onError = 0xFFFFFFFF,
-        success = 0xFF1B6E3A, warning = 0xFF8A5600, outline = 0xFF6B7F83,
+        success = 0xFF1B6E3A, warning = 0xFF8A5600, outline = 0xFF677282,
     )
     val DARK = Scheme(
-        background = 0xFF0D1517, onBackground = 0xFFE2ECEE,
-        surface = 0xFF152023, onSurface = 0xFFE2ECEE, onSurfaceVariant = 0xFFB4C6CA,
-        primary = 0xFF7FC4D4, onPrimary = 0xFF00252E,
-        primaryContainer = 0xFF1F4651, onPrimaryContainer = 0xFFD2E8ED,
-        error = 0xFFF2B8B5, onError = 0xFF601410,
-        success = 0xFF7FD59B, warning = 0xFFE8B15A, outline = 0xFF8A9FA3,
+        background = 0xFF0F1014, onBackground = 0xFFE8EBF0,
+        surface = 0xFF161A1E, onSurface = 0xFFE8EBF0, onSurfaceVariant = 0xFFA9B1BC,
+        primary = 0xFF7CC4FF, onPrimary = 0xFF06263F,
+        primaryContainer = 0xFF202329, onPrimaryContainer = 0xFFE8EBF0,
+        error = 0xFFFF8A80, onError = 0xFF4A0A05,
+        success = 0xFF5BD98B, warning = 0xFFFFC857, outline = 0xFF6F7A87,
     )
 }
 
@@ -84,16 +104,16 @@ object PaletteHc {
     val LIGHT = Scheme(
         background = 0xFFFFFFFF, onBackground = 0xFF000000,
         surface = 0xFFFFFFFF, onSurface = 0xFF000000, onSurfaceVariant = 0xFF1F1F1F,
-        primary = 0xFF00324A, onPrimary = 0xFFFFFFFF,
-        primaryContainer = 0xFFCDE7F0, onPrimaryContainer = 0xFF00131C,
+        primary = 0xFF00356B, onPrimary = 0xFFFFFFFF,
+        primaryContainer = 0xFFD6E6F7, onPrimaryContainer = 0xFF00101F,
         error = 0xFF8C0009, onError = 0xFFFFFFFF,
         success = 0xFF0B5A2A, warning = 0xFF6B3F00, outline = 0xFF000000,
     )
     val DARK = Scheme(
         background = 0xFF000000, onBackground = 0xFFFFFFFF,
         surface = 0xFF0A0A0A, onSurface = 0xFFFFFFFF, onSurfaceVariant = 0xFFF0F0F0,
-        primary = 0xFF9FE0F0, onPrimary = 0xFF00131A,
-        primaryContainer = 0xFF0D3B47, onPrimaryContainer = 0xFFFFFFFF,
+        primary = 0xFFA8D8FF, onPrimary = 0xFF00131F,
+        primaryContainer = 0xFF10304F, onPrimaryContainer = 0xFFFFFFFF,
         error = 0xFFFFB4AB, onError = 0xFF3B0000,
         success = 0xFF8EF0A8, warning = 0xFFFFD27A, outline = 0xFFFFFFFF,
     )

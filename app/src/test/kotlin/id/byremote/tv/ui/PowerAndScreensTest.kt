@@ -2,6 +2,8 @@ package id.byremote.tv.ui
 
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsNotSelected
+import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.center
 import androidx.compose.ui.test.down
@@ -124,17 +126,51 @@ class PowerHoldTest {
 class SecondaryScreensTest {
     @get:Rule val rule = createComposeRule()
 
-    @Test fun kindScreenShowsNotesAndChoosingACardReportsIt() {
+    @Test fun kindScreenShowsNotesAndChoosingAKindThenContinueReportsIt() {
         var chosen: TvKind? = null
-        rule.setContent { Themed { KindScreen(OnboardingModel.cards(hasIrEmitter = false, hasBluetoothHid = true), { chosen = it.kind }, null) } }
+        rule.setContent { Themed { KindScreen(OnboardingModel.cards(hasIrEmitter = false, hasBluetoothHid = true), irEmitter = false, onChoose = { chosen = it.kind }, onBack = null) } }
         rule.onNodeWithText(str(R.string.note_wifi_later)).assertExists()
         rule.onNodeWithText(str(R.string.note_no_channel)).assertExists() // TV biasa tanpa IR
         rule.onNodeWithText(str(R.string.card_samsung_lg)).performClick()
+        assertEquals(null, chosen) // memilih kartu belum melanjutkan
+        rule.onNodeWithText(str(R.string.action_continue)).performClick()
         assertEquals(TvKind.SAMSUNG_LG, chosen)
     }
 
+    // Contoh desain pemilik: kartu pertama terpilih sejak awal, "Lanjut" selalu bisa ditekan, indikator langkah mengikuti jalur.
+    @Test fun firstCardIsPreselectedAndTheStepIndicatorFollowsTheSelectedPath() {
+        var chosen: TvKind? = null
+        rule.setContent { Themed { KindScreen(OnboardingModel.cards(true, true), true, { chosen = it.kind }, null) } }
+        rule.onNodeWithText(str(R.string.step_of, 1, 3)).assertExists() // Google TV: Jenis, Penemuan, Kode
+        rule.onNodeWithText(str(R.string.action_continue)).performClick(); assertEquals(TvKind.GOOGLE_TV, chosen)
+        rule.onNodeWithText(str(R.string.card_non_smart)).performClick()
+        rule.onNodeWithText(str(R.string.step_of, 1, 2)).assertExists() // TV biasa: Jenis, lalu uji kode IR
+    }
+
+    @Test fun kindScreenReportsTheIrEmitterStatusHonestly() {
+        rule.setContent { Themed { KindScreen(OnboardingModel.cards(true, true), irEmitter = true, onChoose = {}, onBack = null) } }
+        rule.onNodeWithText(str(R.string.kind_ir_yes)).assertExists(); rule.onNodeWithText(str(R.string.kind_ir_no)).assertDoesNotExist()
+    }
+
+    @Test fun selectedKindIsExposedAsSelectedRadioToAccessibilityServices() {
+        rule.setContent { Themed { KindScreen(OnboardingModel.cards(true, true), true, {}, null) } }
+        rule.onNodeWithText(str(R.string.card_google_tv)).assertIsSelected()
+        rule.onNodeWithText(str(R.string.card_samsung_lg)).performClick()
+        rule.onNodeWithText(str(R.string.card_samsung_lg)).assertIsSelected(); rule.onNodeWithText(str(R.string.card_google_tv)).assertIsNotSelected()
+    }
+
+    // Regresi: layar awal tidak punya jalan ke log/pengaturan sebelum ada TV (Pengaturan hanya dari layar Remote).
+    @Test fun kindScreenOffersSettingsLogAndAboutWithoutAnyTv() {
+        val hits = ArrayList<String>()
+        rule.setContent { Themed { KindScreen(OnboardingModel.cards(true, true), true, {}, null, { hits += "settings" }, { hits += "log" }, { hits += "about" }) } }
+        rule.onNodeWithText(str(R.string.log_title)).performClick()
+        rule.onNodeWithText(str(R.string.settings_title)).performClick()
+        rule.onNodeWithText(str(R.string.kind_about_short)).performClick()
+        assertEquals(listOf("log", "settings", "about"), hits)
+    }
+
     @Test fun kindCardsWithIrShowNoIrNote() {
-        rule.setContent { Themed { KindScreen(OnboardingModel.cards(true, true), {}, null) } }
+        rule.setContent { Themed { KindScreen(OnboardingModel.cards(true, true), true, {}, null) } }
         rule.onNodeWithText(str(R.string.note_no_ir)).assertDoesNotExist()
         assertTrue(OnboardingModel.cards(true, true).none { it.note == CardNote.NO_IR_EMITTER })
     }

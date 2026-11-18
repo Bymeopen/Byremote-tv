@@ -75,3 +75,6 @@ Status: `JVM` = lulus tes unit JVM · `MOCK` = lulus tes terhadap mock · `DEV` 
 | Izin INTERNET hanya untuk soket LAN (PRD §11) | core-protocol `LanAddress`; driver-atv `TlsConnector`, `TcpProbe` | `LanAddressTest`, `TlsTest` | JVM; tinjauan kode di audit §8 |
 | NFR-SIZE-01 (ukuran APK) | `scripts/check-apk-size.sh`, `apk-size-baseline.txt` | skrip: `test-scripts.sh` | target final milik pemilik, belum diisi |
 | Backup dikecualikan (PRD §11) | `data_extraction_rules.xml`, `backup_rules.xml`; `check-manifest.py` | skrip + mutasi nyata | perilaku di perangkat DEV |
+| FR-ONB-001 (≤3 langkah) | controller `OnboardingModel.totalSteps`; app `KindScreen`, `PairingScreen` | `stepCountMatchesThePathLengthAndNeverExceedsThree`, `firstCardIsPreselectedAndTheStepIndicatorFollowsTheSelectedPath` | JVM/Robolectric; alur nyata DEV |
+| Gerak ≤200 ms (PRD §10.1) | controller `Motion`, `NavDirection`; app komponen | `touchTargetsAndMotionFollowThePrd`, `navigationDirectionFollowsStackDepth` | Batas teruji; kelancaran di perangkat DEV |
+

@@ -1,7 +1,19 @@
 package id.byremote.tv.ui.components
 
 import androidx.compose.foundation.Canvas
+import id.byremote.tv.controller.ui.Motion
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.Spring
 import androidx.compose.foundation.background
+import androidx.compose.material3.Text
+import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.waitForUpOrCancellation
@@ -37,7 +49,7 @@ import id.byremote.tv.controller.RemoteKey
 import id.byremote.tv.controller.ui.Sizes
 
 /** Satu zona D-pad: tombol logis, ikon, label aksesibilitas, dan apakah aktif. */
-class DpadZone(val key: RemoteKey, val icon: ImageVector, val description: String, val enabled: Boolean)
+class DpadZone(val key: RemoteKey, val icon: ImageVector, val description: String, val enabled: Boolean, val label: String? = null)
 
 /**
  * D-pad cincin (≥64 dp per segmen, OK ≥72 dp). Gambar di Canvas; tiap zona juga punya kotak semantik transparan supaya TalkBack
@@ -59,16 +71,29 @@ fun DpadRing(
         val segment = ((side.value - okSize.value) / 2f).coerceAtLeast(Sizes.DPAD_SEGMENT_MIN.toFloat()).dp
         Box(Modifier.size(side), contentAlignment = Alignment.Center) {
             Canvas(Modifier.size(side)) {
-                drawCircle(ringColor, radius = size.minDimension / 2)
-                drawCircle(outline, radius = size.minDimension / 2, style = Stroke(width = 2.dp.toPx()))
+                val r = size.minDimension / 2
+                drawCircle(ringColor, radius = r)
+                drawCircle(outline, radius = r, style = Stroke(width = 2.dp.toPx()))
+                // Pemisah diagonal antar segmen (empat arah), dari tepi tombol OK ke tepi cincin.
+                val inner = okSize.toPx() / 2 + 2.dp.toPx()
+                for (deg in listOf(45f, 135f, 225f, 315f)) {
+                    val rad = Math.toRadians(deg.toDouble()); val dx = Math.cos(rad).toFloat(); val dy = Math.sin(rad).toFloat()
+                    drawLine(outline.copy(alpha = 0.6f), Offset(center.x + dx * inner, center.y + dy * inner), Offset(center.x + dx * (r - 2.dp.toPx()), center.y + dy * (r - 2.dp.toPx())), strokeWidth = 1.dp.toPx())
+                }
             }
             @Composable
             fun zone(z: DpadZone, size: Dp, dx: Dp, dy: Dp, isCenter: Boolean) {
+                var pressed by remember { mutableStateOf(false) }
+                val glow by animateFloatAsState(if (pressed && z.enabled) 1f else 0f, tween(Motion.SHORT_MS), label = "dpadGlow")
+                val press by animateFloatAsState(if (pressed && z.enabled) Motion.PRESS_SCALE else 1f, spring(dampingRatio = 0.55f, stiffness = Spring.StiffnessMedium), label = "dpadScale")
+                val accent = MaterialTheme.colorScheme.primary
                 Box(
                     Modifier
                         .offset(dx, dy)
                         .size(size)
-                        .let { if (isCenter) it.clip(CircleShape).background(MaterialTheme.colorScheme.primary) else it }
+                        .graphicsLayer { scaleX = press; scaleY = press }
+                        .drawBehind { if (glow > 0f) drawCircle(accent.copy(alpha = (if (isCenter) 0.30f else 0.22f) * glow), radius = this.size.minDimension * (if (isCenter) 0.5f else 0.42f)) }
+                        .let { if (isCenter) it.clip(CircleShape).background(MaterialTheme.colorScheme.surface).border(1.dp, outline, CircleShape) else it }
                         .alpha(if (z.enabled) 1f else DISABLED_ALPHA)
                         .semantics(mergeDescendants = true) {
                             contentDescription = z.description; role = Role.Button
@@ -78,15 +103,21 @@ fun DpadRing(
                         .pointerInput(z.enabled, z.key) {
                             awaitEachGesture {
                                 awaitFirstDown()
-                                if (!z.enabled) { if (waitForUpOrCancellation() != null) onDisabledTap(z.key); return@awaitEachGesture }
-                                onHoldStart(z.key)
-                                val up = waitForUpOrCancellation()
-                                onHoldEnd()
-                                if (up != null) { if (haptics) haptic.performHapticFeedback(HapticFeedbackType.Confirm); onTap(z.key) }
+                                pressed = true
+                                try {
+                                    if (!z.enabled) { if (waitForUpOrCancellation() != null) onDisabledTap(z.key); return@awaitEachGesture }
+                                    onHoldStart(z.key)
+                                    val up = waitForUpOrCancellation()
+                                    onHoldEnd()
+                                    if (up != null) { if (haptics) haptic.performHapticFeedback(HapticFeedbackType.Confirm); onTap(z.key) }
+                                } finally { pressed = false }
                             }
                         },
                     contentAlignment = Alignment.Center,
-                ) { Icon(z.icon, null, tint = if (isCenter) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onPrimaryContainer, modifier = Modifier.size(32.dp)) }
+                ) {
+                    if (z.label != null) Text(z.label, style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onSurface)
+                    else Icon(z.icon, null, tint = MaterialTheme.colorScheme.onPrimaryContainer, modifier = Modifier.size(32.dp))
+                }
             }
             val reach = (side.value / 2f - segment.value / 2f).dp
             zone(up, segment, 0.dp, -reach, false)
