@@ -1,6 +1,7 @@
 # Versi diverifikasi dari maven-metadata Google Maven/Maven Central pada 2026-11-18 (stabil saja).
 [versions]
 kotlin = "2.4.21"
+agp = "9.5.1"
 coroutines = "1.11.0"
 protobuf = "4.36.2"
 protobufPlugin = "0.10.1"
@@ -15,5 +16,7 @@ bouncycastle-pkix = { module = "org.bouncycastle:bcpkix-jdk18on", version.ref = 
 kotlin-test = { module = "org.jetbrains.kotlin:kotlin-test", version.ref = "kotlin" }
 
 [plugins]
+android-application = { id = "com.android.application", version.ref = "agp" }
+android-library = { id = "com.android.library", version.ref = "agp" }
 kotlin-jvm = { id = "org.jetbrains.kotlin.jvm", version.ref = "kotlin" }
 protobuf = { id = "com.google.protobuf", version.ref = "protobufPlugin" }

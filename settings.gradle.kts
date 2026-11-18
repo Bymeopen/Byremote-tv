@@ -14,3 +14,4 @@ dependencyResolutionManagement {
 }
 rootProject.name = "byremote-tv"
 include(":core-protocol")
+include(":app")
