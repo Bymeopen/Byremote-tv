@@ -8,5 +8,4 @@
     <string name="action_vol_down">Vol −</string>
     <string name="action_play_pause">Play/Pause</string>
     <string name="action_disconnect">Disconnect</string>
-    <string name="error_fgs_not_allowed">The background service could not start. Open the app and try again.</string>
 </resources>

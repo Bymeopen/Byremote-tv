@@ -8,5 +8,4 @@
     <string name="action_vol_down">Vol −</string>
     <string name="action_play_pause">Putar/Jeda</string>
     <string name="action_disconnect">Putuskan</string>
-    <string name="error_fgs_not_allowed">Layanan latar belakang tidak dapat dimulai. Buka aplikasi lalu coba lagi.</string>
 </resources>

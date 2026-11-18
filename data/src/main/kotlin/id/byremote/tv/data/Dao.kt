@@ -1,0 +1,42 @@
+package id.byremote.tv.data
+
+import androidx.room.Dao
+import androidx.room.Database
+import androidx.room.Insert
+import androidx.room.OnConflictStrategy
+import androidx.room.Query
+import androidx.room.RoomDatabase
+import androidx.room.Update
+import kotlinx.coroutines.flow.Flow
+
+@Dao
+interface RoomDao {
+    @Insert suspend fun insert(room: RoomEntity): Long
+    @Query("SELECT * FROM room ORDER BY name") fun observeAll(): Flow<List<RoomEntity>>
+    @Query("DELETE FROM room WHERE id = :id") suspend fun delete(id: Long)
+}
+
+@Dao
+interface TvDao {
+    @Insert suspend fun insert(tv: TvEntity): Long
+    @Update suspend fun update(tv: TvEntity)
+    @Query("SELECT * FROM tv WHERE id = :id") suspend fun get(id: Long): TvEntity?
+    @Query("SELECT * FROM tv WHERE roomId = :roomId ORDER BY name") fun observeByRoom(roomId: Long): Flow<List<TvEntity>>
+    @Query("SELECT * FROM tv ORDER BY lastUsedAt DESC LIMIT 1") suspend fun mostRecentlyUsed(): TvEntity?
+    @Query("UPDATE tv SET lastUsedAt = :at WHERE id = :id") suspend fun touch(id: Long, at: Long)
+    @Query("UPDATE tv SET lastIp = :ip WHERE id = :id") suspend fun updateIp(id: Long, ip: String)
+    @Query("DELETE FROM tv WHERE id = :id") suspend fun delete(id: Long)
+}
+
+@Dao
+interface ChannelDao {
+    @Insert(onConflict = OnConflictStrategy.REPLACE) suspend fun upsert(channel: ChannelEntity)
+    @Query("SELECT * FROM channel WHERE tvId = :tvId ORDER BY priority") suspend fun forTv(tvId: Long): List<ChannelEntity>
+}
+
+@Database(entities = [RoomEntity::class, TvEntity::class, ChannelEntity::class], version = 1, exportSchema = true)
+abstract class AppDatabase : RoomDatabase() {
+    abstract fun rooms(): RoomDao
+    abstract fun tvs(): TvDao
+    abstract fun channels(): ChannelDao
+}

@@ -38,4 +38,15 @@ Status: `JVM` = lulus tes unit JVM · `MOCK` = lulus tes terhadap mock · `DEV` 
 | FR-BT-007 (ASCII/US, non-ASCII dibuang) | `HidKeyboardText`, `HidInput` | `HidKeyboardTextTest`, `HidInputTest` | JVM |
 | FR-BT-008 (HOGP) | — | — | Tidak-dikerjakan (v2, PRD) |
 | FR-TP-002 (mouse HID relatif, bagian driver) | `HidInput.moveMouse` | `HidInputTest` | JVM; UI TODO M6 |
-| Semua FR lain Must/Should | — | — | TODO (lihat PROGRESS.md) |
+| FR-FB-001/002 (prioritas, histeresis, transparansi) | controller `RemoteController` | `RemoteControllerTest` (+mutasi) | JVM |
+| FR-SET-002 (kill switch, eksperimental mati) | controller `DriverFlags` | `RemoteControllerTest` | JVM; UI TODO M6 |
+| FR-SET-004 (Lupakan TV) | controller `ForgetTv`; `AndroidCredentialStore` | `ForgetTvTest` (fake); Keystore nyata DEV | JVM/DEV |
+| FR-SEC-001 (redaksi log) | controller `DiagLog` | `DiagLogTest` (+mutasi, regresi IPv6) | JVM |
+| FR-ROOM-001/002 (Ruang>TV>Saluran, TV terakhir) | data `AppDatabase` | `AppDatabaseTest` (Robolectric) | JVM (Robolectric) |
+| FR-SVC-001 (FGS connectedDevice, tanpa crash bila ditolak) | app `ConnectionService` | lint + kompilasi; perilaku DEV | DEV (S-12, S-14) |
+| FR-QS-001 (notifikasi + kontrol) | app `ConnectionService` | kompilasi; DEV | DEV |
+| FR-QS-002 (tile) | app `RemoteTileService` | kompilasi; DEV | DEV |
+| FR-IR-001 (deteksi emitter) | app `IrTransmitterAdapter` | kompilasi; DEV (S-15) | DEV |
+| FR-DISC-001 (NSD + multicast lock ≤30 s) | app `NsdDiscovery` | kompilasi; DEV (S-01) | DEV |
+| FR-NET-006 (IP terakhir lalu discovery) | app `TvSessionManager` | kompilasi; DEV (S-10) | DEV |
+| Semua FR lain Must/Should (UI/onboarding/kesehatan/pengaturan/touchpad/keyboard) | — | — | TODO M6 |

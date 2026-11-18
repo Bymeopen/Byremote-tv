@@ -1,0 +1,116 @@
+package id.byremote.tv.service
+
+import android.app.Notification
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.PendingIntent
+import android.app.Service
+import android.content.Context
+import android.content.Intent
+import android.content.pm.ServiceInfo
+import android.os.Build
+import android.os.IBinder
+import id.byremote.tv.ByremoteApp
+import id.byremote.tv.MainActivity
+import id.byremote.tv.R
+import id.byremote.tv.controller.RemoteKey
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+
+/**
+ * Foreground service `connectedDevice` (FR-SVC-001, FR-QS-001). Prasyarat tipe pada Android 14+ dipenuhi oleh izin normal
+ * CHANGE_WIFI_MULTICAST_STATE dan TRANSMIT_IR yang diberikan saat instal, sehingga penolakan izin Bluetooth tidak menghalangi.
+ * Kegagalan memulai foreground ditangani tanpa crash. Berhenti sendiri bila UI tidak terlihat ≥ [IDLE_STOP_MS] [Opini].
+ */
+class ConnectionService : Service() {
+    private var watchdog: Job? = null
+
+    override fun onBind(intent: Intent?): IBinder? = null
+
+    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        val container = (application as ByremoteApp).container
+        when (intent?.action) {
+            ACTION_STOP -> { container.sessions.deactivate(); stopSelf(); return START_NOT_STICKY }
+            ACTION_VOL_UP -> press(RemoteKey.VOL_UP)
+            ACTION_VOL_DOWN -> press(RemoteKey.VOL_DOWN)
+            ACTION_PLAY_PAUSE -> press(RemoteKey.PLAY_PAUSE)
+        }
+        if (!startForegroundSafely()) { stopSelf(); return START_NOT_STICKY }
+        watchdog?.cancel()
+        watchdog = container.scope.launch {
+            var idleMs = 0L
+            while (true) {
+                delay(CHECK_MS)
+                idleMs = if (container.uiVisible) 0 else idleMs + CHECK_MS
+                if (idleMs >= IDLE_STOP_MS) { container.sessions.deactivate(); stopSelf(); return@launch }
+            }
+        }
+        return START_NOT_STICKY
+    }
+
+    override fun onDestroy() {
+        watchdog?.cancel()
+        super.onDestroy()
+    }
+
+    private fun press(key: RemoteKey) {
+        val container = (application as ByremoteApp).container
+        container.scope.launch { container.sessions.press(key) }
+    }
+
+    private fun startForegroundSafely(): Boolean = try {
+        val nm = getSystemService(NotificationManager::class.java)
+        nm.createNotificationChannel(NotificationChannel(CHANNEL_ID, getString(R.string.notif_channel_name), NotificationManager.IMPORTANCE_LOW))
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            startForeground(NOTIFICATION_ID, buildNotification(), ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE)
+        } else {
+            startForeground(NOTIFICATION_ID, buildNotification()) // tipe FGS baru ada di API 29; API 28 tidak mengenalnya
+        }
+        true
+    } catch (e: SecurityException) {
+        (application as ByremoteApp).container.log.log("fgs_denied", mapOf("type" to e::class.simpleName))
+        false
+    } catch (e: IllegalStateException) { // mis. ForegroundServiceStartNotAllowedException (turunan IllegalStateException)
+        (application as ByremoteApp).container.log.log("fgs_not_allowed", mapOf("type" to e::class.simpleName))
+        false
+    }
+
+    private fun action(label: Int, action: String, code: Int): Notification.Action =
+        Notification.Action.Builder(null, getString(label), servicePending(action, code)).build()
+
+    private fun servicePending(action: String, code: Int) =
+        PendingIntent.getService(this, code, Intent(this, ConnectionService::class.java).setAction(action), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+
+    private fun buildNotification(): Notification =
+        Notification.Builder(this, CHANNEL_ID)
+            .setSmallIcon(android.R.drawable.ic_media_play)
+            .setContentTitle(getString(R.string.notif_title))
+            .setContentText(getString(R.string.notif_text))
+            .setOngoing(true)
+            .setContentIntent(PendingIntent.getActivity(this, 0, Intent(this, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE))
+            .addAction(action(R.string.action_vol_down, ACTION_VOL_DOWN, 1))
+            .addAction(action(R.string.action_vol_up, ACTION_VOL_UP, 2))
+            .addAction(action(R.string.action_play_pause, ACTION_PLAY_PAUSE, 3))
+            .addAction(action(R.string.action_disconnect, ACTION_STOP, 4))
+            .build()
+
+    companion object {
+        const val ACTION_STOP = "id.byremote.tv.action.STOP"
+        const val ACTION_VOL_UP = "id.byremote.tv.action.VOL_UP"
+        const val ACTION_VOL_DOWN = "id.byremote.tv.action.VOL_DOWN"
+        const val ACTION_PLAY_PAUSE = "id.byremote.tv.action.PLAY_PAUSE"
+        private const val CHANNEL_ID = "session"
+        private const val NOTIFICATION_ID = 1
+        private const val CHECK_MS = 30_000L
+        const val IDLE_STOP_MS = 5 * 60_000L
+
+        fun start(context: Context) {
+            try {
+                context.startForegroundService(Intent(context, ConnectionService::class.java))
+            } catch (e: IllegalStateException) {
+                (context.applicationContext as ByremoteApp).container.log.log("fgs_start_refused", mapOf("type" to e::class.simpleName))
+            }
+        }
+    }
+}

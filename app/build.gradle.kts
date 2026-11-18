@@ -14,6 +14,11 @@ android {
         versionName = "1.0.0-rc"
     }
 
+    lint {
+        // Disengaja: targetSdk tetap 36 sampai alur izin jaringan lokal selesai (FR-SET-003); compileSdk dipin ke yang diverifikasi.
+        disable += setOf("OldTargetApi", "GradleDependency")
+    }
+
     buildTypes {
         release {
             isMinifyEnabled = true
@@ -29,6 +34,8 @@ dependencies {
     implementation(project(":driver-ir"))
     implementation(project(":driver-bthid"))
     implementation(project(":controller"))
+    implementation(project(":data"))
+    implementation(libs.room.runtime)
     implementation(libs.coroutines.core)
     implementation(libs.coroutines.android)
 }
