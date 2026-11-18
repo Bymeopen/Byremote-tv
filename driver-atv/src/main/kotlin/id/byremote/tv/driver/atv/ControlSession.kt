@@ -205,12 +205,20 @@ class ControlSession(
      * Tekan-tahan (FR-NET-002): START_LONG, lalu [whileHeld] sampai tombol dilepas, lalu END_LONG.
      * END_LONG selalu dicoba di `finally` dan tidak bisa dibatalkan, supaya tombol tidak tertahan di TV.
      */
-    suspend fun holdKey(code: RemoteKeyCode, whileHeld: suspend () -> Unit) {
-        if (!send(RemoteCommands.key(code, RemoteDirection.START_LONG))) return
+    suspend fun holdKey(code: RemoteKeyCode, whileHeld: suspend () -> Unit) = holdKey(code, whileHeld, ::send)
+
+    /**
+     * START_LONG juga berada di dalam `try`: pembatalan yang tiba tepat setelah byte terkirim membuat `withContext` melempar
+     * CancellationException walau TV sudah menerimanya, dan tanpa END_LONG tombol tertahan. [sender] disuntikkan agar kasus itu bisa diuji.
+     */
+    internal suspend fun holdKey(code: RemoteKeyCode, whileHeld: suspend () -> Unit, sender: suspend (RemoteMessage) -> Boolean) {
+        var mayBeHeld = false
         try {
+            mayBeHeld = true // dianggap tertekan sebelum menulis: tulis yang dibatalkan bisa saja sudah sampai
+            if (!sender(RemoteCommands.key(code, RemoteDirection.START_LONG))) { mayBeHeld = false; return }
             whileHeld()
         } finally {
-            withContext(NonCancellable) { send(RemoteCommands.key(code, RemoteDirection.END_LONG)) }
+            if (mayBeHeld) withContext(NonCancellable) { sender(RemoteCommands.key(code, RemoteDirection.END_LONG)) }
         }
     }
 
@@ -256,6 +264,9 @@ class ControlSession(
     }
 
     companion object {
+        /** Konfigurasi yang dipakai aplikasi: IME dan SUARA aktif (tanpa VOICE, fitur suara tidak pernah dinegosiasikan dan startVoice selalu NoAssistant). */
+        fun forApp(scope: CoroutineScope): ControlSession = ControlSession(scope, enableVoice = true, enableIme = true)
+
         /** TV mengirim ping tiap ±5 detik; tanpa pesan 16 detik dianggap putus [Komunitas, library rujukan]. */
         const val IDLE_TIMEOUT_MS: Int = 16_000
         const val START_TIMEOUT_MS: Long = 5_000

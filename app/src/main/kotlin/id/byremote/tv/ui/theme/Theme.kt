@@ -15,9 +15,9 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import id.byremote.tv.controller.ui.Palette
 import id.byremote.tv.controller.ui.Radius
 import id.byremote.tv.controller.ui.Scheme
+import id.byremote.tv.controller.ui.paletteFor
 import id.byremote.tv.controller.ui.Settings
 import id.byremote.tv.controller.ui.ThemeMode
 import id.byremote.tv.controller.ui.TypeScale
@@ -73,7 +73,7 @@ private val AppShapes = Shapes(
 @Composable
 fun ByremoteTheme(settings: Settings, content: @Composable () -> Unit) {
     val dark = when (settings.theme) { ThemeMode.SYSTEM -> isSystemInDarkTheme(); ThemeMode.LIGHT -> false; ThemeMode.DARK -> true }
-    val s = if (dark) Palette.DARK else Palette.LIGHT
+    val s = paletteFor(dark, settings.highContrast)
     androidx.compose.runtime.CompositionLocalProvider(LocalStatusColors provides StatusColors(s.success.c(), s.warning.c())) {
         MaterialTheme(colorScheme = s.toMaterial(dark), typography = Type, shapes = AppShapes, content = content)
     }

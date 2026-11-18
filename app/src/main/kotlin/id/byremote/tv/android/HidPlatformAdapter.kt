@@ -8,6 +8,7 @@ import android.bluetooth.BluetoothManager
 import android.bluetooth.BluetoothProfile
 import android.content.Context
 import id.byremote.tv.controller.DiagLog
+import id.byremote.tv.controller.LogLevel
 import id.byremote.tv.driver.bthid.BtHidManager
 import id.byremote.tv.driver.bthid.HidPlatform
 import id.byremote.tv.driver.bthid.LinkEvent
@@ -100,7 +101,13 @@ class HidPlatformAdapter(
     } catch (e: IllegalArgumentException) {
         log.log("hid_bad_argument", mapOf("op" to op)) // mis. alamat MAC tidak valid
         null
+    } catch (e: IllegalStateException) {
+        log.log("hid_unavailable", mapOf("op" to op), LogLevel.WARN) // adapter null (tanpa Bluetooth) atau berubah di tengah operasi
+        null
     }
+
+    /** Status awal adaptor Bluetooth; manager hanya mendapat perubahan lewat broadcast, jadi nilai awal harus diberikan saat start. */
+    fun isBluetoothEnabled(): Boolean = try { adapter?.isEnabled == true } catch (_: SecurityException) { false }
 
     private companion object {
         const val APP_NAME = "Byremote TV"

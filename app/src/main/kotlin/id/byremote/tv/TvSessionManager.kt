@@ -61,7 +61,11 @@ class TvSessionManager(private val c: AppContainer) {
         hidDriver = hid
         mutableAtv.value = atv
         mutableController.value = RemoteController(listOfNotNull(atv, hid, ir), c.log, { flags }, clock = SystemClock::elapsedRealtime)
-        if (hidAddress != null) { c.hidManager.start(); c.hidManager.connect(hidAddress) }
+        if (hidAddress != null) {
+            c.hidManager.start()
+            c.hidManager.onBluetoothStateChanged(c.hidAdapter.isBluetoothEnabled()) // tanpa ini, Bluetooth yang sudah mati dilaporkan sebagai "profil tidak tersedia"
+            c.hidManager.connect(hidAddress)
+        }
         if (tv.certFingerprint != null) loop = c.scope.launch { Reconnector(now = SystemClock::elapsedRealtime).run { attempt(tv, atv) } }
     }
 
@@ -99,7 +103,7 @@ class TvSessionManager(private val c: AppContainer) {
         var session: ControlSession? = null
         suspend fun tryOpen(host: String, port: Int) {
             session?.close() // sesi gagal sebelumnya tidak boleh bocor
-            val s = ControlSession(c.scope)
+            val s = ControlSession.forApp(c.scope)
             currentCoroutineContext().ensureActive() // deactivate() di tengah jalan: jangan pasang sesi baru
             session = s
             driver.attach(s); currentSession = s

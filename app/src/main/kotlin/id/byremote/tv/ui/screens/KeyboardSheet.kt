@@ -51,6 +51,7 @@ import id.byremote.tv.controller.ui.Spacing
 import id.byremote.tv.ui.components.AppsIcon
 import id.byremote.tv.ui.components.BackspaceIcon
 import id.byremote.tv.ui.components.EnterIcon
+import id.byremote.tv.ui.components.SendIcon
 import id.byremote.tv.ui.components.FastForwardIcon
 import id.byremote.tv.ui.components.GuideIcon
 import id.byremote.tv.ui.components.Hint
@@ -122,7 +123,7 @@ fun KeyboardSheet(
                 val tabs = listOf(SheetTab.KEYBOARD to (KeyboardIcon to R.string.tab_keyboard), SheetTab.NUMBERS to (NumbersIcon to R.string.tab_numbers), SheetTab.MEDIA to (PlayIcon to R.string.tab_media), SheetTab.APPS to (AppsIcon to R.string.tab_apps))
                 for ((t, v) in tabs) {
                     val label = stringResource(v.second)
-                    KeyButton(label = null, description = label, icon = v.first, enabled = true, onClick = { tab = t.ordinal }, onDisabledTap = {}, modifier = Modifier.weight(1f), height = Sizes.MIN_TOUCH.dp, haptics = haptics)
+                    KeyButton(label = null, description = label, icon = v.first, enabled = true, onClick = { tab = t.ordinal; if (t != SheetTab.KEYBOARD) { model.onNonKeyboardTabSelected(); recompose++ } }, onDisabledTap = {}, modifier = Modifier.weight(1f), height = Sizes.MIN_TOUCH.dp, haptics = haptics)
                 }
             }
             val current = SheetTab.entries[tab]
@@ -149,6 +150,10 @@ private fun TextEntry(draft: String, onDraft: (String) -> Unit, state: RemoteUiS
         OutlinedTextField(
             value = draft, onValueChange = onDraft, enabled = text.enabled, singleLine = compact,
             label = { Text(stringResource(R.string.kb_hint)) }, modifier = Modifier.fillMaxWidth(),
+            // Mode PEEK tidak punya tombol "Kirim": tanpa ini ketikan tidak punya jalan ke TV kecuali panel dibuka lebar.
+            keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(imeAction = androidx.compose.ui.text.input.ImeAction.Send),
+            keyboardActions = androidx.compose.foundation.text.KeyboardActions(onSend = { if (text.enabled && draft.isNotEmpty()) actions.sendText(draft) }),
+            trailingIcon = if (compact) ({ KeyButton(null, stringResource(R.string.kb_send), SendIcon, text.enabled && draft.isNotEmpty(), { actions.sendText(draft) }, {}, height = Sizes.MIN_TOUCH.dp) }) else null,
         )
         val textReason = text.reason
         when {

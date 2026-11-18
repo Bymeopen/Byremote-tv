@@ -22,6 +22,9 @@ android {
         disable += setOf("OldTargetApi", "GradleDependency", "UseKtx", "PluralsCandidate")
     }
 
+    // Tanpa blob metadata dependensi bertanda tangan Google di APK (F-Droid/reprodusibilitas): metadata hanya berguna untuk Play.
+    dependenciesInfo { includeInApk = false; includeInBundle = false }
+
     buildFeatures { compose = true; buildConfig = true }
     testOptions { unitTests.isIncludeAndroidResources = true }
 

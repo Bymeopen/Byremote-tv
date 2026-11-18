@@ -263,12 +263,53 @@ class BtHidManagerTest {
     @Test fun lostProxyRebindsAndOldProxyIsReleasedFirst() = runTest {
         val r = rig()
         r.registered()
-        val gen = r.p.registerGeneration
+        val gen = r.p.bindGeneration
         r.m.onProxyLost(gen); r.settle()
         assertEquals(HidState.ProxyBinding, r.m.state.value)
         assertEquals(listOf("bind", "register", "release", "bind"), r.p.calls)
         r.m.onProxyLost(gen); r.settle() // generasi basi
         assertEquals(2, r.p.count("bind"))
+    }
+
+    // Regresi H-1: adaptor melaporkan ProxyLost dengan generasi BIND (bukan registrasi). Setelah re-register, event itu tidak boleh tertelan.
+    @Test fun lostProxyAfterAReRegisterStillRebinds() = runTest {
+        val r = rig()
+        r.registered(); r.connected(tv)
+        val bindGen = r.p.bindGeneration
+        r.m.onAppStatusChanged(r.p.registerGeneration, false); r.settle()          // re-register: generasi registrasi naik, proxy sama
+        r.m.onAppStatusChanged(r.p.registerGeneration, true); r.settle()
+        assertNotEquals(bindGen, r.p.registerGeneration)
+        r.m.onProxyLost(bindGen); r.settle()                                       // proses Bluetooth restart
+        assertEquals(HidState.ProxyBinding, r.m.state.value)
+        assertEquals(2, r.p.count("bind")); assertEquals(1, r.p.count("release"))
+    }
+
+    // Regresi H-2: setelah putus dari Connected penundaan berturut-turut 2, 4, 8 detik, lalu menyerah pada kegagalan ke-3 (8 s bukan kode mati).
+    @Test fun afterADropRetriesWaitTwoFourEightSecondsThenGiveUp() = runTest {
+        val r = rig()
+        r.registered(); r.connected(tv)
+        r.m.onConnectionStateChanged(r.p.registerGeneration, tv, LinkEvent.DISCONNECTED); r.settle()
+        val base = r.p.count("connect")
+        r.advance(1_999); assertEquals(base, r.p.count("connect")); r.advance(1); assertEquals(base + 1, r.p.count("connect")) // 2 s
+        r.advance(15_000)                                                            // gagal #1
+        r.advance(3_999); assertEquals(base + 1, r.p.count("connect")); r.advance(1); assertEquals(base + 2, r.p.count("connect")) // 4 s
+        r.advance(15_000)                                                            // gagal #2
+        r.advance(7_999); assertEquals(base + 2, r.p.count("connect")); r.advance(1); assertEquals(base + 3, r.p.count("connect")) // 8 s
+        r.advance(15_000)                                                            // gagal #3
+        assertEquals(listOf<HidNotice>(HidNotice.ReconnectGaveUp), r.notices)
+        r.advance(10 * 60_000L); assertEquals(base + 3, r.p.count("connect"))
+    }
+
+    @Test fun aSuccessfulReconnectResetsTheBackoffSequence() = runTest {
+        val r = rig()
+        r.registered(); r.connected(tv)
+        r.m.onConnectionStateChanged(r.p.registerGeneration, tv, LinkEvent.DISCONNECTED); r.settle()
+        r.advance(2_000); r.advance(15_000)                                          // gagal #1 → berikutnya 4 s
+        r.advance(4_000)
+        r.m.onConnectionStateChanged(r.p.registerGeneration, tv, LinkEvent.CONNECTED); r.settle()
+        r.m.onConnectionStateChanged(r.p.registerGeneration, tv, LinkEvent.DISCONNECTED); r.settle()
+        val c = r.p.count("connect")
+        r.advance(2_000); assertEquals(c + 1, r.p.count("connect"))                  // kembali 2 s, bukan lanjutan 4/8
     }
 
     @Test fun maxConsecutiveFailuresIsConfigurable() = runTest {
@@ -277,6 +318,15 @@ class BtHidManagerTest {
         r.m.connect(tv); r.settle(); r.advance(15_000); r.advance(2_000); r.advance(15_000)
         assertEquals(listOf<HidNotice>(HidNotice.ReconnectGaveUp), r.notices)
         assertEquals(2, r.p.count("connect"))
+    }
+
+    // Regresi S-2: Bluetooth yang sudah mati saat start() harus dilaporkan BluetoothOff (setelah event awal), bukan "profil tidak tersedia" 5 detik kemudian.
+    @Test fun bluetoothAlreadyOffAtStartIsReportedAsBluetoothOffNotProfileUnavailable() = runTest {
+        val r = rig()
+        r.m.start(); r.m.onBluetoothStateChanged(false); r.settle()
+        assertEquals(HidState.BluetoothOff, r.m.state.value)
+        r.advance(60_000)
+        assertEquals(HidState.BluetoothOff, r.m.state.value) // tidak berubah menjadi ProfileUnavailable oleh timeout lama
     }
 
     @Test fun bluetoothEventsBeforeStartAreIgnored() = runTest {

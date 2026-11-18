@@ -161,6 +161,22 @@ class SecondaryScreensTest {
         rule.onNodeWithContentDescription(str(R.string.cd_hex_key, "A")).assertIsNotEnabled() // kode penuh: keypad terkunci
     }
 
+    // Regresi: setelah sesi pairing berakhir keypad tampak aktif tetapi "Pasangkan" tidak berbuat apa-apa (UI macet "Menghubungkan...").
+    @Test fun whenRetryableTheKeypadIsReplacedByARetryButtonThatReports() {
+        var retried = 0
+        rule.setContent { Themed { PairingScreen("Sharp", "", null, true, false, {}, {}, {}, {}, retryable = true, onRetry = { retried++ }) } }
+        rule.onNodeWithText(str(R.string.pair_timeout)).assertExists()
+        rule.onNodeWithText(str(R.string.action_pair)).assertDoesNotExist()
+        rule.onNodeWithText(str(R.string.action_retry)).performClick(); assertEquals(1, retried)
+    }
+
+    @Test fun aFreshSessionAfterAWrongCodeKeepsTheErrorAndTheKeypadUsable() {
+        var typed = ""
+        rule.setContent { Themed { PairingScreen("Sharp", "", PairingFailure.BAD_SECRET, false, false, { typed += it }, {}, {}, {}) } }
+        rule.onNodeWithText(str(R.string.pair_wrong)).assertExists()
+        rule.onNodeWithContentDescription(str(R.string.cd_hex_key, "A")).performClick(); assertEquals("A", typed)
+    }
+
     @Test fun pairingShowsConnectionLostMessage() {
         rule.setContent { Themed { PairingScreen("Sharp", "", null, true, false, {}, {}, {}, {}) } }
         rule.onNodeWithText(str(R.string.pair_timeout)).assertExists()
@@ -220,7 +236,7 @@ class SecondaryScreensTest {
 
     @Test fun settingsDefaultsFollowTheOwnerDecisionAndTogglesReportChanges() {
         var last: Settings? = null
-        rule.setContent { Themed { SettingsScreen(Settings(), ChannelType.entries.map { ChannelSwitch(it, true) }, false, { last = it }, { _, _ -> }, {}, {}, {}, {}, {}) } }
+        rule.setContent { Themed { SettingsScreen(Settings(), ChannelType.entries.map { ChannelSwitch(it, true) }, { last = it }, { _, _ -> }, {}, {}, {}, {}) } }
         rule.onNodeWithText(str(R.string.set_physical_volume)).performClick()
         assertEquals(true, last?.physicalVolumeKeys)
         rule.onNodeWithText(str(R.string.set_notification_actions)).performClick()
@@ -230,14 +246,14 @@ class SecondaryScreensTest {
 
     @Test fun settingsLargeButtonSizeIsReported() {
         var last: Settings? = null
-        rule.setContent { Themed { SettingsScreen(Settings(), emptyList(), false, { last = it }, { _, _ -> }, {}, {}, {}, {}, {}) } }
+        rule.setContent { Themed { SettingsScreen(Settings(), emptyList(), { last = it }, { _, _ -> }, {}, {}, {}, {}) } }
         rule.onNodeWithText(str(R.string.size_large)).performClick()
         assertEquals(ButtonSize.LARGE, last?.buttonSize)
     }
 
     @Test fun forgetAllAsksForConfirmation() {
         var forgot = 0
-        rule.setContent { Themed { SettingsScreen(Settings(), emptyList(), false, {}, { _, _ -> }, {}, { forgot++ }, {}, {}, {}) } }
+        rule.setContent { Themed { SettingsScreen(Settings(), emptyList(), {}, { _, _ -> }, { forgot++ }, {}, {}, {}) } }
         rule.onNodeWithText(str(R.string.set_forget_all)).performScrollTo().performClick()
         assertEquals(0, forgot)
         rule.onNodeWithText(str(R.string.action_delete)).performClick()
@@ -246,7 +262,7 @@ class SecondaryScreensTest {
 
     @Test fun verboseLogToggleAndLogEntryAreReachableFromSettings() {
         var last: Settings? = null; var opened = 0
-        rule.setContent { Themed { SettingsScreen(Settings(), emptyList(), false, { last = it }, { _, _ -> }, {}, {}, {}, { opened++ }, {}) } }
+        rule.setContent { Themed { SettingsScreen(Settings(), emptyList(), { last = it }, { _, _ -> }, {}, {}, { opened++ }, {}) } }
         rule.onNodeWithText(str(R.string.set_verbose_log)).performScrollTo().performClick()
         assertEquals(true, last?.verboseLog); assertEquals(false, Settings().verboseLog)
         rule.onNodeWithText(str(R.string.log_title)).performScrollTo().performClick()

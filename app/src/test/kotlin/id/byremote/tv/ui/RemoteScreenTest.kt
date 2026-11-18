@@ -15,6 +15,10 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performImeAction
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
@@ -146,6 +150,71 @@ class RemoteScreenTest {
         show(allUp)
         rule.onNodeWithContentDescription(str(R.string.cd_mic)).performClick()
         assertEquals(listOf("micDown", "micUp"), actions.calls.filter { it.startsWith("mic") })
+    }
+
+    // Regresi: TalkBack/Switch Access tidak bisa menahan; aksi semantik harus mulai/berhenti merekam, sedangkan sentuhan tetap tahan-bicara (tanpa micToggle ganda).
+    @Test fun micSemanticClickTogglesWhileTouchStaysPushToTalk() {
+        show(allUp)
+        rule.onNodeWithContentDescription(str(R.string.cd_mic)).performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        assertEquals(listOf("micToggle"), actions.calls.filter { it.startsWith("mic") })
+        actions.calls.clear()
+        rule.onNodeWithContentDescription(str(R.string.cd_mic)).performClick() // sentuhan
+        assertEquals(listOf("micDown", "micUp"), actions.calls.filter { it.startsWith("mic") })
+    }
+
+    // Regresi: touchpad layar penuh (dan mode mouse HID) tidak punya pintu masuk.
+    @Test fun touchpadFullScreenIsReachableOnlyFromTouchpadMode() {
+        show(allUp, nav = NavMode.DPAD)
+        rule.onNodeWithContentDescription(str(R.string.cd_touchpad_fullscreen)).assertDoesNotExist()
+    }
+
+    @Test fun touchpadModeOffersTheFullScreenButtonAndItOpensIt() {
+        show(allUp, nav = NavMode.TOUCHPAD)
+        rule.onNodeWithContentDescription(str(R.string.cd_touchpad_fullscreen)).performClick()
+        assertTrue("touchpad" in actions.calls)
+    }
+
+    // Regresi: sesi dinonaktifkan layanan (Putuskan / idle 5 menit) → layar tidak boleh kosong; banner terputus + sambung ulang tetap ada.
+    @Test fun withoutAnyChannelTheScreenStillOffersReconnect() {
+        show(id.byremote.tv.controller.ui.RemoteUiState.from(emptyList(), null, null, null))
+        rule.onNodeWithText(str(R.string.banner_disconnected)).assertExists()
+        rule.onNodeWithText(str(R.string.banner_reconnect)).performClick()
+        assertTrue("reconnect" in actions.calls)
+    }
+
+    // Regresi: di mode PEEK ketikan tidak punya jalan ke TV.
+    @Test fun peekModeCanSendTextByImeActionAndByTheSendButton() {
+        val sheet = KeyboardSheetModel(SheetPosition.PEEK)
+        show(allUp, sheet = sheet)
+        rule.onNode(hasSetTextAction()).performTextInput("halo")
+        rule.onNode(hasSetTextAction()).performImeAction()
+        assertEquals(listOf("halo"), actions.texts)
+        rule.onNodeWithContentDescription(str(R.string.kb_send)).performClick()
+        assertEquals(listOf("halo", "halo"), actions.texts)
+    }
+
+    @Test fun peekSendButtonIsDisabledForEmptyText() {
+        show(allUp, sheet = KeyboardSheetModel(SheetPosition.PEEK))
+        rule.onNodeWithContentDescription(str(R.string.kb_send)).assertIsNotEnabled()
+    }
+
+    // Regresi: mengetuk tab selain Keyboard saat PEEK terasa tanpa efek karena isinya tidak terlihat.
+    @Test fun tappingANonKeyboardTabWhilePeekingExpandsTheSheetAndShowsItsContent() {
+        val sheet = KeyboardSheetModel(SheetPosition.PEEK)
+        show(allUp, sheet = sheet)
+        rule.onNodeWithContentDescription(str(R.string.tab_numbers)).performClick()
+        rule.waitForIdle()
+        assertEquals(SheetPosition.EXPANDED, sheet.position)
+        rule.onNodeWithContentDescription(str(R.string.cd_digit, "5")).assertExists()
+    }
+
+    // Regresi: pada layar pendek D-pad (≥192 dp) menimpa baris di bawahnya; seluruh kolom harus bisa digulir.
+    @Test fun onAShortLandscapeScreenEveryControlIsReachableByScrolling() {
+        rule.setContent { Box(Modifier.size(700.dp, 300.dp)) { Themed { RemoteScreen("TV", allUp, Settings(), NavMode.DPAD, false, 0, actions) } } }
+        rule.onNodeWithContentDescription(str(R.string.cd_ok)).assertExists()
+        rule.onNodeWithContentDescription(str(R.string.cd_vol_up)).performScrollTo().assertIsDisplayed()
+        rule.onNodeWithContentDescription(str(R.string.cd_vol_up)).performClick()
+        assertTrue(RemoteKey.VOL_UP in actions.pressed)
     }
 
     // ---- panel keyboard (FR-KBD-001/003)

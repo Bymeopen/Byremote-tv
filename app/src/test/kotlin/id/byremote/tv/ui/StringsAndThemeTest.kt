@@ -75,6 +75,24 @@ class ThemeTest {
         for (c in listOf(light.primary, light.secondary, light.tertiary, light.primaryContainer, light.secondaryContainer, light.tertiaryContainer, light.surfaceTint, light.inversePrimary, light.surfaceVariant, light.outlineVariant)) assertFalse(c in purple)
     }
 
+    // Regresi: sakelar "Kontras tinggi" tersimpan tetapi tidak mengubah apa pun.
+    @Test fun highContrastSwitchSelectsTheHighContrastPalette() {
+        var light: androidx.compose.material3.ColorScheme? = null
+        rule.setContent { Themed(Settings(theme = ThemeMode.LIGHT, highContrast = true)) { Capture { light = it } } }
+        rule.waitForIdle()
+        assertEquals(Color(id.byremote.tv.controller.ui.PaletteHc.LIGHT.onBackground), light!!.onBackground)
+        assertEquals(Color(id.byremote.tv.controller.ui.PaletteHc.LIGHT.outline), light!!.outline)
+        assertFalse(Color(Palette.LIGHT.outline) == light!!.outline)
+    }
+
+    @Test fun highContrastDarkUsesPureBlackBackground() {
+        var dark: androidx.compose.material3.ColorScheme? = null
+        rule.setContent { Themed(Settings(theme = ThemeMode.DARK, highContrast = true)) { Capture { dark = it } } }
+        rule.waitForIdle()
+        assertEquals(Color(id.byremote.tv.controller.ui.PaletteHc.DARK.background), dark!!.background)
+        assertEquals(Color(0xFF000000), dark!!.background)
+    }
+
     @Test fun darkThemeUsesTheDarkPalette() {
         val dark = schemeFor(ThemeMode.DARK)
         assertEquals(Color(Palette.DARK.primary), dark.primary)

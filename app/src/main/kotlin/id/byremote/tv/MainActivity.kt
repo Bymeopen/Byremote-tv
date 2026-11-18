@@ -46,6 +46,7 @@ class MainActivity : ComponentActivity() {
     override fun onStart() {
         super.onStart()
         (application as ByremoteApp).container.uiVisible = true
+        vm.onAppStarted()
     }
 
     override fun onStop() {

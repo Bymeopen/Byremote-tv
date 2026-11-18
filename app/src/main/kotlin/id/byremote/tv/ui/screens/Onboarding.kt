@@ -139,7 +139,7 @@ private fun pairError(f: PairingFailure) = stringResource(
 
 /** Langkah 3: keypad heksadesimal besar; hanya 0-9/A-F tersedia. Kode salah ditolak lokal sebelum dikirim. */
 @Composable
-fun PairingScreen(tvName: String, code: String, error: PairingFailure?, connectionLost: Boolean, busy: Boolean, onKey: (Char) -> Unit, onBackspace: () -> Unit, onSubmit: () -> Unit, onCancel: () -> Unit) {
+fun PairingScreen(tvName: String, code: String, error: PairingFailure?, connectionLost: Boolean, busy: Boolean, onKey: (Char) -> Unit, onBackspace: () -> Unit, onSubmit: () -> Unit, onCancel: () -> Unit, retryable: Boolean = false, onRetry: () -> Unit = {}) {
     ScreenScaffold(stringResource(R.string.pair_title), onCancel) {
         Text(tvName, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
         Hint(stringResource(R.string.pair_instruction))
@@ -152,6 +152,7 @@ fun PairingScreen(tvName: String, code: String, error: PairingFailure?, connecti
         }
         error?.let { Hint(pairError(it), error = true) }
         if (connectionLost) Hint(stringResource(R.string.pair_timeout), error = true)
+        if (retryable) { PrimaryAction(stringResource(R.string.action_retry), onRetry); return@ScreenScaffold } // sesi sudah berakhir: keypad tidak berguna sampai dicoba lagi
         for (row in PairingCodeModel.KEYS.chunked(4)) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.S.dp)) {
             for (k in row) KeyButton(k.toString(), stringResource(R.string.cd_hex_key, k.toString()), null, !busy && code.length < 6, { onKey(k) }, {}, Modifier.weight(1f), height = Sizes.DPAD_SEGMENT_MIN.dp)
         }

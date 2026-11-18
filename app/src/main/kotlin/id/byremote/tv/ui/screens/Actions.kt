@@ -13,6 +13,8 @@ interface RemoteActions {
     fun powerShortTap()
     fun micDown()
     fun micUp()
+    /** Untuk TalkBack/Switch Access yang tidak bisa menahan: ketuk pertama mulai merekam, ketuk berikutnya berhenti. */
+    fun micToggle()
     fun reconnect()
     fun useIr()
     fun showReason(reason: DisabledReason)

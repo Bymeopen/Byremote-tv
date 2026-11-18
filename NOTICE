@@ -14,8 +14,10 @@ Atribusi komponen pihak ketiga
 2. remotemessage.proto berasal dari louis49/androidtv-remote, MIT, Hak cipta (c) 2021 louis49.
    Teks lisensi MIT: https://github.com/louis49/androidtv-remote/blob/main/LICENSE
 3. polo.proto berasal dari Android Open Source Project (external/google-tv-pairing-protocol),
-   Hak cipta 2009 Google Inc. Dilisensikan Apache-2.0 [Belum diverifikasi: header berkas tidak memuat teks lisensi;
-   cek repositori AOSP sebelum rilis, tercatat sebagai Q-17b di PROGRESS.md].
+   Hak cipta 2009 Google Inc. Berkas ini sendiri hanya memuat baris hak cipta; repositori AOSP asalnya menyertakan
+   MODULE_LICENSE_APACHE2 dan NOTICE berisi teks Apache License 2.0 (diperiksa 2026-11-18 di android.googlesource.com,
+   cabang main), sehingga berkas dikelola di bawah Apache-2.0 (Q-17b terjawab). Salinan di repo ini diubah pada OuterMessage
+   (lihat core-protocol/PROVENANCE.md).
 4. Protocol Buffers (protobuf-javalite), BSD-3-Clause. Kotlin dan kotlinx.coroutines, Apache-2.0.
 
 5. Database IR (ir-db/tv): subset flipperdevices/IRDB, MIT, Copyright (c) Flipper Zero,

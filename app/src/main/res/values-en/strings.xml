@@ -189,8 +189,6 @@
     <string name="size_standard">Standard</string>
     <string name="size_large">Large</string>
     <string name="set_high_contrast">High contrast</string>
-    <string name="set_wake_port">Experimental: wake over port 6465</string>
-    <string name="set_wake_port_sub">Off by default; not yet verified on devices</string>
     <string name="set_forget_all">Remove all pairings</string>
     <string name="set_forget_all_body">Keys and certificate pins of all TVs are deleted. Pairing must be repeated.</string>
     <string name="shortcuts_title">App shortcuts</string>
@@ -210,7 +208,9 @@
     <string name="shortcuts_err_duplicate">Another shortcut already uses this name</string>
     <string name="shortcuts_err_too_many">At most 24 shortcuts</string>
     <string name="disc_probe_not_lan">The address must be on the local network, for example 192.168.1.20</string>
+    <string name="msg_forget_failed">Could not fully forget the TV. Try again</string>
     <string name="msg_app_launch_failed">Could not send the link to the TV</string>
+    <string name="cd_touchpad_fullscreen">Full-screen touchpad</string>
     <string name="log_title">System log</string>
     <string name="log_privacy">Pairing codes, typed text, and full addresses are masked. Still check the contents before sharing.</string>
     <string name="log_filter_all">All</string>

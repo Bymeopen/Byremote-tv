@@ -2,6 +2,10 @@ package id.byremote.tv.ui.screens
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -48,6 +52,7 @@ import id.byremote.tv.ui.components.BackIcon
 import id.byremote.tv.ui.components.DpadRing
 import id.byremote.tv.ui.components.DpadZone
 import id.byremote.tv.ui.components.DropDownIcon
+import id.byremote.tv.ui.components.ExpandIcon
 import id.byremote.tv.ui.components.HomeIcon
 import id.byremote.tv.ui.components.Hint
 import id.byremote.tv.ui.components.KeyButton
@@ -89,7 +94,11 @@ fun RemoteScreen(
     LaunchedEffect(imeRequestTick) { if (imeRequestTick > 0) sheetModel.onImeShowRequest() }
     BoxWithConstraints(modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing).imePadding()) {
         val maxSheet = maxHeight * 0.5f
-        Column(Modifier.fillMaxSize().padding(horizontal = Spacing.L.dp), verticalArrangement = Arrangement.spacedBy(Spacing.S.dp)) {
+        // Layar pendek (lanskap ponsel) atau font sangat besar: semua kontrol punya tinggi tetap, jadi seluruh kolom digulir dan area D-pad diberi tinggi tetap.
+        // Tanpa ini D-pad (minimal 192 dp) menimpa baris di bawahnya.
+        val compact = maxHeight < COMPACT_HEIGHT_DP.dp || LocalDensity.current.fontScale >= COMPACT_FONT_SCALE
+        val columnModifier = Modifier.fillMaxSize().let { if (compact) it.verticalScroll(rememberScrollState()) else it }.padding(horizontal = Spacing.L.dp)
+        Column(columnModifier, verticalArrangement = Arrangement.spacedBy(Spacing.S.dp)) {
             TopBar(tvName, state, settings, actions)
             state.banner?.let { b ->
                 Column(verticalArrangement = Arrangement.spacedBy(Spacing.S.dp)) {
@@ -101,12 +110,16 @@ fun RemoteScreen(
                 }
             }
             state.currentApp?.let { Text(stringResource(R.string.info_current_app, it), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
-            Box(Modifier.weight(1f).fillMaxWidth()) {
+            Box((if (compact) Modifier.height(DPAD_AREA_COMPACT_DP.dp) else Modifier.weight(1f)).fillMaxWidth()) {
                 if (nav == NavMode.DPAD) Dpad(state, settings, actions, Modifier.fillMaxSize()) else TouchpadSurface(settings, mouseMode = false, actions = actions, modifier = Modifier.fillMaxSize())
-                KeyButton(
-                    null, stringResource(if (nav == NavMode.DPAD) R.string.cd_nav_to_touchpad else R.string.cd_nav_to_dpad), TouchpadIcon, true,
-                    { actions.setNavMode(if (nav == NavMode.DPAD) NavMode.TOUCHPAD else NavMode.DPAD) }, {}, Modifier.align(Alignment.TopEnd), height = Sizes.MIN_TOUCH.dp,
-                )
+                Row(Modifier.align(Alignment.TopEnd), horizontalArrangement = Arrangement.spacedBy(Spacing.S.dp)) {
+                    // Touchpad layar penuh (dan mode mouse HID) hanya terjangkau dari sini; tanpa tombol ini layar itu tidak punya pintu masuk.
+                    if (nav == NavMode.TOUCHPAD) KeyButton(null, stringResource(R.string.cd_touchpad_fullscreen), ExpandIcon, true, actions::openTouchpad, {}, height = Sizes.MIN_TOUCH.dp)
+                    KeyButton(
+                        null, stringResource(if (nav == NavMode.DPAD) R.string.cd_nav_to_touchpad else R.string.cd_nav_to_dpad), TouchpadIcon, true,
+                        { actions.setNavMode(if (nav == NavMode.DPAD) NavMode.TOUCHPAD else NavMode.DPAD) }, {}, height = Sizes.MIN_TOUCH.dp,
+                    )
+                }
             }
             SystemRow(state, settings, actions, keyH)
             VolumeRow(state, settings, actions, keyH)
@@ -159,7 +172,7 @@ private fun SystemRow(state: RemoteUiState, settings: Settings, actions: RemoteA
         KeyButton(null, stringResource(R.string.cd_menu), MenuIcon, menu.enabled, { actions.press(RemoteKey.MENU) }, { menu.reason?.let(actions::showReason) }, Modifier.weight(1f), h, settings.haptics)
         val voice = state.cap(Cap.VOICE); val text = state.cap(Cap.TEXT)
         val micEnabled = voice.enabled || text.enabled
-        KeyButton(null, stringResource(R.string.cd_mic), MicIcon, micEnabled, {}, { (voice.reason ?: text.reason)?.let(actions::showReason) }, Modifier.weight(1f), h, settings.haptics, onHoldStart = actions::micDown, onHoldEnd = actions::micUp)
+        KeyButton(null, stringResource(R.string.cd_mic), MicIcon, micEnabled, {}, { (voice.reason ?: text.reason)?.let(actions::showReason) }, Modifier.weight(1f), h, settings.haptics, a11yOnClick = actions::micToggle, onHoldStart = actions::micDown, onHoldEnd = actions::micUp)
     }
 }
 
@@ -180,3 +193,7 @@ private fun VolumeRow(state: RemoteUiState, settings: Settings, actions: RemoteA
         }
     }
 }
+
+private const val COMPACT_HEIGHT_DP = 560
+private const val COMPACT_FONT_SCALE = 1.5f
+private const val DPAD_AREA_COMPACT_DP = 240

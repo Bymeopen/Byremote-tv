@@ -26,6 +26,7 @@ import androidx.compose.ui.unit.dp
 import id.byremote.tv.BuildConfig
 import id.byremote.tv.controller.ChannelType
 import id.byremote.tv.controller.ui.OnboardingModel
+import id.byremote.tv.controller.ui.SessionRecovery
 import id.byremote.tv.ui.screens.AboutScreen
 import id.byremote.tv.ui.screens.BluetoothGuideScreen
 import id.byremote.tv.ui.screens.ChannelSwitch
@@ -83,7 +84,9 @@ private fun Routes(vm: AppViewModel, screen: Screen, canGoBack: Boolean) {
             val tick by vm.imeRequestTick.collectAsState()
             val field by vm.networkFieldRequested.collectAsState()
             val shortcuts by vm.shortcuts.collectAsState()
-            val state = ui
+            val hasTv by vm.hasTv.collectAsState()
+            // Sesi dinonaktifkan layanan (Putuskan / idle 5 menit) → controller null. Tampilkan keadaan "terputus" dengan tombol sambung ulang, bukan layar kosong.
+            val state = SessionRecovery.remoteState(ui, hasTv)
             if (state != null) RemoteScreen(tvName, state, settings, nav, field, tick, vm, shortcuts = shortcuts)
         }
         Screen.Touchpad -> ui?.let { TouchpadFullScreen(it, settings, vm, onBack = { vm.goBack() }) }
@@ -99,7 +102,7 @@ private fun Routes(vm: AppViewModel, screen: Screen, canGoBack: Boolean) {
         }
         Screen.Pairing -> {
             val p by vm.pairing.collectAsState()
-            PairingScreen(p.tvName, p.code, p.error, p.connectionLost, p.busy, vm::pairingKey, vm::pairingBackspace, vm::pairingSubmit, onCancel = { vm.goBack() })
+            PairingScreen(p.tvName, p.code, p.error, p.connectionLost, p.busy, vm::pairingKey, vm::pairingBackspace, vm::pairingSubmit, onCancel = { vm.goBack() }, retryable = p.retryable, onRetry = vm::retryPairing)
         }
         Screen.RoomName -> RoomNameScreen(androidx.compose.ui.res.stringResource(id.byremote.tv.R.string.room_hint), vm::finishRoomName)
         Screen.BluetoothGuide -> {
@@ -117,8 +120,8 @@ private fun Routes(vm: AppViewModel, screen: Screen, canGoBack: Boolean) {
         }
         Screen.Settings -> {
             val flags by vm.flags.collectAsState()
-            SettingsScreen(settings, ChannelType.entries.map { ChannelSwitch(it, flags.isEnabled(it)) }, flags.isOn(id.byremote.tv.controller.Experimental.WAKE_PORT_6465),
-                vm::updateSettings, vm::setChannelEnabled, vm::setWakePortExperimental, vm::forgetAll, onAbout = { vm.go(Screen.About) }, onLog = { vm.go(Screen.Log) }, onBack = { vm.goBack() })
+            SettingsScreen(settings, ChannelType.entries.map { ChannelSwitch(it, flags.isEnabled(it)) },
+                vm::updateSettings, vm::setChannelEnabled, vm::forgetAll, onAbout = { vm.go(Screen.About) }, onLog = { vm.go(Screen.Log) }, onBack = { vm.goBack() })
         }
         Screen.Log -> {
             var filter by rememberSaveable { androidx.compose.runtime.mutableStateOf(id.byremote.tv.controller.LogLevel.INFO) }

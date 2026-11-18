@@ -13,3 +13,16 @@ mencoba agresif dengan pesan "sambungkan dari menu Bluetooth TV". Dua syarat ini
 4. Status hanya dari callback; token generasi naik pada `start`, re-register, `stop`, dan pelepasan paksa; callback dengan token lama diabaikan.
 
 **Konsekuensi.** Perilaku nyata (profil dinonaktifkan OEM, konflik `registerApp`, restart app TV) tidak terbukti oleh tes JVM.
+
+## Pembaruan 2026-11-18 (review independen)
+
+Review menemukan bahwa penundaan 8 detik tidak pernah terpakai dan urutan efektif setelah putus dari Connected adalah 2, 2, 4. Perilaku kini didefinisikan per episode
+sambung ulang (`retryIndex`, direset oleh koneksi sukses atau perintah pengguna):
+
+| Episode | Urutan | Menyerah |
+|---|---|---|
+| Putus dari Connected (TV keluar jangkauan) | tunggu 2 s, coba; gagal: tunggu 4 s, coba; gagal: tunggu 8 s, coba | pada kegagalan ke-3 (14 s penundaan ditambah hingga 3 timeout koneksi masing-masing 15 s) |
+| Sambung awal oleh pengguna | coba langsung; gagal: tunggu 2 s, coba; gagal: tunggu 4 s, coba | pada kegagalan ke-3 |
+
+Koneksi yang diinisiasi TV tetap diterima setelah menyerah. Dibuktikan dengan waktu virtual (JVM); kecocokan dengan TV nyata (S-07) tetap PENDING-DEVICE.
+

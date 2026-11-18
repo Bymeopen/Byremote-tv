@@ -60,8 +60,7 @@ NFR-SIZE-01 "diisi pemilik" dan belum ada. APK debug (33,9 MB) tidak dikirim: me
 `audit-deps.sh`: nol dependensi analitik/iklan/crash-reporting. `check-licenses.py`: 110 dependensi runtime hasil resolusi
 `releaseRuntimeClasspath` (109 Apache-2.0, 1 BSD-3-Clause: protobuf-javalite); dibaca dari POM di cache Gradle (induk bila perlu);
 `docs/third-party-licenses.md` dihasilkan dan dijaga sinkron; NOTICE merujuknya; `LICENSES/protobuf-javalite-BSD-3-Clause.txt`
-ditambahkan (**[Belum diverifikasi]** terhadap berkas LICENSE rilis protobuf 4.36.2; teks standar BSD-3-Clause). Lisensi `polo.proto`
-masih Q-17b. Berkas NOTICE milik dependensi Apache-2.0 tidak diperiksa satu per satu.
+ditambahkan; setelah review ia diganti dengan salinan harfiah LICENSE protobuf tag v36.2 (versi sebelumnya tidak memuat paragraf tambahan resmi tentang kode hasil kompilator). Lisensi `polo.proto` (Q-17b) terjawab: repo AOSP memuat NOTICE Apache-2.0. Lisensi MIT IRDB identik dengan salinan di repo (lisensi per-berkas turunan basis pihak ketiga tetap tak terverifikasi). Berkas NOTICE milik dependensi Apache-2.0 tidak diperiksa satu per satu.
 
 ## 5. Redaksi log (FR-SEC-001)
 

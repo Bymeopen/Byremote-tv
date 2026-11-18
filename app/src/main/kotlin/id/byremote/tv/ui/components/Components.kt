@@ -84,6 +84,8 @@ fun KeyButton(
     haptics: Boolean = true,
     onHoldStart: (() -> Unit)? = null,
     onHoldEnd: (() -> Unit)? = null,
+    /** Aksi untuk layanan aksesibilitas bila berbeda dari [onClick] (mis. tombol tahan-bicara: TalkBack tidak bisa menahan, jadi ketuk = mulai/berhenti). */
+    a11yOnClick: (() -> Unit)? = null,
 ) {
     val haptic = LocalHapticFeedback.current
     val shape = RoundedCornerShape(id.byremote.tv.controller.ui.Radius.SMALL.dp)
@@ -98,7 +100,7 @@ fun KeyButton(
                 contentDescription = description
                 role = Role.Button
                 // Aksi semantik: TalkBack/switch access mengaktifkan lewat sini (gesture kustom di bawah tidak terlihat oleh layanan aksesibilitas).
-                onClick(label = description) { if (enabled) onClick() else onDisabledTap(); true }
+                onClick(label = description) { if (enabled) (a11yOnClick ?: onClick)() else onDisabledTap(); true }
                 if (!enabled) disabled()
             }
             .pointerInput(enabled, onHoldStart, onHoldEnd) {

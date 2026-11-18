@@ -62,6 +62,27 @@ class TlsTest {
         }
     }
 
+    // Regresi P-03: string dengan spasi lolos isLan tetapi dulu diteruskan mentah ke resolver sebagai nama host.
+    @Test fun tcpProbeConnectsToTheParsedAddressSoPaddedInputWorksAndNeverReachesTheResolver() = runBlocking {
+        ServerSocket(0, 1, java.net.InetAddress.getByName("127.0.0.1")).use { server ->
+            assertEquals(true, TcpProbe.isOpen(" 127.0.0.1 ", server.localPort))
+            assertEquals(false, TcpProbe.isOpen("127.0.0.1%evil.example.com", server.localPort)) // % pada IPv4 ditolak, bukan di-resolve
+        }
+    }
+
+    // Regresi P-02: RuntimeException dari JSSE saat soket ditutup bersamaan tidak boleh membuat read menggantung.
+    @Test fun blockingReadWrapsRuntimeExceptionsIntoIoExceptionInsteadOfHanging() = runBlocking {
+        for (boom in listOf<() -> Int>({ throw NullPointerException() }, { throw IllegalStateException("x") }, { throw ArrayIndexOutOfBoundsException() })) {
+            val e = assertFailsWith<IOException> {
+                kotlinx.coroutines.withTimeout(2_000) { kotlinx.coroutines.suspendCancellableCoroutine<Int> { it.resumeFromBlockingRead(boom) } }
+            }
+            assertTrue(e.message!!.contains("baca soket gagal"))
+        }
+        assertEquals(7, kotlinx.coroutines.suspendCancellableCoroutine<Int> { it.resumeFromBlockingRead { 7 } })
+        assertFailsWith<IOException> { kotlinx.coroutines.suspendCancellableCoroutine<Int> { it.resumeFromBlockingRead { throw IOException("tutup") } } }
+        Unit // JUnit 5 mengabaikan metode tes yang tidak mengembalikan Unit
+    }
+
     @Test fun tcpProbeRefusesPublicHostsImmediatelyButStillReachesLanPorts() = runBlocking {
         val t0 = System.nanoTime()
         assertEquals(false, TcpProbe.isOpen("8.8.8.8", 443, timeoutMs = 5_000))

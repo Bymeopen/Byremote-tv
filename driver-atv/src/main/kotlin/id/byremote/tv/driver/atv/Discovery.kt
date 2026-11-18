@@ -35,16 +35,18 @@ object TcpProbe {
     const val DEFAULT_TIMEOUT_MS: Int = 1_500
 
     /** false berarti tertutup atau tidak terjangkau; keduanya diperlakukan sama oleh pemanggil. */
-    suspend fun isOpen(host: String, port: Int, timeoutMs: Int = DEFAULT_TIMEOUT_MS): Boolean =
-        if (!LanAddress.isLan(host)) false // izin INTERNET hanya untuk LAN: alamat publik tidak pernah disambung
-        else withContext(Dispatchers.IO) {
+    suspend fun isOpen(host: String, port: Int, timeoutMs: Int = DEFAULT_TIMEOUT_MS): Boolean {
+        // Izin INTERNET hanya untuk LAN: sambung ke alamat hasil parse (bukan string asli); alamat publik/nama host tidak pernah disambung.
+        val address = LanAddress.parse(host) ?: return false
+        return withContext(Dispatchers.IO) {
             try {
-                Socket().use { it.connect(InetSocketAddress(host, port), timeoutMs) }
+                Socket().use { it.connect(InetSocketAddress(address, port), timeoutMs) }
                 true
             } catch (_: IOException) {
                 false
             }
         }
+    }
 }
 
 /** Apakah TV tersimpan terlihat oleh discovery sekarang (baris "TV ditemukan" di layar Kesehatan, FR-HLT). */

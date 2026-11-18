@@ -145,7 +145,7 @@ private fun <T> ChoiceRow(title: String, options: List<Pair<T, String>>, selecte
 }
 
 @Composable
-fun SettingsScreen(settings: Settings, channels: List<ChannelSwitch>, wakePortExperimental: Boolean, onChange: (Settings) -> Unit, onChannel: (ChannelType, Boolean) -> Unit, onWakePort: (Boolean) -> Unit, onForgetAll: () -> Unit, onAbout: () -> Unit, onLog: () -> Unit, onBack: () -> Unit) {
+fun SettingsScreen(settings: Settings, channels: List<ChannelSwitch>, onChange: (Settings) -> Unit, onChannel: (ChannelType, Boolean) -> Unit, onForgetAll: () -> Unit, onAbout: () -> Unit, onLog: () -> Unit, onBack: () -> Unit) {
     var confirm by rememberSaveable { mutableStateOf(false) }
     ScreenScaffold(stringResource(R.string.settings_title), onBack) {
         SectionLabel(stringResource(R.string.set_remote))
@@ -163,7 +163,6 @@ fun SettingsScreen(settings: Settings, channels: List<ChannelSwitch>, wakePortEx
         SwitchRow(stringResource(R.string.set_high_contrast), settings.highContrast, { onChange(settings.copy(highContrast = it)) })
         SectionLabel(stringResource(R.string.set_channels))
         for (c in channels) SwitchRow(stringResource(channelName(c.type)), c.enabled, { onChannel(c.type, it) })
-        SwitchRow(stringResource(R.string.set_wake_port), wakePortExperimental, onWakePort, stringResource(R.string.set_wake_port_sub))
         SectionLabel(stringResource(R.string.set_diagnostics))
         SwitchRow(stringResource(R.string.set_verbose_log), settings.verboseLog, { onChange(settings.copy(verboseLog = it)) }, stringResource(R.string.set_verbose_log_sub))
         SecondaryAction(stringResource(R.string.log_title), onLog, Modifier.fillMaxWidth())

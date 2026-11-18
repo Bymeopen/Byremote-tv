@@ -79,6 +79,32 @@ object Palette {
     )
 }
 
+object PaletteHc {
+    // Kontras tinggi (AAA): teks ≥7:1, garis ≥4,5:1. Hitam/putih murni untuk latar dan teks utama, batas komponen selalu tegas.
+    val LIGHT = Scheme(
+        background = 0xFFFFFFFF, onBackground = 0xFF000000,
+        surface = 0xFFFFFFFF, onSurface = 0xFF000000, onSurfaceVariant = 0xFF1F1F1F,
+        primary = 0xFF00324A, onPrimary = 0xFFFFFFFF,
+        primaryContainer = 0xFFCDE7F0, onPrimaryContainer = 0xFF00131C,
+        error = 0xFF8C0009, onError = 0xFFFFFFFF,
+        success = 0xFF0B5A2A, warning = 0xFF6B3F00, outline = 0xFF000000,
+    )
+    val DARK = Scheme(
+        background = 0xFF000000, onBackground = 0xFFFFFFFF,
+        surface = 0xFF0A0A0A, onSurface = 0xFFFFFFFF, onSurfaceVariant = 0xFFF0F0F0,
+        primary = 0xFF9FE0F0, onPrimary = 0xFF00131A,
+        primaryContainer = 0xFF0D3B47, onPrimaryContainer = 0xFFFFFFFF,
+        error = 0xFFFFB4AB, onError = 0xFF3B0000,
+        success = 0xFF8EF0A8, warning = 0xFFFFD27A, outline = 0xFFFFFFFF,
+    )
+}
+
+/** Memilih skema menurut mode gelap dan sakelar "Kontras tinggi". */
+fun paletteFor(dark: Boolean, highContrast: Boolean): Scheme = when {
+    highContrast -> if (dark) PaletteHc.DARK else PaletteHc.LIGHT
+    else -> if (dark) Palette.DARK else Palette.LIGHT
+}
+
 object Contrast {
     private fun channel(v: Int): Double {
         val c = v / 255.0
@@ -98,4 +124,6 @@ object Contrast {
 
     const val TEXT_MIN = 4.5
     const val ICON_MIN = 3.0
+    const val TEXT_HC_MIN = 7.0
+    const val ICON_HC_MIN = 4.5
 }

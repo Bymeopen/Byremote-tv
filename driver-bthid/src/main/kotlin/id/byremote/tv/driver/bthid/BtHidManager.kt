@@ -18,7 +18,10 @@ class HidTimings(
     val disconnectingMs: Long = 5_000,
     /** Backoff minimum 2 detik karena Google TV bisa me-restart aplikasi saat `Configuration.keyboard` berubah [Komunitas]. */
     val reconnectBackoffMs: List<Long> = listOf(2_000, 4_000, 8_000),
-    /** Setelah sekian kegagalan berturut-turut berhenti mencoba agresif (FR-BT-003). */
+    /**
+     * Setelah sekian kegagalan berturut-turut berhenti mencoba agresif (FR-BT-003). Penundaan dipilih per episode sambung ulang:
+     * setelah putus dari Connected = 2, 4, 8 s lalu menyerah pada kegagalan ke-3; sambung awal oleh pengguna = percobaan langsung, lalu 2, 4 s dan menyerah pada kegagalan ke-3.
+     */
     val maxConsecutiveFailures: Int = 3,
 )
 
@@ -56,6 +59,12 @@ class BtHidManager(
 
     // Hanya disentuh dari coroutine pemroses.
     private var generation = 0L
+
+    /** Generasi pengikatan proxy terakhir. Terpisah dari [generation] karena re-register menaikkan generasi tanpa mengikat ulang proxy. */
+    private var bindGen = 0L
+
+    /** Indeks penundaan berikutnya pada episode sambung ulang ini; direset oleh koneksi sukses atau perintah pengguna. */
+    private var retryIndex = 0
     private var seq = 0L
     private var timer: Job? = null
     private var wantedAddress: String? = null
@@ -85,7 +94,7 @@ class BtHidManager(
     private fun process(input: Input) {
         when (input) {
             Input.Start -> if (!started) { started = true; beginBinding() } else if (isStuck()) beginBinding() // start() ulang = coba lagi
-            is Input.ProxyLost -> if (input.gen == generation && started && state.value != HidState.BluetoothOff) beginBinding()
+            is Input.ProxyLost -> if (input.gen == bindGen && started && state.value != HidState.BluetoothOff) beginBinding()
             Input.Stop -> shutdown()
             is Input.BluetoothEnabled -> onBluetooth(input.enabled)
             is Input.ProxyReady -> if (input.gen == generation) onProxyReady()
@@ -115,6 +124,7 @@ class BtHidManager(
         if (proxyHeld) platform.release() // proxy lama harus dilepas sebelum mengikat ulang (hindari kebocoran)
         proxyHeld = true
         generation++
+        bindGen = generation
         transition(HidState.ProxyBinding, timings.proxyBindingMs)
         platform.bindProfile(generation)
     }
@@ -167,7 +177,8 @@ class BtHidManager(
     }
 
     private fun scheduleReconnect() {
-        val wait = timings.reconnectBackoffMs[(consecutiveFailures - 1).coerceIn(0, timings.reconnectBackoffMs.lastIndex)]
+        val wait = timings.reconnectBackoffMs[retryIndex.coerceAtMost(timings.reconnectBackoffMs.lastIndex)]
+        retryIndex++
         val mine = seq
         timer = scope.launch { delay(wait); inbox.send(Input.Reconnect(mine)) }
     }
@@ -177,6 +188,7 @@ class BtHidManager(
         when (event) {
             LinkEvent.CONNECTED -> if (s is HidState.Connecting || s == HidState.Registered) {
                 consecutiveFailures = 0 // juga menerima koneksi yang diinisiasi TV
+                retryIndex = 0
                 if (wantedAddress == null) wantedAddress = address // TV tersimpan: putus berikutnya memicu reconnect (FR-BT-003)
                 transition(HidState.Connected(address))
             }
@@ -197,6 +209,7 @@ class BtHidManager(
     private fun onUserConnect(address: String) {
         wantedAddress = address
         consecutiveFailures = 0
+        retryIndex = 0
         when (val s = state.value) {
             HidState.Registered -> attemptConnect()
             is HidState.Connecting -> if (s.address != address) beginDisconnect(s.address)
@@ -208,6 +221,7 @@ class BtHidManager(
     private fun onUserDisconnect() {
         wantedAddress = null
         consecutiveFailures = 0
+        retryIndex = 0
         when (val s = state.value) {
             is HidState.Connected -> beginDisconnect(s.address)
             is HidState.Connecting -> beginDisconnect(s.address)

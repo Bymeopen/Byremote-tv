@@ -34,6 +34,9 @@ class KeyboardSheetModel(initial: SheetPosition = SheetPosition.PEEK, private va
     /** TV meminta papan ketik (FR-KBD-003): naik ke Peek bila tersembunyi. */
     fun onImeShowRequest() { if (position == SheetPosition.HIDDEN) position = SheetPosition.PEEK }
 
+    /** Memilih tab selain papan ketik saat panel hanya mengintip: isinya baru terlihat bila panel dinaikkan, jadi ketukan tab tidak boleh terasa tanpa efek. */
+    fun onNonKeyboardTabSelected() { if (position == SheetPosition.PEEK) position = SheetPosition.EXPANDED }
+
     /** Tombol eksplisit untuk TalkBack: Tampilkan/Sembunyikan. */
     fun onAccessibilityToggle() { position = if (position == SheetPosition.HIDDEN) SheetPosition.PEEK else SheetPosition.HIDDEN }
 

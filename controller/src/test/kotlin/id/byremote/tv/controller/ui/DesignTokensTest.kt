@@ -67,4 +67,32 @@ class DesignTokensTest {
     }
 
     @Test fun lightAndDarkSchemesDiffer() = assertTrue(Palette.LIGHT.background != Palette.DARK.background && Palette.LIGHT.primary != Palette.DARK.primary)
+
+    // Sakelar "Kontras tinggi" harus benar-benar memberi palet AAA (sebelumnya sakelar tersimpan tetapi tidak berefek).
+    @Test fun highContrastSchemesMeetAaaForText() {
+        for ((name, s) in mapOf("terang-HC" to PaletteHc.LIGHT, "gelap-HC" to PaletteHc.DARK)) {
+            val pairs = mapOf(
+                "onBackground/background" to (s.onBackground to s.background), "onSurface/surface" to (s.onSurface to s.surface),
+                "onSurfaceVariant/surface" to (s.onSurfaceVariant to s.surface), "onSurfaceVariant/background" to (s.onSurfaceVariant to s.background),
+                "onPrimary/primary" to (s.onPrimary to s.primary), "onPrimaryContainer/primaryContainer" to (s.onPrimaryContainer to s.primaryContainer),
+                "onError/error" to (s.onError to s.error), "onSurface/primaryContainer" to (s.onSurface to s.primaryContainer),
+                "success/surface" to (s.success to s.surface), "warning/surface" to (s.warning to s.surface), "error/surface" to (s.error to s.surface),
+                "error/background" to (s.error to s.background), "primary/surface" to (s.primary to s.surface), "primary/background" to (s.primary to s.background),
+            )
+            for ((label, p) in pairs) assertTrue(Contrast.ratio(p.first, p.second) >= Contrast.TEXT_HC_MIN, "$name $label = ${Contrast.ratio(p.first, p.second)}")
+            assertTrue(Contrast.ratio(s.outline, s.surface) >= Contrast.ICON_HC_MIN, "$name outline/surface")
+            assertTrue(Contrast.ratio(s.outline, s.background) >= Contrast.ICON_HC_MIN, "$name outline/background")
+            assertEquals(3, setOf(s.success, s.warning, s.error).size, name)
+        }
+    }
+
+    @Test fun paletteForPicksHighContrastOnlyWhenAskedAndEveryPairIsAtLeastAsContrastyAsStandard() {
+        assertEquals(Palette.LIGHT, paletteFor(dark = false, highContrast = false)); assertEquals(Palette.DARK, paletteFor(true, false))
+        assertEquals(PaletteHc.LIGHT, paletteFor(false, true)); assertEquals(PaletteHc.DARK, paletteFor(true, true))
+        for ((std, hc) in listOf(Palette.LIGHT to PaletteHc.LIGHT, Palette.DARK to PaletteHc.DARK)) {
+            assertTrue(Contrast.ratio(hc.onBackground, hc.background) >= Contrast.ratio(std.onBackground, std.background))
+            assertTrue(Contrast.ratio(hc.outline, hc.background) > Contrast.ratio(std.outline, std.background))
+            assertTrue(Contrast.ratio(hc.onSurfaceVariant, hc.surface) > Contrast.ratio(std.onSurfaceVariant, std.surface))
+        }
+    }
 }

@@ -173,4 +173,27 @@ expect "dokumen tidak sinkron (dependensi berkurang) gagal" nonzero lc "$T/d_dri
 printf 'tanpa rujukan\n' > "$repo/NOTICE"; expect "NOTICE tanpa rujukan dokumen gagal" nonzero lc "$T/d_ok.txt" --write
 printf 'lihat docs/third-party-licenses.md\n' > "$repo/NOTICE"; expect "NOTICE tidak menyebut komponen non-Apache gagal" nonzero lc "$T/d_ok.txt" --write
 printf '(c) only\n+--- com.ok:apache:1.0 (c)\n' > "$T/d_c.txt"; expect "baris constraint (c) tidak dihitung; daftar kosong gagal" nonzero lc "$T/d_c.txt" --write
+# ---- mutate.py (harness sanity-mutation)
+mt="$T/mut"; mkdir -p "$mt"; printf 'ALPHA\nBETA\nALPHA2\n' > "$mt/f.txt"
+mj() { printf '[{"id":"%s","file":"f.txt","from":"%s","to":"%s","cmd":"%s"}]' "$1" "$2" "$3" "$4" > "$mt/m.json"; }
+mj killed BETA XXXX 'grep -q BETA f.txt'
+expect "mutan yang membuat tes gagal dinyatakan tertangkap (exit 0)" 0 python3 "$here/mutate.py" --root "$mt" --file "$mt/m.json"
+mj survived BETA XXXX 'true'
+expect "mutan yang lolos membuat skrip gagal" nonzero python3 "$here/mutate.py" --root "$mt" --file "$mt/m.json"
+mj ambiguous ALPHA XXXX 'false'
+expect "pola 'from' yang muncul lebih dari sekali dianggap rusak (gagal)" nonzero python3 "$here/mutate.py" --root "$mt" --file "$mt/m.json"
+mj missing NOPE XXXX 'false'
+expect "pola 'from' yang tidak ada dianggap rusak (gagal)" nonzero python3 "$here/mutate.py" --root "$mt" --file "$mt/m.json"
+[ "$(cat "$mt/f.txt")" = "$(printf 'ALPHA\nBETA\nALPHA2')" ] || { echo "GAGAL: berkas tidak dipulihkan setelah mutasi"; fail=1; }; n=$((n+1))
+printf '[{"id":"a","file":"f.txt","from":"BETA","to":"X","cmd":"false"},{"id":"b","file":"f.txt","from":"BETA","to":"X","cmd":"true"}]' > "$mt/two.json"
+expect "--only memilih subset (hanya mutan yang tertangkap)" 0 python3 "$here/mutate.py" --root "$mt" --file "$mt/two.json" --only a
+expect "tanpa --only, satu mutan lolos membuat gagal" nonzero python3 "$here/mutate.py" --root "$mt" --file "$mt/two.json"
+expect "--list tidak menjalankan apa pun" 0 python3 "$here/mutate.py" --root "$mt" --file "$mt/two.json" --list
+expect "mutations.json repo valid dan semua 'from' unik di berkasnya" 0 python3 - "$here" <<'PY'
+import json, os, sys
+here = sys.argv[1]; root = os.path.join(here, "..")
+for m in json.load(open(os.path.join(here, "mutations.json"))):
+    t = open(os.path.join(root, m["file"])).read()
+    assert t.count(m["from"]) == 1, (m["id"], t.count(m["from"]))
+PY
 [ "$fail" = 0 ] && echo "OK: $n skenario skrip lulus." || { echo "ADA SKENARIO GAGAL"; exit 1; }

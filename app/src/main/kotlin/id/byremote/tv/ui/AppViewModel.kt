@@ -43,6 +43,9 @@ import id.byremote.tv.controller.TvStore
 import id.byremote.tv.controller.powerOnCommand
 import id.byremote.tv.controller.ui.AppShortcut
 import id.byremote.tv.controller.ui.AppShortcuts
+import id.byremote.tv.controller.ui.ForgetFlow
+import id.byremote.tv.controller.ui.PairingRecovery
+import id.byremote.tv.controller.ui.SessionRecovery
 import id.byremote.tv.controller.ui.ShortcutError
 import id.byremote.tv.controller.ui.FixAction
 import id.byremote.tv.controller.ui.HealthChecks
@@ -193,16 +196,12 @@ class AppViewModel(application: Application) : AndroidViewModel(application), Re
     }
 
     fun setChannelEnabled(type: ChannelType, enabled: Boolean) = updateFlags(mutableFlags.value.withChannel(type, enabled))
-    fun setWakePortExperimental(on: Boolean) = updateFlags(
-        mutableFlags.value.copy(experimental = if (on) mutableFlags.value.experimental + id.byremote.tv.controller.Experimental.WAKE_PORT_6465 else mutableFlags.value.experimental - id.byremote.tv.controller.Experimental.WAKE_PORT_6465),
-    )
     private fun updateFlags(f: DriverFlags) { container.log.log("flags_changed", mapOf("channels" to f.enabledChannels.size, "experimental" to f.experimental.size)); mutableFlags.value = f; store.saveFlags(f); container.sessions.flags = f }
-
     fun forgetAll() = viewModelScope.launch {
         val db = container.database
         val rooms = db.rooms().all()
         container.sessions.deactivate()
-        for (room in rooms) for (tv in db.tvs().byRoom(room.id)) forget(tv.id)
+        for (room in rooms) for (tv in db.tvs().byRoom(room.id)) forgetSafely(tv.id)
         activeTv = null; mutableTvName.value = ""; mutableHasTv.value = false
         resetTo(Screen.Kind)
     }
@@ -249,8 +248,16 @@ class AppViewModel(application: Application) : AndroidViewModel(application), Re
     fun repairIdentity() {
         val tv = mutableIdentityChanged.value ?: return
         mutableIdentityChanged.value = null
-        viewModelScope.launch { forget(tv.id); startAddFlow() }
+        viewModelScope.launch {
+            forgetSafely(tv.id)
+            startAddFlow()
+        }
     }
+
+    /** Urutan aman (lihat [ForgetFlow]): sesi TV aktif dihentikan dulu; kegagalan dilaporkan, bukan crash. */
+    private suspend fun forgetSafely(id: Long): Boolean = ForgetFlow.forgetSafely(id, isActive = container.sessions.activeTvId == id,
+        deactivate = { container.sessions.deactivate() }, forget = ::forget,
+        onFailure = { e -> container.log.log("forget_failed", mapOf("type" to e::class.simpleName), LogLevel.WARN); message(R.string.msg_forget_failed) })
     fun dismissIdentityChanged() { mutableIdentityChanged.value = null }
 
     fun selectTv(id: Long) = viewModelScope.launch { container.database.tvs().get(id)?.let { activate(it) } }
@@ -263,9 +270,9 @@ class AppViewModel(application: Application) : AndroidViewModel(application), Re
 
     fun forgetTv(id: Long) = viewModelScope.launch {
         val wasActive = activeTv?.id == id
-        forget(id)
+        if (!forgetSafely(id)) return@launch // gagal: TV tetap ada, pengguna diberi tahu
         if (wasActive) {
-            container.sessions.deactivate(); activeTv = null
+            activeTv = null
             val next = container.database.tvs().mostRecentlyUsed()
             if (next != null) activate(next) else { mutableHasTv.value = false; resetTo(Screen.Kind) }
         }
@@ -325,6 +332,12 @@ class AppViewModel(application: Application) : AndroidViewModel(application), Re
     }
 
     override fun powerShortTap() = message(R.string.msg_power_hold)
+
+    /** Dipanggil MainActivity.onStart: layanan latar bisa menonaktifkan sesi saat UI tidak terlihat; aktifkan lagi bila ada TV dikenal. */
+    fun onAppStarted() {
+        if (!SessionRecovery.shouldReactivate(container.sessions.activeTvId, hasKnownTv = activeTv != null)) return
+        activeTv?.let { tv -> container.log.log("session_reactivated"); viewModelScope.launch { activate(tv) } }
+    }
 
     override fun reconnect() {
         updateFlags(DriverFlags(ChannelType.entries.toSet(), mutableFlags.value.experimental))
@@ -403,17 +416,33 @@ class AppViewModel(application: Application) : AndroidViewModel(application), Re
             VoiceStart.NoAssistant, VoiceStart.NotConnected -> message(R.string.msg_voice_unavailable)
             is VoiceStart.Started -> {
                 voice = start.session
-                val bufSize = maxOf(AudioRecord.getMinBufferSize(VOICE_RATE, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT), VOICE_CHUNK)
-                @Suppress("MissingPermission") // izin diperiksa di micDown()
-                val rec = AudioRecord(MediaRecorder.AudioSource.MIC, VOICE_RATE, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT, bufSize)
+                var rec: AudioRecord? = null
+                // Pembuatan dan start AudioRecord berada di dalam try: mikrofon yang sedang dipakai aplikasi lain melempar IllegalStateException,
+                // dan sesi suara yang sudah Started di TV harus tetap diakhiri (sebelumnya yatim dan proses crash).
                 try {
-                    rec.startRecording()
+                    val bufSize = maxOf(AudioRecord.getMinBufferSize(VOICE_RATE, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT), VOICE_CHUNK)
+                    @Suppress("MissingPermission") // izin diperiksa di micDown()
+                    val created = AudioRecord(MediaRecorder.AudioSource.MIC, VOICE_RATE, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT, bufSize)
+                    rec = created
+                    check(created.state == AudioRecord.STATE_INITIALIZED) { "mikrofon tidak siap" }
+                    created.startRecording()
                     withContext(Dispatchers.IO) {
                         val buf = ByteArray(VOICE_CHUNK)
-                        while (isActive) { val n = rec.read(buf, 0, buf.size); if (n > 0) start.session.sendPcm(buf.copyOf(n)) else if (n < 0) break }
+                        while (isActive) { val n = created.read(buf, 0, buf.size); if (n > 0) start.session.sendPcm(buf.copyOf(n)) else if (n < 0) break }
                     }
+                } catch (e: kotlinx.coroutines.CancellationException) {
+                    throw e
+                } catch (e: IllegalStateException) {
+                    container.log.log("voice_mic_failed", mapOf("type" to e::class.simpleName), LogLevel.WARN); message(R.string.msg_voice_unavailable)
+                } catch (e: IllegalArgumentException) {
+                    container.log.log("voice_mic_failed", mapOf("type" to e::class.simpleName), LogLevel.WARN); message(R.string.msg_voice_unavailable)
+                } catch (e: SecurityException) {
+                    container.log.log("voice_mic_denied", level = LogLevel.WARN); message(R.string.msg_mic_permission)
                 } finally {
-                    withContext(NonCancellable) { rec.stop(); rec.release(); start.session.end(); voice = null }
+                    withContext(NonCancellable) {
+                        rec?.let { r -> try { r.stop() } catch (_: IllegalStateException) { /* belum sempat start */ }; r.release() }
+                        start.session.end(); voice = null
+                    }
                 }
             }
         }
@@ -440,6 +469,8 @@ class AppViewModel(application: Application) : AndroidViewModel(application), Re
             r.startListening(Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM))
         }
     }
+
+    override fun micToggle() { if (recordJob?.isActive == true || recognizer != null) micUp() else micDown() }
 
     override fun micUp() {
         recordJob?.cancel(); recordJob = null
@@ -524,17 +555,35 @@ class AppViewModel(application: Application) : AndroidViewModel(application), Re
     private var codeRequest: CompletableDeferred<String?>? = null
     private var pendingTvId: Long? = null
 
-    class PairingUi(val code: String, val error: PairingFailure?, val connectionLost: Boolean, val busy: Boolean, val tvName: String)
+    class PairingUi(val code: String, val error: PairingFailure?, val connectionLost: Boolean, val busy: Boolean, val tvName: String, val retryable: Boolean = false)
 
-    private fun publishPairing(lost: Boolean = false, busy: Boolean = false, name: String = mutablePairing.value.tvName) {
-        mutablePairing.value = PairingUi(pairingModel.code, pairingModel.error, lost, busy, name)
+    private fun publishPairing(lost: Boolean = false, busy: Boolean = false, name: String = mutablePairing.value.tvName, retryable: Boolean = false) {
+        mutablePairing.value = PairingUi(pairingModel.code, pairingModel.error, lost, busy, name, retryable)
     }
+
+    private var pairTarget: DiscoveredTv? = null
+    private var codeWasSubmitted = false
 
     fun pickFound(tv: FoundTv) {
         val d = discoveredByName[tv.id] ?: return
         stopDiscovery()
+        pairingJob?.cancel() // ketuk ganda tidak boleh membuat dua sesi/baris TV
         pairingModel.clear(); publishPairing(name = d.displayName)
         go(Screen.Pairing)
+        startPairing(d)
+    }
+
+    /** Tombol "Coba lagi" di layar Pairing (koneksi hilang, atau TV menolak sebelum ada kode). */
+    fun retryPairing() {
+        val d = pairTarget ?: return
+        pairingJob?.cancel()
+        pairingModel.clear(); publishPairing(name = d.displayName)
+        startPairing(d)
+    }
+
+    private fun startPairing(d: DiscoveredTv) {
+        pairTarget = d
+        codeWasSubmitted = false
         pairingJob = viewModelScope.launch {
             val roomId = defaultRoomId()
             val tvId = container.database.tvs().insert(TvEntity(roomId = roomId, name = d.displayName, brand = "", os = "Android TV", lastIp = d.host, macWifi = null, macLan = null, mdnsId = d.instanceName.takeUnless { it.startsWith("manual:") }, certFingerprint = null))
@@ -554,8 +603,17 @@ class AppViewModel(application: Application) : AndroidViewModel(application), Re
                     pendingTvId = tvId
                     mutableStack.value = mutableStack.value.filter { it != Screen.Pairing && it != Screen.Discovery } + Screen.RoomName
                 }
-                is PairingOutcome.Failed -> { container.log.log("pairing_failed", mapOf("reason" to outcome.reason), LogLevel.WARN); pairingModel.onRejected(outcome.reason); publishPairing(); abortPairing(tvId, keepScreen = true) }
-                PairingOutcome.ConnectionLost -> { container.log.log("pairing_connection_lost", level = LogLevel.WARN); publishPairing(lost = true); abortPairing(tvId, keepScreen = true) }
+                is PairingOutcome.Failed -> {
+                    container.log.log("pairing_failed", mapOf("reason" to outcome.reason), LogLevel.WARN)
+                    pairingModel.onRejected(outcome.reason)
+                    abortPairing(tvId, keepScreen = true)
+                    // Sesi pairing sudah selesai: tanpa sesi baru, keypad tampak aktif tetapi tombol Pasangkan tidak berbuat apa-apa.
+                    when (PairingRecovery.afterTvRejected(codeWasSubmitted)) {
+                        PairingRecovery.Action.RESTART_SESSION -> { publishPairing(); startPairing(d) }
+                        PairingRecovery.Action.OFFER_RETRY -> publishPairing(retryable = true)
+                    }
+                }
+                PairingOutcome.ConnectionLost -> { container.log.log("pairing_connection_lost", level = LogLevel.WARN); abortPairing(tvId, keepScreen = true); publishPairing(lost = true, retryable = true) }
                 PairingOutcome.Cancelled -> { container.log.log("pairing_cancelled"); abortPairing(tvId) }
             }
         }
@@ -572,8 +630,10 @@ class AppViewModel(application: Application) : AndroidViewModel(application), Re
     fun pairingSubmit() {
         if (!pairingModel.canSubmit) return
         val code = pairingModel.code
+        val pending = codeRequest ?: return // tidak ada sesi yang menunggu kode: jangan tampil sibuk selamanya
+        codeWasSubmitted = true
         publishPairing(busy = true)
-        codeRequest?.complete(code); codeRequest = null
+        pending.complete(code); codeRequest = null
     }
     private fun cancelPairing() { codeRequest?.complete(null); codeRequest = null; pairingJob?.cancel() }
 

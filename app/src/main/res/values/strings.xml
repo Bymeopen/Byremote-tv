@@ -189,8 +189,6 @@
     <string name="size_standard">Standar</string>
     <string name="size_large">Besar</string>
     <string name="set_high_contrast">Kontras tinggi</string>
-    <string name="set_wake_port">Eksperimental: bangunkan lewat port 6465</string>
-    <string name="set_wake_port_sub">Mati secara default; belum terverifikasi di perangkat</string>
     <string name="set_forget_all">Hapus semua pasangan</string>
     <string name="set_forget_all_body">Kunci dan pin sertifikat semua TV dihapus. Pairing harus diulang.</string>
     <string name="shortcuts_title">Pintasan aplikasi</string>
@@ -210,7 +208,9 @@
     <string name="shortcuts_err_duplicate">Nama sudah dipakai pintasan lain</string>
     <string name="shortcuts_err_too_many">Maksimal 24 pintasan</string>
     <string name="disc_probe_not_lan">Alamat harus berada di jaringan lokal, contoh 192.168.1.20</string>
+    <string name="msg_forget_failed">TV gagal dilupakan sepenuhnya. Coba lagi</string>
     <string name="msg_app_launch_failed">Tautan gagal dikirim ke TV</string>
+    <string name="cd_touchpad_fullscreen">Touchpad layar penuh</string>
     <string name="log_title">Log sistem</string>
     <string name="log_privacy">Kode pairing, teks ketikan, dan alamat lengkap disamarkan. Isi tetap perlu diperiksa sebelum dibagikan.</string>
     <string name="log_filter_all">Semua</string>

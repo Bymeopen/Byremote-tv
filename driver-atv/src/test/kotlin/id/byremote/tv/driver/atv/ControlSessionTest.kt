@@ -83,6 +83,29 @@ class ControlSessionTest {
         s.close()
     }
 
+    // Regresi P-01: tulis START_LONG sampai ke TV tetapi coroutine dibatalkan tepat setelahnya (withContext melempar CancellationException):
+    // END_LONG tetap harus terkirim. Pengirim disuntikkan agar kasus ini deterministik.
+    @Test fun cancellationRightAfterStartLongWasDeliveredStillSendsKeyUp() = run {
+        val s = session().also { it.connect() }
+        val job = scope.launch {
+            s.holdKey(RemoteKeyCode.KEYCODE_DPAD_UP, { awaitCancellation() }) { msg ->
+                val ok = s.send(msg)
+                if (msg.remoteKeyInject.direction == RemoteDirection.START_LONG) throw kotlinx.coroutines.CancellationException("dibatalkan tepat setelah terkirim")
+                ok
+            }
+        }
+        assertEquals(RemoteKeyCode.KEYCODE_DPAD_UP to RemoteDirection.START_LONG, tv.keys.poll(3, java.util.concurrent.TimeUnit.SECONDS))
+        assertEquals(RemoteKeyCode.KEYCODE_DPAD_UP to RemoteDirection.END_LONG, tv.keys.poll(3, java.util.concurrent.TimeUnit.SECONDS))
+        job.join(); s.close()
+    }
+
+    @Test fun holdKeyDoesNotSendKeyUpWhenStartLongWasNeverSent() = run {
+        val s = session().also { it.connect() }
+        s.holdKey(RemoteKeyCode.KEYCODE_DPAD_UP, { error("tidak boleh dijalankan") }) { false } // pengirim menolak: tidak terkirim
+        assertEquals(null, tv.keys.poll(300, java.util.concurrent.TimeUnit.MILLISECONDS))
+        s.close()
+    }
+
     // FR-NET-002 tepi: sesi putus saat ditahan → keyup dibuang tanpa melempar, status menunjukkan putus.
     @Test fun sessionLostWhileHeldDropsKeyUpWithoutThrowing() = run {
         val s = session().also { it.connect() }
@@ -159,6 +182,14 @@ class ControlSessionTest {
         started.session.end()
         val events = generateSequence { tv.voiceEvents.poll(2, java.util.concurrent.TimeUnit.SECONDS) }.take(3).toList()
         assertEquals(listOf("begin:77", "payload:77:8192", "end:77"), events)
+        s.close()
+    }
+
+    // Regresi: aplikasi membuat sesi tanpa enableVoice sehingga suara lewat Remote v2 tidak pernah dinegosiasikan (startVoice selalu NoAssistant).
+    @Test fun theAppsSessionFactoryNegotiatesVoice() = run {
+        tv.voiceSessionId = 9
+        val s = ControlSession.forApp(scope).also { it.connect() }
+        assertEquals(9, assertIs<VoiceStart.Started>(s.startVoice()).session.id)
         s.close()
     }
 

@@ -127,7 +127,6 @@ s("set_notification_actions", "Tombol di notifikasi", "Notification buttons"); s
 s("set_theme", "Tema", "Theme"); s("theme_system", "Sistem", "System"); s("theme_light", "Terang", "Light"); s("theme_dark", "Gelap", "Dark")
 s("set_button_size", "Ukuran tombol", "Button size"); s("size_standard", "Standar", "Standard"); s("size_large", "Besar", "Large")
 s("set_high_contrast", "Kontras tinggi", "High contrast")
-s("set_wake_port", "Eksperimental: bangunkan lewat port 6465", "Experimental: wake over port 6465"); s("set_wake_port_sub", "Mati secara default; belum terverifikasi di perangkat", "Off by default; not yet verified on devices")
 s("set_forget_all", "Hapus semua pasangan", "Remove all pairings")
 s("set_forget_all_body", "Kunci dan pin sertifikat semua TV dihapus. Pairing harus diulang.", "Keys and certificate pins of all TVs are deleted. Pairing must be repeated.")
 # --- tentang
@@ -142,8 +141,10 @@ s("shortcuts_err_name_empty", "Nama wajib diisi", "Name is required"); s("shortc
 s("shortcuts_err_link_empty", "Tautan wajib diisi", "Link is required"); s("shortcuts_err_link_invalid", "Tautan harus berbentuk skema://tujuan tanpa spasi", "The link must look like scheme://target with no spaces")
 s("shortcuts_err_duplicate", "Nama sudah dipakai pintasan lain", "Another shortcut already uses this name"); s("shortcuts_err_too_many", "Maksimal 24 pintasan", "At most 24 shortcuts")
 s("disc_probe_not_lan", "Alamat harus berada di jaringan lokal, contoh 192.168.1.20", "The address must be on the local network, for example 192.168.1.20")
+s("msg_forget_failed", "TV gagal dilupakan sepenuhnya. Coba lagi", "Could not fully forget the TV. Try again")
 s("msg_app_launch_failed", "Tautan gagal dikirim ke TV", "Could not send the link to the TV")
 # --- log sistem (diagnostik lokal)
+s("cd_touchpad_fullscreen", "Touchpad layar penuh", "Full-screen touchpad")
 s("log_title", "Log sistem", "System log")
 s("log_privacy", "Kode pairing, teks ketikan, dan alamat lengkap disamarkan. Isi tetap perlu diperiksa sebelum dibagikan.", "Pairing codes, typed text, and full addresses are masked. Still check the contents before sharing.")
 s("log_filter_all", "Semua", "All"); s("log_filter_info", "Info", "Info"); s("log_filter_warn", "Peringatan", "Warning"); s("log_filter_error", "Galat", "Error")

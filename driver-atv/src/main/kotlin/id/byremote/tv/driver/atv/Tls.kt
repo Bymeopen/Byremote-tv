@@ -1,6 +1,7 @@
 package id.byremote.tv.driver.atv
 
 import id.byremote.tv.protocol.RsaPublic
+import kotlinx.coroutines.CancellableContinuation
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
@@ -111,13 +112,7 @@ class TvConnection internal constructor(
         // Membebaskan thread IO yang memblokir pada read. Soket sendiri juga ditutup oleh readLoop saat menerima
         // CancellationException, jadi efek ini tidak teramati dari luar (mutan ekuivalen untuk tes soket).
         cont.invokeOnCancellation { abort() }
-        readerThreads.launch {
-            try {
-                cont.resume(socket.inputStream.read(buffer))
-            } catch (e: IOException) {
-                cont.resumeWithException(e)
-            }
-        }
+        readerThreads.launch { cont.resumeFromBlockingRead { socket.inputStream.read(buffer) } }
     }
 
     /**
@@ -157,12 +152,12 @@ object TlsConnector {
         writeTimeoutMs: Long = WRITE_TIMEOUT_MS,
     ): TvConnection {
         // Izin INTERNET hanya untuk soket ke TV di LAN: alamat publik/nama host tidak pernah disambung (pemeriksaan di satu pintu keluar).
-        if (!LanAddress.isLan(host)) throw java.io.IOException("alamat bukan jaringan lokal")
-        return open(host, port, identity, trust, readTimeoutMs, writeTimeoutMs)
+        val address = LanAddress.parse(host) ?: throw java.io.IOException("alamat bukan jaringan lokal")
+        return open(address, port, identity, trust, readTimeoutMs, writeTimeoutMs)
     }
 
     private suspend fun open(
-        host: String,
+        address: java.net.InetAddress,
         port: Int,
         identity: ClientIdentity,
         trust: PinningTrustManager,
@@ -174,8 +169,8 @@ object TlsConnector {
         val raw = Socket()
         var socket: SSLSocket? = null
         try {
-            raw.connect(InetSocketAddress(host, port), CONNECT_TIMEOUT_MS)
-            val ssl = ctx.socketFactory.createSocket(raw, host, port, true) as SSLSocket
+            raw.connect(InetSocketAddress(address, port), CONNECT_TIMEOUT_MS) // alamat hasil parse: tidak pernah lewat resolver
+            val ssl = ctx.socketFactory.createSocket(raw, address.hostAddress?.substringBefore('%'), port, true) as SSLSocket
             socket = ssl
             // Hanya TLS 1.2/1.3: jangan menegosiasi protokol lama pada koneksi yang membawa kunci klien.
             ssl.enabledProtocols = ssl.supportedProtocols.filter { it in ALLOWED_PROTOCOLS }.toTypedArray()
@@ -201,3 +196,17 @@ object TlsConnector {
     }
 }
 
+
+/**
+ * Hasil baca soket diteruskan ke [CancellableContinuation]. RuntimeException dari JSSE/Conscrypt (soket ditutup bersamaan: NPE,
+ * IllegalState, ArrayIndex...) dibungkus IOException; tanpa itu continuation tidak pernah selesai dan readLoop menggantung.
+ */
+internal fun CancellableContinuation<Int>.resumeFromBlockingRead(read: () -> Int) {
+    try {
+        resume(read())
+    } catch (e: IOException) {
+        resumeWithException(e)
+    } catch (e: RuntimeException) {
+        resumeWithException(IOException("baca soket gagal: ${e::class.simpleName}"))
+    }
+}

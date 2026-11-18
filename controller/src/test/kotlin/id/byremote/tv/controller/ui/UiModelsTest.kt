@@ -52,6 +52,13 @@ class KeyboardSheetModelTest {
         assertEquals(SheetPosition.EXPANDED, expanded.position)
     }
 
+    @Test fun pickingANonKeyboardTabRaisesAPeekingSheetOnly() {
+        val peek = KeyboardSheetModel(SheetPosition.PEEK).also { it.onNonKeyboardTabSelected() }
+        val expanded = KeyboardSheetModel(SheetPosition.EXPANDED).also { it.onNonKeyboardTabSelected() }
+        val hidden = KeyboardSheetModel(SheetPosition.HIDDEN).also { it.onNonKeyboardTabSelected() }
+        assertEquals(SheetPosition.EXPANDED, peek.position); assertEquals(SheetPosition.EXPANDED, expanded.position); assertEquals(SheetPosition.HIDDEN, hidden.position)
+    }
+
     @Test fun accessibilityToggleShowsAndHides() {
         val m = KeyboardSheetModel(SheetPosition.EXPANDED)
         m.onAccessibilityToggle(); assertEquals(SheetPosition.HIDDEN, m.position)
@@ -331,5 +338,61 @@ class AppShortcutsTest {
     @Test fun decodeCapsTheNumberOfItems() {
         val raw = (1..40).joinToString("\n") { "n$it\thttps://x/$it" }
         assertEquals(AppShortcuts.MAX_ITEMS, AppShortcuts.decode(raw).size)
+    }
+}
+
+class RecoveryTest {
+    @Test fun rejectedAfterTheCodeWasSubmittedRestartsAutomaticallyButBeforeItOffersRetry() {
+        assertEquals(PairingRecovery.Action.RESTART_SESSION, PairingRecovery.afterTvRejected(codeSubmitted = true))
+        assertEquals(PairingRecovery.Action.OFFER_RETRY, PairingRecovery.afterTvRejected(codeSubmitted = false)) // mencegah putaran tanpa henti
+        assertEquals(PairingRecovery.Action.OFFER_RETRY, PairingRecovery.afterConnectionLost())
+    }
+
+    // Regresi: setelah Putuskan / idle 5 menit layar Remote kosong dan tidak bisa pulih.
+    @Test fun remoteScreenShowsADisconnectedStateInsteadOfNothingWhenATvIsKnown() {
+        val s = SessionRecovery.remoteState(null, hasTv = true)!!
+        assertEquals(ChipKind.DISCONNECTED, s.chip); assertEquals(ConnectionBanner(irAlternative = false), s.banner)
+        assertNull(SessionRecovery.remoteState(null, hasTv = null)) // masih memuat
+        assertNull(SessionRecovery.remoteState(null, hasTv = false)) // tanpa TV: alur onboarding, bukan layar Remote
+        val live = RemoteUiState.from(emptyList(), null, null, null)
+        assertTrue(SessionRecovery.remoteState(live, hasTv = false) === live) // keadaan nyata selalu menang
+    }
+
+    @Test fun sessionIsReactivatedOnlyWhenNoneIsActiveAndATvIsKnown() {
+        assertTrue(SessionRecovery.shouldReactivate(activeTvId = null, hasKnownTv = true))
+        assertFalse(SessionRecovery.shouldReactivate(activeTvId = 5L, hasKnownTv = true))
+        assertFalse(SessionRecovery.shouldReactivate(activeTvId = null, hasKnownTv = false))
+        assertFalse(SessionRecovery.shouldReactivate(activeTvId = 5L, hasKnownTv = false))
+    }
+}
+
+class ForgetFlowTest {
+    private fun run(block: suspend () -> Unit) = kotlinx.coroutines.runBlocking { block() }
+
+    // Regresi T-02: forget sebelum deactivate membiarkan loop sambung ulang membuat ulang kunci yatim.
+    @Test fun anActiveTvIsDeactivatedBeforeItsCredentialsAreForgotten() = run {
+        val order = ArrayList<String>()
+        val ok = ForgetFlow.forgetSafely(7, isActive = true, deactivate = { order += "deactivate" }, forget = { order += "forget:$it" }, onFailure = { order += "gagal" })
+        assertTrue(ok); assertEquals(listOf("deactivate", "forget:7"), order)
+    }
+
+    @Test fun anInactiveTvIsNotDeactivated() = run {
+        val order = ArrayList<String>()
+        ForgetFlow.forgetSafely(7, isActive = false, deactivate = { order += "deactivate" }, forget = { order += "forget" }, onFailure = {})
+        assertEquals(listOf("forget"), order)
+    }
+
+    @Test fun failuresAreReportedNotThrownAndTheSessionStaysStopped() = run {
+        for (boom in listOf<Throwable>(IllegalStateException("kredensial masih ada"), java.security.KeyStoreException("galat keystore"))) {
+            val failures = ArrayList<Throwable>(); var deactivated = 0
+            val ok = ForgetFlow.forgetSafely(1, isActive = true, deactivate = { deactivated++ }, forget = { throw boom }, onFailure = { failures += it })
+            assertFalse(ok); assertEquals(listOf(boom), failures); assertEquals(1, deactivated)
+        }
+    }
+
+    @Test fun cancellationPropagatesEvenThoughItIsAnIllegalStateException() {
+        assertTrue(kotlinx.coroutines.CancellationException() is IllegalStateException) // alasan penjagaan ini ada
+        val e = runCatching { run { ForgetFlow.forgetSafely(1, true, {}, { throw kotlinx.coroutines.CancellationException("batal") }, { error("tidak boleh dianggap gagal") }) } }.exceptionOrNull()
+        assertTrue(e is kotlinx.coroutines.CancellationException, e.toString())
     }
 }
