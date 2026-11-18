@@ -1,0 +1,61 @@
+package id.byremote.tv.driver.atv
+
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.test.currentTime
+import kotlinx.coroutines.test.runTest
+import kotlin.random.Random
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
+
+@OptIn(ExperimentalCoroutinesApi::class)
+class ReconnectTest {
+    private fun within(base: Long, actual: Long) = actual in (base * 0.8).toLong()..(base * 1.2).toLong() + 1
+
+    @Test fun backoffFollowsScheduleWithinJitterAndCapsAtThirtySeconds() {
+        val policy = BackoffPolicy(Random(1))
+        val expected = listOf(1_000L, 2_000, 4_000, 8_000, 16_000, 30_000, 30_000, 30_000)
+        for ((i, base) in expected.withIndex()) {
+            repeat(500) { assertTrue(within(base, policy.delayMs(i)), "percobaan $i") }
+        }
+    }
+
+    @Test fun jitterActuallyVaries() {
+        val policy = BackoffPolicy(Random(2))
+        assertTrue((1..50).map { policy.delayMs(3) }.toSet().size > 10)
+    }
+
+    @Test fun delaysGrowThenResetAfterASuccessfulConnection() = runTest {
+        val times = mutableListOf<Long>()
+        val script = ArrayDeque<Attempt>(listOf(
+            Attempt.Failed(CloseCause.IO_ERROR),
+            Attempt.Failed(CloseCause.IO_ERROR),
+            Attempt.Failed(CloseCause.IO_ERROR),
+            Attempt.Connected { CloseCause.PEER_CLOSED },
+            Attempt.Failed(CloseCause.IO_ERROR),
+            Attempt.Connected { CloseCause.LOCAL_CLOSE },
+        ))
+        val end = Reconnector(BackoffPolicy(Random(3))).run { times += currentTime; script.removeFirst() }
+        assertEquals(CloseCause.LOCAL_CLOSE, end)
+        val gaps = times.zipWithNext { a, b -> b - a }
+        // gagal×3 → 1s, 2s, 4s; tersambung lalu putus → reset ke 1s; gagal sekali → 2s berikutnya.
+        val bases = listOf(1_000L, 2_000, 4_000, 1_000, 2_000)
+        assertEquals(bases.size, gaps.size)
+        gaps.zip(bases).forEachIndexed { i, (gap, base) -> assertTrue(within(base, gap), "jeda $i = $gap, harapan ≈ $base") }
+    }
+
+    @Test fun identityChangeStopsImmediatelyWithoutRetry() = runTest {
+        var attempts = 0
+        val end = Reconnector().run { attempts++; Attempt.Failed(CloseCause.IDENTITY_CHANGED) }
+        assertEquals(CloseCause.IDENTITY_CHANGED, end)
+        assertEquals(1, attempts)
+        assertEquals(0, currentTime)
+    }
+
+    @Test fun localCloseAfterConnectedStops() = runTest {
+        var attempts = 0
+        val end = Reconnector().run { attempts++; Attempt.Connected { CloseCause.LOCAL_CLOSE } }
+        assertEquals(CloseCause.LOCAL_CLOSE, end)
+        assertEquals(1, attempts)
+    }
+}

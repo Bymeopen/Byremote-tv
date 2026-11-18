@@ -14,4 +14,14 @@ Status: `JVM` = lulus tes unit JVM · `MOCK` = lulus tes terhadap mock · `DEV` 
 | FR-SEC-001 (tanpa pelacak) | `scripts/audit-deps.sh` | diuji manual pada input baik/buruk | skrip teruji; CI TODO |
 | FR-IR-004 (provenance) | `scripts/check-ir-provenance.py` | diuji manual pada input baik/buruk | skrip teruji |
 | NFR-PRV/§11 izin | `scripts/check-permissions.sh` | diuji dengan dump palsu | skrip teruji; APK nyata TODO |
+| FR-DISC-002 (probe 6466→6467→6465, 5555 jujur) | driver-atv `RemoteServiceProbe`, `TcpProbe` | `DiscoveryTest` | JVM |
+| FR-DISC-001 (dedup) | driver-atv `DiscoveryResults` | `DiscoveryTest` | JVM; NsdManager+multicast lock: TODO M5 |
+| FR-DISC-003 (pairing nyata) | driver-atv `PairingSession` | `PairingSessionTest` (mock TLS) | MOCK; TV nyata DEV (S-01) |
+| FR-NET-001 (sesi persisten) | driver-atv `ControlSession` | `ControlSessionTest` | MOCK; soak DEV (S-12) |
+| FR-NET-002 (keyup di `finally`) | driver-atv `ControlSession.holdKey` | `ControlSessionTest` (+mutasi) | MOCK |
+| FR-NET-006 (backoff, reset) | driver-atv `BackoffPolicy`, `Reconnector` | `ReconnectTest` (waktu virtual) | JVM; rangkaian IP-lalu-discovery TODO M5 |
+| FR-SEC-002 (TOFU, tolak sertifikat berubah) | driver-atv `PinningTrustManager` | `TlsTest`, `ControlSessionTest`, `PairingSessionTest` (+mutasi) | MOCK; DEV (S-10) |
+| FR-PWR-001 (power cerdas) | driver-atv `ControlSession.wake` | `ControlSessionTest` | MOCK |
+| FR-PWR-002 (wake 6465, eksperimental) | driver-atv `WakePortClient` | `WakePortTest` | MOCK; isi pesan 6465 [Belum diverifikasi], DEV (S-11) |
+| FR-VOI-001 (suara) | driver-atv `ControlSession.startVoice` | `ControlSessionTest` | MOCK; audio DEV (S-04) |
 | Semua FR lain Must/Should | — | — | TODO (lihat PROGRESS.md) |

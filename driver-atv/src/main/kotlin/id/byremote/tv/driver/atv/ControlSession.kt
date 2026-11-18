@@ -1,0 +1,241 @@
+package id.byremote.tv.driver.atv
+
+import com.google.protobuf.InvalidProtocolBufferException
+import id.byremote.tv.protocol.FrameCorruptException
+import id.byremote.tv.protocol.FrameDecoder
+import id.byremote.tv.protocol.Framing
+import id.byremote.tv.protocol.RemoteCommands
+import id.byremote.tv.protocol.RemoteEngine
+import id.byremote.tv.protocol.RemoteEvent
+import id.byremote.tv.protocol.RemoteFeature
+import id.byremote.tv.protocol.RemoteState
+import id.byremote.tv.protocol.TvPorts
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharedFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.filterIsInstance
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
+import remote.Remotemessage.RemoteDirection
+import remote.Remotemessage.RemoteKeyCode
+import remote.Remotemessage.RemoteMessage
+import java.io.IOException
+import java.net.SocketTimeoutException
+import java.util.concurrent.atomic.AtomicBoolean
+
+enum class CloseCause {
+    IDENTITY_CHANGED, IO_ERROR, IDLE_TIMEOUT, PEER_CLOSED, LOCAL_CLOSE, PROTOCOL_ERROR, HANDSHAKE_TIMEOUT;
+
+    /** Penyebab yang tidak boleh memicu reconnect otomatis. */
+    val isTerminal: Boolean get() = this == LOCAL_CLOSE || this == IDENTITY_CHANGED
+}
+
+sealed interface LinkState {
+    data object Idle : LinkState
+    data object Connecting : LinkState
+    data object Ready : LinkState
+    data class Closed(val cause: CloseCause) : LinkState
+}
+
+sealed interface PowerResult {
+    data object AlreadyOn : PowerResult
+    data object Sent : PowerResult
+    data object NotConnected : PowerResult
+}
+
+sealed interface VoiceStart {
+    class Started(val session: VoiceSession) : VoiceStart
+    /** Hanya satu sesi suara dalam satu waktu [Komunitas]. */
+    data object Busy : VoiceStart
+    data object NotConnected : VoiceStart
+    /** TV tidak membalas `voice_begin` dalam batas waktu (asisten nonaktif?). */
+    data object NoAssistant : VoiceStart
+}
+
+class VoiceSession internal constructor(private val owner: ControlSession, val id: Int) {
+    suspend fun sendPcm(pcm: ByteArray): Boolean = RemoteCommands.voiceChunks(pcm, id).all { owner.send(it) }
+    suspend fun end() = owner.endVoice(id)
+}
+
+/**
+ * Sesi kontrol Remote v2 persisten. Satu instance = satu koneksi; buat instance baru untuk reconnect
+ * (lihat [Reconnector]). Pembaca berjalan di [scope]; menutup sesi membatalkan pembaca.
+ */
+class ControlSession(
+    private val scope: CoroutineScope,
+    enableVoice: Boolean = false,
+    enableIme: Boolean = true,
+) {
+    private val requestedFeatures = RemoteFeature.PING or RemoteFeature.KEY or RemoteFeature.POWER or
+        RemoteFeature.VOLUME or RemoteFeature.APP_LINK or
+        (if (enableIme) RemoteFeature.IME else 0) or (if (enableVoice) RemoteFeature.VOICE else 0)
+    private val engine = RemoteEngine(requestedFeatures)
+    private val mutableLink = MutableStateFlow<LinkState>(LinkState.Idle)
+    private val mutableRemote = MutableStateFlow(engine.state)
+    private val mutableEvents = MutableSharedFlow<RemoteEvent>(extraBufferCapacity = EVENT_BUFFER)
+    private val voiceActive = AtomicBoolean(false)
+    private val closeLock = Any()
+    private var connection: TvConnection? = null
+    private var reader: Job? = null
+
+    val link: StateFlow<LinkState> get() = mutableLink
+    val remote: StateFlow<RemoteState> get() = mutableRemote
+    val events: SharedFlow<RemoteEvent> get() = mutableEvents
+
+    suspend fun open(
+        host: String,
+        identity: ClientIdentity,
+        pinnedFingerprint: String,
+        port: Int = TvPorts.CONTROL,
+        startTimeoutMs: Long = START_TIMEOUT_MS,
+    ): LinkState {
+        check(mutableLink.value == LinkState.Idle) { "Sesi sudah dipakai" }
+        mutableLink.value = LinkState.Connecting
+        val conn = try {
+            TlsConnector.connect(host, port, identity, PinningTrustManager(pinnedFingerprint, allowFirstUse = false), IDLE_TIMEOUT_MS)
+        } catch (e: TvIdentityChangedException) {
+            return close(CloseCause.IDENTITY_CHANGED)
+        } catch (e: IOException) {
+            return close(CloseCause.IO_ERROR)
+        } catch (e: java.security.GeneralSecurityException) {
+            return close(CloseCause.IO_ERROR)
+        }
+        synchronized(closeLock) { connection = conn }
+        reader = scope.launch { readLoop(conn) }
+        val ready = withTimeoutOrNull(startTimeoutMs) { mutableLink.first { it is LinkState.Ready || it is LinkState.Closed } }
+        return ready ?: close(CloseCause.HANDSHAKE_TIMEOUT)
+    }
+
+    fun close(cause: CloseCause = CloseCause.LOCAL_CLOSE): LinkState {
+        val closed = LinkState.Closed(cause)
+        synchronized(closeLock) {
+            if (mutableLink.value is LinkState.Closed) return mutableLink.value
+            mutableLink.value = closed
+            voiceActive.set(false)
+            connection?.close()
+        }
+        reader?.cancel()
+        return closed
+    }
+
+    private suspend fun readLoop(conn: TvConnection) {
+        val decoder = FrameDecoder()
+        val buffer = ByteArray(READ_BUFFER_BYTES)
+        try {
+            while (true) {
+                val n = conn.read(buffer)
+                if (n < 0) { close(CloseCause.PEER_CLOSED); return }
+                for (frame in decoder.feed(buffer.copyOf(n))) handle(conn, frame)
+            }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: SocketTimeoutException) {
+            close(CloseCause.IDLE_TIMEOUT) // TV mengirim ping tiap ±5 detik; diam 16 detik berarti mati
+        } catch (e: IOException) {
+            close(CloseCause.IO_ERROR)
+        } catch (e: FrameCorruptException) {
+            close(CloseCause.PROTOCOL_ERROR)
+        }
+    }
+
+    private suspend fun handle(conn: TvConnection, frame: ByteArray) {
+        val msg = try {
+            RemoteMessage.parseFrom(frame)
+        } catch (e: InvalidProtocolBufferException) {
+            return // pesan tak dikenal diabaikan, aliran tetap sinkron karena panjang frame sudah benar
+        }
+        val out = engine.onMessage(msg)
+        mutableRemote.value = engine.state
+        for (reply in out.replies) conn.write(Framing.encode(reply.toByteArray()))
+        for (event in out.events) {
+            mutableEvents.emit(event)
+            if (event == RemoteEvent.Started) synchronized(closeLock) {
+                if (mutableLink.value == LinkState.Connecting) mutableLink.value = LinkState.Ready
+            }
+        }
+    }
+
+    /** @return false bila sesi tidak siap atau tulis gagal (sesi lalu ditutup). Tidak pernah melempar IOException. */
+    suspend fun send(message: RemoteMessage): Boolean {
+        val conn = synchronized(closeLock) { if (mutableLink.value == LinkState.Ready) connection else null } ?: return false
+        return try {
+            conn.write(Framing.encode(message.toByteArray()))
+            true
+        } catch (e: IOException) {
+            close(CloseCause.IO_ERROR)
+            false
+        }
+    }
+
+    suspend fun pressKey(code: RemoteKeyCode): Boolean = send(RemoteCommands.key(code))
+
+    /**
+     * Tekan-tahan (FR-NET-002): START_LONG, lalu [whileHeld] sampai tombol dilepas, lalu END_LONG.
+     * END_LONG selalu dicoba di `finally` dan tidak bisa dibatalkan, supaya tombol tidak tertahan di TV.
+     */
+    suspend fun holdKey(code: RemoteKeyCode, whileHeld: suspend () -> Unit) {
+        if (!send(RemoteCommands.key(code, RemoteDirection.START_LONG))) return
+        try {
+            whileHeld()
+        } finally {
+            withContext(NonCancellable) { send(RemoteCommands.key(code, RemoteDirection.END_LONG)) }
+        }
+    }
+
+    suspend fun sendText(text: String): Boolean {
+        val s = remote.value
+        return send(RemoteCommands.text(text, s.imeCounter, s.imeFieldCounter))
+    }
+
+    suspend fun launchApp(appLink: String): Boolean = send(RemoteCommands.launchApp(appLink))
+
+    /** FR-PWR-001: POWER hanya dikirim bila TV tidur. */
+    suspend fun wake(): PowerResult = when {
+        link.value != LinkState.Ready -> PowerResult.NotConnected
+        remote.value.isOn -> PowerResult.AlreadyOn
+        pressKey(RemoteKeyCode.KEYCODE_POWER) -> PowerResult.Sent
+        else -> PowerResult.NotConnected
+    }
+
+    suspend fun startVoice(timeoutMs: Long = VOICE_BEGIN_TIMEOUT_MS): VoiceStart {
+        if (link.value != LinkState.Ready) return VoiceStart.NotConnected
+        if (!voiceActive.compareAndSet(false, true)) return VoiceStart.Busy
+        val began = coroutineScope {
+            // Berlangganan sebelum KEYCODE_SEARCH dikirim agar `voice_begin` tidak terlewat.
+            val waiter = async(start = CoroutineStart.UNDISPATCHED) {
+                withTimeoutOrNull(timeoutMs) { events.filterIsInstance<RemoteEvent.VoiceBegan>().first() }
+            }
+            if (!pressKey(RemoteKeyCode.KEYCODE_SEARCH)) waiter.cancel()
+            if (waiter.isCancelled) null else waiter.await()
+        }
+        if (began == null || !send(RemoteCommands.voiceBegin(began.sessionId))) {
+            voiceActive.set(false)
+            return if (link.value == LinkState.Ready) VoiceStart.NoAssistant else VoiceStart.NotConnected
+        }
+        return VoiceStart.Started(VoiceSession(this, began.sessionId))
+    }
+
+    internal suspend fun endVoice(id: Int) {
+        send(RemoteCommands.voiceEnd(id))
+        voiceActive.set(false)
+    }
+
+    companion object {
+        /** TV mengirim ping tiap ±5 detik; tanpa pesan 16 detik dianggap putus [Komunitas, library rujukan]. */
+        const val IDLE_TIMEOUT_MS: Int = 16_000
+        const val START_TIMEOUT_MS: Long = 5_000
+        const val VOICE_BEGIN_TIMEOUT_MS: Long = 2_000
+        private const val READ_BUFFER_BYTES = 16 * 1024
+        private const val EVENT_BUFFER = 64
+    }
+}
