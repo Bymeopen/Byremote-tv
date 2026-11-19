@@ -46,7 +46,7 @@ fun TouchpadSurface(settings: Settings, mouseMode: Boolean, actions: RemoteActio
         RemoteKey.UP to stringResource(R.string.cd_up), RemoteKey.DOWN to stringResource(R.string.cd_down), RemoteKey.LEFT to stringResource(R.string.cd_left),
         RemoteKey.RIGHT to stringResource(R.string.cd_right), RemoteKey.OK to stringResource(R.string.cd_ok),
     )
-    val description = stringResource(R.string.pad_hint)
+    val description = stringResource(if (mouseMode) R.string.pad_hint_mouse else R.string.pad_hint)
     Box(
         modifier.background(MaterialTheme.colorScheme.surface, shape).border(2.dp, MaterialTheme.colorScheme.outline, shape)
             .semantics { contentDescription = description; customActions = labels.map { (k, l) -> CustomAccessibilityAction(l) { actions.press(k); true } } }

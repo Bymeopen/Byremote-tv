@@ -117,7 +117,8 @@ private fun Routes(vm: AppViewModel, screen: Screen, canGoBack: Boolean) {
             TvPickerScreen(rooms, onSelect = vm::selectTv, onAdd = vm::startAddFlow, onRename = vm::renameTv, onForget = vm::forgetTv, onBack = { vm.goBack() })
         }
         Screen.Kind -> KindScreen(vm.kindCards(), vm.hasIrEmitter(), vm::chooseKind, onBack = if (canGoBack) ({ vm.goBack() }) else null,
-            onSettings = { vm.go(Screen.Settings) }, onLog = { vm.go(Screen.Log) }, onAbout = { vm.go(Screen.About) })
+            onSettings = { vm.go(Screen.Settings) }, onLog = { vm.go(Screen.Log) }, onAbout = { vm.go(Screen.About) },
+            onDemo = if (vm.demoEnabled) ({ vm.startDemo() }) else null)
         Screen.Discovery -> {
             val found by vm.found.collectAsState(); val scanning by vm.scanning.collectAsState(); val timedOut by vm.timedOut.collectAsState(); val probe by vm.probe.collectAsState()
             DiscoveryScreen(found, scanning, vm.ssid(), noWifi = !vm.wifiConnected(), permissionMissing = false, timedOut = timedOut, probe = probe,
@@ -132,9 +133,13 @@ private fun Routes(vm: AppViewModel, screen: Screen, canGoBack: Boolean) {
             val problem by vm.hidProblem.collectAsState()
             BluetoothGuideScreen(problem, vm::requestDiscoverable, vm::grantBluetooth, vm::connectBluetooth, onBack = { vm.goBack() })
         }
+        Screen.Demo -> {
+            val up by vm.demoChannels.collectAsState(); val fail by vm.demoFailSends.collectAsState()
+            id.byremote.tv.ui.screens.DemoScreen(up, fail, vm::demoSetChannel, vm::demoSetFailSends, vm::demoImeRequest, { vm.go(Screen.Log) }, onBack = { vm.goBack() })
+        }
         Screen.IrWizard -> {
             val wiz by vm.irWizard.collectAsState()
-            IrWizardScreen(wiz, vm::irBrand, vm::irSend, vm::irWorked, vm::irNext, vm::irFinish, onBack = { vm.goBack() })
+            IrWizardScreen(wiz, vm::irBrand, vm::irSend, vm::irWorked, vm::irNext, vm::irFinish, onBack = { vm.goBack() }, onRestart = vm::irRestart)
         }
         Screen.Health -> {
             val rows by vm.health.collectAsState(); val latency by vm.latency.collectAsState(); val running by vm.testRunning.collectAsState()
@@ -144,7 +149,8 @@ private fun Routes(vm: AppViewModel, screen: Screen, canGoBack: Boolean) {
         Screen.Settings -> {
             val flags by vm.flags.collectAsState()
             SettingsScreen(settings, ChannelType.entries.map { ChannelSwitch(it, flags.isEnabled(it)) },
-                vm::updateSettings, vm::setChannelEnabled, vm::forgetAll, onAbout = { vm.go(Screen.About) }, onLog = { vm.go(Screen.Log) }, onBack = { vm.goBack() })
+                vm::updateSettings, vm::setChannelEnabled, vm::forgetAll, onAbout = { vm.go(Screen.About) }, onLog = { vm.go(Screen.Log) }, onBack = { vm.goBack() },
+                onDemo = if (vm.demoEnabled) ({ vm.go(Screen.Demo) }) else null)
         }
         Screen.Log -> {
             var filter by rememberSaveable { androidx.compose.runtime.mutableStateOf(id.byremote.tv.controller.LogLevel.INFO) }

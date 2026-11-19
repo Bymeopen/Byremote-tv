@@ -106,7 +106,7 @@ private fun StepHeader(step: Int, total: Int, headline: String, sub: String?) {
 @Composable
 fun KindScreen(
     cards: List<TvKindCard>, irEmitter: Boolean, onChoose: (TvKindCard) -> Unit, onBack: (() -> Unit)?,
-    onSettings: () -> Unit = {}, onLog: () -> Unit = {}, onAbout: () -> Unit = {},
+    onSettings: () -> Unit = {}, onLog: () -> Unit = {}, onAbout: () -> Unit = {}, onDemo: (() -> Unit)? = null,
 ) {
     var selected by rememberSaveable { mutableStateOf(0) }
     val current = cards.getOrNull(selected) ?: return
@@ -128,6 +128,7 @@ fun KindScreen(
             FooterLink(stringResource(R.string.log_title), onLog)
             FooterLink(stringResource(R.string.kind_about_short), onAbout)
         }
+        onDemo?.let { FooterLink(stringResource(R.string.demo_start), it) } // hanya build debug
     }
 }
 

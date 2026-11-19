@@ -66,3 +66,9 @@ Semua temuan valid diperbaiki dengan tes regresi; mutasi atas perbaikan baru: 14
 - Selesai (diverifikasi JVM/Robolectric, bukan perangkat): instrumentasi TLS, pairing, sesi kontrol, HID, IR, orkestrator, siklus hidup, layanan, tile, jaringan, snapshot lingkungan (`EnvSnapshot`), chip kategori + pencarian di layar Log, statistik latensi di laporan. Temuan S-04 (digit tercatat per angka) ditutup: `DIGIT`.
 - Mutan baru: log-filter-min-level, log-category-ir-prefix, log-percentile-ceil, atv-log-digit-mask (semua tertangkap); `atv-voice-factory` diperbarui setelah refaktor.
 - PENDING-DEVICE: isi `sys_env`/`net_env` di berbagai vendor, ukuran log pemakaian panjang.
+
+## UX tahap 2-3 (debug)
+- Mode uji khusus debug (`DemoTv`, panel uji): TV palsu tanpa jaringan/Bluetooth/IR; saluran bisa dimatikan, pengiriman digagalkan, permintaan keyboard disimulasikan. Hanya build debug; bukan bukti perilaku TV nyata.
+- Keyboard HP dipicu saat TV meminta teks dan saat kolom diketuk (PENDING-DEVICE: perilaku IME nyata belum diuji).
+- Chip "Menyambung…", slot status tetap di layar Remote (banner/aplikasi aktif/petunjuk IR), wizard IR dengan progres dan jalan keluar, tombol destruktif merah dan terpisah, baris tombol bertumpuk pada font ≥1,3, Log menggulir bersama kontrolnya.
+- Belum: indikator langkah pada jalur Bluetooth/IR, haptic/indikator khusus hold-repeat, umpan visual touchpad.

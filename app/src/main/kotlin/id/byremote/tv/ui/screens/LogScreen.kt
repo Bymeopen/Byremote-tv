@@ -26,6 +26,8 @@ import androidx.compose.ui.unit.sp
 import id.byremote.tv.R
 import id.byremote.tv.controller.LogCategory
 import id.byremote.tv.controller.LogLevel
+import id.byremote.tv.ui.components.ButtonGroup
+import id.byremote.tv.ui.components.DangerAction
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.FilterChip
@@ -56,28 +58,34 @@ fun LogScreen(lines: List<LogLineView>, total: Int, filter: LogLevel, onFilter: 
     category: LogCategory = LogCategory.ALL, onCategory: (LogCategory) -> Unit = {}, query: String = "", onQuery: (String) -> Unit = {}) {
     var confirm by rememberSaveable { mutableStateOf(false) }
     ScreenScaffold(stringResource(R.string.log_title), onBack, scroll = false) {
-        Hint(stringResource(R.string.log_privacy))
-        Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S.dp), modifier = Modifier.fillMaxWidth()) {
-            for (l in LogLevel.entries) {
-                if (l == filter) PrimaryAction(levelLabel(l), { onFilter(l) }, Modifier.weight(1f)) else SecondaryAction(levelLabel(l), { onFilter(l) }, Modifier.weight(1f))
+        // Kepala (filter, pencarian, aksi) ikut menggulir bersama daftar: pada font besar atau layar pendek daftar tidak tergencet kontrol.
+        LazyColumn(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(Spacing.S.dp)) {
+            item {
+                Column(verticalArrangement = Arrangement.spacedBy(Spacing.S.dp)) {
+            Hint(stringResource(R.string.log_privacy))
+            ButtonGroup(LogLevel.entries.map { l ->
+                { m: Modifier -> if (l == filter) PrimaryAction(levelLabel(l), { onFilter(l) }, m) else SecondaryAction(levelLabel(l), { onFilter(l) }, m) }
+            })
+            Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(Spacing.S.dp)) {
+                for (c in LogCategory.entries) FilterChip(selected = c == category, onClick = { onCategory(c) }, label = { Text(categoryLabel(c)) })
             }
+            OutlinedTextField(
+                value = query, onValueChange = onQuery, singleLine = true, modifier = Modifier.fillMaxWidth(),
+                label = { Text(stringResource(R.string.log_search_hint)) },
+                trailingIcon = if (query.isNotEmpty()) { { TextButton({ onQuery("") }) { Text(stringResource(R.string.log_search_clear)) } } } else null,
+            )
+            val actions = stringResource(R.string.log_copy) to stringResource(R.string.log_share)
+            ButtonGroup(listOf<@Composable (Modifier) -> Unit>(
+                { m -> SecondaryAction(actions.first, onCopy, m, enabled = total > 0) },
+                { m -> SecondaryAction(actions.second, onShare, m, enabled = total > 0) },
+                { m -> DangerAction(stringResource(R.string.log_clear), { confirm = true }, m, enabled = total > 0) },
+            ))
+            Text(stringResource(R.string.log_count, total), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
+            if (lines.isEmpty()) item { Hint(stringResource(R.string.log_empty)) }
+            else items(lines) { LogRow(it) }
         }
-        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(Spacing.S.dp)) {
-            for (c in LogCategory.entries) FilterChip(selected = c == category, onClick = { onCategory(c) }, label = { Text(categoryLabel(c)) })
-        }
-        OutlinedTextField(
-            value = query, onValueChange = onQuery, singleLine = true, modifier = Modifier.fillMaxWidth(),
-            label = { Text(stringResource(R.string.log_search_hint)) },
-            trailingIcon = if (query.isNotEmpty()) { { TextButton({ onQuery("") }) { Text(stringResource(R.string.log_search_clear)) } } } else null,
-        )
-        Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S.dp), modifier = Modifier.fillMaxWidth()) {
-            SecondaryAction(stringResource(R.string.log_copy), onCopy, Modifier.weight(1f), enabled = total > 0)
-            SecondaryAction(stringResource(R.string.log_share), onShare, Modifier.weight(1f), enabled = total > 0)
-            SecondaryAction(stringResource(R.string.log_clear), { confirm = true }, Modifier.weight(1f), enabled = total > 0)
-        }
-        Text(stringResource(R.string.log_count, total), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        if (lines.isEmpty()) Hint(stringResource(R.string.log_empty))
-        else LazyColumn(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(Spacing.XS.dp)) { items(lines) { LogRow(it) } }
     }
     if (confirm) AlertDialog(
         onDismissRequest = { confirm = false },

@@ -55,6 +55,11 @@ class TvSessionManager(private val c: AppContainer) {
         deactivate()
         activeTvId = tv.id
         c.log.log("tv_activate", mapOf("tv" to tv.id, "paired" to (tv.certFingerprint != null), "ir" to (irAssetPath != null), "hid" to (hidAddress != null)))
+        if (BuildConfig.DEBUG && tv.mdnsId == DemoTv.MDNS_ID) {
+            // Mode uji: tanpa jaringan/Bluetooth/IR sungguhan.
+            mutableController.value = RemoteController(c.demo.drivers.values.toList(), c.log, { flags }, clock = SystemClock::elapsedRealtime)
+            return
+        }
         val atv = AtvTvDriver(c.scope, c.log)
         val hid = HidTvDriver(c.hidManager, c.hidInput, c.scope)
         val ir = irAssetPath?.let(::loadIr)
@@ -69,7 +74,12 @@ class TvSessionManager(private val c: AppContainer) {
         if (tv.certFingerprint != null) loop = c.scope.launch { Reconnector(now = SystemClock::elapsedRealtime, log = c.log).run { attempt(tv, atv) } }
     }
 
+    private val mutableConnecting = kotlinx.coroutines.flow.MutableStateFlow(false)
+    /** true selama satu percobaan sambung berjalan (UI menampilkan "Menyambung…" alih-alih banner terputus). */
+    val connecting: kotlinx.coroutines.flow.StateFlow<Boolean> get() = mutableConnecting
+
     fun deactivate() {
+        mutableConnecting.value = false
         activeTvId?.let { c.log.log("tv_deactivate", mapOf("tv" to it)) }
         loop?.cancel(); loop = null
         hidDriver?.close(); hidDriver = null
@@ -93,6 +103,11 @@ class TvSessionManager(private val c: AppContainer) {
     }
 
     private suspend fun attempt(tv: TvEntity, driver: AtvTvDriver): Attempt {
+        mutableConnecting.value = true
+        try { return attemptInner(tv, driver) } finally { mutableConnecting.value = false }
+    }
+
+    private suspend fun attemptInner(tv: TvEntity, driver: AtvTvDriver): Attempt {
         val pin = checkNotNull(tv.certFingerprint)
         val identity = try {
             c.credentials.identityFor(tv.id)

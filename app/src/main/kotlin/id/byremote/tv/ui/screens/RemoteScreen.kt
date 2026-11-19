@@ -70,6 +70,7 @@ import id.byremote.tv.ui.components.PowerHoldButton
 import id.byremote.tv.ui.components.SecondaryAction
 import id.byremote.tv.ui.components.SettingsIcon
 import id.byremote.tv.ui.components.StatusChip
+import id.byremote.tv.ui.components.DpadIcon
 import id.byremote.tv.ui.components.TouchpadIcon
 import id.byremote.tv.ui.components.VolumeDownIcon
 import id.byremote.tv.ui.components.VolumeUpIcon
@@ -77,7 +78,7 @@ import id.byremote.tv.ui.components.PrimaryAction
 
 @Composable
 fun chipText(kind: ChipKind): String = stringResource(
-    when (kind) { ChipKind.WIFI -> R.string.chip_wifi; ChipKind.BLUETOOTH -> R.string.chip_bluetooth; ChipKind.IR -> R.string.chip_ir; ChipKind.DISCONNECTED -> R.string.chip_disconnected },
+    when (kind) { ChipKind.WIFI -> R.string.chip_wifi; ChipKind.BLUETOOTH -> R.string.chip_bluetooth; ChipKind.IR -> R.string.chip_ir; ChipKind.CONNECTING -> R.string.chip_connecting; ChipKind.DISCONNECTED -> R.string.chip_disconnected },
 )
 
 /**
@@ -107,23 +108,26 @@ fun RemoteScreen(
         val columnModifier = Modifier.fillMaxSize().let { if (compact) it.verticalScroll(rememberScrollState()) else it }.padding(horizontal = Spacing.L.dp)
         Column(columnModifier, verticalArrangement = Arrangement.spacedBy(Spacing.S.dp)) {
             TopBar(tvName, state, settings, actions)
-            state.banner?.let { b ->
-                Column(verticalArrangement = Arrangement.spacedBy(Spacing.S.dp)) {
-                    Hint(stringResource(R.string.banner_disconnected), error = true)
-                    Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S.dp)) {
-                        PrimaryAction(stringResource(R.string.banner_reconnect), actions::reconnect, Modifier.weight(1f))
-                        if (b.irAlternative) SecondaryAction(stringResource(R.string.banner_use_ir), actions::useIr)
+            // Satu slot berukuran tetap untuk banner/aplikasi aktif/petunjuk IR: D-pad tidak menyusut dan tombol tidak bergeser saat koneksi naik-turun.
+            Box(Modifier.fillMaxWidth().heightIn(min = Sizes.MIN_TOUCH.dp), contentAlignment = Alignment.CenterStart) {
+                val banner = state.banner
+                when {
+                    banner != null -> Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.S.dp)) {
+                        Text(stringResource(R.string.banner_disconnected), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.error, modifier = Modifier.weight(1f))
+                        SecondaryAction(stringResource(R.string.banner_reconnect), actions::reconnect)
+                        if (banner.irAlternative) SecondaryAction(stringResource(R.string.banner_use_ir), actions::useIr)
                     }
+                    state.chip == ChipKind.IR -> Text(stringResource(R.string.info_ir_oneway), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    state.currentApp != null -> Text(stringResource(R.string.info_current_app, state.currentApp.orEmpty()), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
-            state.currentApp?.let { Text(stringResource(R.string.info_current_app, it), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
             Box((if (compact) Modifier.height(DPAD_AREA_COMPACT_DP.dp) else Modifier.weight(1f)).fillMaxWidth()) {
                 if (nav == NavMode.DPAD) Dpad(state, settings, actions, Modifier.fillMaxSize()) else TouchpadSurface(settings, mouseMode = false, actions = actions, modifier = Modifier.fillMaxSize())
                 Row(Modifier.align(Alignment.TopEnd), horizontalArrangement = Arrangement.spacedBy(Spacing.S.dp)) {
                     // Touchpad layar penuh (dan mode mouse HID) hanya terjangkau dari sini; tanpa tombol ini layar itu tidak punya pintu masuk.
                     if (nav == NavMode.TOUCHPAD) KeyButton(null, stringResource(R.string.cd_touchpad_fullscreen), ExpandIcon, true, actions::openTouchpad, {}, height = Sizes.MIN_TOUCH.dp)
                     KeyButton(
-                        null, stringResource(if (nav == NavMode.DPAD) R.string.cd_nav_to_touchpad else R.string.cd_nav_to_dpad), TouchpadIcon, true,
+                        null, stringResource(if (nav == NavMode.DPAD) R.string.cd_nav_to_touchpad else R.string.cd_nav_to_dpad), if (nav == NavMode.DPAD) TouchpadIcon else DpadIcon, true,
                         { actions.setNavMode(if (nav == NavMode.DPAD) NavMode.TOUCHPAD else NavMode.DPAD) }, {}, height = Sizes.MIN_TOUCH.dp,
                     )
                 }

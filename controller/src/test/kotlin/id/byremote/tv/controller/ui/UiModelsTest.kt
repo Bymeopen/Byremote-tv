@@ -253,6 +253,14 @@ class RemoteUiStateTest {
         assertEquals(ConnectionBanner(irAlternative = false), RemoteUiState.from(listOf(v2(Health.FAILED)), null, null, null).banner)
         assertEquals(DisabledReason.NOT_CONNECTED, s.key(RemoteKey.VOL_UP).reason)
     }
+    @Test fun connectingShowsAChipInsteadOfTheDisconnectedBannerAndNeverHidesARealConnection() {
+        val down = listOf(v2(Health.FAILED), ir(Health.FAILED))
+        val trying = RemoteUiState.from(down, null, null, null, connecting = true)
+        assertEquals(ChipKind.CONNECTING, trying.chip); assertNull(trying.banner)
+        // Sambungan nyata menang atas "menyambung": IR tetap terlihat sebagai IR.
+        assertEquals(ChipKind.IR, RemoteUiState.from(listOf(v2(Health.FAILED), ir()), ChannelType.IR, null, null, connecting = true).chip)
+        assertEquals(ChipKind.DISCONNECTED, RemoteUiState.from(down, null, null, null, connecting = false).chip)
+    }
     @Test fun everyKeyAndCapabilityHasAStateWithAReasonWhenDisabled() {
         val s = RemoteUiState.from(listOf(ir()), ChannelType.IR, null, null)
         assertEquals(RemoteKey.entries.toSet(), s.keys.keys); assertEquals(Cap.entries.toSet(), s.capabilities.keys)

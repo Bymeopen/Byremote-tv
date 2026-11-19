@@ -18,6 +18,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
@@ -34,6 +36,8 @@ import id.byremote.tv.controller.ui.NavMode
 import id.byremote.tv.controller.ui.Settings
 import id.byremote.tv.controller.ui.Spacing
 import id.byremote.tv.controller.ui.ThemeMode
+import id.byremote.tv.ui.components.ButtonGroup
+import id.byremote.tv.ui.components.DangerAction
 import id.byremote.tv.ui.components.Divider
 import id.byremote.tv.ui.components.HealthDot
 import id.byremote.tv.ui.components.Hint
@@ -54,7 +58,7 @@ sealed interface IrWizardUi {
 }
 
 @Composable
-fun IrWizardScreen(state: IrWizardUi, onBrand: (String) -> Unit, onSend: () -> Unit, onWorked: () -> Unit, onNext: () -> Unit, onFinish: () -> Unit, onBack: () -> Unit) {
+fun IrWizardScreen(state: IrWizardUi, onBrand: (String) -> Unit, onSend: () -> Unit, onWorked: () -> Unit, onNext: () -> Unit, onFinish: () -> Unit, onBack: () -> Unit, onRestart: () -> Unit = {}) {
     var query by rememberSaveable { mutableStateOf("") }
     ScreenScaffold(stringResource(R.string.ir_title), onBack) {
         when (state) {
@@ -65,13 +69,18 @@ fun IrWizardScreen(state: IrWizardUi, onBrand: (String) -> Unit, onSend: () -> U
             }
             is IrWizardUi.Testing -> {
                 Text(stringResource(R.string.ir_testing, state.index + 1, state.total), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
+                androidx.compose.material3.LinearProgressIndicator(progress = { (state.index + 1f) / state.total.coerceAtLeast(1) }, modifier = Modifier.fillMaxWidth(), gapSize = 0.dp, drawStopIndicator = {})
                 Hint(stringResource(if (state.testingVolume) R.string.ir_hint_volume else R.string.ir_hint_power))
                 PrimaryAction(stringResource(if (state.testingVolume) R.string.ir_send_volume else R.string.ir_send_power), onSend)
                 SecondaryAction(stringResource(R.string.ir_works), onWorked, Modifier.fillMaxWidth())
                 SecondaryAction(stringResource(R.string.ir_next), onNext, Modifier.fillMaxWidth())
             }
             IrWizardUi.Found -> { Hint(stringResource(R.string.ir_found)); PrimaryAction(stringResource(R.string.action_done), onFinish) }
-            IrWizardUi.Exhausted -> Hint(stringResource(R.string.ir_exhausted), error = true)
+            IrWizardUi.Exhausted -> {
+                Hint(stringResource(R.string.ir_exhausted), error = true)
+                PrimaryAction(stringResource(R.string.ir_other_brand), onRestart)
+                SecondaryAction(stringResource(R.string.ir_skip), onBack, Modifier.fillMaxWidth())
+            }
         }
     }
 }
@@ -136,16 +145,14 @@ private fun SwitchRow(title: String, checked: Boolean, onChange: (Boolean) -> Un
 private fun <T> ChoiceRow(title: String, options: List<Pair<T, String>>, selected: T, onSelect: (T) -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(Spacing.XS.dp)) {
         Text(title, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
-        Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S.dp)) {
-            for ((v, label) in options) {
-                if (v == selected) PrimaryAction(label, { onSelect(v) }, Modifier.weight(1f)) else SecondaryAction(label, { onSelect(v) }, Modifier.weight(1f))
-            }
-        }
+        ButtonGroup(options.map { (v, label) ->
+            { m: Modifier -> if (v == selected) PrimaryAction(label, { onSelect(v) }, m) else SecondaryAction(label, { onSelect(v) }, m) }
+        })
     }
 }
 
 @Composable
-fun SettingsScreen(settings: Settings, channels: List<ChannelSwitch>, onChange: (Settings) -> Unit, onChannel: (ChannelType, Boolean) -> Unit, onForgetAll: () -> Unit, onAbout: () -> Unit, onLog: () -> Unit, onBack: () -> Unit) {
+fun SettingsScreen(settings: Settings, channels: List<ChannelSwitch>, onChange: (Settings) -> Unit, onChannel: (ChannelType, Boolean) -> Unit, onForgetAll: () -> Unit, onAbout: () -> Unit, onLog: () -> Unit, onBack: () -> Unit, onDemo: (() -> Unit)? = null) {
     var confirm by rememberSaveable { mutableStateOf(false) }
     ScreenScaffold(stringResource(R.string.settings_title), onBack) {
         SectionLabel(stringResource(R.string.set_remote))
@@ -166,9 +173,12 @@ fun SettingsScreen(settings: Settings, channels: List<ChannelSwitch>, onChange: 
         SectionLabel(stringResource(R.string.set_diagnostics))
         SwitchRow(stringResource(R.string.set_verbose_log), settings.verboseLog, { onChange(settings.copy(verboseLog = it)) }, stringResource(R.string.set_verbose_log_sub))
         SecondaryAction(stringResource(R.string.log_title), onLog, Modifier.fillMaxWidth())
-        SectionLabel(stringResource(R.string.set_data))
-        SecondaryAction(stringResource(R.string.set_forget_all), { confirm = true }, Modifier.fillMaxWidth())
+        onDemo?.let { SecondaryAction(stringResource(R.string.demo_panel), it, Modifier.fillMaxWidth()) }
+        SectionLabel(stringResource(R.string.set_more))
         SecondaryAction(stringResource(R.string.about_title), onAbout, Modifier.fillMaxWidth())
+        Spacer(Modifier.height(Spacing.XL.dp))
+        SectionLabel(stringResource(R.string.set_data))
+        DangerAction(stringResource(R.string.set_forget_all), { confirm = true }, Modifier.fillMaxWidth())
     }
     if (confirm) AlertDialog(
         onDismissRequest = { confirm = false },

@@ -43,6 +43,9 @@ class AppContainer(val context: Context, private val appLog: AppLog) {
     val irTransmitter = IrTransmitterAdapter(context)
     val irSender = IrSender(irTransmitter, log = log)
 
+    /** Hanya dipakai pada build debug (lihat TvSessionManager.activate); di release tidak pernah dijangkau. */
+    val demo = DemoTv(log)
+
     val sessions = TvSessionManager(this)
 
     init {

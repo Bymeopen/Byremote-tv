@@ -18,6 +18,7 @@ sealed interface Screen {
     data object Pairing : Screen
     data object BluetoothGuide : Screen
     data object IrWizard : Screen
+    data object Demo : Screen
 }
 
 /** Efek sekali jalan yang hanya bisa dilakukan Activity. */

@@ -45,6 +45,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.res.stringResource
+import id.byremote.tv.R
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
@@ -223,14 +225,16 @@ fun StatusChip(kind: ChipKind, text: String, modifier: Modifier = Modifier, onCl
     val target = when (kind) {
         ChipKind.WIFI, ChipKind.BLUETOOTH -> colors.success
         ChipKind.IR -> MaterialTheme.colorScheme.primary
+        ChipKind.CONNECTING -> colors.warning
         ChipKind.DISCONNECTED -> MaterialTheme.colorScheme.error
     }
+    val chipDescription = stringResource(R.string.cd_status_chip, text)
     val color by animateColorAsState(target, tween(Motion.MEDIUM_MS), label = "chipColor") // perpindahan saluran terlihat sebagai peralihan warna, bukan lompatan
     Row(
         modifier
             .heightIn(min = Sizes.MIN_TOUCH.dp)
             .border(BorderStroke(1.dp, color), RoundedCornerShape(id.byremote.tv.controller.ui.Radius.FULL.dp))
-            .clickable(role = Role.Button, onClick = onClick)
+            .semantics { contentDescription = chipDescription }.clickable(role = Role.Button, onClick = onClick)
             .padding(horizontal = Spacing.M.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(Spacing.S.dp),
@@ -258,6 +262,27 @@ fun SecondaryAction(text: String, onClick: () -> Unit, modifier: Modifier = Modi
     OutlinedButton(onClick, modifier.heightIn(min = Sizes.KEY_HEIGHT.dp), enabled = enabled, shape = RoundedCornerShape(id.byremote.tv.controller.ui.Radius.MEDIUM.dp),
         contentPadding = PaddingValues(horizontal = Spacing.L.dp)) { Text(text, style = MaterialTheme.typography.labelLarge) }
 }
+
+/** Tombol destruktif: garis dan teks merah, tinggi sama dengan tombol sekunder. */
+@Composable
+fun DangerAction(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true) {
+    val error = MaterialTheme.colorScheme.error
+    OutlinedButton(onClick, modifier.heightIn(min = Sizes.KEY_HEIGHT.dp), enabled = enabled, shape = RoundedCornerShape(id.byremote.tv.controller.ui.Radius.MEDIUM.dp),
+        border = BorderStroke(1.dp, error), colors = androidx.compose.material3.ButtonDefaults.outlinedButtonColors(contentColor = error),
+        contentPadding = PaddingValues(horizontal = Spacing.L.dp)) { Text(text, style = MaterialTheme.typography.labelLarge) }
+}
+
+/** Satu baris tombol berbobot sama; pada font besar ditumpuk penuh lebar supaya teks tidak terpotong atau patah per huruf. */
+@Composable
+fun ButtonGroup(items: List<@Composable (Modifier) -> Unit>) {
+    if (androidx.compose.ui.platform.LocalDensity.current.fontScale >= STACK_FONT_SCALE) {
+        Column(verticalArrangement = Arrangement.spacedBy(Spacing.S.dp)) { items.forEach { it(Modifier.fillMaxWidth()) } }
+    } else {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.S.dp)) { items.forEach { it(Modifier.weight(1f)) } }
+    }
+}
+
+private const val STACK_FONT_SCALE = 1.3f
 
 @Composable
 fun ScreenTitle(text: String, modifier: Modifier = Modifier) =

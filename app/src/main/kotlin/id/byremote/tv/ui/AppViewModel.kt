@@ -34,6 +34,7 @@ import id.byremote.tv.controller.CommandResult
 import id.byremote.tv.controller.DisabledReason
 import id.byremote.tv.controller.SystemReport
 import id.byremote.tv.BuildConfig
+import id.byremote.tv.DemoTv
 import id.byremote.tv.controller.SystemInfo
 import id.byremote.tv.controller.LogLevel
 import id.byremote.tv.controller.DriverFlags
@@ -165,7 +166,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application), Re
         val remote = session?.remote?.value
         val volume = remote?.volume?.let { VolumeLevel(it.level, it.max, it.muted) }
         val statuses = controller.statuses()
-        return RemoteUiState.from(statuses, controller.activeChannel(Cap.NAV), volume, remote?.currentApp?.takeIf { it.isNotEmpty() })
+        return RemoteUiState.from(statuses, controller.activeChannel(Cap.NAV), volume, remote?.currentApp?.takeIf { it.isNotEmpty() }, connecting = container.sessions.connecting.value)
     }
 
     private suspend fun restoreLastTv() {
@@ -491,6 +492,8 @@ class AppViewModel(application: Application) : AndroidViewModel(application), Re
     fun onAppStopped() { micUp(); holdEnd() }
 
     // ---------------- onboarding ----------------
+    fun irRestart() { container.log.log("ir_wizard_restart"); loadBrands() }
+
     fun hasIrEmitter(): Boolean = container.irTransmitter.hasEmitter
     fun kindCards() = OnboardingModel.cards(container.irTransmitter.hasEmitter, BluetoothAdapter.getDefaultAdapter() != null)
 
@@ -660,6 +663,24 @@ class AppViewModel(application: Application) : AndroidViewModel(application), Re
         pendingTvId = null
         container.database.tvs().get(id)?.let { activate(it) }
     }
+
+    // ---- Mode uji (hanya debug)
+    val demoEnabled: Boolean get() = BuildConfig.DEBUG
+    val demoChannels: StateFlow<Map<ChannelType, Boolean>> get() = container.demo.channelsUp
+    val demoFailSends: StateFlow<Boolean> get() = container.demo.failSends
+
+    fun startDemo() = viewModelScope.launch {
+        if (!BuildConfig.DEBUG) return@launch
+        val db = container.database; val room = defaultRoomId()
+        val existing = db.tvs().byRoom(room).firstOrNull { it.mdnsId == DemoTv.MDNS_ID }
+        val tv = existing ?: TvEntity(roomId = room, name = ctx.getString(R.string.demo_tv_name), brand = "", os = "", lastIp = null, macWifi = null, macLan = null, mdnsId = DemoTv.MDNS_ID, certFingerprint = null)
+            .let { it.copy(id = db.tvs().insert(it)) }
+        container.log.log("demo_start", level = LogLevel.INFO)
+        activate(tv)
+    }
+    fun demoSetChannel(type: ChannelType, up: Boolean) = container.demo.setChannelUp(type, up)
+    fun demoSetFailSends(on: Boolean) { container.demo.failSends.value = on; container.log.log("demo_fail_sends", mapOf("on" to on)) }
+    fun demoImeRequest() { mutableImeTick.value += 1; mutableFieldRequested.value = true; container.log.log("demo_ime_request") }
 
     // ---- Bluetooth
     private val mutableHidProblem = MutableStateFlow<HidProblem?>(null)
