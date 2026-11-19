@@ -18,13 +18,13 @@ Kamu bekerja sendiri sampai selesai dalam batas Bagian 9. **Dilarang push ke rem
 
 1. Instruksi eksplisit pemilik di sesi berjalan.
 2. Batasan keras (Bagian 6) dan aturan kejujuran (Bagian 8) berkas ini.
-3. `docs/PRD-UIUX-v2.md` (UXR-101..114, bagian 3A palet dan hitung kontras, bagian 9 pertanyaan terbuka).
+3. `docs/PRD-UIUX-v2.md` (UXR-101..114 visual, **UXR-120..136 kegunaan (§4B)**, bagian 3A palet dan hitung kontras, Lampiran A pemetaan temuan dan Lampiran B yang sudah selesai, bagian 9 pertanyaan terbuka).
 4. `docs/AGENT_PROMPT.md` Bagian 2, 3, 5 dan `docs/PRD.md` (FR/NFR; jangan ubah semantik).
 5. `docs/ux/RISET-GABUNGAN.md` (bukti; perhatikan label fakta/ukur/hipotesis dan daftar klaim **ditolak** di bagian B.2).
 6. Mockup: `docs/ux/mockup/konsep/konsep_A_terang.png`, `konsep_A_graphite.png`, sumber `dir2.html` (token visual, geometri). Mockup adalah **rancangan**, bukan kebenaran: nilainya wajib dikoreksi bila gagal kontras (Bagian 5).
 7. Dokumentasi resmi API (Context7/WebFetch) **sebelum** memakai API apa pun.
 
-Baca hanya yang perlu: bagian 3A, 4 (UXR terkait), 9 PRD-UIUX-v2; hanya bagian B.1/B.2/B.4 riset gabungan. Jangan membaca seluruh `docs/ux/RISET-GABUNGAN.md` (±36 KB) atau `research_notes/`.
+Baca hanya yang perlu: bagian 3A, 4, 4B (UXR terkait), Lampiran A/B, 9 PRD-UIUX-v2; hanya bagian B.1/B.2/B.4 riset gabungan. Jangan membaca seluruh `docs/ux/RISET-GABUNGAN.md` (±36 KB) atau `research_notes/`.
 
 ---
 
@@ -39,6 +39,7 @@ Baca hanya yang perlu: bagian 3A, 4 (UXR terkait), 9 PRD-UIUX-v2; hanya bagian B
   - `controller/.../DesignTokensTest`: `typographyHasExactlyThreeLevelsInDescendingOrder` (tiga tingkat tipografi), `touchTargetsAndMotionFollowThePrd` (`MIN_TOUCH==48`, `KEY_HEIGHT>=MIN_TOUCH`, `TV_CARD_MIN>=72`, `Motion.MAX_MS<=200`, `PRESS_SCALE in 0.85..0.99`), skala spasi kelipatan 4.
   - `controller/.../UiModelsTest` (~baris 155-156): `keyHeightDp() >= MIN_TOUCH`.
   - Tes Robolectric di `app/src/test/.../ui/{RemoteScreenTest, PowerAndScreensTest, UxPolishTest, StringsAndThemeTest}` memakai teks/content description; mengubah string atau struktur harus menyesuaikan tes secara jujur.
+- **Sudah dikerjakan** (PRD Lampiran B; verifikasi dengan tes yang ada, jangan diulang): jalan keluar IR di Discovery, "Lanjut" nonaktif, konfirmasi hapus, sudut D-pad, chip "Menyambung…", slot status tetap, wizard IR, tombol destruktif terpisah, `ButtonGroup` font besar, Log menggulir, keyboard dipicu IME, `DemoTv`. **Masih mati/belum:** `permissionMissing=false`/`onGrant={}` di `AppRoot.kt:124-125`, jargon di beberapa string, Health/Picker/About/Shortcuts/Bluetooth belum direstrukturisasi.
 - Perilaku yang **tidak boleh berubah** (keputusan pemilik, ADR 0006): Power ditahan 0,5 detik; tombol volume fisik dan aksi notifikasi mati default; "Log rinci" di Pengaturan; digit tidak pernah dicatat per angka di log; mode uji debug (`DemoTv`) hanya build debug.
 
 ### 2.1 Konflik yang harus kamu putuskan terbuka (ADR, bukan diam-diam)
@@ -79,6 +80,8 @@ Setiap langkah diakhiri: gerbang penuh hijau (Bagian 7), render sebelum-sesudah 
 **U4. Mockup layar lain (UXR-114).** Rancang di HTML: Jenis TV, Pengaturan, Pairing/Discovery, touchpad penuh, Log. Simpan PNG + sumber di `docs/ux/mockup/konsep/`. Kirim/tunjukkan ke pemilik sebelum U5 bila sesi interaktif; bila otonom, lanjut dengan default dan tandai "menunggu persetujuan pemilik" di `PROGRESS.md`.
 
 **U5. Layar lain.** Kodekan sesuai U4 memakai komponen U2 (versi datar untuk layar teknis). Jangan mengubah alur, string fungsional, atau perilaku.
+
+**U5b. Kegunaan (PRD §4B, UXR-120..136).** Kerjakan per butir setelah gayanya terpasang (U5): izin Discovery, pesan galat, layar Bluetooth, indikator langkah, jenis TV, Kesehatan, Pilih TV, Tentang, Pintasan, Log, baris font besar, hold-repeat/touchpad, tombol nonaktif, banner, log tidak berulang, pairing. Status tiap temuan audit ada di **Lampiran A PRD**; yang berstatus SELESAI (Lampiran B) **jangan dikerjakan ulang**, cukup dipastikan tidak rusak.
 
 **U6. Penutup.** Perbarui `docs/PRD-UIUX-v2.md` (status tiap UXR: DONE/PENDING-DEVICE/ditolak), `docs/traceability.md`, `PROGRESS.md`, ADR. Bangun APK debug dan release; jalankan semua skrip audit.
 

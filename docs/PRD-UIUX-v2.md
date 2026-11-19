@@ -141,6 +141,32 @@ Setiap butir: **Sumber** · **Kriteria penerimaan** (dapat diperiksa) · **Perki
 - Tambah: tes kontras palet, tes fontScale 2,0 untuk layar utama, render sebelum-sesudah tersimpan di `docs/ux/render/`, tes sentuh sudut D-pad, tes TalkBack untuk segmented/NavRow.
 - Penerimaan: seluruh gerbang proyek hijau (`./gradlew test :app:lintDebug`, `audit-release.sh`, `test-scripts.sh`, `check-test-counts.py`, `gen-strings.py --check`).
 
+## 4B. Perbaikan kegunaan (di luar visual): temuan audit yang belum dikerjakan
+
+Sumber: tiga audit UX subagen (alur pertama kali, layar Remote, Pengaturan/Log; bukti file:baris di `research_notes/` dan riwayat sesi) dan log perangkat nyata. Status "belum" sudah dicek ulang terhadap kode pada 2026-11-19 (HEAD `9accacb`). Butir yang sudah selesai ada di Lampiran B, tidak diulang di sini.
+
+| ID | Persyaratan | Sumber | Penerimaan |
+|---|---|---|---|
+| UXR-120 | **Izin pencarian TV terhubung ke UI.** `DiscoveryScreen` dipanggil dengan `permissionMissing = false` dan `onGrant = {}` (kode mati di `AppRoot.kt:124-125`), jadi izin ditolak tampil sebagai "TV tidak ditemukan". Hubungkan ke status izin nyata dan alur minta izin (bergantung FR-SET-003 untuk Android 17: kerjakan bagian yang tidak bergantung targetSdk). | Audit onboarding #8 [B] | Tes Compose: `permissionMissing=true` menampilkan pesan + tombol yang memanggil `onGrant`; VM mengirim `RequestPermission` yang benar. Perilaku izin nyata PENDING-DEVICE |
+| UXR-121 | **Pesan galat yang bisa ditindaklanjuti.** Ganti jargon: `disc_probe_sleeping` "Tidur (wake port)" → "TV standby. Nyalakan penuh lalu coba lagi"; `pair_timeout`/`pair_unexpected` memuat langkah lanjut ("Mulai ulang pairing di TV"); `err_subnet_different` memuat saran ("Sambungkan HP ke Wi-Fi yang sama dengan TV"). | Audit onboarding #8, pengaturan #3 [B] | Semua string lewat `gen-strings.py`, ID tanpa kata ganti, EN lengkap; tes layar menampilkan tiap pesan |
+| UXR-122 | **Layar Bluetooth lebih sederhana.** Urutan langkah jelas; tombol "Jadikan HP terlihat" tepat di bawah langkahnya; isian MAC dipindah ke bagian "Lanjutan" (dilipat); galat profil HID memuat jalan keluar ("HP ini tidak mendukung remote Bluetooth. Pakai Wi-Fi atau IR") dengan tombol ke pilihan jenis TV. | Audit onboarding #7 [B] | Tes: MAC tersembunyi sampai "Lanjutan" dibuka; galat HID menampilkan tombol keluar |
+| UXR-123 | **Indikator langkah konsisten.** Jalur Bluetooth dan IR menampilkan "Langkah n dari N" dari `OnboardingModel` (bukan angka tetap). | Audit onboarding #6 [B] | Tes: total langkah per jenis TV benar di semua layar onboarding |
+| UXR-124 | **Pilihan jenis TV lebih jelas.** Subteks berisi manfaat ("Remote lewat Wi-Fi", "Remote infra merah, arahkan ke TV"); kartu "Tidak tahu" = "Coba Wi-Fi, lalu IR"; catatan Wi-Fi Samsung/LG jadi lencana "Segera hadir"; bila HP punya emitter IR, kartu IR tidak tersembunyi. Item developer ("Mode uji") hanya di debug (sudah). Urutan saluran kartu Samsung/LG perlu diperiksa (`OnboardingModel.kt:38-44`, sebelumnya hanya dibaca sebagian). | Audit onboarding #3 [B], mockup | Tes teks kartu; bukan perubahan perilaku saluran |
+| UXR-125 | **Layar Kesehatan ringkas.** Sembunyikan baris tak relevan bagi saluran aktif (mis. Bluetooth/mikrofon bila hanya IR); urutkan PROBLEM lebih dulu; ringkasan "Semua baik"/"N masalah"; indikator progres saat uji koneksi; "Salin laporan" jadi aksi sekunder kecil; tampilkan rata-rata latensi, p95 hanya di laporan salin. | Audit onboarding #9, pengaturan #3 [B] | Tes: baris menyesuaikan saluran; ringkasan benar |
+| UXR-126 | **Pilih TV: keadaan kosong dan aksi.** Pesan kosong ("Belum ada TV. Ketuk Tambah TV untuk memulai"); "Ganti nama" dan "Lupakan" dipindah ke menu titik tiga; label "Lupakan" → "Hapus TV" dengan konfirmasi yang menjelaskan akibatnya. | Audit onboarding #10, pengaturan #3 [B] | Tes keadaan kosong dan menu; konfirmasi menyebut efeknya |
+| UXR-127 | **Layar Tentang terstruktur.** Subbagian (Privasi, Lisensi, Sumber) dengan judul; versi sebagai subjudul; dua baris tautan (kode sumber, lisensi pihak ketiga) memakai intent pembuka URL **setelah memeriksa apakah sudah ada intent serupa** (audit tidak yakin); lisensi sebagai daftar, bukan satu kalimat panjang. | Audit pengaturan #7 [B] | Tes: tautan memicu `UiEvent.Launch`; semua lisensi dari `third-party-licenses.md` terlihat |
+| UXR-128 | **Layar Pintasan: formulir dan daftar.** Daftar di atas, formulir di bawah atau dalam dialog; baris yang disunting ditandai; label isian "Tautan" + teks bantu contoh; `KeyboardOptions` (tipe URI, `ImeAction`) pada isian tautan; ketuk baris menggulir ke formulir. | Audit pengaturan #8 [B] | Tes: baris aktif ditandai; isian tautan memakai keyboard URI |
+| UXR-129 | **Layar Log ringkas.** Salin dan Bagikan di bilah atas, Hapus di menu lanjutan (konfirmasi sudah ada); filter tingkat dan kategori dilipat dalam satu bagian "Saring"; teks privasi dipindah tepat sebelum tombol Bagikan. | Audit pengaturan #6 [B] | Tes: daftar tetap terlihat pada fontScale 2,0 (sudah ada tes dasar) |
+| UXR-130 | **Baris dengan aksi pada font besar.** Baris `ListRow` dengan tombol trailing (Kesehatan, Pintasan, Pilih TV) berpindah ke susunan vertikal bila fontScale ≥1,3 sehingga judul tidak menyusut ke lebar nol. Perluas `ButtonGroup`/pola adaptif yang sudah ada ke komponen ini. | Audit pengaturan #4 [B, inferensi dari kode] | Tes Robolectric fontScale 2,0 pada tiga layar itu |
+| UXR-131 | **Umpan balik hold-repeat dan touchpad.** Haptic ringan saat sentuh awal dan saat repeat mulai; indikator "mengulang" pada tombol; touchpad: kilat arah singkat saat geser terdeteksi; batasi jumlah `repeat` setelah jari diangkat atau kirim bertahap selama masih menahan. | Audit Remote #5, #6 [B]; riset dunia: klaim haptic ditolak → ukur nyata di perangkat [H] | Tes logika repeat (batas), render indikator; haptic PENDING-DEVICE |
+| UXR-132 | **Jangkauan satu tangan.** Evaluasi memindahkan aksi sering ke bawah (zona jempol) dan memberi jarak/pembatas antara Power dan Pengaturan. Keputusan perlu uji pengguna (UXR-210); jangan memindah tanpa bukti. | Audit Remote #10 [B]; thumb zone [B, sumber sekunder] | Hanya dikerjakan bila uji pengguna mendukung; sementara beri jarak 12 dp |
+| UXR-133 | **Tombol nonaktif informatif.** Tombol yang tidak tersedia di kanal aktif ditandai (datar + ikon kecil/lencana) dan mengetuknya menampilkan alasan; satu baris ringkas alasan umum di bawah bilah atas bila banyak tombol nonaktif (mode IR). Jangan hanya memakai opasitas 0,38 (kontras <3:1). | Audit Remote #8 [B] | Tes: alasan muncul; kontras tombol nonaktif tetap ≥3:1 untuk bentuk/ikon |
+| UXR-134 | **Banner terputus kompak.** Teks satu baris + satu tombol utama ("Sambungkan"); aksi IR sebagai tombol sekunder; tidak memicu perubahan tinggi D-pad (slot tetap sudah ada). | render tahap 3 (teks membungkus dua baris) [U] | Render pada 360×800 menunjukkan banner satu baris |
+| UXR-135 | **Log tidak berulang.** Potret lingkungan `sys_env`/`net_env` dicatat sekali per start dan ulang hanya bila isinya berubah (saat ini 5 baris tiap aplikasi dibuka: 95 baris `sys_env` dalam satu laporan). | Log perangkat nyata [B] | Tes: dua pemanggilan dengan isi sama menghasilkan satu set baris; `check-log-events.py` hijau |
+| UXR-136 | **Layar pairing sesuai protokol.** Kode pairing Remote v2 berupa 6 karakter heksadesimal (bukan PIN numerik): keypad hex sudah ada; verifikasi bahwa tidak ada batasan numerik di UI, ada penanganan TV yang mencabut/menolak pairing (event unpaired), dan sertifikat tersimpan per TV. | Riset dunia temuan 5 [B, dari README library pihak ketiga, bukan dokumen resmi Google] | Tes UI keypad hex dan layar galat "pairing dicabut"; perilaku TV nyata PENDING-DEVICE |
+
+Di luar lingkup UI tetapi memengaruhi pengalaman, dicatat agar tidak dilupakan: pencarian TV `found=0` di semua percobaan (penyebab belum diketahui; butuh uji di jaringan dengan TV Android), pengujian pairing/sesi di TV nyata, dan 24 peringatan StrictMode lama (sudah dipanaskan sebelum StrictMode; perbaikan akar = pindah inisialisasi dari thread utama).
+
 ## 5. Rencana Fase 2 (hipotesis; masing-masing butuh validasi sebelum dibangun)
 
 Fase 2 dimulai hanya setelah Fase 1 diterima dan setelah pengujian saluran di TV nyata (lihat prasyarat). Butir ini memakai temuan riset dunia dengan tingkat keyakinan yang dicantumkan.
@@ -210,3 +236,67 @@ Tiap langkah: komit lokal, gerbang penuh hijau, APK debug untuk dinilai pemilik 
 | UXR-201, 202 | B temuan 1, 2; klaim jumlah tombol ditolak |
 | UXR-111..114 | Keputusan pemilik 2026-11-19 (Konsep A, dua warna); mockup `docs/ux/mockup/konsep/`; hitung kontras di bagian 3A; B temuan 1 (cincin/clickpad diakui desain) |
 | UXR-208, 209 | B temuan 7 (Liquid Glass); klaim M3E ditolak |
+
+## Lampiran A. Pemetaan seluruh temuan riset dan audit ke PRD
+
+Legenda status: **SELESAI** (sudah di kode, lihat Lampiran B), **PRD** (ada persyaratan, belum dikerjakan), **DITOLAK** (klaim gagal verifikasi, tidak dijadikan dasar), **DI LUAR UI** (dicatat, bukan tugas PRD ini).
+
+| Sumber | Temuan | Status | Di PRD |
+|---|---|---|---|
+| Audit Remote #1 | Sudut cincin D-pad tidak merespons | SELESAI | UXR-106 (tes sentuh sudut belum ada) |
+| Audit Remote #2 | Status koneksi tidak jelas, layout melompat | SELESAI (chip "Menyambung…", slot tetap) | UXR-105, 134 |
+| Audit Remote #3 | Progres tahan Power tertutup jari, tanpa haptic awal | SELESAI (isi dari bawah + haptic awal) | UXR-105 |
+| Audit Remote #4 | Ikon pengalih mode sama di dua mode | SELESAI | UXR-106 |
+| Audit Remote #5 | Touchpad tanpa umpan visual, petunjuk salah di mode mouse | PETUNJUK SELESAI; umpan visual PRD | UXR-131 |
+| Audit Remote #6 | Hold-repeat tanpa umpan | PRD | UXR-131 |
+| Audit Remote #7 | Mode IR tanpa penjelasan satu arah | SELESAI | UXR-105 |
+| Audit Remote #8 | Tombol nonaktif redup tanpa tanda | PRD | UXR-133 |
+| Audit Remote #9 | TalkBack volume/chip | SELESAI | UXR-108 |
+| Audit Remote #10 | Hierarki datar, jangkauan satu tangan | VISUAL: PRD (UXR-101..107); jangkauan: PRD bersyarat | UXR-132 |
+| Audit onboarding #1 | Pencarian kosong buntu | SELESAI (tombol "Pakai IR", urutan pesan) | UXR-206 (ref) |
+| Audit onboarding #2 | "Lanjut" diam tanpa saluran | SELESAI | |
+| Audit onboarding #3 | Pilihan jenis TV membingungkan | PRD | UXR-124 |
+| Audit onboarding #4 | Back stack/pairing batal | DITELITI: tidak bermasalah (batal menghapus entri) | |
+| Audit onboarding #5 | Wizard IR tanpa progres/jalan keluar | SELESAI | |
+| Audit onboarding #6 | Indikator langkah tidak konsisten | PRD | UXR-123 |
+| Audit onboarding #7 | Layar Bluetooth membingungkan | PRD | UXR-122 |
+| Audit onboarding #8 | Pesan galat teknis, izin mati | PRD | UXR-120, 121 |
+| Audit onboarding #9 | Layar Kesehatan terlalu padat | PRD | UXR-125 |
+| Audit onboarding #10 | Pilih TV kosong/aksi menumpuk | PRD | UXR-126 |
+| Audit pengaturan #1 | Hapus tanpa konfirmasi | SELESAI | |
+| Audit pengaturan #2 | Pengaturan padat, aksi berbahaya berdekatan | SEBAGIAN SELESAI (Lainnya, Data merah) | UXR-102, 107, 111 |
+| Audit pengaturan #3 | Istilah teknis bocor | SEBAGIAN SELESAI (forget, HID, link) | UXR-121, 125, 126 |
+| Audit pengaturan #4 | Font besar memecah baris | SEBAGIAN SELESAI (`ButtonGroup`) | UXR-130 |
+| Audit pengaturan #5 | Segmented dan radio meniru tombol | PRD | UXR-102 |
+| Audit pengaturan #6 | Layar Log penuh kontrol | SEBAGIAN SELESAI (kepala ikut menggulir) | UXR-129 |
+| Audit pengaturan #7 | Tentang: tembok teks | PRD | UXR-127 |
+| Audit pengaturan #8 | Pintasan: formulir dan daftar | PRD | UXR-128 |
+| Audit pengaturan #9 | Konsistensi token | PRD | UXR-101..104, 111 |
+| Audit pengaturan #10 | Layar kecil/tablet/kontras tinggi | PRD | UXR-108, 204 |
+| Audit internal (12 akar) | Tangga tonal, tombol outline, tipografi, radius, krom Remote, D-pad/touchpad, bilah atas, ikon | PRD | UXR-101..107, 111..114 |
+| Riset dunia #1, #2 | Pola hibrida, pengurangan tombol | PRD (Fase 2, hipotesis) | UXR-201, 202 |
+| Riset dunia #3 | Ergonomi/ bentuk (opini juri 2012) | Tidak jadi dasar angka | |
+| Riset dunia #4, #5 | Protokol Remote v2, alur pairing | PRD verifikasi | UXR-136 |
+| Riset dunia #6 | Aplikasi pihak ketiga: monetisasi mengganggu | Prinsip (tanpa iklan sudah di PRD v1) | |
+| Riset dunia #7 | Liquid Glass | DITOLAK sebagai arah | UXR-209 |
+| Riset dunia (klaim gagal verifikasi) | jumlah tombol minimal, backlight adaptif, makro IR, onboarding Mi Remote, hilangnya IR blaster, M3E "3.5" | DITOLAK | tidak dipakai |
+| Pedoman M3 | Skala tipografi, bentuk, tonal, ukuran, motion | PRD | UXR-101..104, 105 |
+| Ukuran/density/a11y | 48 dp, WCAG 2.2, font 200% | PRD | UXR-105, 108 |
+| Keputusan pemilik 2026-11-19 | Konsep A dua warna | PRD | bagian 3A, UXR-111..114 |
+| Log perangkat | `found=0`, sys_env berulang, StrictMode | UI: UXR-135; sisanya DI LUAR UI | |
+| Kekurangan aplikasi (daftar jujur) | pairing/sesi/IR belum diuji di TV nyata, FR-SET-003, wake, impor `.ir`, README, lembar uji S-01..S-21 | DI LUAR UI (PRD.md v1/M8) | prasyarat Fase 2 |
+
+## Lampiran B. Yang sudah dikerjakan sebelum PRD ini (jangan diulang)
+
+Dikomit lokal (tidak di-push); semua diuji JVM/Robolectric dan kompilasi, **belum diuji di perangkat/TV nyata** kecuali dicatat.
+
+| Komit | Isi |
+|---|---|
+| `339067b` | Log sistem ke semua lapisan, snapshot lingkungan, kategori+pencarian di layar Log |
+| `705b486` | Jalan keluar IR saat pencarian kosong, "Lanjut" nonaktif tanpa saluran, konfirmasi hapus pintasan, sudut D-pad, bahasa lebih awam, label TalkBack volume |
+| `4b7834e` | Keyboard HP dipicu saat TV meminta teks dan saat kolom diketuk (PENDING-DEVICE), Power sejajar Pengaturan, bilah volume bersih |
+| `4666a24` | Mode uji debug (TV palsu + panel uji), chip "Menyambung…", slot status tetap, wizard IR (progres, merek lain, lewati), tombol destruktif terpisah, baris tombol adaptif font besar, Log menggulir bersama kontrol |
+| `4d50bf5` | Tinggi tombol 48 dp, baris daftar lebih rapat, tombol pojok touchpad tidak menimpa tepi; log fallback jadi DEBUG, `wifi_connected` dari transport |
+| `dce5ffe` | StrictMode dipanaskan sebelum aktif |
+
+Catatan jujur: tahap-tahap itu memperbaiki kegunaan dan kerapian, **tidak** mengubah identitas visual (pemilik menilai "tidak ada upgrade signifikan"). Perubahan identitas visual adalah isi UXR-101..114.
