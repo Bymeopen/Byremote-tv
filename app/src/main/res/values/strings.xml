@@ -24,7 +24,7 @@
     <string name="chip_ir">IR</string>
     <string name="chip_disconnected">Terputus</string>
     <string name="banner_disconnected">Terputus dari TV</string>
-    <string name="banner_reconnect">Sambungkan ulang</string>
+    <string name="banner_reconnect">Sambungkan</string>
     <string name="banner_use_ir">Pakai IR</string>
     <string name="info_current_app">Aplikasi aktif: %1$s</string>
     <string name="cd_up">Atas</string>
@@ -189,7 +189,10 @@
     <string name="fix_open_battery">Kecualikan</string>
     <string name="fix_run_discovery">Cari TV</string>
     <string name="fix_open_app_settings">Buka pengaturan aplikasi</string>
-    <string name="health_latency">Rata-rata %1$d ms, p95 %2$d ms dari %3$d percobaan</string>
+    <string name="health_latency">Rata-rata %1$d ms dari %2$d percobaan</string>
+    <string name="health_all_ok">Semua baik</string>
+    <string name="health_problems">%1$d masalah</string>
+    <string name="health_warnings">%1$d peringatan</string>
     <string name="health_latency_none">TV tidak dapat dijangkau untuk uji koneksi</string>
     <string name="health_test">Uji koneksi</string>
     <string name="health_copy">Salin laporan</string>
@@ -250,8 +253,6 @@
     <string name="log_filter_info">Info</string>
     <string name="log_filter_warn">Peringatan</string>
     <string name="log_filter_error">Galat</string>
-    <string name="log_copy">Salin</string>
-    <string name="log_share">Bagikan</string>
     <string name="log_clear">Hapus</string>
     <string name="log_cat_all">Semua</string>
     <string name="log_cat_network">Jaringan</string>
@@ -264,6 +265,10 @@
     <string name="log_cat_system">Sistem</string>
     <string name="log_search_hint">Cari di log</string>
     <string name="log_search_clear">Hapus pencarian</string>
+    <string name="cd_log_copy">Salin log</string>
+    <string name="cd_log_share">Bagikan log</string>
+    <string name="log_filter_toggle">Saring</string>
+    <string name="cd_log_more">Aksi lain log</string>
     <string name="log_count">%1$d baris</string>
     <string name="log_empty">Belum ada log pada filter ini.</string>
     <string name="log_clear_title">Hapus semua log?</string>

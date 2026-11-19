@@ -13,6 +13,7 @@ import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertWidthIsAtLeast
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.onNodeWithText
@@ -208,6 +209,14 @@ class RemoteScreenTest {
         rule.waitForIdle()
         assertEquals(SheetPosition.EXPANDED, sheet.position)
         rule.onNodeWithContentDescription(str(R.string.cd_digit, "5")).assertExists()
+    }
+
+    // UXR-134: banner terputus satu baris pada 360 dp; D-pad tidak bergeser karena slot status berukuran tetap.
+    @Test fun disconnectedBannerStaysOnOneLineWithReconnectAndIrActions() {
+        show(States.ui(States.v2(Health.FAILED), States.ir(Health.FAILED), active = null))
+        val bounds = rule.onNodeWithText(str(R.string.banner_disconnected)).getBoundsInRoot()
+        assertTrue(bounds.bottom - bounds.top <= 28.dp, "banner membungkus lebih dari satu baris: ${bounds.bottom - bounds.top}")
+        rule.onNodeWithText(str(R.string.banner_reconnect)).assertExists()
     }
 
     // Sudut cincin (di luar kotak segmen) menekan arah terdekat dari sudut sentuh terhadap pusat; sebelumnya sentuhan di sana diam.

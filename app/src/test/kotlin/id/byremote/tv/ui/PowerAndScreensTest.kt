@@ -15,6 +15,7 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -322,14 +323,17 @@ class SecondaryScreensTest {
     @Test fun logScreenFilterCopyAndShareReportToCallers() {
         var f: LogLevel? = null; var copied = 0; var shared = 0
         rule.setContent { Themed { LogScreen(LogView.visible(sample), 3, LogLevel.INFO, { f = it }, { copied++ }, { shared++ }, {}, {}) } }
+        rule.onNodeWithText(str(R.string.log_filter_error)).assertDoesNotExist()
+        rule.onNodeWithText(str(R.string.log_filter_toggle), substring = true).performClick() // "Saring" dilipat secara bawaan (UXR-129)
         rule.onNodeWithText(str(R.string.log_filter_error)).performClick(); assertEquals(LogLevel.ERROR, f)
-        rule.onNodeWithText(str(R.string.log_copy)).performClick(); rule.onNodeWithText(str(R.string.log_share)).performClick()
+        rule.onNodeWithContentDescription(str(R.string.cd_log_copy)).performClick(); rule.onNodeWithContentDescription(str(R.string.cd_log_share)).performClick()
         assertEquals(1, copied); assertEquals(1, shared)
     }
 
     @Test fun logScreenCategoryChipAndSearchReportToCallers() {
         var cat: id.byremote.tv.controller.LogCategory? = null; var q: String? = null
         rule.setContent { Themed { LogScreen(LogView.visible(sample), 3, LogLevel.INFO, {}, {}, {}, {}, {}, category = id.byremote.tv.controller.LogCategory.ALL, onCategory = { cat = it }, query = "", onQuery = { q = it }) } }
+        rule.onNodeWithText(str(R.string.log_filter_toggle), substring = true).performClick() // "Saring" dilipat secara bawaan (UXR-129)
         rule.onNodeWithText(str(R.string.log_cat_network)).performClick(); assertEquals(id.byremote.tv.controller.LogCategory.NETWORK, cat)
         rule.onNodeWithText(str(R.string.log_cat_ir)).performClick(); assertEquals(id.byremote.tv.controller.LogCategory.IR, cat)
         rule.onNodeWithText(str(R.string.log_search_hint)).performTextInput("tls"); assertEquals("tls", q)
@@ -338,6 +342,7 @@ class SecondaryScreensTest {
     @Test fun logScreenSelectedCategoryIsMarkedAndClearSearchEmptiesQuery() {
         var q: String? = "x"
         rule.setContent { Themed { LogScreen(LogView.visible(sample), 3, LogLevel.INFO, {}, {}, {}, {}, {}, category = id.byremote.tv.controller.LogCategory.HID, onCategory = {}, query = "abc", onQuery = { q = it }) } }
+        rule.onNodeWithText(str(R.string.log_filter_toggle), substring = true).performClick() // "Saring" dilipat secara bawaan (UXR-129)
         rule.onNodeWithText(str(R.string.log_cat_hid)).assertIsSelected(); rule.onNodeWithText(str(R.string.log_cat_network)).assertIsNotSelected()
         rule.onNodeWithText(str(R.string.log_search_clear)).performClick(); assertEquals("", q)
     }
@@ -345,9 +350,12 @@ class SecondaryScreensTest {
     @Test fun clearingTheLogAsksForConfirmationFirst() {
         var cleared = 0
         rule.setContent { Themed { LogScreen(LogView.visible(sample), 3, LogLevel.INFO, {}, {}, {}, { cleared++ }, {}) } }
-        rule.onNodeWithText(str(R.string.log_clear)).performClick(); assertEquals(0, cleared)
+        rule.onNodeWithText(str(R.string.log_clear)).assertDoesNotExist()  // Hapus hanya di menu lanjutan
+        rule.onNodeWithContentDescription(str(R.string.cd_log_more)).performClick()
+        rule.onAllNodesWithText(str(R.string.log_clear)).onFirst().performClick(); assertEquals(0, cleared)
         rule.onNodeWithText(str(R.string.action_cancel)).performClick(); assertEquals(0, cleared)
-        rule.onNodeWithText(str(R.string.log_clear)).performClick(); rule.onNodeWithText(str(R.string.action_delete)).performClick()
+        rule.onNodeWithContentDescription(str(R.string.cd_log_more)).performClick()
+        rule.onAllNodesWithText(str(R.string.log_clear)).onFirst().performClick(); rule.onNodeWithText(str(R.string.action_delete)).performClick()
         assertEquals(1, cleared)
     }
 
@@ -355,7 +363,7 @@ class SecondaryScreensTest {
         var copied = 0
         rule.setContent { Themed { LogScreen(emptyList(), 0, LogLevel.INFO, {}, { copied++ }, {}, {}, {}) } }
         rule.onNodeWithText(str(R.string.log_empty)).assertExists()
-        rule.onNodeWithText(str(R.string.log_copy)).assertIsNotEnabled()
+        rule.onNodeWithContentDescription(str(R.string.cd_log_copy)).assertIsNotEnabled()
         assertEquals(0, copied)
     }
 

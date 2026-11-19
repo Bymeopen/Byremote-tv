@@ -115,9 +115,11 @@ fun RemoteScreen(
                 val banner = state.banner
                 when {
                     banner != null -> Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.S.dp)) {
-                        Text(stringResource(R.string.banner_disconnected), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.error, modifier = Modifier.weight(1f))
+                        // Satu baris (UXR-134): teks pendek terpotong elipsis, satu tombol utama "Sambungkan", aksi IR sebagai tombol teks.
+                        Text(stringResource(R.string.banner_disconnected), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.error, maxLines = 1,
+                            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
                         SecondaryAction(stringResource(R.string.banner_reconnect), actions::reconnect)
-                        if (banner.irAlternative) SecondaryAction(stringResource(R.string.banner_use_ir), actions::useIr)
+                        if (banner.irAlternative) androidx.compose.material3.TextButton(actions::useIr, Modifier.heightIn(min = Sizes.MIN_TOUCH.dp)) { Text(stringResource(R.string.banner_use_ir), style = MaterialTheme.typography.labelLarge) }
                     }
                     state.chip == ChipKind.IR -> Text(stringResource(R.string.info_ir_oneway), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     state.currentApp != null -> Text(stringResource(R.string.info_current_app, state.currentApp.orEmpty()), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)

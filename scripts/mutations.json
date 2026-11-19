@@ -310,5 +310,13 @@
   "to": "val VOLATILE = setOf(\"reason\")",
   "task": ":controller:test",
   "note": "UXR-135: kolom yang selalu berubah tidak boleh memicu pencatatan ulang"
+ },
+ {
+  "id": "health-visible-filter",
+  "file": "controller/src/main/kotlin/id/byremote/tv/controller/ui/HealthChecks.kt",
+  "from": "channelOf(r.item).let { it == null || it in channels }",
+  "to": "channelOf(r.item).let { it == null || true }",
+  "task": ":controller:test",
+  "note": "UXR-125: baris Kesehatan hanya yang relevan bagi saluran aktif"
  }
 ]

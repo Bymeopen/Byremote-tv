@@ -145,7 +145,7 @@ private fun Routes(vm: AppViewModel, screen: Screen, canGoBack: Boolean) {
         Screen.Health -> {
             val rows by vm.health.collectAsState(); val latency by vm.latency.collectAsState(); val running by vm.testRunning.collectAsState()
             LaunchedEffect(Unit) { vm.refreshHealth() }
-            HealthScreen(rows, latency, running, vm::fix, vm::testConnection, vm::copyReport, onBack = { vm.goBack() })
+            HealthScreen(id.byremote.tv.controller.ui.HealthChecks.visible(rows, vm.activeChannelTypes()), latency, running, vm::fix, vm::testConnection, vm::copyReport, onBack = { vm.goBack() })
         }
         Screen.Settings -> {
             val flags by vm.flags.collectAsState()

@@ -44,6 +44,7 @@ class UxPolishTest {
     @Test fun logLevelButtonsStayReachableAtLargeFontScale() {
         var picked: LogLevel? = null
         rule.setContent { Themed { LogScreen(emptyList(), 0, LogLevel.INFO, { picked = it }, {}, {}, {}, {}) } }
+        rule.onNodeWithText(str(R.string.log_filter_toggle), substring = true).performClick()
         rule.onNodeWithText(str(R.string.log_filter_warn)).performScrollTo().performClick(); assertEquals(LogLevel.WARN, picked)
         rule.onNodeWithText(str(R.string.log_filter_error)).performScrollTo().performClick(); assertEquals(LogLevel.ERROR, picked)
     }
@@ -72,5 +73,18 @@ class UxPolishTest {
         val title = rule.onNodeWithText(str(R.string.health_wifi)).getBoundsInRoot()
         val action = rule.onNodeWithText(str(R.string.fix_open_wifi)).getBoundsInRoot()
         assertTrue(action.top >= title.bottom, "kesehatan: aksi harus di bawah judul pada font besar")
+    }
+
+    private fun hr(i: id.byremote.tv.controller.ui.HealthItem, st: id.byremote.tv.controller.ui.HealthStatus) = id.byremote.tv.controller.ui.HealthRow(i, st, id.byremote.tv.controller.ui.FixAction.NONE)
+
+    // UXR-125: ringkasan keadaan di atas daftar.
+    @Test fun healthScreenSummarisesProblemsAndWarningsAndSaysAllGoodWhenClean() {
+                rule.setContent { Themed { id.byremote.tv.ui.screens.HealthScreen(listOf(hr(id.byremote.tv.controller.ui.HealthItem.WIFI, id.byremote.tv.controller.ui.HealthStatus.PROBLEM), hr(id.byremote.tv.controller.ui.HealthItem.NOTIFICATIONS, id.byremote.tv.controller.ui.HealthStatus.WARNING)), null, false, {}, {}, {}, {}) } }
+        rule.onNodeWithText(str(R.string.health_problems, 1) + " · " + str(R.string.health_warnings, 1)).assertIsDisplayed()
+    }
+
+    @Test fun healthScreenSaysAllGoodWhenEveryRowIsOk() {
+                rule.setContent { Themed { id.byremote.tv.ui.screens.HealthScreen(listOf(hr(id.byremote.tv.controller.ui.HealthItem.WIFI, id.byremote.tv.controller.ui.HealthStatus.OK)), null, false, {}, {}, {}, {}) } }
+        rule.onNodeWithText(str(R.string.health_all_ok)).assertIsDisplayed()
     }
 }

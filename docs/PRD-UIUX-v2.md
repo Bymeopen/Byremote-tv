@@ -237,7 +237,7 @@ Tiap langkah: komit lokal, gerbang penuh hijau, APK debug untuk dinilai pemilik 
 | UXR-111..114 | Keputusan pemilik 2026-11-19 (Konsep A, dua warna); mockup `docs/ux/mockup/konsep/`; hitung kontras di bagian 3A; B temuan 1 (cincin/clickpad diakui desain) |
 | UXR-208, 209 | B temuan 7 (Liquid Glass); klaim M3E ditolak |
 
-## Status implementasi (2026-11-19, setelah U5 sebagian)
+## Status implementasi (2026-11-19, setelah U5 lanjutan)
 
 Skor memakai bobot sama per butir: SELESAI = 1, SEBAGIAN = 0,5, BELUM/DITUNDA = 0. Hanya terverifikasi lewat tes JVM/Robolectric dan render; **belum diuji di HP/TV nyata**.
 
@@ -260,16 +260,17 @@ Skor memakai bobot sama per butir: SELESAI = 1, SEBAGIAN = 0,5, BELUM/DITUNDA = 
 | 122 layar Bluetooth | **BELUM** | |
 | 123 indikator langkah | **SELESAI** | `OnboardingStepTest`, mutan `onb-step-ir-total` |
 | 124 jenis TV | **SELESAI** (subteks manfaat, lencana "Wi-Fi segera hadir"; urutan Samsung/LG terverifikasi: saluran pertama IR) | `OnboardingModel` |
-| 125 Kesehatan | **BELUM** (hanya baris aksi pada font besar) | |
+| 125 Kesehatan | **SELESAI**: baris relevan bagi saluran aktif, urut masalah dulu, ringkasan "Semua baik"/"N masalah", progres uji, p95 hanya di laporan | `HealthVisibleTest`, mutan `health-visible-filter`, `UxPolishTest` |
 | 126 Pilih TV | **SELESAI**: keadaan kosong, menu titik tiga, "Hapus TV" (alur rename lewat menu belum teruji otomatis) | `SecondaryScreensTest` |
 | 127 Tentang | **SEBAGIAN**: subbagian dan daftar lisensi; tautan buka URL **tidak ditambahkan** (URL repositori tidak ada di aplikasi) | |
 | 128 Pintasan | **SELESAI** | `SecondaryScreensTest` |
-| 129 Log ringkas | **BELUM** | |
+| 129 Log ringkas | **SELESAI**: Salin/Bagikan di bilah atas, Hapus di menu lanjutan, filter dilipat ("Saring"), teks privasi di atas daftar | `SecondaryScreensTest`, `UxPolishTest` |
 | 130 baris font besar | **SELESAI** (Kesehatan, Pintasan, Pilih TV) | `UxPolishTest` fontScale 2,0 |
-| 131-134, 136 | **BELUM** | |
+| 134 banner kompak | **SELESAI**: satu baris pada 360 dp | `RemoteScreenTest` |
+| 131-133, 136 | **BELUM** | |
 | 135 log tidak berulang | **SELESAI** | `EnvDedupTest`, mutan `env-dedup-volatile` |
 
-**Skor Fase 1: 15,5 / 29 = ±53%** (SELESAI: 101, 102, 103, 104, 106, 111, 121, 123, 124, 126, 128, 130, 135 = 13; SEBAGIAN: 105, 108, 113, 114, 127 = 5 × 0,5 = 2,5).
+**Skor Fase 1: 18,5 / 29 = ±64%** (SELESAI: 101, 102, 103, 104, 106, 111, 121, 123, 124, 125, 126, 128, 129, 130, 134, 135 = 16; SEBAGIAN: 105, 108, 113, 114, 127 = 5 × 0,5 = 2,5).
 
 ## Lampiran A. Pemetaan seluruh temuan riset dan audit ke PRD
 

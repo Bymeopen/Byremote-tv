@@ -29,7 +29,29 @@ data class HealthInputs(
     val batteryOptimizationIgnored: Boolean,
 )
 
+/** Ringkasan layar Kesehatan: jumlah masalah dan peringatan (UXR-125). */
+data class HealthSummary(val problems: Int, val warnings: Int) { val allGood: Boolean get() = problems == 0 && warnings == 0 }
+
 object HealthChecks {
+    /** Saluran yang diperlukan tiap baris; null = berlaku untuk semua saluran (notifikasi, baterai). */
+    fun channelOf(item: HealthItem): id.byremote.tv.controller.ChannelType? = when (item) {
+        HealthItem.WIFI, HealthItem.SAME_SUBNET, HealthItem.DISCOVERY, HealthItem.MICROPHONE -> id.byremote.tv.controller.ChannelType.REMOTE_V2
+        HealthItem.BLUETOOTH_PERMISSION, HealthItem.BLUETOOTH_ENABLED, HealthItem.HID_PROFILE, HealthItem.HID_CONFLICT -> id.byremote.tv.controller.ChannelType.BT_HID
+        HealthItem.IR_EMITTER -> id.byremote.tv.controller.ChannelType.IR
+        HealthItem.NOTIFICATIONS, HealthItem.BATTERY_OPTIMIZATION -> null
+    }
+
+    /**
+     * Baris yang tampil: hanya yang relevan bagi saluran TV aktif ([channels]; null = semua), urut MASALAH → PERINGATAN → OK (urutan asli dipertahankan dalam tiap kelompok).
+     * Pengguna hanya-IR tidak lagi melihat baris Bluetooth/mikrofon yang tidak berlaku (UXR-125).
+     */
+    fun visible(rows: List<HealthRow>, channels: Set<id.byremote.tv.controller.ChannelType>?): List<HealthRow> {
+        val relevant = rows.filter { r -> channels == null || channelOf(r.item).let { it == null || it in channels } }
+        return relevant.sortedByDescending { it.status.ordinal }
+    }
+
+    fun summarize(rows: List<HealthRow>) = HealthSummary(rows.count { it.status == HealthStatus.PROBLEM }, rows.count { it.status == HealthStatus.WARNING })
+
     /** Heuristik /24 untuk IPv4; null bila salah satu bukan IPv4 valid. */
     fun sameSubnet24(a: String?, b: String?): Boolean? {
         fun prefix(ip: String?): String? = ip?.split('.')?.takeIf { p -> p.size == 4 && p.all { it.toIntOrNull() in 0..255 } }?.take(3)?.joinToString(".")

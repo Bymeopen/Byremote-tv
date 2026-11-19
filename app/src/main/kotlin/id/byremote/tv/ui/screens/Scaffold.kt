@@ -30,11 +30,12 @@ import androidx.compose.material3.Text
 
 /** Kerangka layar sekunder: bilah judul dengan tombol kembali, isi bergulir, inset edge-to-edge dan IME. */
 @Composable
-fun ScreenScaffold(title: String, onBack: (() -> Unit)?, modifier: Modifier = Modifier, scroll: Boolean = true, content: @Composable () -> Unit) {
+fun ScreenScaffold(title: String, onBack: (() -> Unit)?, modifier: Modifier = Modifier, scroll: Boolean = true, actions: @Composable androidx.compose.foundation.layout.RowScope.() -> Unit = {}, content: @Composable () -> Unit) {
     Column(modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing).imePadding().padding(horizontal = Spacing.L.dp)) {
         Row(Modifier.fillMaxWidth().heightIn(min = Sizes.TOP_BAR.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.S.dp)) {
             if (onBack != null) KeyButton(null, stringResource(R.string.cd_back), BackIcon, true, onBack, {}, height = Sizes.MIN_TOUCH.dp)
-            Text(title, style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onBackground, modifier = Modifier.semantics { heading() })
+            Text(title, style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onBackground, modifier = Modifier.weight(1f).semantics { heading() })
+            actions()
         }
         Column(
             Modifier.weight(1f).fillMaxWidth().let { if (scroll) it.verticalScroll(rememberScrollState()) else it }.padding(bottom = Spacing.L.dp),

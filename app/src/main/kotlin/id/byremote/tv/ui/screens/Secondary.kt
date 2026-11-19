@@ -31,6 +31,7 @@ import id.byremote.tv.R
 import id.byremote.tv.controller.ChannelType
 import id.byremote.tv.controller.ui.ButtonSize
 import id.byremote.tv.controller.ui.FixAction
+import id.byremote.tv.controller.ui.HealthChecks
 import id.byremote.tv.controller.ui.HealthItem
 import id.byremote.tv.controller.ui.HealthRow
 import id.byremote.tv.controller.ui.HealthStatus
@@ -122,6 +123,15 @@ private fun statusText(s: HealthStatus) = stringResource(when (s) { HealthStatus
 @Composable
 fun HealthScreen(rows: List<HealthRow>, testResult: String?, testRunning: Boolean, onFix: (HealthRow) -> Unit, onTest: () -> Unit, onCopy: () -> Unit, onBack: () -> Unit) {
     ScreenScaffold(stringResource(R.string.health_title), onBack) {
+        val summary = HealthChecks.summarize(rows)
+        // Ringkasan dulu (UXR-125): orang awam tahu keadaan keseluruhan tanpa membaca tiap baris.
+        Text(
+            if (summary.allGood) stringResource(R.string.health_all_ok) else buildList {
+                if (summary.problems > 0) add(stringResource(R.string.health_problems, summary.problems))
+                if (summary.warnings > 0) add(stringResource(R.string.health_warnings, summary.warnings))
+            }.joinToString(" · "),
+            style = MaterialTheme.typography.titleMedium, color = if (summary.problems > 0) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface,
+        )
         for (r in rows) {
             val title = healthTitle(r.item)
             val status = statusText(r.status)
@@ -135,7 +145,8 @@ fun HealthScreen(rows: List<HealthRow>, testResult: String?, testRunning: Boolea
         }
         testResult?.let { Hint(it) }
         PrimaryAction(stringResource(R.string.health_test), onTest, enabled = !testRunning)
-        SecondaryAction(stringResource(R.string.health_copy), onCopy, Modifier.fillMaxWidth())
+        if (testRunning) androidx.compose.material3.LinearProgressIndicator(Modifier.fillMaxWidth()) // uji koneksi berjalan
+        TextButton(onCopy, Modifier.fillMaxWidth()) { Text(stringResource(R.string.health_copy), style = MaterialTheme.typography.labelLarge) }
     }
 }
 

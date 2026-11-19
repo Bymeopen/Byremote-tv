@@ -495,6 +495,9 @@ class AppViewModel(application: Application) : AndroidViewModel(application), Re
     // ---------------- onboarding ----------------
     fun irRestart() { container.log.log("ir_wizard_restart"); loadBrands() }
 
+    /** Saluran yang dikonfigurasi pada TV aktif (null bila belum ada kontrol): menentukan baris Kesehatan yang relevan. */
+    fun activeChannelTypes(): Set<ChannelType>? = container.sessions.controller.value?.statuses()?.map { it.type }?.toSet()
+
     fun hasIrEmitter(): Boolean = container.irTransmitter.hasEmitter
     fun kindCards() = OnboardingModel.cards(container.irTransmitter.hasEmitter, BluetoothAdapter.getDefaultAdapter() != null)
 
@@ -844,7 +847,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application), Re
             if (TcpProbe.isOpen(host, TvPorts.CONTROL, 1_000)) samples += (System.nanoTime() - t0) / 1_000_000
         }
         mutableLatency.value = if (samples.isEmpty()) ctx.getString(R.string.health_latency_none)
-        else samples.sorted().let { s -> ctx.getString(R.string.health_latency, s.average().toInt(), s[((s.size - 1) * 0.95).toInt()].toInt(), LATENCY_SAMPLES) }
+        else samples.sorted().let { s -> ctx.getString(R.string.health_latency, s.average().toInt(), LATENCY_SAMPLES) }
         mutableTestRunning.value = false
     }
 
