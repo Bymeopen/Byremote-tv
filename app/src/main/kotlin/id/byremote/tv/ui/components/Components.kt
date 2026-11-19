@@ -242,10 +242,10 @@ fun HealthDot(status: HealthStatus) {
     Box(Modifier.size(12.dp).background(c, RoundedCornerShape(50)))
 }
 
-/** Aksi utama: kapsul penuh berwarna tinta (satu per layar). Tinggi 48 dp, tanpa border. */
+/** Aksi utama: kapsul penuh berwarna tinta (satu per layar). Tinggi 48 dp, tanpa border. [capsule]=false untuk segmen terpilih pada barisan pilihan (bentuk sama dengan segmen lain). */
 @Composable
-fun PrimaryAction(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true) {
-    Button(onClick, modifier.heightIn(min = Sizes.KEY_HEIGHT.dp).fillMaxWidth(), enabled = enabled, shape = RoundedCornerShape(id.byremote.tv.controller.ui.Radius.FULL.dp),
+fun PrimaryAction(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true, capsule: Boolean = true) {
+    Button(onClick, modifier.heightIn(min = Sizes.KEY_HEIGHT.dp).fillMaxWidth(), enabled = enabled, shape = RoundedCornerShape((if (capsule) id.byremote.tv.controller.ui.Radius.FULL else id.byremote.tv.controller.ui.Radius.MEDIUM).dp),
         colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary, contentColor = MaterialTheme.colorScheme.onPrimary,
             disabledContainerColor = MaterialTheme.colorScheme.surface, disabledContentColor = MaterialTheme.colorScheme.onSurfaceVariant)) { Text(text, style = MaterialTheme.typography.labelLarge) }
 }

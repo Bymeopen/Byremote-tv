@@ -10,7 +10,7 @@ Kamu insinyur Android senior (Kotlin, Jetpack Compose, desain sistem UI). Misi: 
 
 Pemilik: Ayas (Bahasa Indonesia). Pemilik sudah menolak hasil sebelumnya karena "AI slop, tidak ada upgrade signifikan". Karena itu perbaikan kosmetik kecil (geser dp, ganti radius) **tidak cukup**: keluarannya harus berbeda secara visual dan bisa dibuktikan lewat render sebelum-sesudah.
 
-Kamu bekerja sendiri sampai selesai dalam batas Bagian 9. **Dilarang push ke remote apa pun** (larangan pemilik, berlaku terus). Commit lokal saja.
+Kamu bekerja sendiri sampai selesai dalam batas Bagian 6 (batasan keras) dan Bagian 9 (hemat token). **Dilarang push ke remote apa pun** (larangan pemilik, berlaku terus). Commit lokal saja.
 
 ---
 
@@ -33,7 +33,7 @@ Baca hanya yang perlu: bagian 3A, 4, 4B (UXR terkait), Lampiran A/B, 9 PRD-UIUX-
 - Modul: `app` (Compose, UI), `controller` (JVM murni: model, token desain, DiagLog), `driver-atv`, `driver-bthid`, `driver-ir`, `data`, `core-protocol`. Token desain ada di **modul `controller`** (`controller/.../ui/DesignTokens.kt`: `Spacing`, `Radius`, `TypeScale`, `Sizes`, `Motion`, `Palette`, `PaletteHc`, `paletteFor(dark, highContrast)`, `Contrast`, data class `Scheme`). Pemetaan ke Material ada di `app/.../ui/theme/Theme.kt`.
 - Komponen: `app/.../ui/components/{Components.kt, Dpad.kt, Icons.kt}` (41 ikon path SVG manual). Layar: `app/.../ui/screens/{RemoteScreen, Onboarding, Secondary (Pengaturan/Kesehatan/Picker/IR/About), KeyboardSheet, LogScreen, ShortcutsScreen, TouchpadSurface, TouchpadFullScreen, Demo}.kt`. Rute: `ui/AppRoot.kt`, `ui/Navigation.kt`.
 - Keadaan saat ini (hasil audit, bukan opini): `Theme.kt` menyetel semua `surfaceContainer*` = surface; semua `Shapes` = 16 dp; label tombol Bold; `KEY_HEIGHT`/`MIN_TOUCH` = 48 dp; D-pad `Dpad.kt:~69` besar; `PaletteHc` memakai border tegas. `Scheme` **belum punya** field untuk bezel, sumur, tepi tombol, tick, LED: kamu harus menambahkannya.
-- Versi: Compose BOM `2026.09.00` (versi Material3 hasil resolusi **belum kamu ketahui**: jalankan `./gradlew :app:dependencies --configuration debugRuntimeClasspath` dan catat). `minSdk 28`, `compileSdk 37`, **`targetSdk 36 (jangan naik)`**. Belum ada folder `res/font`.
+- Versi (terverifikasi 2026-11-19): Compose BOM `2026.09.00` meresolusi `androidx.compose.material3:material3:1.4.0`, `compose.ui`/`foundation` 1.12.1. Riset menyebut Material3 1.5.0 stabil: **itu tidak berlaku di proyek ini**; API 1.5 (mis. ButtonGroup/SplitButton stabil) tidak boleh dianggap ada. Verifikasi ulang dengan `./gradlew :app:dependencies --configuration debugRuntimeClasspath` bila BOM berubah. `minSdk 28`, `compileSdk 37`, **`targetSdk 36 (jangan naik)`**. Belum ada folder `res/font`.
 - Strings: sumber kebenaran `scripts/gen-strings.py` (menghasilkan `values/` dan `values-en/strings.xml`); jangan edit XML langsung. Teks ID **tanpa kata ganti** (Anda/kamu/saya/aku), diperiksa `gen-strings.py --check`.
 - Tes yang menyangkut desain dan **akan bertabrakan** dengan PRD v2 (jangan diubah diam-diam, lihat 2.1):
   - `controller/.../DesignTokensTest`: `typographyHasExactlyThreeLevelsInDescendingOrder` (tiga tingkat tipografi), `touchTargetsAndMotionFollowThePrd` (`MIN_TOUCH==48`, `KEY_HEIGHT>=MIN_TOUCH`, `TV_CARD_MIN>=72`, `Motion.MAX_MS<=200`, `PRESS_SCALE in 0.85..0.99`), skala spasi kelipatan 4.
@@ -46,6 +46,17 @@ Baca hanya yang perlu: bagian 3A, 4, 4B (UXR terkait), Lampiran A/B, 9 PRD-UIUX-
 1. **Tipografi:** PRD v2 (UXR-103/112) mengusulkan >3 tingkat dan font mono; tes lama mengunci "tepat tiga tingkat". Tulis ADR (`docs/adr/0008-tipografi-konsep-a.md`) yang menyatakan keputusan, ubah `TypeScale` dan tesnya **hanya sejauh ADR itu menyatakan**, dan pertahankan tujuan tes (urut menurun, tanpa duplikat).
 2. **Tinggi visual vs target sentuh:** PRD v2 (UXR-105) memisahkan tinggi visual 44 dp dari area sentuh 48 dp. Pisahkan di model (mis. `Sizes.KEY_VISUAL`/`MIN_TOUCH`) dan perbarui tes agar memeriksa **target sentuh ≥48 dp**, bukan menghapus pemeriksaannya. Dilarang melonggarkan `MIN_TOUCH`.
 3. **Bayangan/gradien vs `PaletteHc`:** mode kontras tinggi tidak boleh bergantung pada bayangan atau gradien sebagai pembeda; wajib tetap memakai batas tegas.
+
+---
+
+### 2.2 Pelajaran dari pelaksanaan U1-U4 (wajib dipatuhi agar tidak mengulang kesalahan)
+- **Pola pemasangan:** token komponen taktil dipisah ke `Tactile`/`TactilePalette` (controller, JVM) dan dibaca lewat `LocalTactile` (Theme.kt); `Scheme` tidak diubah bentuknya. Gunakan pola ini untuk token baru; jangan menambah field ke `Scheme` tanpa alasan.
+- **`fillMaxHeight()` di dalam `Row` tanpa tinggi tetap membuat Row menyerap seluruh tinggi sisa** dan menjepit D-pad (terjadi pada `RockerKey`). Selalu beri tinggi tetap pada komponen baris sebelum anaknya memakai `fillMaxHeight`.
+- **Label mono kapital mengubah teks yang tampil** (`KEY` → `KEY`): tes yang mencari teks label/chip harus memakai `uppercase()`; isi buatan pengguna (nama pintasan) jangan dikapitalkan (`monoCaps=false`).
+- **Harness render:** `createComposeRule` hanya mengizinkan satu `setContent` per tes (satu tes per tema/layar); bungkus konten dengan `Surface(color = background)` karena `Themed` tidak menggambar latar (AppRoot yang melakukannya); fixture `States.ui(States.v2(), States.hid(), States.ir(), ...)` untuk melihat tombol aktif (fixture hanya-IR membuat banyak tombol nonaktif).
+- **Gerbang ukuran:** `scripts/check-apk-size.sh <apk>` memerlukan argumen (tanpa argumen gagal); APK rilis baseline 3.314.287 B, batas +10%.
+- **Referensi keliru di PRD sudah diperbaiki** (UXR-005 → Prinsip 5/UXR-133; nomor pertanyaan bagian 9).
+- **Subagen hanya untuk HTML/mockup/audit**; satu proses gradle pada satu waktu. Hasil subagen diperiksa dengan melihat PNG-nya sendiri.
 
 ---
 
@@ -65,6 +76,8 @@ Baca hanya yang perlu: bagian 3A, 4, 4B (UXR terkait), Lampiran A/B, 9 PRD-UIUX-
 Setiap langkah diakhiri: gerbang penuh hijau (Bagian 7), render sebelum-sesudah di `docs/ux/render/`, commit lokal, `PROGRESS.md` diperbarui. **Jangan** menggabungkan langkah dalam satu commit.
 
 **U0. Persiapan (tanpa mengubah tampilan).** Baca bagian terkait. Catat versi Material3 hasil resolusi. Pasang harness render (Bagian 7.2) dan ambil render "sebelum" untuk Remote, Pengaturan, Jenis TV, touchpad pada 360×800 dp dan 411×915 dp, fontScale 1,0 dan 2,0. Tulis ADR 0008 (tipografi) dan 0009 (tema dua warna + penanganan `PaletteHc`).
+
+**Status pelaksanaan (diperbarui 2026-11-19): U0-U4 SELESAI (JVM/Robolectric; belum diuji di perangkat), U5/U5b/U6 BELUM.** Lanjutkan dari U5; lihat `PROGRESS.md`.
 
 **U1. Token dan tema (UXR-111, 103, 104).**
 - Perluas `Scheme` dengan token Konsep A (bezel atas/bawah/tepi, sumur atas/bawah, OK atas/bawah/tepi, tombol atas/bawah/tepi, teks tombol, pemisah tuas, kolom ketik, teks redup, aksen Power atas/bawah/tepi, LED). Isi **`Palette.LIGHT/DARK` dari tabel PRD §3A setelah koreksi kontras**. `DARK` = graphite.

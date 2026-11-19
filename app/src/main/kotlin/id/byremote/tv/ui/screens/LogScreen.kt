@@ -64,7 +64,7 @@ fun LogScreen(lines: List<LogLineView>, total: Int, filter: LogLevel, onFilter: 
                 Column(verticalArrangement = Arrangement.spacedBy(Spacing.S.dp)) {
             Hint(stringResource(R.string.log_privacy))
             ButtonGroup(LogLevel.entries.map { l ->
-                { m: Modifier -> if (l == filter) PrimaryAction(levelLabel(l), { onFilter(l) }, m) else SecondaryAction(levelLabel(l), { onFilter(l) }, m) }
+                { m: Modifier -> if (l == filter) PrimaryAction(levelLabel(l), { onFilter(l) }, m, capsule = false) else SecondaryAction(levelLabel(l), { onFilter(l) }, m) }
             })
             Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(Spacing.S.dp)) {
                 for (c in LogCategory.entries) FilterChip(selected = c == category, onClick = { onCategory(c) }, label = { Text(categoryLabel(c)) })

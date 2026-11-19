@@ -78,7 +78,7 @@ Konsekuensi: nilai mockup tidak boleh dipakai apa adanya. Perbaikan wajib sebelu
 
 **Prinsip khusus konsep A**
 1. Dekorasi harus fungsional: tanda tick = petunjuk gestur putar/seek (Fase 2) atau skala volume, bukan hiasan kosong; bayangan bawah = penanda tombol dapat ditekan.
-2. Tekan terlihat: tombol "masuk" (bayangan bawah menghilang, bergeser 2-4 dp) saat ditekan, dengan haptic; tombol nonaktif datar dan redup disertai alasan (UXR-005).
+2. Tekan terlihat: tombol "masuk" (bayangan bawah menghilang, bergeser 2-4 dp) saat ditekan, dengan haptic; tombol nonaktif datar (tanpa bibir/bayangan) disertai alasan (Prinsip 5, UXR-133).
 3. Aksen oranye hanya untuk Power dan status; tidak dipakai untuk dekorasi lain.
 4. Label mono untuk istilah teknis; teks yang dibaca lama memakai sans.
 5. Jangan meniru benda fisik sampai mengorbankan keterbacaan (kontras, target sentuh 48 dp, font 200%).
@@ -221,10 +221,10 @@ Tiap langkah: komit lokal, gerbang penuh hijau, APK debug untuk dinilai pemilik 
 
 1. ~~Arah gaya~~ **Terjawab 2026-11-19:** Konsep A dengan dua warna (terang dan graphite).
 2. Seberapa ringkas yang diinginkan: pegangan nilai default tombol visual 44 dp, atau lebih besar untuk satu tangan/lansia?
-3. Mode bawaan: mengikuti sistem (usulan) atau tetap graphite? Mode terang kini ada (Konsep A terang).
-5. Layar selain Remote dalam gaya A (Jenis TV, Pengaturan, touchpad): dirancang dulu sebagai mockup sebelum dikodekan?
-6. Font: bundel sans + mono (lisensi terbuka, tambah ±APK) atau gunakan font sistem dan hanya mono untuk label?
+3. Mode bawaan: mengikuti sistem (default sementara di kode) atau tetap graphite?
 4. Apakah kustomisasi tombol (UXR-203) layak masuk v1.1 atau ditunda?
+5. ~~Mockup layar lain~~ **Terjawab:** dirancang dulu (`docs/ux/mockup/konsep/u4_*`), kodekan sesudah persetujuan pemilik.
+6. Font: bundel sans + mono (lisensi terbuka, tambah ±APK) atau font sistem (default sementara: font sistem, ADR 0008)?
 
 ## 10. Keterlacakan
 
@@ -236,6 +236,26 @@ Tiap langkah: komit lokal, gerbang penuh hijau, APK debug untuk dinilai pemilik 
 | UXR-201, 202 | B temuan 1, 2; klaim jumlah tombol ditolak |
 | UXR-111..114 | Keputusan pemilik 2026-11-19 (Konsep A, dua warna); mockup `docs/ux/mockup/konsep/`; hitung kontras di bagian 3A; B temuan 1 (cincin/clickpad diakui desain) |
 | UXR-208, 209 | B temuan 7 (Liquid Glass); klaim M3E ditolak |
+
+## Status implementasi (2026-11-19, HEAD setelah U1-U4)
+
+| UXR | Status | Bukti/catatan |
+|---|---|---|
+| 101 tangga tonal | **SEBAGIAN**: palet Konsep A + tangga `surfaceContainer*` terpasang; border dicabut dari tombol remote, chip, aksi; border `outline` masih ada di beberapa komponen Material (kolom isian, segmented lama) | ADR 0009; `TactileTokensTest` |
+| 102 hierarki tombol | **SEBAGIAN**: `SecondaryAction`/`DangerAction` tonal tanpa border, `PrimaryAction` kapsul; `NavRow`, segmented M3, kartu per seksi **belum** | render `docs/ux/render/u3/` |
+| 103 tipografi | **SELESAI (JVM)**: enam tingkat, Medium | ADR 0008, `DesignTokensTest` |
+| 104 bentuk | **SELESAI (token)**: radius bertingkat di `Shapes`; literal `RoundedCornerShape` di beberapa layar belum diganti | |
+| 105 krom Remote | **SEBAGIAN**: cincin ≤320 dp, Power 52 dp; tinggi visual 44 dp terpisah dari sentuh 48 dp **belum** (tinggi tombol masih 48 dp); ukuran render belum diukur dalam persen | |
+| 106 D-pad/touchpad | **SELESAI (D-pad)**: `ClickpadRing`; tes sentuh sudut; touchpad penuh **belum** | `RemoteScreenTest`, mutan `ui-ring-corner-axis` |
+| 107 bilah atas/pengaturan/ikon | **BELUM** (bilah atas sebagian: LED + Power taktil) | |
+| 108 aksesibilitas/tes | **SEBAGIAN**: tes kontras, tes sudut; tes fontScale 2,0 untuk layar utama dan TalkBack segmented **belum** | |
+| 111 tema | **SELESAI (JVM)**: dua palet + HC datar; opsi Terang/Graphite/Sistem sudah ada (label "Graphite") | |
+| 112 font | **DITUNDA**: font sistem + mono sistem; font bundel belum dievaluasi | ADR 0008 |
+| 113 komponen taktil | **SEBAGIAN**: `tactileSurface`, `KeyButton`, `RockerKey`, `StatusChip` (LED), `PowerHoldButton`, `ClickpadRing`; `StatusLed` terpisah belum | |
+| 114 penerapan layar | **SEBAGIAN**: Remote selesai; U4 mockup 7 layar selesai; kodekan layar lain **belum** | `u4_*` |
+| 120-136 kegunaan | **BELUM** | |
+
+Seluruh status di atas hanya terverifikasi lewat tes JVM/Robolectric dan render; **belum diuji di HP/TV nyata**.
 
 ## Lampiran A. Pemetaan seluruh temuan riset dan audit ke PRD
 

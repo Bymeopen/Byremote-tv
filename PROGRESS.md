@@ -72,3 +72,8 @@ Semua temuan valid diperbaiki dengan tes regresi; mutasi atas perbaikan baru: 14
 - Keyboard HP dipicu saat TV meminta teks dan saat kolom diketuk (PENDING-DEVICE: perilaku IME nyata belum diuji).
 - Chip "Menyambung…", slot status tetap di layar Remote (banner/aplikasi aktif/petunjuk IR), wizard IR dengan progres dan jalan keluar, tombol destruktif merah dan terpisah, baris tombol bertumpuk pada font ≥1,3, Log menggulir bersama kontrolnya.
 - Belum: indikator langkah pada jalur Bluetooth/IR, haptic/indikator khusus hold-repeat, umpan visual touchpad.
+
+## UI/UX v2 Konsep A (2026-11-19)
+- DONE (JVM/Robolectric; belum diuji di perangkat): U0-U4. Token dua warna + `Tactile`, tipografi enam tingkat, komponen taktil (`KeyButton`, `RockerKey`, `StatusChip` LED, `PowerHoldButton`, `ClickpadRing`), layar Remote, tes kontras (`TactileTokensTest`), tes sudut cincin, mutan `ui-ring-corner-axis`/`tok-light-dim-contrast`/`tok-hc-flat`, ADR 0008/0009, mockup 7 layar (`docs/ux/mockup/konsep/u4_*`), render `docs/ux/render/u3/`.
+- TODO: U5 (kodekan layar lain sesuai u4), U5b (UXR-120..136), U6 (tutup). Status per UXR ada di `docs/PRD-UIUX-v2.md` ("Status implementasi").
+- Keputusan sementara (belum dijawab pemilik): mode bawaan Sistem; font sistem (tanpa bundel).

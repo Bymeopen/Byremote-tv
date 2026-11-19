@@ -146,7 +146,7 @@ private fun <T> ChoiceRow(title: String, options: List<Pair<T, String>>, selecte
     Column(verticalArrangement = Arrangement.spacedBy(Spacing.XS.dp)) {
         Text(title, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
         ButtonGroup(options.map { (v, label) ->
-            { m: Modifier -> if (v == selected) PrimaryAction(label, { onSelect(v) }, m) else SecondaryAction(label, { onSelect(v) }, m) }
+            { m: Modifier -> if (v == selected) PrimaryAction(label, { onSelect(v) }, m, capsule = false) else SecondaryAction(label, { onSelect(v) }, m) }
         })
     }
 }
