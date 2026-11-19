@@ -85,7 +85,7 @@ object EnvSnapshot {
         val bt = ctx.getSystemService(BluetoothManager::class.java)?.adapter
         val ir = ctx.getSystemService(Context.CONSUMER_IR_SERVICE) as? ConsumerIrManager
         return linkedMapOf(
-            "bt_enabled" to safe { bt?.isEnabled ?: "no_adapter" }, "bt_state" to safe { bt?.state ?: "no_adapter" },
+            "bt_enabled" to safe { bt?.isEnabled ?: "no_adapter" }, "bt_state" to safe { when (bt?.state) { null -> "no_adapter"; 10 -> "OFF"; 11 -> "TURNING_ON"; 12 -> "ON"; 13 -> "TURNING_OFF"; else -> "STATE_${bt.state}" } },
             "ir_emitter" to safe { ir?.hasIrEmitter() ?: false },
             "ir_carriers_hz" to safe { ir?.carrierFrequencies?.joinToString(",") { "${it.minFrequency}-${it.maxFrequency}" } ?: "none" },
         )
@@ -110,7 +110,7 @@ object EnvSnapshot {
         out["net_dns_count"] = link?.dnsServers?.size?.toString() ?: "?"
         out["net_private_dns"] = link?.let { safe { it.isPrivateDnsActive } } ?: "?"
         out["net_proxy"] = (link?.httpProxy != null).toString()
-        out["net_data_saver"] = safe { cm.restrictBackgroundStatus }
+        out["net_data_saver"] = safe { when (cm.restrictBackgroundStatus) { 1 -> "DISABLED"; 2 -> "WHITELISTED"; 3 -> "ENABLED"; else -> "?" } }
         out.putAll(wifi(ctx))
         return out
     }
@@ -119,13 +119,16 @@ object EnvSnapshot {
     private fun wifi(ctx: Context): Map<String, String> {
         val wm = ctx.applicationContext.getSystemService(WifiManager::class.java)
         val out = linkedMapOf("wifi_enabled" to safe { wm.isWifiEnabled })
+        val cm = ctx.getSystemService(ConnectivityManager::class.java)
+        val onWifi = try { cm.getNetworkCapabilities(cm.activeNetwork)?.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) == true } catch (_: Exception) { false }
+        out["wifi_connected"] = onWifi.toString()
         val info = try { wm.connectionInfo } catch (_: Exception) { null }
-        if (info != null && info.networkId != -1) {
+        if (onWifi && info != null && info.frequency > 0) {
             val f = info.frequency
             out["wifi_band"] = when { f in 2400..2500 -> "2.4GHz"; f in 4900..5900 -> "5GHz"; f in 5925..7125 -> "6GHz"; else -> "?" }
             out["wifi_rssi_bucket"] = when { info.rssi >= -50 -> "4"; info.rssi >= -60 -> "3"; info.rssi >= -70 -> "2"; info.rssi >= -80 -> "1"; else -> "0" } // bukan nilai dBm mentah
             out["wifi_link_mbps"] = info.linkSpeed.toString()
-        } else out["wifi_connected"] = "false"
+        }
         return out
     }
 

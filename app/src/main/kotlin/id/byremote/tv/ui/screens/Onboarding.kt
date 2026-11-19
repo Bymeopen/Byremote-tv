@@ -142,7 +142,7 @@ private fun KindCard(c: TvKindCard, selected: Boolean, onSelect: () -> Unit) {
     Row(
         Modifier.fillMaxWidth().heightIn(min = Sizes.TV_CARD_MIN.dp).clip(shape).background(fill)
             .border(borderWidth, borderColor, shape)
-            .selectable(selected = selected, role = Role.RadioButton, onClick = onSelect).padding(Spacing.L.dp),
+            .selectable(selected = selected, role = Role.RadioButton, onClick = onSelect).padding(horizontal = Spacing.L.dp, vertical = Spacing.M.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.M.dp),
     ) {
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Spacing.XS.dp)) {

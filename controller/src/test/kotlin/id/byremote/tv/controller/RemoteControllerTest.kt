@@ -54,8 +54,7 @@ class RemoteControllerTest {
         assertEquals(ChannelType.BT_HID, d.channel)
         assertEquals(true, d.fallback)
         assertEquals(ChannelType.BT_HID, r.c.activeChannel(Cap.VOLUME))
-        assertTrue(r.log.export().contains("fallback"))
-        assertTrue(r.log.export().contains("channel_switch"))
+        assertTrue(r.log.export().contains("channel_switch")) // perpindahan saluran tetap INFO; "fallback" per perintah kini DEBUG (ctl_cmd memuat fallback=)
     }
 
     @Test fun powerOnFallsBackToIr() = runTest {

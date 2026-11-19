@@ -34,12 +34,12 @@ object Sizes {
     /** Target sentuh minimum (NFR-A11Y-01) dan jarak minimum antar-target. */
     const val MIN_TOUCH = 48
     const val MIN_GAP = 8
-    const val KEY_HEIGHT = 56
+    const val KEY_HEIGHT = 48
     const val DPAD_SEGMENT_MIN = 64
     const val DPAD_OK_MIN = 72
     const val TV_CARD_MIN = 72
     const val SHEET_PEEK = 72
-    const val TOP_BAR = 56
+    const val TOP_BAR = 48
 }
 
 object Motion {

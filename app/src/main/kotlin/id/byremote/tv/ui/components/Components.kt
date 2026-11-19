@@ -303,7 +303,7 @@ fun Divider() = HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy
 @Composable
 fun ListRow(title: String, modifier: Modifier = Modifier, subtitle: String? = null, trailing: @Composable (() -> Unit)? = null, onClick: (() -> Unit)? = null) {
     Row(
-        modifier.fillMaxWidth().heightIn(min = Sizes.KEY_HEIGHT.dp).let { if (onClick != null) it.clickable(role = Role.Button, onClick = onClick) else it }.padding(vertical = Spacing.S.dp),
+        modifier.fillMaxWidth().heightIn(min = Sizes.MIN_TOUCH.dp).let { if (onClick != null) it.clickable(role = Role.Button, onClick = onClick) else it }.padding(vertical = Spacing.XS.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.M.dp),
     ) {
         Column(Modifier.weight(1f)) {

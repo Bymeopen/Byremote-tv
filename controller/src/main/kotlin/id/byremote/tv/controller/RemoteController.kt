@@ -118,7 +118,7 @@ class RemoteController(
             return Dispatch(command, null, CommandResult.Unsupported, fallback = false)
         }
         val fallback = channel != first
-        if (fallback) log.log("fallback", mapOf("cap" to command.cap, "channel" to channel))
+        if (fallback) log.log("fallback", mapOf("cap" to command.cap, "channel" to channel), LogLevel.DEBUG) // satu per perintah bila hanya satu saluran aktif: ctl_cmd sudah memuat fallback=
         val result = try {
             val limit = if (command.cap == Cap.TEXT || command.cap == Cap.VOICE) hysteresis.longCommandTimeoutMs else hysteresis.commandTimeoutMs
             withTimeout(limit) { checkNotNull(driver(channel)).send(command) }
