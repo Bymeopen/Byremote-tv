@@ -121,7 +121,8 @@ private fun Routes(vm: AppViewModel, screen: Screen, canGoBack: Boolean) {
         Screen.Discovery -> {
             val found by vm.found.collectAsState(); val scanning by vm.scanning.collectAsState(); val timedOut by vm.timedOut.collectAsState(); val probe by vm.probe.collectAsState()
             DiscoveryScreen(found, scanning, vm.ssid(), noWifi = !vm.wifiConnected(), permissionMissing = false, timedOut = timedOut, probe = probe,
-                onPick = vm::pickFound, onGrant = {}, onRetry = vm::startDiscovery, onProbeIp = vm::probeIp, onBluetooth = { vm.go(Screen.BluetoothGuide) }, onBack = { vm.goBack() })
+                onPick = vm::pickFound, onGrant = {}, onRetry = vm::startDiscovery, onProbeIp = vm::probeIp, onBluetooth = { vm.go(Screen.BluetoothGuide) }, onBack = { vm.goBack() },
+                irAvailable = vm.hasIrEmitter(), onIr = vm::useIrInstead)
         }
         Screen.Pairing -> {
             val p by vm.pairing.collectAsState()

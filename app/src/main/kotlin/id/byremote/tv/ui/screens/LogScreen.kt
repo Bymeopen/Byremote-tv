@@ -82,7 +82,7 @@ fun LogScreen(lines: List<LogLineView>, total: Int, filter: LogLevel, onFilter: 
     if (confirm) AlertDialog(
         onDismissRequest = { confirm = false },
         title = { Text(stringResource(R.string.log_clear_title)) }, text = { Text(stringResource(R.string.log_clear_body)) },
-        confirmButton = { TextButton({ confirm = false; onClear() }) { Text(stringResource(R.string.action_delete)) } },
+        confirmButton = { TextButton({ confirm = false; onClear() }) { Text(stringResource(R.string.action_delete), color = MaterialTheme.colorScheme.error) } },
         dismissButton = { TextButton({ confirm = false }) { Text(stringResource(R.string.action_cancel)) } },
     )
 }

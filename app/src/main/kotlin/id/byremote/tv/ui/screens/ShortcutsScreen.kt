@@ -1,5 +1,6 @@
 package id.byremote.tv.ui.screens
 
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -35,6 +36,8 @@ fun ShortcutsScreen(shortcuts: List<AppShortcut>, onSave: (Int?, String, String)
     var name by rememberSaveable { mutableStateOf("") }
     var link by rememberSaveable { mutableStateOf("") }
     var error by rememberSaveable { mutableStateOf<ShortcutError?>(null) }
+    var confirmDelete by rememberSaveable { mutableStateOf<Int?>(null) }
+    var confirmReset by rememberSaveable { mutableStateOf(false) }
     fun clear() { editing = null; name = ""; link = ""; error = null }
 
     ScreenScaffold(stringResource(R.string.shortcuts_title), onBack) {
@@ -47,9 +50,25 @@ fun ShortcutsScreen(shortcuts: List<AppShortcut>, onSave: (Int?, String, String)
         if (editing != null) SecondaryAction(stringResource(R.string.shortcuts_cancel_edit), ::clear, Modifier.fillMaxWidth())
         for ((i, s) in shortcuts.withIndex()) {
             ListRow(s.name, subtitle = s.link, onClick = { editing = i; name = s.name; link = s.link; error = null }, trailing = {
-                SecondaryAction(stringResource(R.string.action_delete), { onDelete(i); if (editing == i) clear() })
+                SecondaryAction(stringResource(R.string.action_delete), { confirmDelete = i })
             })
         }
-        SecondaryAction(stringResource(R.string.shortcuts_reset), { onReset(); clear() }, Modifier.fillMaxWidth())
+        SecondaryAction(stringResource(R.string.shortcuts_reset), { confirmReset = true }, Modifier.fillMaxWidth())
     }
+    confirmDelete?.let { i ->
+        val target = shortcuts.getOrNull(i)
+        if (target == null) confirmDelete = null
+        else androidx.compose.material3.AlertDialog(
+            onDismissRequest = { confirmDelete = null },
+            title = { Text(stringResource(R.string.shortcuts_delete_title, target.name)) }, text = { Text(stringResource(R.string.shortcuts_delete_body)) },
+            confirmButton = { androidx.compose.material3.TextButton({ confirmDelete = null; onDelete(i); if (editing == i) clear() }) { Text(stringResource(R.string.action_delete), color = MaterialTheme.colorScheme.error) } },
+            dismissButton = { androidx.compose.material3.TextButton({ confirmDelete = null }) { Text(stringResource(R.string.action_cancel)) } },
+        )
+    }
+    if (confirmReset) androidx.compose.material3.AlertDialog(
+        onDismissRequest = { confirmReset = false },
+        title = { Text(stringResource(R.string.shortcuts_reset)) }, text = { Text(stringResource(R.string.shortcuts_reset_body)) },
+        confirmButton = { androidx.compose.material3.TextButton({ confirmReset = false; onReset(); clear() }) { Text(stringResource(R.string.shortcuts_reset), color = MaterialTheme.colorScheme.error) } },
+        dismissButton = { androidx.compose.material3.TextButton({ confirmReset = false }) { Text(stringResource(R.string.action_cancel)) } },
+    )
 }

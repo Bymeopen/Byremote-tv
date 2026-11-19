@@ -70,7 +70,22 @@ fun DpadRing(
         val okSize = (side.value * 0.34f).coerceAtLeast(Sizes.DPAD_OK_MIN.toFloat()).dp
         val segment = ((side.value - okSize.value) / 2f).coerceAtLeast(Sizes.DPAD_SEGMENT_MIN.toFloat()).dp
         Box(Modifier.size(side), contentAlignment = Alignment.Center) {
-            Canvas(Modifier.size(side)) {
+            Canvas(
+                Modifier.size(side).pointerInput(up, down, left, right) {
+                    // Sudut cincin (di luar kotak segmen) juga menekan arah terdekat: dihitung dari sudut sentuh terhadap pusat, kuadran 45°.
+                    awaitEachGesture {
+                        val down0 = awaitFirstDown()
+                        val c = Offset(size.width / 2f, size.height / 2f); val v = down0.position - c
+                        if (v.getDistance() > minOf(size.width, size.height) / 2f) return@awaitEachGesture
+                        val z = if (kotlin.math.abs(v.x) > kotlin.math.abs(v.y)) (if (v.x > 0) right else left) else (if (v.y > 0) down else up)
+                        if (!z.enabled) { if (waitForUpOrCancellation() != null) onDisabledTap(z.key); return@awaitEachGesture }
+                        onHoldStart(z.key)
+                        val up1 = waitForUpOrCancellation()
+                        onHoldEnd()
+                        if (up1 != null) { if (haptics) haptic.performHapticFeedback(HapticFeedbackType.Confirm); onTap(z.key) }
+                    }
+                },
+            ) {
                 val r = size.minDimension / 2
                 drawCircle(ringColor, radius = r)
                 drawCircle(outline, radius = r, style = Stroke(width = 2.dp.toPx()))

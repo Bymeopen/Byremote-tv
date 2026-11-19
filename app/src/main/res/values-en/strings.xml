@@ -80,6 +80,7 @@
     <string name="label_ok">OK</string>
     <string name="label_mic">Voice</string>
     <string name="vol_label">Volume %1$d</string>
+    <string name="vol_desc">Volume %1$d of %2$d</string>
     <string name="tab_numbers_short">Numbers</string>
     <string name="kind_question">Which kind of TV is it?</string>
     <string name="kind_hint">Pick the closest one. It can be changed later.</string>
@@ -103,7 +104,11 @@
     <string name="note_no_channel">No usable channel on this phone</string>
     <string name="disc_title">Find TV</string>
     <string name="disc_scanning">Searching on Wi-Fi %1$s…</string>
-    <string name="disc_none">No TV found. Make sure the TV is on (not in standby)</string>
+    <string name="disc_none">No TV found. Make sure the TV is fully on (not in standby) and on the same Wi-Fi as the phone. Or use IR.</string>
+    <string name="disc_use_ir">Use IR (no Wi-Fi)</string>
+    <string name="shortcuts_delete_title">Delete shortcut %1$s?</string>
+    <string name="shortcuts_delete_body">This shortcut is removed from the list.</string>
+    <string name="shortcuts_reset_body">All custom shortcuts are replaced with the default list.</string>
     <string name="disc_no_wifi">Connect to the same Wi-Fi as the TV</string>
     <string name="disc_permission">Nearby devices permission is needed to find TVs</string>
     <string name="disc_grant">Grant permission</string>
@@ -146,7 +151,7 @@
     <string name="ir_works">It works</string>
     <string name="ir_next">No, try the next one</string>
     <string name="ir_found">Code saved</string>
-    <string name="ir_exhausted">No matching code. Submit a new code on GitHub</string>
+    <string name="ir_exhausted">No matching code yet. Try another brand, or report the TV brand and model from About.</string>
     <string name="ir_no_emitter">This phone has no IR emitter</string>
     <string name="health_title">Connection health</string>
     <string name="health_wifi">Wi-Fi</string>

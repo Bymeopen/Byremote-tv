@@ -9,6 +9,9 @@ import androidx.compose.ui.test.center
 import androidx.compose.ui.test.down
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onLast
@@ -382,8 +385,20 @@ class SecondaryScreensTest {
         rule.onNodeWithText("Netflix").performClick()
         rule.onNodeWithText(str(R.string.shortcuts_save)).performClick()
         assertEquals(1, calls[0].index); assertEquals("Netflix", calls[0].name); assertEquals("https://www.netflix.com", calls[0].link)
-        rule.onAllNodesWithText(str(R.string.action_delete))[2].performClick(); assertEquals(listOf(2), deleted)
-        rule.onNodeWithText(str(R.string.shortcuts_reset)).performScrollTo().performClick(); assertEquals(1, reset)
+        rule.onAllNodesWithText(str(R.string.action_delete))[2].performClick(); assertEquals(emptyList<Int>(), deleted, "hapus perlu konfirmasi")
+        rule.onNode(hasText(str(R.string.action_delete)) and hasAnyAncestor(isDialog())).performClick(); assertEquals(listOf(2), deleted)
+        rule.onNodeWithText(str(R.string.shortcuts_reset)).performScrollTo().performClick(); assertEquals(0, reset, "reset perlu konfirmasi")
+        rule.onAllNodes(hasText(str(R.string.shortcuts_reset)) and hasAnyAncestor(isDialog())).onLast().performClick(); assertEquals(1, reset)
+    }
+
+    @Test fun cancellingTheShortcutConfirmationsChangesNothing() {
+        val deleted = ArrayList<Int>(); var reset = 0
+        rule.setContent { Themed { ShortcutsScreen(AppShortcuts.DEFAULTS, { _, _, _ -> null }, { deleted += it }, { reset++ }, {}) } }
+        rule.onAllNodesWithText(str(R.string.action_delete))[0].performClick()
+        rule.onNodeWithText(str(R.string.action_cancel)).performClick()
+        rule.onNodeWithText(str(R.string.shortcuts_reset)).performScrollTo().performClick()
+        rule.onNodeWithText(str(R.string.action_cancel)).performClick()
+        assertEquals(emptyList<Int>(), deleted); assertEquals(0, reset)
     }
 
     @Test fun aboutShowsDisclaimerPrivacyAndLicense() {

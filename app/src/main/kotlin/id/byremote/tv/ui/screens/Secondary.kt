@@ -173,7 +173,7 @@ fun SettingsScreen(settings: Settings, channels: List<ChannelSwitch>, onChange: 
     if (confirm) AlertDialog(
         onDismissRequest = { confirm = false },
         title = { Text(stringResource(R.string.set_forget_all)) }, text = { Text(stringResource(R.string.set_forget_all_body)) },
-        confirmButton = { TextButton({ confirm = false; onForgetAll() }) { Text(stringResource(R.string.action_delete)) } },
+        confirmButton = { TextButton({ confirm = false; onForgetAll() }) { Text(stringResource(R.string.action_delete), color = MaterialTheme.colorScheme.error) } },
         dismissButton = { TextButton({ confirm = false }) { Text(stringResource(R.string.action_cancel)) } },
     )
 }

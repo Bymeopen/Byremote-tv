@@ -693,6 +693,9 @@ class AppViewModel(application: Application) : AndroidViewModel(application), Re
     private var wizard: CodeTrialWizard? = null
     private var foundCandidateLabel: String? = null
 
+    /** Jalan keluar dari pencarian kosong: pindah ke pemasangan IR tanpa mundur ke awal. */
+    fun useIrInstead() { stopDiscovery(); container.log.log("ui_use_ir_instead"); loadBrands(); go(Screen.IrWizard) }
+
     private fun loadBrands() {
         if (!container.irTransmitter.hasEmitter) { mutableIr.value = IrWizardUi.NoEmitter; return }
         val brands = ctx.assets.list("tv")?.sorted().orEmpty()

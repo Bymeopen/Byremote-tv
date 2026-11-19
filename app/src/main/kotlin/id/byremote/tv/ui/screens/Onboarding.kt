@@ -122,7 +122,7 @@ fun KindScreen(
                 Text(stringResource(if (irEmitter) R.string.kind_ir_yes else R.string.kind_ir_no), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
-        PrimaryAction(stringResource(R.string.action_continue), { onChoose(current) }, Modifier.padding(top = Spacing.S.dp))
+        PrimaryAction(stringResource(R.string.action_continue), { onChoose(current) }, Modifier.padding(top = Spacing.S.dp), enabled = current.channels.isNotEmpty())
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
             FooterLink(stringResource(R.string.settings_title), onSettings)
             FooterLink(stringResource(R.string.log_title), onLog)
@@ -166,6 +166,7 @@ enum class ProbeUi { REACHABLE, SLEEPING, NO_REMOTE_SERVICE, UNREACHABLE, NOT_LA
 fun DiscoveryScreen(
     found: List<FoundTv>, scanning: Boolean, ssid: String?, noWifi: Boolean, permissionMissing: Boolean, timedOut: Boolean, probe: ProbeUi?,
     onPick: (FoundTv) -> Unit, onGrant: () -> Unit, onRetry: () -> Unit, onProbeIp: (String) -> Unit, onBluetooth: () -> Unit, onBack: () -> Unit,
+    irAvailable: Boolean = false, onIr: () -> Unit = {},
 ) {
     var ipDialog by rememberSaveable { mutableStateOf(false) }
     ScreenScaffold(stringResource(R.string.disc_title), onBack) {
@@ -173,8 +174,12 @@ fun DiscoveryScreen(
         when {
             noWifi -> Hint(stringResource(R.string.disc_no_wifi), error = true)
             permissionMissing -> { Hint(stringResource(R.string.disc_permission), error = true); PrimaryAction(stringResource(R.string.disc_grant), onGrant) }
+            timedOut && found.isEmpty() -> {
+                Hint(stringResource(R.string.disc_none), error = true)
+                if (irAvailable) PrimaryAction(stringResource(R.string.disc_use_ir), onIr)
+                SecondaryAction(stringResource(R.string.action_retry), onRetry)
+            }
             scanning && found.isEmpty() -> Hint(stringResource(R.string.disc_scanning, ssid ?: ""))
-            timedOut && found.isEmpty() -> { Hint(stringResource(R.string.disc_none), error = true); SecondaryAction(stringResource(R.string.action_retry), onRetry) }
         }
         for (tv in found) {
             val paired = stringResource(R.string.disc_paired_badge)

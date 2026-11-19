@@ -198,8 +198,9 @@ private fun VolumeRow(state: RemoteUiState, settings: Settings, actions: RemoteA
         }
         state.volume?.let { v ->
             val target = if (v.max > 0) v.level.toFloat() / v.max else 0f
+            val volDesc = stringResource(R.string.vol_desc, v.level, v.max)
             val progress by androidx.compose.animation.core.animateFloatAsState(target, androidx.compose.animation.core.tween(Motion.MEDIUM_MS), label = "volume")
-            LinearProgressIndicator(progress = { progress }, modifier = Modifier.fillMaxWidth().semantics { contentDescription = "${v.level}/${v.max}" }, color = MaterialTheme.colorScheme.primary, trackColor = MaterialTheme.colorScheme.primaryContainer)
+            LinearProgressIndicator(progress = { progress }, modifier = Modifier.fillMaxWidth().semantics { contentDescription = volDesc }, color = MaterialTheme.colorScheme.primary, trackColor = MaterialTheme.colorScheme.primaryContainer)
             Text(stringResource(R.string.vol_label, v.level), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.align(Alignment.End))
         }
     }
