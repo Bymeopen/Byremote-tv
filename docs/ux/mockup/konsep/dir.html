@@ -1,0 +1,133 @@
+<!doctype html><html><head><meta charset="utf-8"><style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#000;font-family:Inter,sans-serif;-webkit-font-smoothing:antialiased}
+.ph{width:411px;height:890px;position:relative;overflow:hidden;display:none;flex-direction:column}
+.mono{font-family:"JetBrains Mono",monospace}
+svg{flex:none}
+.p{position:absolute}
+/* ---------- A: Perangkat (objek fisik, terang) ---------- */
+#A{background:#E4E0D7;color:#2B2924}
+#A .top{position:absolute;left:24px;right:24px;top:44px;display:flex;justify-content:space-between;align-items:center}
+#A .lbl{font:500 11px/1 "JetBrains Mono";letter-spacing:.12em;text-transform:uppercase;color:#6F6B62}
+#A .tv{font:600 15px/1 Inter;letter-spacing:-.01em;margin-top:7px}
+#A .led{display:flex;align-items:center;gap:8px;font:500 11px/1 "JetBrains Mono";letter-spacing:.12em;color:#6F6B62}
+#A .led i{width:9px;height:9px;border-radius:5px;background:#FF6A2B;box-shadow:0 0 0 3px rgba(255,106,43,.18),0 0 10px rgba(255,106,43,.8)}
+#A .pwr{position:absolute;right:24px;top:96px;width:56px;height:56px;border-radius:28px;background:linear-gradient(#F26B35,#D9501C);box-shadow:0 1px 0 #ff9a6b inset,0 6px 0 #A83A12,0 14px 18px rgba(0,0,0,.22);display:flex;align-items:center;justify-content:center;color:#fff}
+#A .gear{position:absolute;left:24px;top:104px;font:500 11px/1 "JetBrains Mono";letter-spacing:.12em;color:#6F6B62;text-transform:uppercase}
+#A .bez{position:absolute;left:50%;top:190px;margin-left:-158px;width:316px;height:316px;border-radius:50%;background:linear-gradient(#F2EFE8,#D3CFC5);box-shadow:0 2px 0 #fff inset,0 -2px 0 rgba(0,0,0,.06) inset,0 22px 34px rgba(60,50,30,.22),0 3px 0 #BDB8AC}
+#A .well{position:absolute;inset:18px;border-radius:50%;background:linear-gradient(#CFCBC1,#E9E6DE);box-shadow:0 6px 12px rgba(0,0,0,.18) inset,0 -1px 0 #fff}
+#A .okb{position:absolute;left:50%;top:50%;width:116px;height:116px;margin:-58px 0 0 -58px;border-radius:50%;background:linear-gradient(#FBF9F4,#DAD6CC);box-shadow:0 1px 0 #fff inset,0 7px 0 #B9B4A8,0 14px 16px rgba(0,0,0,.2);display:flex;align-items:center;justify-content:center;font:600 18px/1 "JetBrains Mono";letter-spacing:.08em;color:#2B2924}
+#A .tri{position:absolute;color:#8F8A7E}
+#A .keys{position:absolute;left:24px;right:24px;top:548px;display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+#A .key{height:62px;border-radius:14px;background:linear-gradient(#F4F1EA,#DEDACF);box-shadow:0 1px 0 #fff inset,0 4px 0 #B9B4A8,0 9px 12px rgba(0,0,0,.14);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;font:500 9.5px/1 "JetBrains Mono";letter-spacing:.1em;text-transform:uppercase;color:#4A463E}
+#A .key.off{opacity:.5;box-shadow:0 1px 0 #fff inset,0 2px 0 #B9B4A8}
+#A .rock{position:absolute;left:24px;right:24px;top:640px;height:64px;border-radius:32px;background:linear-gradient(#F4F1EA,#DEDACF);box-shadow:0 1px 0 #fff inset,0 4px 0 #B9B4A8,0 9px 12px rgba(0,0,0,.14);display:flex;align-items:center}
+#A .rock div{flex:1;display:flex;align-items:center;justify-content:center;height:100%;font:600 20px/1 "JetBrains Mono";color:#4A463E}
+#A .rock div+div{border-left:1px solid #C9C4B8}
+#A .kb{position:absolute;left:24px;right:24px;top:742px;height:52px;border-radius:12px;background:#D6D2C8;box-shadow:0 3px 6px rgba(0,0,0,.14) inset;display:flex;align-items:center;justify-content:space-between;padding:0 16px;font:500 12px/1 "JetBrains Mono";letter-spacing:.1em;color:#7A766B;text-transform:uppercase}
+#A .foot{position:absolute;left:24px;right:24px;top:812px;display:flex;justify-content:space-between;font:500 10px/1 "JetBrains Mono";letter-spacing:.12em;color:#8F8A7E;text-transform:uppercase}
+/* ---------- B: Tipografi tajam, hitam + satu warna ---------- */
+#B{background:#0A0A0A;color:#F2F2F2}
+#B .tvn{position:absolute;left:24px;top:56px;font:600 34px/1 "Inter Display";letter-spacing:-.03em}
+#B .st{position:absolute;left:24px;top:104px;font:500 11px/1 "JetBrains Mono";letter-spacing:.1em;color:#C6FF3D;text-transform:uppercase;display:flex;align-items:center;gap:8px}
+#B .st b{width:8px;height:8px;background:#C6FF3D}
+#B .ic{position:absolute;top:56px;width:44px;height:44px;border:1px solid #333;border-radius:22px;display:flex;align-items:center;justify-content:center;color:#F2F2F2}
+#B .circ{position:absolute;left:50%;top:170px;width:316px;height:316px;margin-left:-158px;border:1px solid #2E2E2E;border-radius:50%}
+#B .circ:before{content:"";position:absolute;inset:78px;border:1px solid #1F1F1F;border-radius:50%}
+#B .okd{position:absolute;left:50%;top:50%;width:112px;height:112px;margin:-56px 0 0 -56px;border-radius:50%;background:#C6FF3D;color:#0A0A0A;display:flex;align-items:center;justify-content:center;font:700 40px/1 "Inter Display";letter-spacing:-.04em}
+#B .ar{position:absolute;color:#F2F2F2}
+#B .grid{position:absolute;left:24px;right:24px;top:520px;display:grid;grid-template-columns:repeat(4,1fr);border-top:1px solid #262626;border-bottom:1px solid #262626}
+#B .grid div{height:56px;display:flex;align-items:center;justify-content:center;font:500 14px/1 Inter;letter-spacing:-.01em}
+#B .grid div+div{border-left:1px solid #262626}
+#B .grid .off{color:#4A4A4A}
+#B .vol{position:absolute;left:24px;right:24px;top:600px;display:flex;align-items:center;gap:14px}
+#B .vol .v{flex:1;height:56px;border:1px solid #333;border-radius:4px;display:flex;align-items:center;justify-content:center;font:500 22px/1 "JetBrains Mono"}
+#B .vol .l{font:500 11px/1 "JetBrains Mono";letter-spacing:.1em;color:#7A7A7A}
+#B .tabs{position:absolute;left:24px;right:24px;top:690px;display:flex;gap:24px;font:500 11px/1 "JetBrains Mono";letter-spacing:.1em;color:#6A6A6A;text-transform:uppercase}
+#B .tabs .s{color:#F2F2F2;border-bottom:2px solid #C6FF3D;padding-bottom:6px}
+#B .in{position:absolute;left:24px;right:24px;top:730px;height:52px;border-bottom:1px solid #444;display:flex;align-items:center;justify-content:space-between;font:400 18px/1 Inter;color:#6A6A6A}
+/* ---------- C: Dial, gestur dulu ---------- */
+#C{background:radial-gradient(120% 70% at 50% 38%,#1A1C23 0%,#0B0C10 70%);color:#EDEAE4}
+#C .tt{position:absolute;left:0;right:0;top:50px;text-align:center;font:500 17px/1 "Inter Display";letter-spacing:-.01em}
+#C .tt small{display:block;margin-top:8px;font:500 10.5px/1 "JetBrains Mono";letter-spacing:.14em;color:#FFB454}
+#C .g{position:absolute;top:44px;width:40px;height:40px;border-radius:20px;display:flex;align-items:center;justify-content:center;color:#A9A59C;background:rgba(255,255,255,.05)}
+#C .dial{position:absolute;left:50%;top:150px;width:350px;height:350px;margin-left:-175px}
+#C .disc{position:absolute;inset:48px;border-radius:50%;background:linear-gradient(160deg,#23252E,#13141A);box-shadow:0 1px 0 rgba(255,255,255,.08) inset,0 24px 40px rgba(0,0,0,.5);border:1px solid rgba(255,255,255,.06)}
+#C .ok2{position:absolute;left:50%;top:50%;width:84px;height:84px;margin:-42px 0 0 -42px;border-radius:50%;border:1.5px solid #FFB454;display:flex;align-items:center;justify-content:center;font:600 17px/1 "Inter Display";color:#FFB454;box-shadow:0 0 30px rgba(255,180,84,.18),0 0 0 6px rgba(255,180,84,.06)}
+#C .da{position:absolute;color:#6C6F7A}
+#C .vl{position:absolute;font:500 10.5px/1 "JetBrains Mono";letter-spacing:.14em;color:#8A8D98}
+#C .cap{position:absolute;left:50%;top:548px;margin-left:-150px;width:300px;height:64px;border-radius:32px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.07);display:flex}
+#C .cap div{flex:1;display:flex;align-items:center;justify-content:center;color:#D9D6CE}
+#C .cap div+div{border-left:1px solid rgba(255,255,255,.07)}
+#C .cap .off{color:#5A5C66}
+#C .kp{position:absolute;left:24px;right:24px;top:760px;height:52px;border-radius:26px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.07);display:flex;align-items:center;justify-content:space-between;padding:0 8px 0 22px;font:400 15px/1 Inter;color:#7D808B}
+#C .kp i{width:36px;height:36px;border-radius:18px;background:#FFB454;color:#1A1307;display:flex;align-items:center;justify-content:center}
+.hint{position:absolute;left:0;right:0;bottom:12px;text-align:center;font:500 9px/1 "JetBrains Mono";letter-spacing:.14em;color:#7d7d7d;text-transform:uppercase}
+</style></head><body>
+<svg width="0" height="0" style="position:absolute"><defs>
+<symbol id="pw" viewBox="0 0 24 24"><path d="M13 3h-2v10h2V3zm4.83 2.17l-1.42 1.42C17.99 7.86 19 9.81 19 12c0 3.87-3.13 7-7 7s-7-3.13-7-7c0-2.19 1.01-4.14 2.58-5.42L6.17 5.17C4.23 6.82 3 9.26 3 12c0 4.97 4.03 9 9 9s9-4.03 9-9c0-2.74-1.23-5.18-3.17-6.83z" fill="currentColor"/></symbol>
+<symbol id="back" viewBox="0 0 24 24"><path d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z" fill="currentColor"/></symbol>
+<symbol id="home" viewBox="0 0 24 24"><path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z" fill="currentColor"/></symbol>
+<symbol id="menu" viewBox="0 0 24 24"><path d="M3 18h18v-2H3v2zm0-5h18v-2H3v2zm0-7v2h18V6H3z" fill="currentColor"/></symbol>
+<symbol id="mic" viewBox="0 0 24 24"><path d="M12 14c1.66 0 3-1.34 3-3V5c0-1.66-1.34-3-3-3S9 3.34 9 5v6c0 1.66 1.34 3 3 3zm5.3-3c0 3-2.54 5.1-5.3 5.1S6.7 14 6.7 11H5c0 3.41 2.72 6.23 6 6.72V21h2v-3.28c3.28-.48 6-3.3 6-6.72h-1.7z" fill="currentColor"/></symbol>
+<symbol id="dots" viewBox="0 0 24 24"><path d="M6 10c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zm12 0c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zm-6 0c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2z" fill="currentColor"/></symbol>
+<symbol id="send" viewBox="0 0 24 24"><path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z" fill="currentColor"/></symbol>
+<symbol id="up" viewBox="0 0 24 24"><path d="M12 6l7 9H5z" fill="currentColor"/></symbol>
+</defs></svg>
+
+<div id="A" class="ph">
+ <div class="top"><div><div class="lbl">Byremote · TV</div><div class="tv">Ruang Tamu</div></div><div class="led"><i></i>IR · TX</div></div>
+ <div class="gear">Setelan ⋯</div>
+ <div class="pwr"><svg width="26" height="26"><use href="#pw"/></svg></div>
+ <div class="bez"><div class="well"></div>
+  <svg class="p" width="316" height="316" viewBox="0 0 316 316" id="ticksA"></svg>
+  <svg class="tri" style="left:149px;top:44px" width="18" height="14"><use href="#up"/></svg>
+  <svg class="tri" style="left:149px;bottom:44px;transform:rotate(180deg)" width="18" height="14"><use href="#up"/></svg>
+  <svg class="tri" style="left:44px;top:151px;transform:rotate(-90deg)" width="18" height="14"><use href="#up"/></svg>
+  <svg class="tri" style="right:44px;top:151px;transform:rotate(90deg)" width="18" height="14"><use href="#up"/></svg>
+  <div class="okb">OK</div></div>
+ <div class="keys"><div class="key"><svg width="20" height="20"><use href="#back"/></svg>Back</div><div class="key off"><svg width="20" height="20"><use href="#home"/></svg>Home</div><div class="key"><svg width="20" height="20"><use href="#menu"/></svg>Menu</div><div class="key off"><svg width="20" height="20"><use href="#mic"/></svg>Voice</div></div>
+ <div class="rock"><div>−</div><div style="font-size:11px;letter-spacing:.14em">MUTE</div><div>+</div></div>
+ <div class="kb">Ketik ke TV<svg width="18" height="18"><use href="#send"/></svg></div>
+ <div class="foot"><span>Angka</span><span>Media</span><span>Aplikasi</span></div>
+ <div class="hint">Konsep A · Perangkat — mockup rancangan</div>
+</div>
+
+<div id="B" class="ph">
+ <div class="tvn">Ruang Tamu</div>
+ <div class="st"><b></b>IR — kirim satu arah</div>
+ <div class="ic" style="right:76px"><svg width="22" height="22"><use href="#pw"/></svg></div>
+ <div class="ic" style="right:24px"><svg width="22" height="22"><use href="#dots"/></svg></div>
+ <div class="circ">
+  <svg class="ar" style="left:149px;top:22px" width="18" height="14"><use href="#up"/></svg>
+  <svg class="ar" style="left:149px;bottom:22px;transform:rotate(180deg)" width="18" height="14"><use href="#up"/></svg>
+  <svg class="ar" style="left:22px;top:151px;transform:rotate(-90deg)" width="18" height="14"><use href="#up"/></svg>
+  <svg class="ar" style="right:22px;top:151px;transform:rotate(90deg)" width="18" height="14"><use href="#up"/></svg>
+  <div class="okd">OK</div></div>
+ <div class="grid"><div>Kembali</div><div class="off">Beranda</div><div>Menu</div><div class="off">Suara</div></div>
+ <div class="vol"><span class="l">VOL</span><div class="v">−</div><div class="v">⌀</div><div class="v">+</div></div>
+ <div class="tabs"><span class="s">Ketik</span><span>Angka</span><span>Media</span><span>Aplikasi</span></div>
+ <div class="in">Ketik ke TV<svg width="20" height="20" style="color:#C6FF3D"><use href="#send"/></svg></div>
+ <div class="hint">Konsep B · Tipografi tajam — mockup rancangan</div>
+</div>
+
+<div id="C" class="ph">
+ <div class="g" style="left:20px"><svg width="20" height="20"><use href="#pw"/></svg></div>
+ <div class="tt">Ruang Tamu<small>IR · TX</small></div>
+ <div class="g" style="right:20px"><svg width="20" height="20"><use href="#dots"/></svg></div>
+ <div class="dial"><svg class="p" width="350" height="350" viewBox="0 0 350 350" id="ticksC"></svg><div class="disc">
+  <svg class="da" style="left:132px;top:22px" width="18" height="14"><use href="#up"/></svg>
+  <svg class="da" style="left:132px;bottom:22px;transform:rotate(180deg)" width="18" height="14"><use href="#up"/></svg>
+  <svg class="da" style="left:22px;top:132px;transform:rotate(-90deg)" width="18" height="14"><use href="#up"/></svg>
+  <svg class="da" style="right:22px;top:132px;transform:rotate(90deg)" width="18" height="14"><use href="#up"/></svg>
+  <div class="ok2">OK</div></div>
+  <div class="vl" style="left:18px;bottom:6px">VOL −</div><div class="vl" style="right:18px;bottom:6px">VOL +</div></div>
+ <div class="cap"><div><svg width="22" height="22"><use href="#back"/></svg></div><div class="off"><svg width="22" height="22"><use href="#home"/></svg></div><div><svg width="22" height="22"><use href="#menu"/></svg></div><div class="off"><svg width="22" height="22"><use href="#mic"/></svg></div></div>
+ <div class="kp">Ketik ke TV<i><svg width="18" height="18"><use href="#send"/></svg></i></div>
+ <div class="hint">Konsep C · Dial — mockup rancangan</div>
+</div>
+<script>
+function ticks(id,size,r0,r1,n,from,to,lit,litColor,dim){const c=size/2;let s='';for(let i=0;i<n;i++){const t=from+(to-from)*i/(n-1);const a=(t-90)*Math.PI/180;const x0=c+r0*Math.cos(a),y0=c+r0*Math.sin(a),x1=c+r1*Math.cos(a),y1=c+r1*Math.sin(a);const on=i<lit;s+=`<line x1="${x0}" y1="${y0}" x2="${x1}" y2="${y1}" stroke="${on?litColor:dim}" stroke-width="${i%5==0?2.4:1.6}" stroke-linecap="round"/>`}document.getElementById(id).innerHTML=s}
+ticks('ticksA',316,128,140,60,0,360,0,'#000','#A8A398');
+ticks('ticksC',350,158,172,61,-135,135,24,'#FFB454','#3A3D48');
+</script></body></html>
