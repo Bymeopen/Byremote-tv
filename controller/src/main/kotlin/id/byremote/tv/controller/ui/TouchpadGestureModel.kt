@@ -14,10 +14,10 @@ class TouchpadGestureModel(private val thresholdDp: Float = DEFAULT_THRESHOLD_DP
     /** Jumlah pengulangan tambahan untuk sapuan panjang (tiap [repeatEveryDp] setelah ambang pertama). */
     fun repeats(dxDp: Float, dyDp: Float): Int {
         val d = maxOf(abs(dxDp), abs(dyDp))
-        return if (d < thresholdDp) 0 else ((d - thresholdDp) / repeatEveryDp).toInt()
+        return if (d < thresholdDp) 0 else ((d - thresholdDp) / repeatEveryDp).toInt().coerceAtMost(MAX_REPEATS) // batas: sapuan panjang tidak menumpuk perintah setelah jari diangkat
     }
 
     fun tap(): RemoteKey = RemoteKey.OK
 
-    companion object { const val DEFAULT_THRESHOLD_DP = 24f }
+    companion object { const val DEFAULT_THRESHOLD_DP = 24f; const val MAX_REPEATS = 8 }
 }

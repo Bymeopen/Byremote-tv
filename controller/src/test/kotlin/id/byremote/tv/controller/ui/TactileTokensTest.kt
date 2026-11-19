@@ -33,6 +33,7 @@ class TactileTokensTest {
                 "segitiga arah/sumur atas" to (t.arrow to t.wellTop), "segitiga arah/sumur bawah" to (t.arrow to t.wellBottom),
                 "ikon Power/Power atas" to (t.powerIcon to t.powerTop), "ikon Power/Power bawah" to (t.powerIcon to t.powerBottom),
                 "outline/latar" to (s.outline to t.ground),
+                "teks tombol nonaktif/permukaan datar" to (t.textDim to t.keyTop),
             )
             for ((label, p) in pairs) assertTrue(Contrast.ratio(p.first, p.second) >= Contrast.ICON_MIN, "$name: $label ${"%.2f".format(Contrast.ratio(p.first, p.second))}")
         }

@@ -61,6 +61,11 @@ class DesignTokensTest {
         assertTrue(levels.last() >= 11)
     }
 
+    @Test fun keyVisualHeightIsSmallerThanTheTouchTargetWhichStays48() {
+        assertTrue(Sizes.KEY_VISUAL < Sizes.KEY_HEIGHT && Sizes.KEY_HEIGHT >= Sizes.MIN_TOUCH && Sizes.MIN_TOUCH == 48)
+        assertEquals(0, (Sizes.KEY_HEIGHT - Sizes.KEY_VISUAL) % 2) // selisih dibagi rata atas-bawah
+    }
+
     @Test fun radiiAreTieredAndAscending() {
         val r = listOf(Radius.SMALL, Radius.CHIP, Radius.MEDIUM, Radius.LARGE, Radius.XL)
         assertEquals(r.sorted(), r); assertEquals(5, r.toSet().size)

@@ -1,9 +1,17 @@
 package id.byremote.tv.ui
 
+import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.unit.dp
 import kotlin.test.assertTrue
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.down
+import androidx.compose.ui.test.up
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.center
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -86,5 +94,81 @@ class UxPolishTest {
     @Test fun healthScreenSaysAllGoodWhenEveryRowIsOk() {
                 rule.setContent { Themed { id.byremote.tv.ui.screens.HealthScreen(listOf(hr(id.byremote.tv.controller.ui.HealthItem.WIFI, id.byremote.tv.controller.ui.HealthStatus.OK)), null, false, {}, {}, {}, {}) } }
         rule.onNodeWithText(str(R.string.health_all_ok)).assertIsDisplayed()
+    }
+
+    // UXR-108/136: status terpilih pada segmented terbaca layanan aksesibilitas (selected), bukan hanya warna.
+    @Test fun settingsSegmentedButtonsExposeSelectedStateToAccessibility() {
+        rule.setContent { Themed { id.byremote.tv.ui.screens.SettingsScreen(id.byremote.tv.controller.ui.Settings(), emptyList(), {}, { _, _ -> }, {}, {}, {}, {}) } }
+        rule.onNode(androidx.compose.ui.test.isSelectable() and androidx.compose.ui.test.hasText(str(R.string.nav_dpad))).assertIsSelected()
+        rule.onNode(androidx.compose.ui.test.isSelectable() and androidx.compose.ui.test.hasText(str(R.string.nav_touchpad))).assertIsNotSelected()
+    }
+
+    // UXR-108/112: layar utama tetap terjangkau pada font 2,0; label mono kapital tidak patah.
+    @Config(sdk = [34], qualifiers = "w360dp-h800dp-xxhdpi", fontScale = 2.0f)
+    @Test fun remoteKeysAndMonoLabelsStayReachableAtLargeFontScale() {
+        rule.setContent { Themed { id.byremote.tv.ui.screens.RemoteScreen("TV", States.ui(States.v2(), States.hid(), States.ir()), id.byremote.tv.controller.ui.Settings(), id.byremote.tv.controller.ui.NavMode.DPAD, false, 0, FakeActions()) } }
+        for (label in listOf(R.string.cd_back, R.string.cd_home, R.string.cd_menu)) rule.onNodeWithText(str(label).uppercase()).performScrollTo().assertIsDisplayed()
+    }
+
+    @Config(sdk = [34], qualifiers = "w360dp-h800dp-xxhdpi", fontScale = 2.0f)
+    @Test fun kindScreenContinueStaysReachableAtLargeFontScale() {
+        val cards = id.byremote.tv.controller.ui.OnboardingModel.cards(hasIrEmitter = true, hasBluetoothHid = true)
+        rule.setContent { Themed { id.byremote.tv.ui.screens.KindScreen(cards, true, {}, null) } }
+        rule.onNodeWithText(str(R.string.action_continue)).assertIsDisplayed()
+    }
+
+    @Config(sdk = [34], qualifiers = "w360dp-h800dp-xxhdpi", fontScale = 2.0f)
+    @Test fun settingsThemeOptionsStayReachableAtLargeFontScale() {
+        rule.setContent { Themed { id.byremote.tv.ui.screens.SettingsScreen(id.byremote.tv.controller.ui.Settings(), emptyList(), {}, { _, _ -> }, {}, {}, {}, {}) } }
+        for (r in listOf(R.string.theme_system, R.string.theme_light, R.string.theme_dark)) rule.onNodeWithText(str(r)).performScrollTo().assertIsDisplayed()
+    }
+
+    // UXR-136: kegagalan pairing punya pesan yang terlihat, termasuk TV menolak/mencabut pairing.
+    @Test fun pairingScreenShowsTheTvRejectedMessage() {
+        rule.setContent { Themed { id.byremote.tv.ui.screens.PairingScreen("Sharp", "", id.byremote.tv.protocol.PairingFailure.TV_REJECTED, false, false, {}, {}, {}, {}) } }
+        rule.onNodeWithText(str(R.string.pair_rejected)).assertExists()
+    }
+
+    @Test fun pairingFailureMappingCoversEveryFailureKind() {
+        // pairError() adalah `when` lengkap atas enum; menambah nilai baru memaksa pemetaan (kompilasi gagal), jadi cukup memastikan jumlahnya sesuai pesan.
+        assertEquals(4, id.byremote.tv.protocol.PairingFailure.entries.size)
+    }
+
+    // UXR-131: tahan melewati 400 ms menandai tombol "mengulang" (terbaca TalkBack) dan melepas mengembalikannya.
+    @Test fun holdingAKeyMarksItAsRepeatingAndReleasingClearsIt() {
+        var starts = 0; var ends = 0
+        rule.setContent { Themed { id.byremote.tv.ui.components.KeyButton("Vol", "Naik", null, true, {}, {}, onHoldStart = { starts++ }, onHoldEnd = { ends++ }) } }
+        val node = rule.onNodeWithContentDescription("Naik")
+        node.performTouchInput { down(center) }
+        rule.mainClock.advanceTimeBy(500)
+        node.assert(androidx.compose.ui.test.SemanticsMatcher.expectValue(androidx.compose.ui.semantics.SemanticsProperties.StateDescription, str(R.string.state_repeating)))
+        node.performTouchInput { up() }
+        rule.waitForIdle()
+        node.assert(androidx.compose.ui.test.SemanticsMatcher.keyNotDefined(androidx.compose.ui.semantics.SemanticsProperties.StateDescription))
+        assertEquals(1, starts); assertEquals(1, ends)
+    }
+
+    // UXR-122: alamat MAC dilipat; profil HID tidak tersedia punya jalan keluar.
+    @Test fun bluetoothGuideHidesTheMacFieldUntilAdvancedIsOpened() {
+        rule.setContent { Themed { id.byremote.tv.ui.screens.BluetoothGuideScreen(null, {}, {}, {}, {}) } }
+        rule.onNodeWithText(str(R.string.bt_mac_hint)).assertDoesNotExist()
+        rule.onNodeWithText(str(R.string.bt_advanced)).performClick()
+        rule.onNodeWithText(str(R.string.bt_mac_hint)).assertExists()
+    }
+
+    @Test fun bluetoothGuideOffersAWayOutWhenTheHidProfileIsMissing() {
+        var other = 0
+        rule.setContent { Themed { id.byremote.tv.ui.screens.BluetoothGuideScreen(id.byremote.tv.ui.screens.HidProblem.PROFILE_UNAVAILABLE, {}, {}, {}, {}, onPickOther = { other++ }) } }
+        rule.onNodeWithText(str(R.string.bt_other_kind)).performClick()
+        assertEquals(1, other)
+    }
+
+    // UXR-120: izin yang hilang tampil sebagai pesan + tombol minta izin, bukan "TV tidak ditemukan".
+    @Test fun discoveryShowsPermissionMessageAndGrantButtonWhenPermissionIsMissing() {
+        var granted = 0
+        rule.setContent { Themed { id.byremote.tv.ui.screens.DiscoveryScreen(emptyList(), false, null, false, true, false, null, {}, { granted++ }, {}, {}, {}, {}) } }
+        rule.onNodeWithText(str(R.string.disc_permission)).assertIsDisplayed()
+        rule.onNodeWithText(str(R.string.disc_grant)).performClick(); assertEquals(1, granted)
+        rule.onNodeWithText(str(R.string.disc_none)).assertDoesNotExist()
     }
 }

@@ -28,6 +28,7 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.withTimeoutOrNull
 import id.byremote.tv.controller.ui.Motion
 import id.byremote.tv.ui.theme.LocalTactile
 
@@ -83,6 +84,8 @@ fun Modifier.pressGesture(
     enabled: Boolean, haptic: HapticFeedback, haptics: Boolean,
     onPressedChange: (Boolean) -> Unit, onClick: () -> Unit, onDisabledTap: () -> Unit,
     onHoldStart: (() -> Unit)? = null, onHoldEnd: (() -> Unit)? = null,
+    /** true saat tahan melewati [HOLD_INDICATOR_MS] (pengulangan mulai): tombol menampilkan penanda "mengulang" dan memberi satu getar ringan (UXR-131). */
+    onRepeatingChange: ((Boolean) -> Unit)? = null,
 ): Modifier = pointerInput(enabled, onHoldStart, onHoldEnd) {
     awaitEachGesture {
         awaitFirstDown()
@@ -92,16 +95,29 @@ fun Modifier.pressGesture(
                 if (waitForUpOrCancellation() != null) onDisabledTap()
             } else {
                 onHoldStart?.invoke()
-                val up = waitForUpOrCancellation()
+                var up: androidx.compose.ui.input.pointer.PointerInputChange?
+                if (onHoldStart != null) {
+                    var returned = false
+                    up = withTimeoutOrNull(HOLD_INDICATOR_MS) { waitForUpOrCancellation().also { returned = true } }
+                    if (!returned) { // masih ditahan: pengulangan dimulai
+                        onRepeatingChange?.invoke(true)
+                        if (haptics) haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                        up = waitForUpOrCancellation()
+                        onRepeatingChange?.invoke(false)
+                    }
+                } else up = waitForUpOrCancellation()
                 onHoldEnd?.invoke()
                 if (up != null) {
                     if (haptics) haptic.performHapticFeedback(HapticFeedbackType.Confirm)
                     onClick()
                 }
             }
-        } finally { onPressedChange(false) }
+        } finally { onPressedChange(false); onRepeatingChange?.invoke(false) }
     }
 }
+
+/** Ambang tahan sebelum penanda pengulangan muncul; sejajar dengan penundaan hold di AppViewModel (400 ms). */
+const val HOLD_INDICATOR_MS = 400L
 
 /** Bantu: keadaan tekan lokal. */
 @Composable

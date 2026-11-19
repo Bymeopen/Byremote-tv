@@ -77,7 +77,7 @@ Setiap langkah diakhiri: gerbang penuh hijau (Bagian 7), render sebelum-sesudah 
 
 **U0. Persiapan (tanpa mengubah tampilan).** Baca bagian terkait. Catat versi Material3 hasil resolusi. Pasang harness render (Bagian 7.2) dan ambil render "sebelum" untuk Remote, Pengaturan, Jenis TV, touchpad pada 360×800 dp dan 411×915 dp, fontScale 1,0 dan 2,0. Tulis ADR 0008 (tipografi) dan 0009 (tema dua warna + penanganan `PaletteHc`).
 
-**Status pelaksanaan (diperbarui 2026-11-19): U0-U4 SELESAI (JVM/Robolectric; belum diuji di perangkat), U5/U5b/U6 BELUM.** Lanjutkan dari U5; lihat `PROGRESS.md`.
+**Status pelaksanaan (diperbarui 2026-11-19): U0-U5b SELESAI (Fase 1 ±98%; sisa UXR-127 tautan, butuh URL resmi), U6 penutup SELESAI di dokumen. Fase 2 belum dimulai (menunggu uji di TV nyata).** Lanjutkan dari U5; lihat `PROGRESS.md`.
 
 **U1. Token dan tema (UXR-111, 103, 104).**
 - Perluas `Scheme` dengan token Konsep A (bezel atas/bawah/tepi, sumur atas/bawah, OK atas/bawah/tepi, tombol atas/bawah/tepi, teks tombol, pemisah tuas, kolom ketik, teks redup, aksen Power atas/bawah/tepi, LED). Isi **`Palette.LIGHT/DARK` dari tabel PRD §3A setelah koreksi kontras**. `DARK` = graphite.

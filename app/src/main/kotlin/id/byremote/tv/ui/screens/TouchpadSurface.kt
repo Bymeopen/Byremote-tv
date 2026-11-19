@@ -25,6 +25,13 @@ import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import id.byremote.tv.R
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
+import androidx.compose.foundation.layout.size
+import id.byremote.tv.ui.components.ArrowRightIcon
+import id.byremote.tv.ui.components.ArrowLeftIcon
+import id.byremote.tv.ui.components.ArrowDownIcon
+import id.byremote.tv.ui.components.ArrowUpIcon
 import id.byremote.tv.ui.components.hcBorder
 import id.byremote.tv.controller.RemoteKey
 import id.byremote.tv.controller.ui.Settings
@@ -48,6 +55,11 @@ fun TouchpadSurface(settings: Settings, mouseMode: Boolean, actions: RemoteActio
         RemoteKey.RIGHT to stringResource(R.string.cd_right), RemoteKey.OK to stringResource(R.string.cd_ok),
     )
     val description = stringResource(if (mouseMode) R.string.pad_hint_mouse else R.string.pad_hint)
+    // Kilat arah singkat (UXR-131): arah yang terdeteksi terlihat sebentar di sisi bidang; OK di tengah.
+    var flash by remember { androidx.compose.runtime.mutableStateOf<RemoteKey?>(null) }
+    var flashTick by remember { androidx.compose.runtime.mutableIntStateOf(0) }
+    androidx.compose.runtime.LaunchedEffect(flashTick) { if (flashTick > 0) { kotlinx.coroutines.delay(FLASH_MS); flash = null } }
+    fun doFlash(k: RemoteKey) { flash = k; flashTick++ }
     Box(
         modifier.background(MaterialTheme.colorScheme.surface, shape).hcBorder(shape)
             .semantics { contentDescription = description; customActions = labels.map { (k, l) -> CustomAccessibilityAction(l) { actions.press(k); true } } }
@@ -63,6 +75,7 @@ fun TouchpadSurface(settings: Settings, mouseMode: Boolean, actions: RemoteActio
                     onDragEnd = {
                         if (!mouseMode) model.swipe(dx, dy)?.let { key ->
                             if (settings.haptics) haptic.performHapticFeedback(HapticFeedbackType.Confirm)
+                            doFlash(key)
                             actions.press(key)
                             if (settings.holdToRepeat) repeat(model.repeats(dx, dy)) { actions.press(key) }
                         }
@@ -70,8 +83,17 @@ fun TouchpadSurface(settings: Settings, mouseMode: Boolean, actions: RemoteActio
                 )
             }
             .pointerInput(mouseMode) {
-                detectTapGestures(onTap = { if (mouseMode) actions.mouseClick() else { if (settings.haptics) haptic.performHapticFeedback(HapticFeedbackType.Confirm); actions.press(model.tap()) } })
+                detectTapGestures(onTap = { if (mouseMode) actions.mouseClick() else { if (settings.haptics) haptic.performHapticFeedback(HapticFeedbackType.Confirm); doFlash(model.tap()); actions.press(model.tap()) } })
             },
         contentAlignment = Alignment.Center,
-    ) { Text(description, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(Spacing.L.dp)) }
+    ) {
+        Text(description, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(Spacing.L.dp))
+        flash?.let { k ->
+            val icon = when (k) { RemoteKey.UP -> ArrowUpIcon; RemoteKey.DOWN -> ArrowDownIcon; RemoteKey.LEFT -> ArrowLeftIcon; RemoteKey.RIGHT -> ArrowRightIcon; else -> id.byremote.tv.ui.components.CheckIcon }
+            val at = when (k) { RemoteKey.UP -> Alignment.TopCenter; RemoteKey.DOWN -> Alignment.BottomCenter; RemoteKey.LEFT -> Alignment.CenterStart; RemoteKey.RIGHT -> Alignment.CenterEnd; else -> Alignment.Center }
+            androidx.compose.material3.Icon(icon, null, tint = androidx.compose.ui.graphics.Color(id.byremote.tv.ui.theme.LocalTactile.current.led), modifier = Modifier.align(at).padding(Spacing.L.dp).size(40.dp))
+        }
+    }
 }
+
+private const val FLASH_MS = 180L

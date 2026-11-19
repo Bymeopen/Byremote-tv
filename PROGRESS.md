@@ -79,3 +79,4 @@ Semua temuan valid diperbaiki dengan tes regresi; mutasi atas perbaikan baru: 14
 - Keputusan sementara (belum dijawab pemilik): mode bawaan Sistem; font sistem (tanpa bundel).
 - U5 sebagian (2026-11-19): Pengaturan (kartu, segmented, NavRow), Jenis TV, Pilih TV (menu), Pintasan, Tentang, indikator langkah, log `sys_env` tidak berulang, baris font besar. Skor PRD ±53% (lihat "Status implementasi"). Belum: 120, 122, 125, 129, 131-134, 136, 107, 112; Pairing/Log/wizard IR belum disamakan dengan mockup u4.
 - U5 lanjutan: Kesehatan ringkas (125), Log ringkas (129), banner kompak (134). Skor PRD ±64%. Belum: 120 (izin Discovery), 122, 131-133, 136, 107, 112; Pairing/wizard IR belum disamakan dengan mockup u4.
+- Fase 1 UI/UX v2 ditutup (2026-11-19): ±98% (28,5/29). Sisa: UXR-127 tautan (butuh URL repositori resmi dari pemilik). Deviasi di ADR 0010. Belum teruji di HP/TV nyata. Fase 2 menunggu uji di TV nyata dan uji kegunaan.

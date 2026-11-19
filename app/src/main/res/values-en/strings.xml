@@ -153,6 +153,9 @@
     <string name="bt_mac_hint">TV MAC address (AA:BB:CC:DD:EE:FF)</string>
     <string name="bt_connect">Connect</string>
     <string name="err_hid_profile">The HID profile is not available on this phone.</string>
+    <string name="bt_hid_unsupported_hint">This phone cannot be used as a Bluetooth remote. Use Wi-Fi or IR.</string>
+    <string name="bt_other_kind">Choose another TV type</string>
+    <string name="bt_advanced">Advanced: connect by MAC address</string>
     <string name="err_hid_conflict">Another app is using the Bluetooth HID feature. Close other Bluetooth remote apps and try again.</string>
     <string name="perm_bluetooth_rationale">Bluetooth permission is needed to pair a TV over Bluetooth</string>
     <string name="identity_changed_title">TV identity changed</string>
@@ -265,6 +268,7 @@
     <string name="log_cat_system">System</string>
     <string name="log_search_hint">Search the log</string>
     <string name="log_search_clear">Clear search</string>
+    <string name="state_repeating">Repeating</string>
     <string name="cd_log_copy">Copy log</string>
     <string name="cd_log_share">Share log</string>
     <string name="log_filter_toggle">Filter</string>

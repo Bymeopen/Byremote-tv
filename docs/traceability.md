@@ -78,3 +78,10 @@ Status: `JVM` = lulus tes unit JVM · `MOCK` = lulus tes terhadap mock · `DEV` 
 | FR-ONB-001 (≤3 langkah) | controller `OnboardingModel.totalSteps`; app `KindScreen`, `PairingScreen` | `stepCountMatchesThePathLengthAndNeverExceedsThree`, `firstCardIsPreselectedAndTheStepIndicatorFollowsTheSelectedPath` | JVM/Robolectric; alur nyata DEV |
 | Gerak ≤200 ms (PRD §10.1) | controller `Motion`, `NavDirection`; app komponen | `touchTargetsAndMotionFollowThePrd`, `navigationDirectionFollowsStackDepth` | Batas teruji; kelancaran di perangkat DEV |
 
+
+## UI/UX v2 (docs/PRD-UIUX-v2.md)
+
+| ID | Modul/berkas | Tes | Status |
+|---|---|---|---|
+| UXR-101..114 | `controller/.../ui/DesignTokens.kt`, `app/.../ui/theme/Theme.kt`, `ui/components/{Components,Tactile,Dpad}.kt` | `TactileTokensTest`, `DesignTokensTest`, `RemoteScreenTest`, `UxPolishTest` | JVM/Robolectric; perangkat: DEV |
+| UXR-120..136 | `DiscoveryPermissions`, `HealthChecks`, `OnboardingModel.stepOf`, `EnvDedup`, layar Onboarding/Secondary/Log/Shortcuts | `DiscoveryPermissionsTest`, `HealthVisibleTest`, `OnboardingStepTest`, `EnvDedupTest`, `UxPolishTest`, `SecondaryScreensTest` | JVM/Robolectric; 127 sebagian (ADR 0010) |

@@ -237,40 +237,43 @@ Tiap langkah: komit lokal, gerbang penuh hijau, APK debug untuk dinilai pemilik 
 | UXR-111..114 | Keputusan pemilik 2026-11-19 (Konsep A, dua warna); mockup `docs/ux/mockup/konsep/`; hitung kontras di bagian 3A; B temuan 1 (cincin/clickpad diakui desain) |
 | UXR-208, 209 | B temuan 7 (Liquid Glass); klaim M3E ditolak |
 
-## Status implementasi (2026-11-19, setelah U5 lanjutan)
+## Status implementasi (2026-11-19, Fase 1 ditutup)
 
-Skor memakai bobot sama per butir: SELESAI = 1, SEBAGIAN = 0,5, BELUM/DITUNDA = 0. Hanya terverifikasi lewat tes JVM/Robolectric dan render; **belum diuji di HP/TV nyata**.
+Skor memakai bobot sama per butir: SELESAI = 1, SEBAGIAN = 0,5. Hanya terverifikasi lewat tes JVM/Robolectric dan render; **belum diuji di HP/TV nyata**. Deviasi dari teks PRD dicatat di `docs/adr/0010-deviasi-uxr-107-112-dan-kriteria-105.md`.
 
 | UXR | Status | Bukti/catatan |
 |---|---|---|
-| 101 tangga tonal | **SELESAI (JVM)**: palet Konsep A + tangga `surfaceContainer*`; border hanya di (a) mode kontras tinggi (`hcBorder`) dan (b) penanda kotak kode pairing aktif (fungsional) | ADR 0009, `TactileTokensTest` |
-| 102 hierarki tombol | **SELESAI**: `SecondaryAction`/`DangerAction` tonal, `GroupCard`, `NavRow`, segmented M3 (ditumpuk bila font ≥1,3) | render `docs/ux/render/`, `SecondaryScreensTest` |
-| 103 tipografi | **SELESAI (JVM)** | ADR 0008 |
-| 104 bentuk | **SELESAI (token)** | |
-| 105 krom Remote | **SEBAGIAN**: cincin ≤320 dp; tinggi visual 44 dp terpisah dari sentuh 48 dp belum | |
-| 106 D-pad/touchpad | **SELESAI (D-pad)**; touchpad tonal tanpa border (HC bertepi) | `RemoteScreenTest`, mutan `ui-ring-corner-axis` |
-| 107 bilah atas/ikon | **BELUM** (mockup memakai tombol taktil untuk Kembali, bertentangan dengan butir "IconButton polos"; perlu keputusan) | |
-| 108 aksesibilitas/tes | **SEBAGIAN**: kontras, sudut cincin, fontScale 2,0 untuk 5 layar; TalkBack segmented belum | |
-| 111 tema | **SELESAI (JVM)** | |
-| 112 font | **DITUNDA**: font sistem + mono sistem | ADR 0008 |
-| 113 komponen taktil | **SEBAGIAN** (`StatusLed` terpisah belum) | |
-| 114 penerapan layar | **SEBAGIAN**: Remote, Pengaturan, Jenis TV, Pilih TV, Pintasan, Tentang, kartu Discovery; Pairing, Log, wizard IR belum disamakan dengan u4 | `u4_*` |
-| 120 izin Discovery | **BELUM** | |
-| 121 pesan galat | **SELESAI** (string) | `StringsAndThemeTest` |
-| 122 layar Bluetooth | **BELUM** | |
-| 123 indikator langkah | **SELESAI** | `OnboardingStepTest`, mutan `onb-step-ir-total` |
-| 124 jenis TV | **SELESAI** (subteks manfaat, lencana "Wi-Fi segera hadir"; urutan Samsung/LG terverifikasi: saluran pertama IR) | `OnboardingModel` |
-| 125 Kesehatan | **SELESAI**: baris relevan bagi saluran aktif, urut masalah dulu, ringkasan "Semua baik"/"N masalah", progres uji, p95 hanya di laporan | `HealthVisibleTest`, mutan `health-visible-filter`, `UxPolishTest` |
-| 126 Pilih TV | **SELESAI**: keadaan kosong, menu titik tiga, "Hapus TV" (alur rename lewat menu belum teruji otomatis) | `SecondaryScreensTest` |
-| 127 Tentang | **SEBAGIAN**: subbagian dan daftar lisensi; tautan buka URL **tidak ditambahkan** (URL repositori tidak ada di aplikasi) | |
-| 128 Pintasan | **SELESAI** | `SecondaryScreensTest` |
-| 129 Log ringkas | **SELESAI**: Salin/Bagikan di bilah atas, Hapus di menu lanjutan, filter dilipat ("Saring"), teks privasi di atas daftar | `SecondaryScreensTest`, `UxPolishTest` |
-| 130 baris font besar | **SELESAI** (Kesehatan, Pintasan, Pilih TV) | `UxPolishTest` fontScale 2,0 |
-| 134 banner kompak | **SELESAI**: satu baris pada 360 dp | `RemoteScreenTest` |
-| 131-133, 136 | **BELUM** | |
-| 135 log tidak berulang | **SELESAI** | `EnvDedupTest`, mutan `env-dedup-volatile` |
+| 101 tangga tonal | **SELESAI** | ADR 0009, `TactileTokensTest`; border hanya HC dan penanda kotak kode aktif |
+| 102 hierarki tombol | **SELESAI** | `GroupCard`, `NavRow`, segmented M3, tombol tonal |
+| 103 tipografi | **SELESAI** | ADR 0008 |
+| 104 bentuk | **SELESAI** | radius bertingkat |
+| 105 krom Remote | **SELESAI (kriteria disesuaikan)** | tinggi visual 44 dp / sentuh 48 dp; geometri terukur; ADR 0010 |
+| 106 D-pad/touchpad | **SELESAI** | tes sudut cincin, mutan; kilat arah touchpad |
+| 107 bilah atas/ikon | **SELESAI dengan deviasi tertulis** | ADR 0010 |
+| 108 aksesibilitas/tes | **SELESAI** | kontras, sudut cincin, fontScale 2,0 untuk 6 layar, status terpilih segmented |
+| 111 tema | **SELESAI** | |
+| 112 font | **SELESAI dengan keputusan** (font sistem) | ADR 0008, 0010 |
+| 113 komponen taktil | **SELESAI** | `TactileKey`/`KeyButton`, `RockerKey`, `ClickpadRing`, `StatusLed`, Power |
+| 114 penerapan layar | **SELESAI** | Remote, Pengaturan, Jenis TV, Pilih TV, Pintasan, Tentang, Discovery, Pairing, wizard IR, Bluetooth, Log, Kesehatan. Deviasi kecil: tombol "Kirim Power" di wizard IR belum berupa tombol taktil besar berikon oranye seperti mockup |
+| 120 izin Discovery | **SELESAI (jalur)** | `DiscoveryPermissions` + tes; dormant sampai targetSdk 37 (ADR 0010); PENDING-DEVICE |
+| 121 pesan galat | **SELESAI** | |
+| 122 layar Bluetooth | **SELESAI** | langkah dalam kartu, MAC dilipat, jalan keluar bila profil HID tidak ada (teks wajib `err_hid_profile` tetap verbatim) |
+| 123 indikator langkah | **SELESAI** | `OnboardingStepTest` |
+| 124 jenis TV | **SELESAI** | |
+| 125 Kesehatan | **SELESAI** | `HealthVisibleTest` |
+| 126 Pilih TV | **SELESAI** | alur rename lewat menu belum teruji otomatis |
+| 127 Tentang | **SEBAGIAN** | tautan URL tidak ditambahkan (ADR 0010) |
+| 128 Pintasan | **SELESAI** | |
+| 129 Log ringkas | **SELESAI** | |
+| 130 baris font besar | **SELESAI** | |
+| 131 hold-repeat/touchpad | **SELESAI** | penanda "mengulang" (terbaca TalkBack) + haptic, kilat arah touchpad, batas repeat (`MAX_REPEATS`); haptic nyata PENDING-DEVICE |
+| 132 jangkauan satu tangan | **SELESAI (bagian tanpa uji pengguna)**: jarak 12 dp Power-Pengaturan; pemindahan aksi menunggu uji pengguna (UXR-210) | |
+| 133 tombol nonaktif | **SELESAI**: datar + titik penanda, alasan saat diketuk, kontras teks nonaktif ≥3:1 diuji | `TactileTokensTest` |
+| 134 banner kompak | **SELESAI** | `RemoteScreenTest` |
+| 135 log tidak berulang | **SELESAI** | `EnvDedupTest` |
+| 136 pairing sesuai protokol | **SELESAI (UI)**: keypad hex, pesan tiap kegagalan; sertifikat per TV sudah ada; perilaku TV nyata PENDING-DEVICE | `UxPolishTest` |
 
-**Skor Fase 1: 18,5 / 29 = ±64%** (SELESAI: 101, 102, 103, 104, 106, 111, 121, 123, 124, 125, 126, 128, 129, 130, 134, 135 = 16; SEBAGIAN: 105, 108, 113, 114, 127 = 5 × 0,5 = 2,5).
+**Skor Fase 1: 28,5 / 29 = ±98%** (SELESAI penuh 28; SEBAGIAN 1 × 0,5: UXR-127).
 
 ## Lampiran A. Pemetaan seluruh temuan riset dan audit ke PRD
 

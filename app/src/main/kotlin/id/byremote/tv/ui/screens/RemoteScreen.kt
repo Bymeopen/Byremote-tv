@@ -146,7 +146,7 @@ fun RemoteScreen(
 @Composable
 private fun TopBar(tvName: String, state: RemoteUiState, settings: Settings, actions: RemoteActions) {
     val pick = stringResource(R.string.cd_tv_picker, tvName)
-    Row(Modifier.fillMaxWidth().heightIn(min = Sizes.TOP_BAR.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.S.dp)) {
+    Row(Modifier.fillMaxWidth().heightIn(min = Sizes.TOP_BAR.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.M.dp)) { // 12 dp: Power tidak berdempet dengan Pengaturan (UXR-132)
         val pill = RoundedCornerShape(Radius.FULL.dp)
         Row(
             Modifier.weight(1f).heightIn(min = Sizes.MIN_TOUCH.dp).clip(pill).background(MaterialTheme.colorScheme.surface)

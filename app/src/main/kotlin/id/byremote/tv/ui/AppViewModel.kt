@@ -44,6 +44,7 @@ import id.byremote.tv.controller.RemoteKey
 import id.byremote.tv.controller.TvStore
 import id.byremote.tv.controller.powerOnCommand
 import id.byremote.tv.controller.ui.AppShortcut
+import id.byremote.tv.controller.ui.DiscoveryPermissions
 import id.byremote.tv.controller.ui.TvKind
 import id.byremote.tv.controller.ui.OnboardingStep
 import id.byremote.tv.controller.ui.OnboardingModel
@@ -493,6 +494,9 @@ class AppViewModel(application: Application) : AndroidViewModel(application), Re
     fun onAppStopped() { micUp(); holdEnd() }
 
     // ---------------- onboarding ----------------
+    /** Kembali ke pilihan jenis TV (mis. dari panduan Bluetooth yang buntu): memangkas back stack sampai layar Kind. */
+    fun backToKind() { while (screen != Screen.Kind && goBack()) Unit }
+
     fun irRestart() { container.log.log("ir_wizard_restart"); loadBrands() }
 
     /** Saluran yang dikonfigurasi pada TV aktif (null bila belum ada kontrol): menentukan baris Kesehatan yang relevan. */
@@ -539,8 +543,21 @@ class AppViewModel(application: Application) : AndroidViewModel(application), Re
     @Suppress("DEPRECATION")
     fun ssid(): String? = ctx.applicationContext.getSystemService(WifiManager::class.java)?.connectionInfo?.ssid?.trim('"')?.takeIf { it != "<unknown ssid>" }
 
+    private val mutableDiscoveryPermissionMissing = MutableStateFlow(false)
+    /** true bila izin jaringan lokal wajib tetapi belum diberikan (layar Discovery menampilkan pesan + tombol minta izin). */
+    val discoveryPermissionMissing: StateFlow<Boolean> = mutableDiscoveryPermissionMissing.asStateFlow()
+
+    private fun missingDiscoveryPermissions(): List<String> =
+        DiscoveryPermissions.required(Build.VERSION.SDK_INT, ctx.applicationInfo.targetSdkVersion).filterNot { hasPermission(it) }
+
+    fun grantDiscoveryPermission() {
+        missingDiscoveryPermissions().firstOrNull()?.let { mutableEvents.tryEmit(UiEvent.RequestPermission(it)) }
+    }
+
     fun startDiscovery() {
         discoveryJob?.cancel()
+        mutableDiscoveryPermissionMissing.value = missingDiscoveryPermissions().isNotEmpty()
+        if (mutableDiscoveryPermissionMissing.value) { mutableScanning.value = false; container.log.log("discovery_permission_missing", level = LogLevel.WARN); return }
         mutableTimedOut.value = false; mutableScanning.value = true; mutableProbe.value = null
         discoveryJob = viewModelScope.launch {
             val db = container.database
@@ -905,6 +922,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application), Re
 
     fun onPermissionResult(permission: String, granted: Boolean) {
         container.log.log("permission_result", mapOf("permission" to permission.substringAfterLast('.'), "granted" to granted), if (granted) LogLevel.INFO else LogLevel.WARN)
+        if (granted && permission in DiscoveryPermissions.required(Build.VERSION.SDK_INT, ctx.applicationInfo.targetSdkVersion) && screen == Screen.Discovery) startDiscovery() // izin baru diberikan: cari lagi
     }
 
     override fun onCleared() { micUp() }

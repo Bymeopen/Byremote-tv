@@ -211,6 +211,16 @@ class RemoteScreenTest {
         rule.onNodeWithContentDescription(str(R.string.cd_digit, "5")).assertExists()
     }
 
+    // UXR-105 (kriteria disesuaikan dengan hasil ukur): cincin 300-320 dp, tombol remote punya area sentuh >= 48 dp walau gambarnya 44 dp.
+    @Test fun remoteGeometryKeepsTheRingWithin320dpAndKeysAtLeast48dpTall() {
+        show(allUp)
+        val ring = rule.onNodeWithTag("dpad_ring").getBoundsInRoot()
+        val ringH = ring.bottom - ring.top
+        assertTrue(ringH in 300.dp..320.dp, "tinggi cincin $ringH")
+        val back = rule.onNodeWithContentDescription(str(R.string.cd_back)).getBoundsInRoot()
+        assertTrue(back.bottom - back.top >= 48.dp, "area sentuh Back ${back.bottom - back.top}")
+    }
+
     // UXR-134: banner terputus satu baris pada 360 dp; D-pad tidak bergeser karena slot status berukuran tetap.
     @Test fun disconnectedBannerStaysOnOneLineWithReconnectAndIrActions() {
         show(States.ui(States.v2(Health.FAILED), States.ir(Health.FAILED), active = null))

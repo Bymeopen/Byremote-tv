@@ -62,6 +62,7 @@ import androidx.compose.ui.semantics.disabled
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
@@ -111,23 +112,33 @@ fun KeyButton(
     val t = LocalTactile.current
     val shape = RoundedCornerShape(id.byremote.tv.controller.ui.Radius.MEDIUM.dp)
     var pressed by remember { mutableStateOf(false) }
+    var repeating by remember { mutableStateOf(false) }
     val press = animatedPress(pressed && enabled)
     val content = Color(if (enabled) t.keyText else t.textDim)
+    val repeatingLabel = stringResource(R.string.state_repeating)
+    // Area sentuh (luar) = max(height, 48 dp); gambar (dalam) lebih rendah 4 dp: tinggi visual 44 dp tanpa mengecilkan target sentuh (UXR-105).
     Box(
         modifier = modifier
             .heightIn(min = maxOf(height, Sizes.MIN_TOUCH.dp))
             .sizeIn(minWidth = Sizes.MIN_TOUCH.dp)
-            .tactileSurface(shape, t.keyTop, if (enabled) t.keyBottom else t.keyTop, t.keyEdge, pressed = { press.value }, flat = !enabled)
             .semantics(mergeDescendants = true) {
                 contentDescription = description
                 role = Role.Button
                 // Aksi semantik: TalkBack/switch access mengaktifkan lewat sini (gesture kustom di bawah tidak terlihat oleh layanan aksesibilitas).
                 onClick(label = description) { if (enabled) (a11yOnClick ?: onClick)() else onDisabledTap(); true }
                 if (!enabled) disabled()
+                if (repeating) stateDescription = repeatingLabel
             }
-            .pressGesture(enabled, haptic, haptics, { pressed = it }, onClick, onDisabledTap, onHoldStart, onHoldEnd),
+            .pressGesture(enabled, haptic, haptics, { pressed = it }, onClick, onDisabledTap, onHoldStart, onHoldEnd, { repeating = it }),
         contentAlignment = Alignment.Center,
     ) {
+        Box(
+            Modifier.matchParentSize().padding(vertical = ((Sizes.KEY_HEIGHT - Sizes.KEY_VISUAL) / 2).dp)
+                .tactileSurface(shape, t.keyTop, if (enabled) t.keyBottom else t.keyTop, t.keyEdge, pressed = { press.value }, flat = !enabled)
+                .then(if (repeating) Modifier.border(2.dp, Color(t.led), shape) else Modifier) // penanda "mengulang" (UXR-131)
+                // Penanda kecil pada tombol nonaktif (UXR-133): bentuk datar + titik; mengetuknya menampilkan alasan.
+                .drawBehind { if (!enabled) drawCircle(Color(t.textDim).copy(alpha = 0.8f), radius = 2.5.dp.toPx(), center = androidx.compose.ui.geometry.Offset(size.width - 9.dp.toPx(), 9.dp.toPx())) },
+        )
         val textStyle = labelStyle ?: (if (monoCaps) MaterialTheme.typography.labelSmall else MaterialTheme.typography.labelLarge) // mono kapital pendek (ADR 0008)
         val shown = if (monoCaps) label?.uppercase() else label
         val inner = Modifier.graphicsLayer { translationY = TACTILE_DEPTH.toPx() * press.value * (if (t.raised && enabled) 1f else 0f) }
@@ -204,6 +215,15 @@ fun PowerHoldButton(
     }
 }
 
+/** LED status: titik bercahaya (cahaya hanya pada palet biasa; kontras tinggi datar). Dipakai StatusChip dan layar lain (UXR-113). */
+@Composable
+fun StatusLed(color: Color, modifier: Modifier = Modifier, glow: Boolean = true) {
+    Box(modifier.size(14.dp).drawBehind {
+        if (glow) drawCircle(color.copy(alpha = 0.22f), radius = size.minDimension / 2f)
+        drawCircle(color, radius = size.minDimension * 0.32f)
+    })
+}
+
 /**
  * Status koneksi: LED (titik bercahaya) + label mono kapital. LED oranye = terhubung (satu aksen, PRD §3A), kuning = menyambung, merah = terputus.
  * Status tidak hanya warna: teks saluran selalu tampil dan TalkBack membacanya (UXR-111).
@@ -227,10 +247,7 @@ fun StatusChip(kind: ChipKind, text: String, modifier: Modifier = Modifier, onCl
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(Spacing.S.dp),
     ) {
-        Box(Modifier.size(14.dp).drawBehind {
-            if (t.raised) drawCircle(color.copy(alpha = 0.22f), radius = size.minDimension / 2f) // cahaya LED
-            drawCircle(color, radius = size.minDimension * 0.32f)
-        })
+        StatusLed(color, glow = t.raised)
         Text(text.uppercase(), color = MaterialTheme.colorScheme.onBackground, style = MaterialTheme.typography.labelSmall)
     }
 }

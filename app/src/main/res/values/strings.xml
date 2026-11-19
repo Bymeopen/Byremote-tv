@@ -153,6 +153,9 @@
     <string name="bt_mac_hint">Alamat MAC TV (AA:BB:CC:DD:EE:FF)</string>
     <string name="bt_connect">Sambungkan</string>
     <string name="err_hid_profile">Profil HID tidak tersedia di HP ini.</string>
+    <string name="bt_hid_unsupported_hint">HP ini tidak bisa dipakai sebagai remote Bluetooth. Pakai Wi-Fi atau IR.</string>
+    <string name="bt_other_kind">Pilih jenis TV lain</string>
+    <string name="bt_advanced">Lanjutan: sambung lewat alamat MAC</string>
     <string name="err_hid_conflict">Aplikasi lain sedang memakai fitur Bluetooth HID. Tutup aplikasi remote Bluetooth lain lalu coba lagi.</string>
     <string name="perm_bluetooth_rationale">Izin Bluetooth diperlukan untuk memasangkan TV lewat Bluetooth</string>
     <string name="identity_changed_title">Identitas TV berubah</string>
@@ -265,6 +268,7 @@
     <string name="log_cat_system">Sistem</string>
     <string name="log_search_hint">Cari di log</string>
     <string name="log_search_clear">Hapus pencarian</string>
+    <string name="state_repeating">Mengulang</string>
     <string name="cd_log_copy">Salin log</string>
     <string name="cd_log_share">Bagikan log</string>
     <string name="log_filter_toggle">Saring</string>

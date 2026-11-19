@@ -318,5 +318,21 @@
   "to": "channelOf(r.item).let { it == null || true }",
   "task": ":controller:test",
   "note": "UXR-125: baris Kesehatan hanya yang relevan bagi saluran aktif"
+ },
+ {
+  "id": "ui-hold-indicator-ms",
+  "file": "app/src/main/kotlin/id/byremote/tv/ui/components/Tactile.kt",
+  "from": "const val HOLD_INDICATOR_MS = 400L",
+  "to": "const val HOLD_INDICATOR_MS = 60_000L",
+  "task": ":app:testDebugUnitTest --tests *UxPolishTest*",
+  "note": "UXR-131: penanda mengulang muncul setelah tahan 400 ms"
+ },
+ {
+  "id": "tok-touchpad-repeat-cap",
+  "file": "controller/src/main/kotlin/id/byremote/tv/controller/ui/TouchpadGestureModel.kt",
+  "from": ".toInt().coerceAtMost(MAX_REPEATS)",
+  "to": ".toInt()",
+  "task": ":controller:test",
+  "note": "UXR-131: batas pengulangan sapuan panjang"
  }
 ]

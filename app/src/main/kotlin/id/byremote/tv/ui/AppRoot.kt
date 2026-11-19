@@ -122,8 +122,8 @@ private fun Routes(vm: AppViewModel, screen: Screen, canGoBack: Boolean) {
             onDemo = if (vm.demoEnabled) ({ vm.startDemo() }) else null)
         Screen.Discovery -> {
             val found by vm.found.collectAsState(); val scanning by vm.scanning.collectAsState(); val timedOut by vm.timedOut.collectAsState(); val probe by vm.probe.collectAsState()
-            DiscoveryScreen(found, scanning, vm.ssid(), noWifi = !vm.wifiConnected(), permissionMissing = false, timedOut = timedOut, probe = probe,
-                onPick = vm::pickFound, onGrant = {}, onRetry = vm::startDiscovery, onProbeIp = vm::probeIp, onBluetooth = { vm.go(Screen.BluetoothGuide) }, onBack = { vm.goBack() },
+            DiscoveryScreen(found, scanning, vm.ssid(), noWifi = !vm.wifiConnected(), permissionMissing = vm.discoveryPermissionMissing.collectAsState().value, timedOut = timedOut, probe = probe,
+                onPick = vm::pickFound, onGrant = vm::grantDiscoveryPermission, onRetry = vm::startDiscovery, onProbeIp = vm::probeIp, onBluetooth = { vm.go(Screen.BluetoothGuide) }, onBack = { vm.goBack() },
                 irAvailable = vm.hasIrEmitter(), onIr = vm::useIrInstead, step = vm.stepOf(OnboardingStep.DISCOVERY))
         }
         Screen.Pairing -> {
@@ -132,7 +132,7 @@ private fun Routes(vm: AppViewModel, screen: Screen, canGoBack: Boolean) {
         }
         Screen.BluetoothGuide -> {
             val problem by vm.hidProblem.collectAsState()
-            BluetoothGuideScreen(problem, vm::requestDiscoverable, vm::grantBluetooth, vm::connectBluetooth, onBack = { vm.goBack() }, step = vm.stepOf(OnboardingStep.BLUETOOTH_GUIDE))
+            BluetoothGuideScreen(problem, vm::requestDiscoverable, vm::grantBluetooth, vm::connectBluetooth, onBack = { vm.goBack() }, step = vm.stepOf(OnboardingStep.BLUETOOTH_GUIDE), onPickOther = vm::backToKind)
         }
         Screen.Demo -> {
             val up by vm.demoChannels.collectAsState(); val fail by vm.demoFailSends.collectAsState()

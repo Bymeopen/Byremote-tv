@@ -61,6 +61,10 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import id.byremote.tv.R
+import id.byremote.tv.ui.components.ArrowDownIcon
+import id.byremote.tv.ui.components.ArrowUpIcon
+import id.byremote.tv.ui.components.ListRow
+import id.byremote.tv.ui.components.GroupCard
 import id.byremote.tv.ui.components.hcBorder
 import id.byremote.tv.controller.ChannelType
 import id.byremote.tv.controller.ui.CardNote
@@ -283,20 +287,34 @@ enum class HidProblem { PROFILE_UNAVAILABLE, REGISTER_CONFLICT, PERMISSION_MISSI
 
 /** Pairing Bluetooth HID terpandu (FR-DISC-004): tiga langkah; alamat MAC sebagai jalur cadangan. */
 @Composable
-fun BluetoothGuideScreen(problem: HidProblem?, onDiscoverable: () -> Unit, onGrant: () -> Unit, onConnect: (String) -> Unit, onBack: () -> Unit, step: Pair<Int, Int>? = null) {
+fun BluetoothGuideScreen(
+    problem: HidProblem?, onDiscoverable: () -> Unit, onGrant: () -> Unit, onConnect: (String) -> Unit, onBack: () -> Unit, step: Pair<Int, Int>? = null,
+    onPickOther: () -> Unit = {},
+) {
     var mac by rememberSaveable { mutableStateOf("") }
+    var advanced by rememberSaveable { mutableStateOf(false) }
     ScreenScaffold(stringResource(R.string.bt_guide_title), onBack) {
         step?.let { Text(stringResource(R.string.step_of, it.first, it.second), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant) }
         when (problem) {
-            HidProblem.PROFILE_UNAVAILABLE -> Hint(stringResource(R.string.err_hid_profile), error = true)
+            // Jalan keluar nyata (UXR-122): HP tanpa profil HID diarahkan ke jenis TV lain, bukan buntu.
+            HidProblem.PROFILE_UNAVAILABLE -> { Hint(stringResource(R.string.err_hid_profile), error = true); Hint(stringResource(R.string.bt_hid_unsupported_hint)); PrimaryAction(stringResource(R.string.bt_other_kind), onPickOther) }
             HidProblem.REGISTER_CONFLICT -> Hint(stringResource(R.string.err_hid_conflict), error = true)
             HidProblem.PERMISSION_MISSING -> { Hint(stringResource(R.string.perm_bluetooth_rationale), error = true); PrimaryAction(stringResource(R.string.disc_grant), onGrant) }
             null -> Unit
         }
-        for (s in listOf(R.string.bt_step1, R.string.bt_step2, R.string.bt_step3)) Hint(stringResource(s))
-        PrimaryAction(stringResource(R.string.bt_make_discoverable), onDiscoverable)
-        OutlinedTextField(mac, { mac = it.trim().uppercase() }, singleLine = true, modifier = Modifier.fillMaxWidth(), label = { Text(stringResource(R.string.bt_mac_hint)) }, isError = mac.isNotEmpty() && !MAC.matches(mac))
-        SecondaryAction(stringResource(R.string.bt_connect), { onConnect(mac) }, Modifier.fillMaxWidth(), enabled = MAC.matches(mac))
+        // Tiga langkah berurutan dalam satu kartu; tombol "Jadikan HP terlihat" tepat di bawah langkah 2.
+        GroupCard {
+            ListRow(stringResource(R.string.bt_step1))
+            ListRow(stringResource(R.string.bt_step2))
+            SecondaryAction(stringResource(R.string.bt_make_discoverable), onDiscoverable, Modifier.fillMaxWidth())
+            ListRow(stringResource(R.string.bt_step3))
+        }
+        // Alamat MAC hanya jalur cadangan: dilipat agar orang awam tidak mengira wajib mengisinya.
+        ListRow(stringResource(R.string.bt_advanced), onClick = { advanced = !advanced }, trailing = { Icon(if (advanced) ArrowUpIcon else ArrowDownIcon, null, tint = MaterialTheme.colorScheme.onSurfaceVariant) })
+        if (advanced) {
+            OutlinedTextField(mac, { mac = it.trim().uppercase() }, singleLine = true, modifier = Modifier.fillMaxWidth(), label = { Text(stringResource(R.string.bt_mac_hint)) }, isError = mac.isNotEmpty() && !MAC.matches(mac))
+            SecondaryAction(stringResource(R.string.bt_connect), { onConnect(mac) }, Modifier.fillMaxWidth(), enabled = MAC.matches(mac))
+        }
     }
 }
 

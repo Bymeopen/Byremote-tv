@@ -128,6 +128,12 @@ class PairingCodeModelTest {
 }
 
 class TouchpadGestureModelTest {
+    @Test fun veryLongSwipesAreCappedSoCommandsDoNotPileUpAfterLiftOff() {
+        val m = TouchpadGestureModel()
+        assertEquals(TouchpadGestureModel.MAX_REPEATS, m.repeats(100000f, 0f))
+        assertTrue(m.repeats(40f, 0f) < TouchpadGestureModel.MAX_REPEATS)
+    }
+
     private val m = TouchpadGestureModel()
     @Test fun swipesBelowThresholdAreIgnoredAndAboveMapToDirections() {
         assertNull(m.swipe(23f, 5f))

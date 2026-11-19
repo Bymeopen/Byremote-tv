@@ -43,6 +43,8 @@ object Sizes {
     const val MIN_TOUCH = 48
     const val MIN_GAP = 8
     const val KEY_HEIGHT = 48
+    /** Tinggi gambar tombol remote (UXR-105): lebih kecil dari area sentuh KEY_HEIGHT/MIN_TOUCH yang tetap 48 dp. */
+    const val KEY_VISUAL = 44
     const val DPAD_SEGMENT_MIN = 64
     const val DPAD_OK_MIN = 72
     const val TV_CARD_MIN = 72
