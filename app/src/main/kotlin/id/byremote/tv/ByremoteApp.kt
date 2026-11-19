@@ -16,6 +16,7 @@ class ByremoteApp : Application() {
     override fun onCreate() {
         super.onCreate()
         installCrashLogging()
+        warmUpDiskStateBeforeStrictMode()
         enableStrictModeInDebug()
         registerActivityLifecycleCallbacks(object : ActivityLifecycleCallbacks {
             override fun onActivityStarted(a: Activity) = appLog.log.log("activity_started", mapOf("activity" to a::class.simpleName), LogLevel.DEBUG)
@@ -26,6 +27,16 @@ class ByremoteApp : Application() {
             override fun onActivitySaveInstanceState(a: Activity, b: Bundle) = Unit
             override fun onActivityDestroyed(a: Activity) = Unit
         })
+    }
+
+    /**
+     * Berkas log dan SharedPreferences pengaturan dibuka sekali di sini (sebelum StrictMode aktif): pembacaan awal itu tidak bisa dihindari,
+     * dan tanpa ini 20+ peringatan DiskRead/DiskWrite yang sama memenuhi log tiap start sehingga pelanggaran nyata tertutup.
+     */
+    private fun warmUpDiskStateBeforeStrictMode() {
+        if (!BuildConfig.DEBUG) return
+        appLog
+        SettingsStore(this).load()
     }
 
     /**
