@@ -13,6 +13,8 @@ import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertWidthIsAtLeast
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.click
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performImeAction
@@ -115,7 +117,7 @@ class RemoteScreenTest {
     @Test fun disconnectedShowsBannerWithReconnectAndOptionalIrAlternative() {
         show(States.ui(States.v2(Health.FAILED), States.ir(Health.FAILED), active = null))
         rule.onNodeWithText(str(R.string.banner_disconnected)).assertExists()
-        rule.onNodeWithText(str(R.string.chip_disconnected)).assertExists()
+        rule.onNodeWithText(str(R.string.chip_disconnected).uppercase()).assertExists() // label status tampil mono kapital
         rule.onNodeWithText(str(R.string.banner_reconnect)).performClick()
         rule.onNodeWithText(str(R.string.banner_use_ir)).performClick()
         assertEquals(listOf("reconnect", "useIr"), actions.calls.filter { it == "reconnect" || it == "useIr" })
@@ -128,7 +130,7 @@ class RemoteScreenTest {
 
     @Test fun chipAndAppInfoFollowTheActiveChannel() {
         show(allUp)
-        rule.onNodeWithText(str(R.string.chip_wifi)).assertExists().performClick()
+        rule.onNodeWithText(str(R.string.chip_wifi).uppercase()).assertExists().performClick()
         assertTrue("health" in actions.calls)
         rule.onNodeWithText(str(R.string.info_current_app, "com.app")).assertExists()
     }
@@ -136,7 +138,7 @@ class RemoteScreenTest {
     @Test fun appInfoIsHiddenWithoutNetworkChannel() {
         show(States.ui(States.v2(Health.FAILED), States.ir(), active = ChannelType.IR, app = "com.app"))
         rule.onNodeWithText(str(R.string.info_current_app, "com.app")).assertDoesNotExist()
-        rule.onNodeWithText(str(R.string.chip_ir)).assertExists()
+        rule.onNodeWithText(str(R.string.chip_ir).uppercase()).assertExists()
     }
 
     @Test fun topBarOpensPickerAndSettings() {
@@ -206,6 +208,18 @@ class RemoteScreenTest {
         rule.waitForIdle()
         assertEquals(SheetPosition.EXPANDED, sheet.position)
         rule.onNodeWithContentDescription(str(R.string.cd_digit, "5")).assertExists()
+    }
+
+    // Sudut cincin (di luar kotak segmen) menekan arah terdekat dari sudut sentuh terhadap pusat; sebelumnya sentuhan di sana diam.
+    @Test fun touchingTheRingCornersPressesTheNearestDirection() {
+        show(allUp)
+        fun tapAt(fx: Float, fy: Float) = rule.onNodeWithTag("dpad_ring").performTouchInput { click(androidx.compose.ui.geometry.Offset(width * fx, height * fy)) }
+        tapAt(0.20f, 0.30f); assertTrue(RemoteKey.LEFT in actions.pressed)   // sudut kiri-atas, condong ke kiri
+        tapAt(0.80f, 0.70f); assertTrue(RemoteKey.RIGHT in actions.pressed)  // sudut kanan-bawah, condong ke kanan
+        tapAt(0.30f, 0.20f); assertTrue(RemoteKey.UP in actions.pressed)     // sudut kiri-atas, condong ke atas
+        tapAt(0.70f, 0.80f); assertTrue(RemoteKey.DOWN in actions.pressed)   // sudut kanan-bawah, condong ke bawah
+        val before = actions.pressed.size
+        tapAt(0.02f, 0.02f); assertEquals(before, actions.pressed.size)      // di luar lingkaran: tidak menekan apa pun
     }
 
     // Regresi: pada layar pendek D-pad (≥192 dp) menimpa baris di bawahnya; seluruh kolom harus bisa digulir.

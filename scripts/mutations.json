@@ -270,5 +270,29 @@
   "to": "\"KEYCODE_[0-9]\"))) code.name else code.name",
   "task": ":driver-atv:test",
   "note": "F: digit (bisa PIN) tidak boleh tercatat per angka"
+ },
+ {
+  "id": "ui-ring-corner-axis",
+  "file": "app/src/main/kotlin/id/byremote/tv/ui/components/Dpad.kt",
+  "from": "if (kotlin.math.abs(v.x) > kotlin.math.abs(v.y)) (if (v.x > 0) right else left)",
+  "to": "if (kotlin.math.abs(v.x) < kotlin.math.abs(v.y)) (if (v.x > 0) right else left)",
+  "task": ":app:testDebugUnitTest --tests *RemoteScreenTest*",
+  "note": "UXR-106: sudut cincin menekan arah terdekat dari sudut sentuh"
+ },
+ {
+  "id": "tok-light-dim-contrast",
+  "file": "controller/src/main/kotlin/id/byremote/tv/controller/ui/DesignTokens.kt",
+  "from": "fieldText = 0xFF54504A, textDim = 0xFF5C584F,",
+  "to": "fieldText = 0xFF54504A, textDim = 0xFF9A9589,",
+  "task": ":controller:test",
+  "note": "UXR-111: teks redup mode terang wajib >=4,5:1"
+ },
+ {
+  "id": "tok-hc-flat",
+  "file": "controller/src/main/kotlin/id/byremote/tv/controller/ui/DesignTokens.kt",
+  "from": "    val HC_LIGHT = Tactile(\n        raised = false,",
+  "to": "    val HC_LIGHT = Tactile(\n        raised = true,",
+  "task": ":controller:test",
+  "note": "UXR-111: kontras tinggi tanpa bayangan/gradien sebagai pembeda"
  }
 ]

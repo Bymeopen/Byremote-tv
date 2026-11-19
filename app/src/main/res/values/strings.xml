@@ -215,7 +215,7 @@
     <string name="set_theme">Tema</string>
     <string name="theme_system">Sistem</string>
     <string name="theme_light">Terang</string>
-    <string name="theme_dark">Gelap</string>
+    <string name="theme_dark">Graphite</string>
     <string name="set_button_size">Ukuran tombol</string>
     <string name="size_standard">Standar</string>
     <string name="size_large">Besar</string>

@@ -63,6 +63,8 @@ import id.byremote.tv.ui.components.ExpandIcon
 import id.byremote.tv.ui.components.HomeIcon
 import id.byremote.tv.ui.components.Hint
 import id.byremote.tv.ui.components.KeyButton
+import id.byremote.tv.ui.components.RockerKey
+import id.byremote.tv.ui.components.RockerSegment
 import id.byremote.tv.ui.components.MenuIcon
 import id.byremote.tv.ui.components.MicIcon
 import id.byremote.tv.ui.components.MuteIcon
@@ -145,7 +147,7 @@ private fun TopBar(tvName: String, state: RemoteUiState, settings: Settings, act
     Row(Modifier.fillMaxWidth().heightIn(min = Sizes.TOP_BAR.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.S.dp)) {
         val pill = RoundedCornerShape(Radius.FULL.dp)
         Row(
-            Modifier.weight(1f).heightIn(min = Sizes.MIN_TOUCH.dp).clip(pill).background(MaterialTheme.colorScheme.primaryContainer).border(1.dp, MaterialTheme.colorScheme.outline, pill)
+            Modifier.weight(1f).heightIn(min = Sizes.MIN_TOUCH.dp).clip(pill).background(MaterialTheme.colorScheme.surface)
                 .semantics { role = Role.Button; contentDescription = pick }.clickable(onClick = actions::openTvPicker).padding(horizontal = Spacing.M.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -192,14 +194,17 @@ private fun SystemRow(state: RemoteUiState, settings: Settings, actions: RemoteA
 @Composable
 private fun VolumeRow(state: RemoteUiState, settings: Settings, actions: RemoteActions, h: androidx.compose.ui.unit.Dp) {
     Column(verticalArrangement = Arrangement.spacedBy(Spacing.XS.dp)) {
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.S.dp)) {
-            val down = state.key(RemoteKey.VOL_DOWN); val mute = state.key(RemoteKey.MUTE); val up = state.key(RemoteKey.VOL_UP)
-            KeyButton(null, stringResource(R.string.cd_vol_down), VolumeDownIcon, down.enabled, { actions.press(RemoteKey.VOL_DOWN) }, { down.reason?.let(actions::showReason) }, Modifier.weight(1f), h, settings.haptics,
-                onHoldStart = if (settings.holdToRepeat) ({ actions.holdStart(RemoteKey.VOL_DOWN) }) else null, onHoldEnd = if (settings.holdToRepeat) actions::holdEnd else null)
-            KeyButton(null, stringResource(R.string.cd_mute), MuteIcon, mute.enabled, { actions.press(RemoteKey.MUTE) }, { mute.reason?.let(actions::showReason) }, Modifier.weight(1f), h, settings.haptics)
-            KeyButton(null, stringResource(R.string.cd_vol_up), VolumeUpIcon, up.enabled, { actions.press(RemoteKey.VOL_UP) }, { up.reason?.let(actions::showReason) }, Modifier.weight(1f), h, settings.haptics,
-                onHoldStart = if (settings.holdToRepeat) ({ actions.holdStart(RemoteKey.VOL_UP) }) else null, onHoldEnd = if (settings.holdToRepeat) actions::holdEnd else null)
-        }
+        val down = state.key(RemoteKey.VOL_DOWN); val mute = state.key(RemoteKey.MUTE); val up = state.key(RemoteKey.VOL_UP)
+        RockerKey(
+            listOf(
+                RockerSegment(stringResource(R.string.cd_vol_down), down.enabled, { actions.press(RemoteKey.VOL_DOWN) }, { down.reason?.let(actions::showReason) }, glyph = "\u2212",
+                    onHoldStart = if (settings.holdToRepeat) ({ actions.holdStart(RemoteKey.VOL_DOWN) }) else null, onHoldEnd = if (settings.holdToRepeat) actions::holdEnd else null),
+                RockerSegment(stringResource(R.string.cd_mute), mute.enabled, { actions.press(RemoteKey.MUTE) }, { mute.reason?.let(actions::showReason) }, icon = MuteIcon),
+                RockerSegment(stringResource(R.string.cd_vol_up), up.enabled, { actions.press(RemoteKey.VOL_UP) }, { up.reason?.let(actions::showReason) }, glyph = "+",
+                    onHoldStart = if (settings.holdToRepeat) ({ actions.holdStart(RemoteKey.VOL_UP) }) else null, onHoldEnd = if (settings.holdToRepeat) actions::holdEnd else null),
+            ),
+            haptics = settings.haptics,
+        )
         state.volume?.let { v ->
             val target = if (v.max > 0) v.level.toFloat() / v.max else 0f
             val volDesc = stringResource(R.string.vol_desc, v.level, v.max)

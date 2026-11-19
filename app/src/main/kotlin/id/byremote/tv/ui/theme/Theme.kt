@@ -12,11 +12,15 @@ import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import id.byremote.tv.controller.ui.Radius
 import id.byremote.tv.controller.ui.Scheme
+import id.byremote.tv.controller.ui.TactilePalette
+import id.byremote.tv.controller.ui.tactileFor
 import id.byremote.tv.controller.ui.paletteFor
 import id.byremote.tv.controller.ui.Settings
 import id.byremote.tv.controller.ui.ThemeMode
@@ -42,39 +46,49 @@ private fun Scheme.toMaterial(dark: Boolean): ColorScheme {
         surfaceTint = primary.c(),
         inverseSurface = onSurface.c(), inverseOnSurface = surface.c(), inversePrimary = primaryContainer.c(),
         error = error.c(), onError = onError.c(), errorContainer = background.c(), onErrorContainer = error.c(),
-        outline = outline.c(), outlineVariant = outline.c(), scrim = Color.Black,
+        outline = outline.c(), outlineVariant = outline.c().copy(alpha = 0.45f), scrim = Color.Black,
+        // Tangga tonal nyata (UXR-101): kedalaman dari nada, bukan garis. Lowest=latar, Low/Container=surface, High/Highest=primaryContainer.
         surfaceBright = surface.c(), surfaceDim = background.c(),
-        surfaceContainerLowest = surface.c(), surfaceContainerLow = surface.c(), surfaceContainer = surface.c(),
-        surfaceContainerHigh = surface.c(), surfaceContainerHighest = surface.c(),
+        surfaceContainerLowest = background.c(), surfaceContainerLow = surface.c(), surfaceContainer = surface.c(),
+        surfaceContainerHigh = primaryContainer.c(), surfaceContainerHighest = primaryContainer.c(),
     )
 }
 
-/** Tiga tingkat tipografi saja: judul, isi, label (PRD §10.1). */
-private val Type = TextStyle(fontSize = TypeScale.BODY.sp).let { body ->
-    val title = body.copy(fontSize = TypeScale.TITLE.sp, fontWeight = FontWeight.SemiBold)
-    val label = body.copy(fontSize = TypeScale.LABEL.sp, fontWeight = FontWeight.Bold)
+/** Enam tingkat tipografi (ADR 0008): judul 22, subjudul 16, isi 14, label 13, keterangan 12, mono 11. Bobot Medium, bukan Bold. */
+private val Type = TextStyle(fontSize = TypeScale.BODY.sp, lineHeight = 20.sp).let { body ->
+    val title = body.copy(fontSize = TypeScale.TITLE.sp, lineHeight = 28.sp, fontWeight = FontWeight.Medium)
+    val subtitle = body.copy(fontSize = TypeScale.SUBTITLE.sp, lineHeight = 24.sp, fontWeight = FontWeight.Medium)
+    val label = body.copy(fontSize = TypeScale.LABEL.sp, lineHeight = 18.sp, fontWeight = FontWeight.Medium)
+    val caption = body.copy(fontSize = TypeScale.CAPTION.sp, lineHeight = 16.sp)
+    val mono = body.copy(fontSize = TypeScale.MONO.sp, lineHeight = 14.sp, fontWeight = FontWeight.Medium, letterSpacing = 0.8.sp, fontFamily = FontFamily.Monospace)
     Typography(
         displayLarge = title, displayMedium = title, displaySmall = title,
         headlineLarge = title, headlineMedium = title, headlineSmall = title,
-        titleLarge = title, titleMedium = body.copy(fontWeight = FontWeight.SemiBold), titleSmall = body.copy(fontWeight = FontWeight.SemiBold),
-        bodyLarge = body, bodyMedium = body, bodySmall = label.copy(fontWeight = FontWeight.Normal),
-        labelLarge = label, labelMedium = label, labelSmall = label,
+        titleLarge = title, titleMedium = subtitle, titleSmall = label,
+        bodyLarge = body, bodyMedium = body, bodySmall = caption,
+        labelLarge = label, labelMedium = caption.copy(fontWeight = FontWeight.Medium), labelSmall = mono,
     )
 }
 
 private val AppShapes = Shapes(
-    extraSmall = androidx.compose.foundation.shape.RoundedCornerShape(Radius.MEDIUM.dp),
-    small = androidx.compose.foundation.shape.RoundedCornerShape(Radius.MEDIUM.dp),
-    medium = androidx.compose.foundation.shape.RoundedCornerShape(Radius.MEDIUM.dp),
-    large = androidx.compose.foundation.shape.RoundedCornerShape(Radius.MEDIUM.dp),
-    extraLarge = androidx.compose.foundation.shape.RoundedCornerShape(Radius.MEDIUM.dp),
+    extraSmall = RoundedCornerShape(Radius.SMALL.dp),
+    small = RoundedCornerShape(Radius.CHIP.dp),
+    medium = RoundedCornerShape(Radius.MEDIUM.dp),
+    large = RoundedCornerShape(Radius.LARGE.dp),
+    extraLarge = RoundedCornerShape(Radius.XL.dp),
 )
+
+/** Warna komponen taktil Konsep A, tersedia lewat [LocalTactile]. Nilai awal = terang agar pratinjau tanpa tema tetap terbaca. */
+val LocalTactile = staticCompositionLocalOf { TactilePalette.LIGHT }
 
 @Composable
 fun ByremoteTheme(settings: Settings, content: @Composable () -> Unit) {
     val dark = when (settings.theme) { ThemeMode.SYSTEM -> isSystemInDarkTheme(); ThemeMode.LIGHT -> false; ThemeMode.DARK -> true }
     val s = paletteFor(dark, settings.highContrast)
-    androidx.compose.runtime.CompositionLocalProvider(LocalStatusColors provides StatusColors(s.success.c(), s.warning.c())) {
+    androidx.compose.runtime.CompositionLocalProvider(
+        LocalStatusColors provides StatusColors(s.success.c(), s.warning.c()),
+        LocalTactile provides tactileFor(dark, settings.highContrast),
+    ) {
         MaterialTheme(colorScheme = s.toMaterial(dark), typography = Type, shapes = AppShapes, content = content)
     }
 }

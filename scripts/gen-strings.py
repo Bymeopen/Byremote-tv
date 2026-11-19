@@ -148,7 +148,7 @@ s("set_haptics", "Getar saat menekan", "Vibrate on press"); s("set_hold_repeat",
 s("set_enter_ok", "Enter sebagai OK", "Enter as OK"); s("set_enter_ok_sub", "Untuk TV yang tidak menerima Select", "For TVs that do not accept Select")
 s("set_touchpad_sensitivity", "Sensitivitas touchpad", "Touchpad sensitivity")
 s("set_notification_actions", "Tombol di notifikasi", "Notification buttons"); s("set_notification_actions_sub", "Vol +, Vol − dan Putar/Jeda; tombol Putuskan selalu ada", "Vol +, Vol − and Play/Pause; the Disconnect button is always shown")
-s("set_theme", "Tema", "Theme"); s("theme_system", "Sistem", "System"); s("theme_light", "Terang", "Light"); s("theme_dark", "Gelap", "Dark")
+s("set_theme", "Tema", "Theme"); s("theme_system", "Sistem", "System"); s("theme_light", "Terang", "Light"); s("theme_dark", "Graphite", "Graphite")
 s("set_button_size", "Ukuran tombol", "Button size"); s("size_standard", "Standar", "Standard"); s("size_large", "Besar", "Large")
 s("set_high_contrast", "Kontras tinggi", "High contrast")
 s("set_forget_all", "Hapus semua pasangan", "Remove all pairings")

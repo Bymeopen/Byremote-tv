@@ -1,0 +1,254 @@
+<!doctype html><html lang="id"><head><meta charset="utf-8"><title>Byremote TV - Konsep A Perangkat (rancangan)</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#777;font-family:Inter,sans-serif;-webkit-font-smoothing:antialiased}
+/* Nilai dari DesignTokens.kt: Palette + TactilePalette */
+.terang{--bg:#E4E0D7;--sf:#EFECE5;--ink:#2B2924;--dim:#5C584F;--ol:#7C786E;--onp:#F4F1EA;--err:#B3261E;--ok:#1B6E3A;--warn:#8A5600;
+--bz1:#F2EFE8;--bz2:#D3CFC5;--bze:#BDB8AC;--w1:#CFCBC1;--w2:#E9E6DE;--kt:#F4F1EA;--kb:#DEDACF;--ke:#B9B4A8;--kx:#2B2924;--kx2:#4A463E;
+--dv:#C9C4B8;--fd:#D6D2C8;--fdx:#54504A;--ar:#5C584F;--tk:#8A8579;--pw1:#F26B35;--pw2:#D9501C;--pwe:#A83A12;--led:#D9501C;--sh:rgba(0,0,0,.22);--hl:#fff;--pe:#14130F;--wsh:rgba(0,0,0,.18)}
+.graphite{--bg:#1E1F22;--sf:#26272B;--ink:#E8E6E1;--dim:#AAA7A0;--ol:#77746E;--onp:#1E1F22;--err:#FF8A80;--ok:#5BD98B;--warn:#FFC857;
+--bz1:#3C3D42;--bz2:#2A2B2E;--bze:#101113;--w1:#18191B;--w2:#2D2E32;--kt:#393A3F;--kb:#2A2B2E;--ke:#111214;--kx:#E8E6E1;--kx2:#CFCCC5;
+--dv:#141517;--fd:#151618;--fdx:#8E8B84;--ar:#8E8B84;--tk:#5C5D63;--pw1:#F26B35;--pw2:#D9501C;--pwe:#7A2A0A;--led:#FF6A2B;--sh:rgba(0,0,0,.55);--hl:rgba(255,255,255,.10);--pe:#8F8C85;--wsh:rgba(0,0,0,.6)}
+.stack{display:flex;flex-direction:column;gap:20px;width:411px}
+.scr{width:411px;height:890px;position:relative;overflow:hidden;background:var(--bg);color:var(--ink);font:400 15px/1.35 Inter,sans-serif;display:flex;flex-direction:column}
+.mono{font-family:"JetBrains Mono",monospace}
+svg{flex:none}
+.sb{height:36px;padding:12px 28px 0;font:600 13px/1 Inter;color:var(--dim)}
+.hdr{display:flex;align-items:center;gap:12px;padding:0 20px;height:64px;flex:none}
+.hdr h1{font:600 22px/1.2 Inter;letter-spacing:-.01em;flex:1}
+.kc{min-height:44px;min-width:44px;border-radius:14px;background:linear-gradient(var(--kt),var(--kb));box-shadow:inset 0 1px 0 var(--hl),0 3px 0 var(--ke),0 7px 10px var(--sh);color:var(--kx);display:flex;align-items:center;justify-content:center;gap:8px;font:600 15px/1 Inter;padding:0 14px}
+.kc.sq{width:48px;height:48px;padding:0}
+.kc.fl{width:100%}
+.pbtn{min-height:56px;border-radius:28px;background:var(--ink);color:var(--onp);display:flex;align-items:center;justify-content:center;font:600 16px/1 Inter;box-shadow:inset 0 1px 0 rgba(255,255,255,.18),0 3px 0 var(--pe),0 8px 12px var(--sh);gap:10px}
+.lbl{font:500 11px/1 "JetBrains Mono",monospace;letter-spacing:.12em;text-transform:uppercase;color:var(--dim)}
+.led{display:inline-flex;align-items:center;gap:8px}
+.led i{width:10px;height:10px;border-radius:5px;background:var(--led);box-shadow:0 0 0 3px color-mix(in srgb,var(--led) 20%,transparent),0 0 8px var(--led)}
+.pad{padding:0 20px}
+.sec{font:600 13px/1 Inter;color:var(--dim);padding:0 24px;margin:22px 0 10px;letter-spacing:.02em}
+.card{background:var(--sf);border-radius:18px;margin:0 20px}
+.card .row{padding:12px 16px;min-height:56px;display:flex;align-items:center;gap:12px}
+.card .row+.row{border-top:1px solid var(--dv)}
+.row .t{flex:1}.row .t b{display:block;font:500 15px/1.3 Inter}.row .t small{display:block;font:400 13px/1.35 Inter;color:var(--dim);margin-top:2px}
+.col{flex-direction:column;align-items:stretch!important;gap:10px!important}
+.seg{display:flex;gap:8px}
+.seg div{flex:1;min-height:44px;border-radius:12px;border:1.5px solid var(--ol);display:flex;align-items:center;justify-content:center;font:500 14px/1 Inter;color:var(--ink)}
+.seg div.on{background:var(--ink);color:var(--onp);border-color:var(--ink);font-weight:600}
+.sw{width:52px;height:32px;border-radius:16px;border:2px solid var(--ol);position:relative;flex:none}
+.sw:after{content:"";position:absolute;top:6px;left:6px;width:16px;height:16px;border-radius:8px;background:var(--ol)}
+.sw.on{background:var(--ink);border-color:var(--ink)}
+.sw.on:after{left:25px;top:4px;width:20px;height:20px;border-radius:10px;background:var(--onp)}
+.chev{color:var(--dim)}
+/* Jenis TV */
+.opt{margin:0 20px 12px;border-radius:18px;background:var(--sf);border:2px solid transparent;padding:14px 16px;display:flex;align-items:center;gap:12px;min-height:72px}
+.opt.on{border-color:var(--ink)}
+.opt b{display:block;font:600 16px/1.3 Inter}.opt small{display:block;font:400 13px/1.35 Inter;color:var(--dim);margin-top:2px}
+.rad{width:24px;height:24px;border-radius:12px;border:2px solid var(--ol);flex:none;position:relative}
+.opt.on .rad{border-color:var(--ink)}.opt.on .rad:after{content:"";position:absolute;inset:4px;border-radius:8px;background:var(--ink)}
+.badge{display:inline-block;margin-top:6px;border:1.5px solid var(--warn);color:var(--warn);border-radius:10px;padding:4px 8px;font:600 12px/1.2 Inter}
+.links{display:flex;justify-content:space-around;margin:14px 20px 0}
+.links a{min-height:44px;display:flex;align-items:center;padding:0 10px;font:500 14px/1 Inter;color:var(--ink);text-decoration:underline;text-underline-offset:4px}
+/* sumur / kode */
+.well{background:linear-gradient(var(--w1),var(--w2));box-shadow:inset 0 6px 12px var(--wsh),0 1px 0 var(--hl);border-radius:18px}
+.slots{display:flex;gap:8px;margin:0 20px}
+.slot{flex:1;height:64px;border-radius:14px;background:var(--fd);box-shadow:inset 0 3px 6px var(--wsh);display:flex;align-items:center;justify-content:center;font:600 28px/1 "JetBrains Mono",monospace;color:var(--ink)}
+.slot.cur{outline:2px solid var(--ink);outline-offset:2px}
+.kp{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:0 20px}
+.kp .kc{height:52px;font:600 21px/1 "JetBrains Mono",monospace;padding:0}
+.stat{display:flex;align-items:center;gap:10px;margin:0 20px}
+/* log */
+.logrow{padding:8px 14px;border-top:1px solid var(--dv);height:56px}
+.logrow:first-child{border-top:0}
+.logrow .a{display:flex;gap:10px;font:500 11.5px/1.2 "JetBrains Mono",monospace;color:var(--dim);align-items:center}
+.logrow .m{font:400 12px/1.3 "JetBrains Mono",monospace;color:var(--ink);margin-top:5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lv{font-weight:700}.lv.i{color:var(--ink)}.lv.w{color:var(--warn)}.lv.e{color:var(--err)}
+.prog{display:flex;gap:6px;margin:0 20px}
+.prog i{flex:1;height:8px;border-radius:4px;border:1.5px solid var(--ol)}
+.prog i.d{background:var(--ink);border-color:var(--ink)}
+.pw{width:52px;height:52px;border-radius:26px;background:linear-gradient(var(--pw1),var(--pw2));box-shadow:inset 0 1px 0 #ff9a6b,0 4px 0 var(--pwe),0 8px 12px var(--sh);display:flex;align-items:center;justify-content:center;color:#fff;flex:none}
+.cap{position:absolute;left:0;right:0;bottom:0;height:36px;display:none}
+/* kontak sheet */
+body.sheet .stack{display:grid;grid-template-columns:repeat(4,411px);gap:36px 24px;width:auto;padding:24px;background:var(--bg)}
+body.sheet .stack .fig{display:flex;flex-direction:column;gap:8px}
+body.sheet .cap2{display:block}
+.cap2{display:none;font:500 13px/1 Inter;color:var(--dim);margin-top:0}
+.fade{position:absolute;left:0;right:0;bottom:0;height:70px;background:linear-gradient(transparent,var(--bg))}
+</style></head><body class="terang">
+<svg width="0" height="0" style="position:absolute"><defs>
+<symbol id="back" viewBox="0 0 24 24"><path d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z" fill="currentColor"/></symbol>
+<symbol id="chk" viewBox="0 0 24 24"><path d="M9 16.2L4.8 12l-1.4 1.4L9 19 21 7l-1.4-1.4z" fill="currentColor"/></symbol>
+<symbol id="chv" viewBox="0 0 24 24"><path d="M9.4 6L8 7.4l4.6 4.6L8 16.6 9.4 18l6-6z" fill="currentColor"/></symbol>
+<symbol id="pwr" viewBox="0 0 24 24"><path d="M13 3h-2v10h2V3zm4.83 2.17l-1.42 1.42C17.99 7.86 19 9.81 19 12c0 3.87-3.13 7-7 7s-7-3.13-7-7c0-2.19 1.01-4.14 2.58-5.42L6.17 5.17C4.23 6.82 3 9.26 3 12c0 4.97 4.03 9 9 9s9-4.03 9-9c0-2.74-1.23-5.18-3.17-6.83z" fill="currentColor"/></symbol>
+<symbol id="dots" viewBox="0 0 24 24"><path d="M12 8a2 2 0 100-4 2 2 0 000 4zm0 2a2 2 0 100 4 2 2 0 000-4zm0 6a2 2 0 100 4 2 2 0 000-4z" fill="currentColor"/></symbol>
+<symbol id="cp" viewBox="0 0 24 24"><path d="M16 1H4a2 2 0 00-2 2v14h2V3h12V1zm3 4H8a2 2 0 00-2 2v14a2 2 0 002 2h11a2 2 0 002-2V7a2 2 0 00-2-2zm0 16H8V7h11v14z" fill="currentColor"/></symbol>
+<symbol id="sh" viewBox="0 0 24 24"><path d="M18 16.08c-.76 0-1.44.3-1.96.77L8.91 12.7c.05-.23.09-.46.09-.7s-.04-.47-.09-.7l7.05-4.11c.54.5 1.25.81 2.04.81a3 3 0 10-3-3c0 .24.04.47.09.7L8.04 9.81A3 3 0 006 9a3 3 0 100 6c.79 0 1.5-.31 2.04-.81l7.12 4.16c-.05.21-.08.43-.08.65a2.92 2.92 0 102.92-2.92z" fill="currentColor"/></symbol>
+<symbol id="home" viewBox="0 0 24 24"><path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z" fill="currentColor"/></symbol>
+<symbol id="menu" viewBox="0 0 24 24"><path d="M3 18h18v-2H3v2zm0-5h18v-2H3v2zm0-7v2h18V6H3z" fill="currentColor"/></symbol>
+<symbol id="x" viewBox="0 0 24 24"><path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z" fill="currentColor"/></symbol>
+<symbol id="tv" viewBox="0 0 24 24"><path d="M21 3H3a2 2 0 00-2 2v12a2 2 0 002 2h5v2h8v-2h5a2 2 0 002-2V5a2 2 0 00-2-2zm0 14H3V5h18v12z" fill="currentColor"/></symbol>
+<symbol id="up" viewBox="0 0 24 24"><path d="M12 6l7 9H5z" fill="currentColor"/></symbol>
+</defs></svg>
+<div class="stack">
+
+<!-- 1 Jenis TV -->
+<div class="fig"><section class="scr" id="jenis_tv">
+ <div class="sb">13.40</div>
+ <div class="hdr" style="height:72px"><div class="kc sq"><svg width="24" height="24"><use href="#back"/></svg></div></div>
+ <div class="pad" style="margin-bottom:18px">
+  <div style="font:500 14px/1 Inter;color:var(--dim)">Langkah 1 dari 3</div>
+  <div style="font:600 27px/1.2 Inter;letter-spacing:-.02em;margin-top:10px">Jenis TV apa yang dipakai?</div>
+  <div style="font:400 15px/1.4 Inter;color:var(--dim);margin-top:8px">Pilih yang paling dekat. Bisa diubah nanti.</div>
+ </div>
+ <div class="opt on"><div style="flex:1"><b>Google TV / Android TV</b><small>Remote lewat Wi-Fi, opsi Bluetooth</small></div><div class="rad"></div></div>
+ <div class="opt"><div style="flex:1"><b>Samsung / LG smart TV</b><small>IR dan Bluetooth</small><span class="badge">Wi-Fi segera hadir</span></div><div class="rad"></div></div>
+ <div class="opt"><div style="flex:1"><b>TV biasa (non-smart)</b><small>Remote infra merah (IR), diarahkan ke TV</small></div><div class="rad"></div></div>
+ <div class="opt"><div style="flex:1"><b>Tidak tahu</b><small>Coba Wi-Fi, lalu IR</small></div><div class="rad"></div></div>
+ <div style="display:flex;align-items:center;gap:10px;margin:6px 24px 0;font:400 14px/1.3 Inter;color:var(--ok)"><svg width="22" height="22"><use href="#chk"/></svg><span style="color:var(--ink)">Pemancar IR ponsel ini: tersedia</span></div>
+ <div style="flex:1"></div>
+ <div class="pad"><div class="pbtn">Lanjut</div></div>
+ <div class="links" style="margin-bottom:22px"><a>Pengaturan</a><a>Log sistem</a><a>Tentang</a></div>
+</section><div class="cap2">Jenis TV</div></div>
+
+<!-- 2a Pengaturan atas -->
+<div class="fig"><section class="scr" id="pengaturan_atas">
+ <div class="sb">13.40</div>
+ <div class="hdr"><div class="kc sq"><svg width="24" height="24"><use href="#back"/></svg></div><h1>Pengaturan</h1></div>
+ <div class="sec" style="margin-top:8px">Remote</div>
+ <div class="card">
+  <div class="row col"><b style="font:500 15px/1.3 Inter">Navigasi bawaan</b><div class="seg"><div class="on">Tombol arah</div><div>Touchpad</div></div></div>
+  <div class="row"><div class="t"><b>Tombol volume ponsel mengontrol TV</b><small>Hanya saat layar Remote terbuka</small></div><div class="sw"></div></div>
+  <div class="row"><div class="t"><b>Getar saat menekan</b></div><div class="sw on"></div></div>
+  <div class="row"><div class="t"><b>Tekan-tahan mengulang</b></div><div class="sw on"></div></div>
+  <div class="row"><div class="t"><b>Enter sebagai OK</b><small>Untuk TV yang tidak menerima Select</small></div><div class="sw"></div></div>
+  <div class="row col"><b style="font:500 15px/1.3 Inter">Sensitivitas touchpad</b><div class="seg"><div>1</div><div class="on">2</div><div>3</div></div></div>
+ </div>
+ <div class="sec">Akses cepat</div>
+ <div class="card"><div class="row"><div class="t"><b>Tombol di notifikasi</b><small>Vol +, Vol − dan Putar/Jeda; tombol Putuskan selalu ada</small></div><div class="sw"></div></div></div>
+ <div class="sec">Tampilan</div>
+ <div class="card"><div class="row col"><b style="font:500 15px/1.3 Inter">Tema</b><div class="seg"><div>Sistem</div><div>Terang</div><div>Graphite</div></div></div></div>
+ <div class="fade"></div>
+</section><div class="cap2">Pengaturan (atas)</div></div>
+
+<!-- 2b Pengaturan bawah -->
+<div class="fig"><section class="scr" id="pengaturan_bawah">
+ <div class="sb">13.40</div>
+ <div class="hdr"><div class="kc sq"><svg width="24" height="24"><use href="#back"/></svg></div><h1>Pengaturan</h1></div>
+ <div class="sec" style="margin-top:8px">Tampilan</div>
+ <div class="card">
+  <div class="row col"><b style="font:500 15px/1.3 Inter">Tema</b><div class="seg"><div>Sistem</div><div>Terang</div><div class="on">Graphite</div></div></div>
+  <div class="row col"><b style="font:500 15px/1.3 Inter">Ukuran tombol</b><div class="seg"><div class="on">Standar</div><div>Besar</div></div></div>
+  <div class="row"><div class="t"><b>Kontras tinggi</b></div><div class="sw"></div></div>
+ </div>
+ <div class="sec">Lainnya</div>
+ <div class="card">
+  <div class="row" style="min-height:60px"><div class="t"><b>Log sistem</b></div><svg class="chev" width="24" height="24"><use href="#chv"/></svg></div>
+  <div class="row" style="min-height:60px"><div class="t"><b>Tentang</b></div><svg class="chev" width="24" height="24"><use href="#chv"/></svg></div>
+ </div>
+ <div class="sec">Data</div>
+ <div class="card"><div class="row col"><div style="min-height:48px;border-radius:12px;border:1.5px solid var(--err);color:var(--err);display:flex;align-items:center;justify-content:center;font:600 15px/1 Inter">Hapus semua pasangan</div><small style="font:400 13px/1.4 Inter;color:var(--dim)">Semua TV yang sudah dipasangkan dilupakan. Pairing perlu diulang.</small></div></div>
+</section><div class="cap2">Pengaturan (bawah)</div></div>
+
+<!-- 3 Discovery kosong -->
+<div class="fig"><section class="scr" id="pencarian_tv">
+ <div class="sb">13.40</div>
+ <div class="hdr"><div class="kc sq"><svg width="24" height="24"><use href="#back"/></svg></div><h1>Cari TV</h1></div>
+ <div style="display:flex;flex-direction:column;align-items:center;margin-top:40px;padding:0 36px;text-align:center">
+  <div class="well" style="width:112px;height:112px;border-radius:56px;display:flex;align-items:center;justify-content:center;color:var(--ar)"><svg width="52" height="52"><use href="#tv"/></svg></div>
+  <div style="font:600 22px/1.25 Inter;letter-spacing:-.01em;margin-top:26px">TV tidak ditemukan</div>
+  <div style="font:400 15px/1.45 Inter;color:var(--dim);margin-top:10px">Pastikan TV menyala dan terhubung ke Wi-Fi yang sama dengan ponsel. TV tanpa Wi-Fi tetap bisa dikontrol lewat IR.</div>
+ </div>
+ <div style="flex:1"></div>
+ <div class="pad" style="display:flex;flex-direction:column;gap:14px;margin-bottom:34px">
+  <div class="pbtn">Pakai IR (tanpa Wi-Fi)</div>
+  <div class="kc fl" style="min-height:52px">Coba lagi</div>
+  <div class="kc fl" style="min-height:52px">Masukkan IP manual</div>
+  <div class="kc fl" style="min-height:52px">Pakai Bluetooth</div>
+ </div>
+</section><div class="cap2">Pencarian TV (kosong)</div></div>
+
+<!-- 4 Pairing -->
+<div class="fig"><section class="scr" id="pairing">
+ <div class="sb">13.40</div>
+ <div class="hdr"><div class="kc sq"><svg width="24" height="24"><use href="#back"/></svg></div></div>
+ <div class="pad" style="margin-bottom:26px">
+  <div style="font:600 27px/1.2 Inter;letter-spacing:-.02em">Kode pairing</div>
+  <div style="font:400 15px/1.45 Inter;color:var(--dim);margin-top:8px">Masukkan 6 karakter yang tampil di layar TV. Isian: angka 0-9 dan huruf A-F.</div>
+ </div>
+ <div class="slots"><div class="slot">A</div><div class="slot">4</div><div class="slot">F</div><div class="slot cur"></div><div class="slot"></div><div class="slot"></div></div>
+ <div class="stat" style="margin-top:22px"><span class="led"><i></i></span><span class="lbl" style="color:var(--ink)">Menunggu kode</span><span style="font:400 14px/1.3 Inter;color:var(--dim);margin-left:auto">3 dari 6</span></div>
+ <div style="flex:1"></div>
+ <div class="kp">
+  <div class="kc">0</div><div class="kc">1</div><div class="kc">2</div><div class="kc">3</div>
+  <div class="kc">4</div><div class="kc">5</div><div class="kc">6</div><div class="kc">7</div>
+  <div class="kc">8</div><div class="kc">9</div><div class="kc">A</div><div class="kc">B</div>
+  <div class="kc">C</div><div class="kc">D</div><div class="kc">E</div><div class="kc">F</div>
+ </div>
+ <div class="pad" style="display:flex;gap:12px;margin:16px 20px 30px;padding:0">
+  <div class="kc" style="flex:1;min-height:56px">Hapus</div>
+  <div class="pbtn" style="flex:2">Pasangkan</div>
+ </div>
+</section><div class="cap2">Pairing</div></div>
+
+<!-- 5 Touchpad -->
+<div class="fig"><section class="scr" id="touchpad">
+ <div class="sb">13.40</div>
+ <div class="hdr"><div class="kc sq"><svg width="24" height="24"><use href="#x"/></svg></div><h1 style="font-size:18px">Touchpad</h1><span class="led"><i></i><span class="lbl" style="color:var(--ink)">IR</span></span></div>
+ <div class="well" style="flex:1;margin:6px 20px 0;position:relative;display:flex;align-items:center;justify-content:center;border-radius:26px">
+  <svg class="mono" style="position:absolute;top:22px;left:50%;margin-left:-12px;color:var(--ar)" width="24" height="24"><use href="#up"/></svg>
+  <svg style="position:absolute;bottom:22px;left:50%;margin-left:-12px;color:var(--ar);transform:rotate(180deg)" width="24" height="24"><use href="#up"/></svg>
+  <svg style="position:absolute;left:18px;top:50%;margin-top:-12px;color:var(--ar);transform:rotate(-90deg)" width="24" height="24"><use href="#up"/></svg>
+  <svg style="position:absolute;right:18px;top:50%;margin-top:-12px;color:var(--ar);transform:rotate(90deg)" width="24" height="24"><use href="#up"/></svg>
+  <div style="font:500 16px/1.4 Inter;color:var(--ink);text-align:center;padding:0 40px;max-width:300px">Geser untuk arah, ketuk untuk OK</div>
+ </div>
+ <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:20px 20px 34px">
+  <div class="kc" style="flex-direction:column;min-height:64px;gap:6px"><svg width="22" height="22"><use href="#back"/></svg><span style="font-size:13px">Kembali</span></div>
+  <div class="kc" style="flex-direction:column;min-height:64px;gap:6px"><svg width="22" height="22"><use href="#home"/></svg><span style="font-size:13px">Beranda</span></div>
+  <div class="kc" style="flex-direction:column;min-height:64px;gap:6px"><svg width="22" height="22"><use href="#menu"/></svg><span style="font-size:13px">Menu</span></div>
+ </div>
+</section><div class="cap2">Touchpad layar penuh</div></div>
+
+<!-- 6 Log -->
+<div class="fig"><section class="scr" id="log_sistem">
+ <div class="sb">13.40</div>
+ <div class="hdr"><div class="kc sq"><svg width="24" height="24"><use href="#back"/></svg></div><h1>Log sistem</h1><div class="kc sq" style="width:48px"><svg width="22" height="22"><use href="#dots"/></svg></div></div>
+ <div style="display:flex;gap:12px;margin:2px 20px 0"><div class="kc" style="flex:1;min-height:48px"><svg width="18" height="18"><use href="#cp"/></svg>Salin</div><div class="kc" style="flex:1;min-height:48px"><svg width="18" height="18"><use href="#sh"/></svg>Bagikan</div></div>
+ <div class="sec" style="margin-top:16px">Saring</div>
+ <div class="card"><div class="row col" style="gap:10px">
+  <div class="seg"><div class="on" style="font-size:13px">Semua</div><div style="font-size:13px">Info</div><div style="font-size:13px">Peringatan</div><div style="font-size:13px">Galat</div></div>
+  <div class="seg"><div class="on" style="font-size:13px">Semua</div><div style="font-size:13px">Jaringan</div><div style="font-size:13px">Pairing</div><div style="font-size:13px">IR</div></div></div></div>
+ <div style="font:400 13px/1.4 Inter;color:var(--dim);margin:12px 24px 12px">Log dapat memuat nama TV dan alamat IP. Diperiksa dulu sebelum dibagikan.</div>
+ <div class="card" style="margin-bottom:0">
+  <div class="logrow"><div class="a"><span>13:40:02</span><span class="lv i">INFO</span><span>disc</span></div><div class="m">disc_start subnet=192.168.1.0/24</div></div>
+  <div class="logrow"><div class="a"><span>13:40:10</span><span class="lv w">PERINGATAN</span><span>disc</span></div><div class="m">disc_found=0 dalam 8 dtk</div></div>
+  <div class="logrow"><div class="a"><span>13:40:11</span><span class="lv i">INFO</span><span>ir</span></div><div class="m">ir_emitter tersedia=true</div></div>
+  <div class="logrow"><div class="a"><span>13:40:31</span><span class="lv i">INFO</span><span>ir</span></div><div class="m">ir_tx kode=3 power dikirim</div></div>
+  <div class="logrow"><div class="a"><span>13:41:05</span><span class="lv e">GALAT</span><span>pair</span></div><div class="m">pair_timeout setelah 30 dtk</div></div>
+  <div class="logrow"><div class="a"><span>13:41:09</span><span class="lv i">INFO</span><span>net</span></div><div class="m">net_env wifi=aktif</div></div>
+  <div class="logrow"><div class="a"><span>13:41:40</span><span class="lv w">PERINGATAN</span><span>net</span></div><div class="m">err_subnet_different</div></div>
+  <div class="logrow"><div class="a"><span>13:42:15</span><span class="lv i">INFO</span><span>pair</span></div><div class="m">pair_start tv=Ruang Tamu</div></div>
+ </div>
+</section><div class="cap2">Log sistem</div></div>
+
+<!-- 7 Wizard IR -->
+<div class="fig"><section class="scr" id="wizard_ir">
+ <div class="sb">13.40</div>
+ <div class="hdr" style="height:72px"><div class="kc sq"><svg width="24" height="24"><use href="#back"/></svg></div></div>
+ <div class="pad" style="margin-bottom:22px">
+  <div style="font:500 14px/1 Inter;color:var(--dim)">Langkah 3 dari 3</div>
+  <div style="font:600 27px/1.2 Inter;letter-spacing:-.02em;margin-top:10px">Uji kode IR</div>
+  <div style="font:400 15px/1.45 Inter;color:var(--dim);margin-top:8px">Arahkan bagian atas ponsel ke TV, lalu tekan Kirim Power.</div>
+ </div>
+ <div style="margin:0 24px 10px;font:600 15px/1 Inter">Kode 3 dari 12</div>
+ <div class="prog"><i class="d"></i><i class="d"></i><i class="d"></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+ <div class="well" style="margin:30px 20px 0;padding:26px 20px;display:flex;flex-direction:column;align-items:center;gap:20px">
+  <div class="kc" style="width:100%;min-height:72px;border-radius:36px;gap:14px;font-size:17px;padding:0 10px 0 10px"><span class="pw" style="width:48px;height:48px;border-radius:24px;outline:2px solid var(--kx2);outline-offset:2px"><svg width="26" height="26"><use href="#pwr"/></svg></span>Kirim Power</div>
+  <div class="stat" style="margin:0"><span class="led"><i></i></span><span class="lbl" style="color:var(--ink)">Terkirim</span></div>
+ </div>
+ <div style="margin:26px 24px 0;font:500 17px/1.35 Inter">TV merespons perintah Power?</div>
+ <div style="flex:1"></div>
+ <div class="pad" style="display:flex;flex-direction:column;gap:14px;margin-bottom:34px">
+  <div class="pbtn">Berfungsi</div>
+  <div class="kc fl" style="min-height:52px">Tidak, coba kode lain</div>
+ </div>
+</section><div class="cap2">Wizard IR</div></div>
+
+</div></body></html>

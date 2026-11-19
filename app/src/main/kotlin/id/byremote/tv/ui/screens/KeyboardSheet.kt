@@ -31,6 +31,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import id.byremote.tv.ui.theme.LocalTactile
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.Modifier
@@ -168,6 +170,12 @@ private fun TextEntry(draft: String, onDraft: (String) -> Unit, state: RemoteUiS
         OutlinedTextField(
             value = draft, onValueChange = onDraft, enabled = text.enabled, singleLine = compact,
             label = { Text(stringResource(R.string.kb_hint)) },
+            shape = androidx.compose.foundation.shape.RoundedCornerShape(id.byremote.tv.controller.ui.Radius.CHIP.dp),
+            colors = androidx.compose.material3.OutlinedTextFieldDefaults.colors(
+                focusedContainerColor = Color(LocalTactile.current.field), unfocusedContainerColor = Color(LocalTactile.current.field), disabledContainerColor = Color(LocalTactile.current.field),
+                unfocusedBorderColor = Color.Transparent, disabledBorderColor = Color.Transparent, focusedBorderColor = MaterialTheme.colorScheme.outline,
+                focusedLabelColor = Color(LocalTactile.current.fieldText), unfocusedLabelColor = Color(LocalTactile.current.fieldText), disabledLabelColor = Color(LocalTactile.current.fieldText),
+            ),
             modifier = Modifier.fillMaxWidth().focusRequester(focus).onFocusChanged { if (it.isFocused) keyboard?.show() },
             // Mode PEEK tidak punya tombol "Kirim": tanpa ini ketikan tidak punya jalan ke TV kecuali panel dibuka lebar.
             keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(imeAction = androidx.compose.ui.text.input.ImeAction.Send),
@@ -242,7 +250,7 @@ private fun AppsPanel(state: RemoteUiState, actions: RemoteActions, shortcuts: L
     apps.reason?.let { if (!apps.enabled) Hint(reasonText(it)) }
     if (shortcuts.isEmpty()) Hint(stringResource(R.string.shortcuts_empty))
     for (chunk in shortcuts.chunked(3)) Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S.dp), modifier = Modifier.fillMaxWidth()) {
-        for (app in chunk) KeyButton(app.name, app.name, null, apps.enabled, { actions.launchApp(app.link) }, { apps.reason?.let(actions::showReason) }, Modifier.weight(1f))
+        for (app in chunk) KeyButton(app.name, app.name, null, apps.enabled, { actions.launchApp(app.link) }, { apps.reason?.let(actions::showReason) }, Modifier.weight(1f), monoCaps = false)
         repeat(3 - chunk.size) { Box(Modifier.weight(1f)) }
     }
     if (apps.enabled) Hint(stringResource(R.string.shortcuts_sent_hint))

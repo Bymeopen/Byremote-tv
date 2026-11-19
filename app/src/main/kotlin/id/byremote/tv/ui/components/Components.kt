@@ -74,6 +74,8 @@ import id.byremote.tv.controller.ui.PowerHoldModel
 import id.byremote.tv.controller.ui.Sizes
 import id.byremote.tv.controller.ui.Spacing
 import id.byremote.tv.ui.theme.LocalStatusColors
+import androidx.compose.foundation.layout.fillMaxHeight
+import id.byremote.tv.ui.theme.LocalTactile
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
@@ -81,8 +83,8 @@ import kotlinx.coroutines.launch
 const val DISABLED_ALPHA = 0.38f
 
 /**
- * Tombol remote. Bila [enabled] false tetap dapat diketuk: yang terjadi adalah [onDisabledTap] (menampilkan alasan),
- * bukan diam-diam tidak berfungsi. Tinggi minimum mengikuti target sentuh 48 dp.
+ * Tombol remote taktil (Konsep A). Bila [enabled] false tetap dapat diketuk: yang terjadi adalah [onDisabledTap] (menampilkan alasan),
+ * bukan diam-diam tidak berfungsi. Nonaktif = permukaan datar (tanpa bibir/bayangan) dengan teks redup berkontras penuh, bukan opasitas. Tinggi minimum mengikuti target sentuh 48 dp.
  */
 @Composable
 fun KeyButton(
@@ -102,22 +104,20 @@ fun KeyButton(
     /** Ikon di atas label (baris tombol sistem dan tab panel, mengikuti contoh desain). */
     stacked: Boolean = false,
     labelStyle: androidx.compose.ui.text.TextStyle? = null,
+    /** Label tetap (Back, Home, ...) tampil mono kapital; isi buatan pengguna (nama pintasan aplikasi) apa adanya agar tidak terpotong. */
+    monoCaps: Boolean = true,
 ) {
     val haptic = LocalHapticFeedback.current
+    val t = LocalTactile.current
     val shape = RoundedCornerShape(id.byremote.tv.controller.ui.Radius.MEDIUM.dp)
-    // Umpan balik sentuh: skala pegas + warna menuju aksen. Hanya transformasi gambar, tata letak tidak bergeser.
     var pressed by remember { mutableStateOf(false) }
-    val scale by animateFloatAsState(if (pressed && enabled) Motion.PRESS_SCALE else 1f, spring(dampingRatio = 0.55f, stiffness = Spring.StiffnessMedium), label = "keyScale")
-    val base = MaterialTheme.colorScheme.primaryContainer
-    val fill by animateColorAsState(if (pressed && enabled) lerp(base, MaterialTheme.colorScheme.primary, 0.30f) else base, tween(Motion.SHORT_MS), label = "keyFill")
+    val press = animatedPress(pressed && enabled)
+    val content = Color(if (enabled) t.keyText else t.textDim)
     Box(
         modifier = modifier
             .heightIn(min = maxOf(height, Sizes.MIN_TOUCH.dp))
             .sizeIn(minWidth = Sizes.MIN_TOUCH.dp)
-            .graphicsLayer { scaleX = scale; scaleY = scale }
-            .alpha(if (enabled) 1f else DISABLED_ALPHA)
-            .background(fill, shape)
-            .border(BorderStroke(1.dp, MaterialTheme.colorScheme.outline), shape)
+            .tactileSurface(shape, t.keyTop, if (enabled) t.keyBottom else t.keyTop, t.keyEdge, pressed = { press.value }, flat = !enabled)
             .semantics(mergeDescendants = true) {
                 contentDescription = description
                 role = Role.Button
@@ -125,37 +125,23 @@ fun KeyButton(
                 onClick(label = description) { if (enabled) (a11yOnClick ?: onClick)() else onDisabledTap(); true }
                 if (!enabled) disabled()
             }
-            .pointerInput(enabled, onHoldStart, onHoldEnd) {
-                awaitEachGesture {
-                    awaitFirstDown()
-                    pressed = true
-                    try {
-                        if (!enabled) {
-                            if (waitForUpOrCancellation() != null) onDisabledTap()
-                        } else {
-                            onHoldStart?.invoke()
-                            val up = waitForUpOrCancellation()
-                            onHoldEnd?.invoke()
-                            if (up != null) {
-                                if (haptics) haptic.performHapticFeedback(HapticFeedbackType.Confirm)
-                                onClick()
-                            }
-                        }
-                    } finally { pressed = false }
-                }
-            },
+            .pressGesture(enabled, haptic, haptics, { pressed = it }, onClick, onDisabledTap, onHoldStart, onHoldEnd),
         contentAlignment = Alignment.Center,
     ) {
-        val textStyle = labelStyle ?: MaterialTheme.typography.labelLarge
-        if (stacked) Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(Spacing.XS.dp), modifier = Modifier.padding(horizontal = Spacing.S.dp, vertical = Spacing.XS.dp)) {
-            if (icon != null) Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.onPrimaryContainer, modifier = Modifier.size(24.dp))
-            if (label != null) Text(label, color = MaterialTheme.colorScheme.onPrimaryContainer, style = textStyle, maxLines = 1)
-        } else Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S.dp), verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(horizontal = Spacing.M.dp)) {
-            if (icon != null) Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.onPrimaryContainer, modifier = Modifier.size(24.dp))
-            if (label != null) Text(label, color = MaterialTheme.colorScheme.onPrimaryContainer, style = textStyle)
+        val textStyle = labelStyle ?: (if (monoCaps) MaterialTheme.typography.labelSmall else MaterialTheme.typography.labelLarge) // mono kapital pendek (ADR 0008)
+        val shown = if (monoCaps) label?.uppercase() else label
+        val inner = Modifier.graphicsLayer { translationY = TACTILE_DEPTH.toPx() * press.value * (if (t.raised && enabled) 1f else 0f) }
+        if (stacked) Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(Spacing.XS.dp), modifier = inner.padding(horizontal = Spacing.S.dp, vertical = Spacing.XS.dp)) {
+            if (icon != null) Icon(icon, contentDescription = null, tint = content, modifier = Modifier.size(22.dp))
+            if (shown != null) Text(shown, color = content, style = textStyle, maxLines = 1, softWrap = false)
+        } else Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S.dp), verticalAlignment = Alignment.CenterVertically, modifier = inner.padding(horizontal = Spacing.M.dp)) {
+            if (icon != null) Icon(icon, contentDescription = null, tint = content, modifier = Modifier.size(22.dp))
+            if (shown != null) Text(shown, color = content, style = textStyle, maxLines = 1)
         }
     }
 }
+
+private const val POWER_SIZE = 52
 
 /** Power: harus ditahan 0,5 detik (ADR 0006); progres terlihat; TalkBack punya aksi kustom "kirim" (tanpa menahan). */
 @Composable
@@ -174,18 +160,17 @@ fun PowerHoldButton(
     val haptic = LocalHapticFeedback.current
     val scope = androidx.compose.runtime.rememberCoroutineScope()
     var pressedNow by remember { mutableStateOf(false) }
-    val pressScale by animateFloatAsState(if (pressedNow) Motion.PRESS_SCALE else 1f, spring(dampingRatio = 0.55f, stiffness = Spring.StiffnessMedium), label = "powerScale")
-    val shape = RoundedCornerShape(id.byremote.tv.controller.ui.Radius.MEDIUM.dp)
-    val fill = MaterialTheme.colorScheme.error.copy(alpha = 0.28f)
+    val t = LocalTactile.current
+    val press = animatedPress(pressedNow)
+    val shape = androidx.compose.foundation.shape.CircleShape
+    val fill = Color.White.copy(alpha = 0.30f)
     Column(modifier.alpha(if (enabled) 1f else DISABLED_ALPHA)) {
         Box(
             Modifier
-                .sizeIn(minWidth = Sizes.MIN_TOUCH.dp, minHeight = Sizes.MIN_TOUCH.dp)
-                .graphicsLayer { scaleX = pressScale; scaleY = pressScale }
+                .size(POWER_SIZE.dp)
+                .tactileSurface(shape, t.powerTop, t.powerBottom, t.powerEdge, pressed = { press.value }, flat = !enabled)
                 .clip(shape)
-                .background(MaterialTheme.colorScheme.primaryContainer, shape)
                 .drawBehind { if (progress > 0f) drawRect(fill, topLeft = androidx.compose.ui.geometry.Offset(0f, size.height * (1f - progress)), size = androidx.compose.ui.geometry.Size(size.width, size.height * progress)) }
-                .border(BorderStroke(1.dp, MaterialTheme.colorScheme.outline), shape)
                 .semantics(mergeDescendants = true) {
                     contentDescription = description
                     role = Role.Button
@@ -215,16 +200,20 @@ fun PowerHoldButton(
                     }
                 },
             contentAlignment = Alignment.Center,
-        ) { Icon(PowerIcon, contentDescription = null, tint = MaterialTheme.colorScheme.error, modifier = Modifier.size(24.dp)) }
+        ) { Icon(PowerIcon, contentDescription = null, tint = Color(t.powerIcon), modifier = Modifier.size(26.dp).graphicsLayer { translationY = TACTILE_DEPTH.toPx() * press.value * (if (t.raised) 1f else 0f) }) }
     }
 }
 
+/**
+ * Status koneksi: LED (titik bercahaya) + label mono kapital. LED oranye = terhubung (satu aksen, PRD §3A), kuning = menyambung, merah = terputus.
+ * Status tidak hanya warna: teks saluran selalu tampil dan TalkBack membacanya (UXR-111).
+ */
 @Composable
 fun StatusChip(kind: ChipKind, text: String, modifier: Modifier = Modifier, onClick: () -> Unit) {
     val colors = LocalStatusColors.current
+    val t = LocalTactile.current
     val target = when (kind) {
-        ChipKind.WIFI, ChipKind.BLUETOOTH -> colors.success
-        ChipKind.IR -> MaterialTheme.colorScheme.primary
+        ChipKind.WIFI, ChipKind.BLUETOOTH, ChipKind.IR -> Color(t.led)
         ChipKind.CONNECTING -> colors.warning
         ChipKind.DISCONNECTED -> MaterialTheme.colorScheme.error
     }
@@ -233,14 +222,16 @@ fun StatusChip(kind: ChipKind, text: String, modifier: Modifier = Modifier, onCl
     Row(
         modifier
             .heightIn(min = Sizes.MIN_TOUCH.dp)
-            .border(BorderStroke(1.dp, color), RoundedCornerShape(id.byremote.tv.controller.ui.Radius.FULL.dp))
             .semantics { contentDescription = chipDescription }.clickable(role = Role.Button, onClick = onClick)
-            .padding(horizontal = Spacing.M.dp),
+            .padding(horizontal = Spacing.S.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(Spacing.S.dp),
     ) {
-        Box(Modifier.size(10.dp).background(color, RoundedCornerShape(50)))
-        Text(text, color = color, style = MaterialTheme.typography.labelLarge)
+        Box(Modifier.size(14.dp).drawBehind {
+            if (t.raised) drawCircle(color.copy(alpha = 0.22f), radius = size.minDimension / 2f) // cahaya LED
+            drawCircle(color, radius = size.minDimension * 0.32f)
+        })
+        Text(text.uppercase(), color = MaterialTheme.colorScheme.onBackground, style = MaterialTheme.typography.labelSmall)
     }
 }
 
@@ -251,25 +242,65 @@ fun HealthDot(status: HealthStatus) {
     Box(Modifier.size(12.dp).background(c, RoundedCornerShape(50)))
 }
 
+/** Aksi utama: kapsul penuh berwarna tinta (satu per layar). Tinggi 48 dp, tanpa border. */
 @Composable
 fun PrimaryAction(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true) {
-    Button(onClick, modifier.heightIn(min = Sizes.KEY_HEIGHT.dp).fillMaxWidth(), enabled = enabled, shape = RoundedCornerShape(id.byremote.tv.controller.ui.Radius.MEDIUM.dp),
-        colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary, contentColor = MaterialTheme.colorScheme.onPrimary)) { Text(text, style = MaterialTheme.typography.labelLarge) }
+    Button(onClick, modifier.heightIn(min = Sizes.KEY_HEIGHT.dp).fillMaxWidth(), enabled = enabled, shape = RoundedCornerShape(id.byremote.tv.controller.ui.Radius.FULL.dp),
+        colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary, contentColor = MaterialTheme.colorScheme.onPrimary,
+            disabledContainerColor = MaterialTheme.colorScheme.surface, disabledContentColor = MaterialTheme.colorScheme.onSurfaceVariant)) { Text(text, style = MaterialTheme.typography.labelLarge) }
 }
 
+/** Aksi sekunder: isi tonal (surface) tanpa border; hierarki dari nada, bukan garis (UXR-102). */
 @Composable
 fun SecondaryAction(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true) {
-    OutlinedButton(onClick, modifier.heightIn(min = Sizes.KEY_HEIGHT.dp), enabled = enabled, shape = RoundedCornerShape(id.byremote.tv.controller.ui.Radius.MEDIUM.dp),
+    androidx.compose.material3.FilledTonalButton(onClick, modifier.heightIn(min = Sizes.KEY_HEIGHT.dp), enabled = enabled, shape = RoundedCornerShape(id.byremote.tv.controller.ui.Radius.MEDIUM.dp),
+        colors = ButtonDefaults.filledTonalButtonColors(containerColor = MaterialTheme.colorScheme.surface, contentColor = MaterialTheme.colorScheme.onSurface,
+            disabledContainerColor = MaterialTheme.colorScheme.surface, disabledContentColor = MaterialTheme.colorScheme.onSurfaceVariant),
         contentPadding = PaddingValues(horizontal = Spacing.L.dp)) { Text(text, style = MaterialTheme.typography.labelLarge) }
 }
 
-/** Tombol destruktif: garis dan teks merah, tinggi sama dengan tombol sekunder. */
+/** Tombol destruktif: isi tonal merah redup dan teks merah; tidak berborder. */
 @Composable
 fun DangerAction(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true) {
     val error = MaterialTheme.colorScheme.error
-    OutlinedButton(onClick, modifier.heightIn(min = Sizes.KEY_HEIGHT.dp), enabled = enabled, shape = RoundedCornerShape(id.byremote.tv.controller.ui.Radius.MEDIUM.dp),
-        border = BorderStroke(1.dp, error), colors = androidx.compose.material3.ButtonDefaults.outlinedButtonColors(contentColor = error),
+    androidx.compose.material3.FilledTonalButton(onClick, modifier.heightIn(min = Sizes.KEY_HEIGHT.dp), enabled = enabled, shape = RoundedCornerShape(id.byremote.tv.controller.ui.Radius.MEDIUM.dp),
+        colors = ButtonDefaults.filledTonalButtonColors(containerColor = error.copy(alpha = 0.14f), contentColor = error, disabledContainerColor = MaterialTheme.colorScheme.surface, disabledContentColor = MaterialTheme.colorScheme.onSurfaceVariant),
         contentPadding = PaddingValues(horizontal = Spacing.L.dp)) { Text(text, style = MaterialTheme.typography.labelLarge) }
+}
+
+/** Tuas volume satu bilah (−, tengah, +) dengan permukaan taktil dan pemisah; tiap segmen mendukung tekan-tahan dan alasan nonaktif (UXR-113). */
+class RockerSegment(
+    val description: String, val enabled: Boolean, val onClick: () -> Unit, val onDisabledTap: () -> Unit,
+    val glyph: String? = null, val icon: ImageVector? = null,
+    val onHoldStart: (() -> Unit)? = null, val onHoldEnd: (() -> Unit)? = null,
+)
+
+@Composable
+fun RockerKey(segments: List<RockerSegment>, modifier: Modifier = Modifier, haptics: Boolean = true) {
+    val t = LocalTactile.current
+    val haptic = LocalHapticFeedback.current
+    var pressedIndex by remember { mutableStateOf(-1) }
+    val press = animatedPress(pressedIndex >= 0)
+    val shape = RoundedCornerShape(id.byremote.tv.controller.ui.Radius.FULL.dp)
+    Row(modifier.fillMaxWidth().height(Sizes.MIN_TOUCH.dp + TACTILE_DEPTH).tactileSurface(shape, t.keyTop, t.keyBottom, t.keyEdge, pressed = { press.value }), verticalAlignment = Alignment.CenterVertically) {
+        segments.forEachIndexed { i, seg ->
+            val content = Color(if (seg.enabled) t.keyText else t.textDim)
+            Box(
+                Modifier.weight(1f).fillMaxHeight()
+                    .semantics(mergeDescendants = true) {
+                        contentDescription = seg.description; role = Role.Button
+                        onClick(label = seg.description) { if (seg.enabled) seg.onClick() else seg.onDisabledTap(); true }
+                        if (!seg.enabled) disabled()
+                    }
+                    .pressGesture(seg.enabled, haptic, haptics, { pressedIndex = if (it) i else -1 }, seg.onClick, seg.onDisabledTap, seg.onHoldStart, seg.onHoldEnd),
+                contentAlignment = Alignment.Center,
+            ) {
+                if (seg.icon != null) Icon(seg.icon, null, tint = content, modifier = Modifier.size(22.dp))
+                else Text(seg.glyph.orEmpty(), color = content, style = MaterialTheme.typography.titleLarge.copy(fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace))
+            }
+            if (i < segments.lastIndex) Box(Modifier.width(1.dp).height(24.dp).background(Color(t.divider)))
+        }
+    }
 }
 
 /** Satu baris tombol berbobot sama; pada font besar ditumpuk penuh lebar supaya teks tidak terpotong atau patah per huruf. */

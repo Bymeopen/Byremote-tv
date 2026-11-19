@@ -52,10 +52,18 @@ class DesignTokensTest {
         assertTrue(Spacing.SCALE.all { it % 4 == 0 })
     }
 
-    @Test fun typographyHasExactlyThreeLevelsInDescendingOrder() {
-        val levels = listOf(TypeScale.TITLE, TypeScale.BODY, TypeScale.LABEL)
+    // ADR 0008: tiga tingkat awal diperluas menjadi enam (PRD-UIUX-v2 UXR-103). Tujuan tes dipertahankan: urut menurun, tanpa duplikat, dan nilai terkecil terbaca.
+    @Test fun typographyHasSixDistinctLevelsInDescendingOrder() {
+        val levels = TypeScale.LEVELS
+        assertEquals(listOf(TypeScale.TITLE, TypeScale.SUBTITLE, TypeScale.BODY, TypeScale.LABEL, TypeScale.CAPTION, TypeScale.MONO), levels)
         assertEquals(levels.sortedDescending(), levels)
-        assertEquals(3, levels.toSet().size)
+        assertEquals(6, levels.toSet().size)
+        assertTrue(levels.last() >= 11)
+    }
+
+    @Test fun radiiAreTieredAndAscending() {
+        val r = listOf(Radius.SMALL, Radius.CHIP, Radius.MEDIUM, Radius.LARGE, Radius.XL)
+        assertEquals(r.sorted(), r); assertEquals(5, r.toSet().size)
     }
 
     @Test fun touchTargetsAndMotionFollowThePrd() {
