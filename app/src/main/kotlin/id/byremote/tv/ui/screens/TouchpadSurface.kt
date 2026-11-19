@@ -41,7 +41,7 @@ fun TouchpadSurface(settings: Settings, mouseMode: Boolean, actions: RemoteActio
     val model = remember(settings.swipeThresholdDp) { TouchpadGestureModel(settings.swipeThresholdDp) }
     val density = LocalDensity.current.density
     val haptic = LocalHapticFeedback.current
-    val shape = RoundedCornerShape(16.dp)
+    val shape = RoundedCornerShape(id.byremote.tv.controller.ui.Radius.MEDIUM.dp)
     val labels = mapOf(
         RemoteKey.UP to stringResource(R.string.cd_up), RemoteKey.DOWN to stringResource(R.string.cd_down), RemoteKey.LEFT to stringResource(R.string.cd_left),
         RemoteKey.RIGHT to stringResource(R.string.cd_right), RemoteKey.OK to stringResource(R.string.cd_ok),

@@ -184,7 +184,7 @@ fun DiscoveryScreen(
         for (tv in found) {
             val paired = stringResource(R.string.disc_paired_badge)
             Row(
-                Modifier.fillMaxWidth().heightIn(min = Sizes.TV_CARD_MIN.dp).border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(16.dp)).clickable(role = Role.Button) { onPick(tv) }.padding(Spacing.L.dp),
+                Modifier.fillMaxWidth().heightIn(min = Sizes.TV_CARD_MIN.dp).border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(Radius.MEDIUM.dp)).clickable(role = Role.Button) { onPick(tv) }.padding(Spacing.L.dp),
                 verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.M.dp),
             ) {
                 Column(Modifier.weight(1f)) {

@@ -31,6 +31,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
@@ -71,6 +73,8 @@ import id.byremote.tv.ui.components.RewindIcon
 import id.byremote.tv.ui.components.ArrowDownIcon
 import id.byremote.tv.ui.components.ArrowUpIcon
 
+private const val FOCUS_DELAY_MS = 150L
+
 enum class SheetTab { KEYBOARD, NUMBERS, MEDIA, APPS }
 
 /**
@@ -96,6 +100,17 @@ fun KeyboardSheet(
     val density = LocalDensity.current
     @Suppress("UNUSED_EXPRESSION") positionTick; @Suppress("UNUSED_EXPRESSION") recompose
     val position = model.position
+    val focus = remember { androidx.compose.ui.focus.FocusRequester() }
+    val keyboard = androidx.compose.ui.platform.LocalSoftwareKeyboardController.current
+    // TV meminta papan ketik (FR-KBD-003): buka tab Keyboard, fokuskan kolom, lalu tampilkan keyboard HP. Kolom baru terpasang setelah panel naik, jadi tunggu sebentar.
+    val firstTick = remember { positionTick } // nilai lama saat layar dibuka bukan permintaan baru: jangan memunculkan keyboard tiap kembali ke Remote
+    androidx.compose.runtime.LaunchedEffect(positionTick) {
+        if (positionTick != firstTick) {
+            tab = SheetTab.KEYBOARD.ordinal
+            kotlinx.coroutines.delay(FOCUS_DELAY_MS)
+            try { focus.requestFocus(); keyboard?.show() } catch (_: IllegalStateException) { /* kolom nonaktif atau belum terpasang: tidak ada yang difokuskan */ }
+        }
+    }
 
     Column(modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surface, RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp)).animateContentSize(androidx.compose.animation.core.tween(id.byremote.tv.controller.ui.Motion.MEDIUM_MS))) {
         val toggleLabel = stringResource(R.string.cd_sheet_toggle)
@@ -124,17 +139,17 @@ fun KeyboardSheet(
                 val tabs = listOf(SheetTab.KEYBOARD to (KeyboardIcon to R.string.tab_keyboard), SheetTab.NUMBERS to (NumbersIcon to R.string.tab_numbers), SheetTab.MEDIA to (PlayIcon to R.string.tab_media), SheetTab.APPS to (AppsIcon to R.string.tab_apps))
                 for ((t, v) in tabs) {
                     val label = stringResource(v.second)
-                    val shortLabel = if (t == SheetTab.NUMBERS) stringResource(R.string.tab_numbers_short) else label
+                    val shortLabel = when (t) { SheetTab.NUMBERS -> stringResource(R.string.tab_numbers_short); SheetTab.KEYBOARD -> stringResource(R.string.tab_keyboard_short); else -> label }
                     KeyButton(label = shortLabel, description = label, icon = v.first, enabled = true, stacked = true, onClick = { tab = t.ordinal; if (t != SheetTab.KEYBOARD) { model.onNonKeyboardTabSelected(); recompose++ } }, onDisabledTap = {}, modifier = Modifier.weight(1f), height = Sizes.MIN_TOUCH.dp, haptics = haptics)
                 }
             }
             val current = SheetTab.entries[tab]
             if (position == SheetPosition.PEEK) {
-                if (current == SheetTab.KEYBOARD) Box(Modifier.padding(Spacing.M.dp)) { TextEntry(draft, { draft = it }, state, actions, networkFieldRequested, compact = true) }
+                if (current == SheetTab.KEYBOARD) Box(Modifier.padding(Spacing.M.dp)) { TextEntry(draft, { draft = it }, state, actions, networkFieldRequested, compact = true, focus = focus) }
             } else {
                 Column(Modifier.fillMaxWidth().heightIn(max = maxExpandedHeight).verticalScroll(rememberScrollState()).padding(Spacing.M.dp), verticalArrangement = Arrangement.spacedBy(Spacing.S.dp)) {
                     when (current) {
-                        SheetTab.KEYBOARD -> TextEntry(draft, { draft = it }, state, actions, networkFieldRequested, compact = false)
+                        SheetTab.KEYBOARD -> TextEntry(draft, { draft = it }, state, actions, networkFieldRequested, compact = false, focus = focus)
                         SheetTab.NUMBERS -> NumbersPanel(state, actions, haptics)
                         SheetTab.MEDIA -> MediaPanel(state, actions, haptics)
                         SheetTab.APPS -> AppsPanel(state, actions, shortcuts)
@@ -146,16 +161,18 @@ fun KeyboardSheet(
 }
 
 @Composable
-private fun TextEntry(draft: String, onDraft: (String) -> Unit, state: RemoteUiState, actions: RemoteActions, networkFieldRequested: Boolean, compact: Boolean) {
+private fun TextEntry(draft: String, onDraft: (String) -> Unit, state: RemoteUiState, actions: RemoteActions, networkFieldRequested: Boolean, compact: Boolean, focus: androidx.compose.ui.focus.FocusRequester) {
     val text = state.cap(Cap.TEXT)
+    val keyboard = androidx.compose.ui.platform.LocalSoftwareKeyboardController.current
     Column(verticalArrangement = Arrangement.spacedBy(Spacing.S.dp)) {
         OutlinedTextField(
             value = draft, onValueChange = onDraft, enabled = text.enabled, singleLine = compact,
-            label = { Text(stringResource(R.string.kb_hint)) }, modifier = Modifier.fillMaxWidth(),
+            label = { Text(stringResource(R.string.kb_hint)) },
+            modifier = Modifier.fillMaxWidth().focusRequester(focus).onFocusChanged { if (it.isFocused) keyboard?.show() },
             // Mode PEEK tidak punya tombol "Kirim": tanpa ini ketikan tidak punya jalan ke TV kecuali panel dibuka lebar.
             keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(imeAction = androidx.compose.ui.text.input.ImeAction.Send),
             keyboardActions = androidx.compose.foundation.text.KeyboardActions(onSend = { if (text.enabled && draft.isNotEmpty()) actions.sendText(draft) }),
-            trailingIcon = if (compact) ({ KeyButton(null, stringResource(R.string.kb_send), SendIcon, text.enabled && draft.isNotEmpty(), { actions.sendText(draft) }, {}, height = Sizes.MIN_TOUCH.dp) }) else null,
+            trailingIcon = if (compact) ({ androidx.compose.material3.IconButton({ actions.sendText(draft) }, enabled = text.enabled && draft.isNotEmpty()) { androidx.compose.material3.Icon(SendIcon, stringResource(R.string.kb_send)) } }) else null,
         )
         val textReason = text.reason
         when {

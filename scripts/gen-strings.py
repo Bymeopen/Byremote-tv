@@ -61,6 +61,7 @@ s("kb_hid_unconfirmed", "Terkirim lewat Bluetooth (tidak terkonfirmasi). Hanya k
 s("step_of", "Langkah %1$d dari %2$d", "Step %1$d of %2$d")
 s("label_ok", "OK", "OK")
 s("label_mic", "Suara", "Voice")
+s("tab_keyboard_short", "Ketik", "Type")
 s("vol_label", "Volume %1$d", "Volume %1$d"); s("vol_desc", "Volume %1$d dari %2$d", "Volume %1$d of %2$d")
 s("tab_numbers_short", "Angka", "Numbers")
 s("kind_question", "Jenis TV apa yang dipakai?", "Which kind of TV is it?")

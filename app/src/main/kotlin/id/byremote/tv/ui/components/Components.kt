@@ -45,6 +45,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
@@ -56,6 +58,7 @@ import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.disabled
 import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.text.style.TextAlign
@@ -142,7 +145,7 @@ fun KeyButton(
         contentAlignment = Alignment.Center,
     ) {
         val textStyle = labelStyle ?: MaterialTheme.typography.labelLarge
-        if (stacked) Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(2.dp), modifier = Modifier.padding(horizontal = Spacing.XS.dp, vertical = Spacing.XS.dp)) {
+        if (stacked) Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(Spacing.XS.dp), modifier = Modifier.padding(horizontal = Spacing.S.dp, vertical = Spacing.XS.dp)) {
             if (icon != null) Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.onPrimaryContainer, modifier = Modifier.size(24.dp))
             if (label != null) Text(label, color = MaterialTheme.colorScheme.onPrimaryContainer, style = textStyle, maxLines = 1)
         } else Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S.dp), verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(horizontal = Spacing.M.dp)) {
@@ -170,13 +173,16 @@ fun PowerHoldButton(
     val scope = androidx.compose.runtime.rememberCoroutineScope()
     var pressedNow by remember { mutableStateOf(false) }
     val pressScale by animateFloatAsState(if (pressedNow) Motion.PRESS_SCALE else 1f, spring(dampingRatio = 0.55f, stiffness = Spring.StiffnessMedium), label = "powerScale")
-    val shape = RoundedCornerShape(id.byremote.tv.controller.ui.Radius.SMALL.dp)
+    val shape = RoundedCornerShape(id.byremote.tv.controller.ui.Radius.MEDIUM.dp)
+    val fill = MaterialTheme.colorScheme.error.copy(alpha = 0.28f)
     Column(modifier.alpha(if (enabled) 1f else DISABLED_ALPHA)) {
         Box(
             Modifier
                 .sizeIn(minWidth = Sizes.MIN_TOUCH.dp, minHeight = Sizes.MIN_TOUCH.dp)
                 .graphicsLayer { scaleX = pressScale; scaleY = pressScale }
+                .clip(shape)
                 .background(MaterialTheme.colorScheme.primaryContainer, shape)
+                .drawBehind { if (progress > 0f) drawRect(fill, topLeft = androidx.compose.ui.geometry.Offset(0f, size.height * (1f - progress)), size = androidx.compose.ui.geometry.Size(size.width, size.height * progress)) }
                 .border(BorderStroke(1.dp, MaterialTheme.colorScheme.outline), shape)
                 .semantics(mergeDescendants = true) {
                     contentDescription = description
@@ -190,7 +196,7 @@ fun PowerHoldButton(
                     awaitEachGesture {
                         awaitFirstDown()
                         if (!enabled) { if (waitForUpOrCancellation() != null) onDisabledTap(); return@awaitEachGesture }
-                        model.press(clock()); pressedNow = true
+                        model.press(clock()); pressedNow = true; haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove) // umpan balik awal: tahan sedang dihitung
                         // Loop indikator + pemicu dijalankan langsung dari gestur (bukan lewat state/recompose) agar deterministik.
                         val ticker = scope.launch {
                             while (true) {
@@ -208,10 +214,6 @@ fun PowerHoldButton(
                 },
             contentAlignment = Alignment.Center,
         ) { Icon(PowerIcon, contentDescription = null, tint = MaterialTheme.colorScheme.error, modifier = Modifier.size(24.dp)) }
-        // Ruang progres selalu ada (tinggi tetap) supaya bilah atas tidak melompat; isinya hanya tampil selama ditahan.
-        Box(Modifier.width(Sizes.MIN_TOUCH.dp).height(Spacing.XS.dp + 2.dp).padding(top = Spacing.XS.dp)) {
-            if (progress > 0f) LinearProgressIndicator(progress = { progress }, modifier = Modifier.fillMaxWidth(), color = MaterialTheme.colorScheme.error, trackColor = MaterialTheme.colorScheme.background)
-        }
     }
 }
 
@@ -247,23 +249,23 @@ fun HealthDot(status: HealthStatus) {
 
 @Composable
 fun PrimaryAction(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true) {
-    Button(onClick, modifier.heightIn(min = Sizes.KEY_HEIGHT.dp).fillMaxWidth(), enabled = enabled, shape = RoundedCornerShape(id.byremote.tv.controller.ui.Radius.SMALL.dp),
+    Button(onClick, modifier.heightIn(min = Sizes.KEY_HEIGHT.dp).fillMaxWidth(), enabled = enabled, shape = RoundedCornerShape(id.byremote.tv.controller.ui.Radius.MEDIUM.dp),
         colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary, contentColor = MaterialTheme.colorScheme.onPrimary)) { Text(text, style = MaterialTheme.typography.labelLarge) }
 }
 
 @Composable
 fun SecondaryAction(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true) {
-    OutlinedButton(onClick, modifier.heightIn(min = Sizes.MIN_TOUCH.dp), enabled = enabled, shape = RoundedCornerShape(id.byremote.tv.controller.ui.Radius.SMALL.dp),
+    OutlinedButton(onClick, modifier.heightIn(min = Sizes.KEY_HEIGHT.dp), enabled = enabled, shape = RoundedCornerShape(id.byremote.tv.controller.ui.Radius.MEDIUM.dp),
         contentPadding = PaddingValues(horizontal = Spacing.L.dp)) { Text(text, style = MaterialTheme.typography.labelLarge) }
 }
 
 @Composable
 fun ScreenTitle(text: String, modifier: Modifier = Modifier) =
-    Text(text, style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onBackground, modifier = modifier.semantics { role = Role.Button; contentDescription = text }.padding(vertical = Spacing.S.dp))
+    Text(text, style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onBackground, modifier = modifier.semantics { heading() }.padding(vertical = Spacing.S.dp))
 
 @Composable
 fun SectionLabel(text: String) =
-    Text(text, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = Spacing.L.dp, bottom = Spacing.XS.dp))
+    Text(text, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = Spacing.L.dp, bottom = Spacing.XS.dp).semantics { heading() })
 
 @Composable
 fun Hint(text: String, modifier: Modifier = Modifier, error: Boolean = false) =

@@ -63,8 +63,8 @@ private val Type = TextStyle(fontSize = TypeScale.BODY.sp).let { body ->
 }
 
 private val AppShapes = Shapes(
-    extraSmall = androidx.compose.foundation.shape.RoundedCornerShape(Radius.SMALL.dp),
-    small = androidx.compose.foundation.shape.RoundedCornerShape(Radius.SMALL.dp),
+    extraSmall = androidx.compose.foundation.shape.RoundedCornerShape(Radius.MEDIUM.dp),
+    small = androidx.compose.foundation.shape.RoundedCornerShape(Radius.MEDIUM.dp),
     medium = androidx.compose.foundation.shape.RoundedCornerShape(Radius.MEDIUM.dp),
     large = androidx.compose.foundation.shape.RoundedCornerShape(Radius.MEDIUM.dp),
     extraLarge = androidx.compose.foundation.shape.RoundedCornerShape(Radius.MEDIUM.dp),

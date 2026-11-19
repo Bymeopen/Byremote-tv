@@ -27,7 +27,7 @@ object Radius {
 object TypeScale {
     const val TITLE = 22
     const val BODY = 16
-    const val LABEL = 12
+    const val LABEL = 14
 }
 
 object Sizes {
