@@ -1,6 +1,6 @@
 # PRD: Perbaikan UI/UX Byremote TV (Fase 1) dan Rencana Fase 2
 
-Status: draf untuk persetujuan pemilik. Tanggal: 2026-11-19. Pelengkap `docs/PRD.md` (fungsional) dan ADR 0006 (keputusan UX pemilik). Dasar bukti: `docs/ux/RISET-GABUNGAN.md` (bagian A audit internal dan pedoman Material 3, bagian B riset dunia).
+Status: draf untuk persetujuan pemilik; arah visual **Konsep A "Perangkat"** dipilih pemilik pada 2026-11-19 dengan dua warna (terang dan graphite). Tanggal: 2026-11-19. Pelengkap `docs/PRD.md` (fungsional) dan ADR 0006 (keputusan UX pemilik). Dasar bukti: `docs/ux/RISET-GABUNGAN.md` (bagian A audit internal dan pedoman Material 3, bagian B riset dunia).
 
 Aturan membaca: setiap persyaratan memuat sumber bukti. Label **[B]** = fakta bersumber (kode repo file:baris, token AndroidX, dokumentasi, WCAG), **[U]** = hasil ukur dari tangkapan layar (galat ±5%), **[H]** = hipotesis yang harus divalidasi, bukan fakta. Semua angka rancangan (hex, dp, sp) adalah titik awal dan **belum diuji kontras maupun di perangkat**.
 
@@ -37,11 +37,59 @@ Non-tujuan Fase 1: perubahan protokol/saluran, fitur baru, ganti pustaka UI, ado
 4. **Gerak tenang.** Remote dipakai dalam ruang gelap berulang kali; pakai `MotionScheme` standar, bukan Expressive [H] inferensi desain, dokumentasi menyebut Expressive untuk elemen hero.
 5. **Jujur soal status kanal.** Tombol yang tidak tersedia di kanal aktif ditandai dengan alasan, bukan sekadar pudar; IR ditampilkan sebagai kirim-tanpa-konfirmasi.
 
+## 3A. Arah visual terpilih: Konsep A "Perangkat" (dua warna)
+
+Keputusan pemilik (2026-11-19): konsep A dari tiga arah yang diajukan (A Perangkat, B Tipografi tajam, C Dial), ditambah varian kedua graphite (abu gelap). Mockup ada di `docs/ux/mockup/konsep/` (`konsep_A_terang.png`, `konsep_A_graphite.png`, `konsep_A_dua_warna.png`, sumber `dir2.html`). Alasan pemilik: konsep dinilai bagus dan tidak generik; riset menunjukkan pola cincin/clickpad diakui pada remote fisik modern [B] (Red Dot: Siri Remote, LG Magic Remote). Manfaat bagi pengguna Byremote belum terbukti [H].
+
+**Ide:** layar Remote meniru objek remote fisik matte: cincin dengan tanda tick, tombol OK timbul, tombol bertekstur dengan bayangan bawah, tuas volume satu bilah, LED status, satu aksen oranye (Power dan LED). Label memakai font mono kapital; judul TV dan teks isi memakai sans.
+
+**Palet** (titik awal dari mockup; belum diuji di perangkat):
+
+| Peran | Terang | Graphite |
+|---|---|---|
+| Latar | #E4E0D7 | #1E1F22 |
+| Teks utama | #2B2924 | #E8E6E1 |
+| Label mono | #6F6B62 | #8D8A83 |
+| Cincin (bezel) atas→bawah | #F2EFE8→#D3CFC5, tepi #BDB8AC | #3C3D42→#2A2B2E, tepi #101113 |
+| Sumur cincin | #CFCBC1→#E9E6DE | #18191B→#2D2E32 |
+| Tombol OK atas→bawah, tepi | #FBF9F4→#DAD6CC, #B9B4A8 | #44454A→#2E2F33, #111214 |
+| Tombol biasa atas→bawah, tepi | #F4F1EA→#DEDACF, #B9B4A8 | #393A3F→#2A2B2E, #111214 |
+| Teks tombol | #4A463E | #C9C6BE |
+| Pemisah tuas | #C9C4B8 | #141517 |
+| Kolom ketik | #D6D2C8 | #151618 |
+| Teks redup (Angka/Media/Aplikasi) | #8F8A7E | #6B6963 |
+| Aksen Power atas→bawah, tepi | #F26B35→#D9501C, #A83A12 | sama, tepi #7A2A0A |
+| LED status | #FF6A2B | #FF6A2B |
+
+**Hasil hitung kontras pada mockup** (WCAG, dihitung dengan skrip; syarat teks 4,5:1, komponen/ikon 3:1):
+
+| Pasangan | Terang | Graphite | Status |
+|---|---|---|---|
+| Teks utama / latar | 11,03 | 13,21 | lulus |
+| Label tombol / tombol | 8,32 | 6,65 | lulus |
+| Teks OK / tombol OK | 13,81 | 7,67 | lulus |
+| Label mono kecil / latar | 4,03 | 4,78 | **gagal di terang** |
+| Teks redup Angka/Media/Aplikasi / latar | 2,61 | 3,00 | **gagal di keduanya** |
+| Placeholder / kolom ketik | 3,00 | 3,88 | **gagal di keduanya** |
+| Segitiga arah / sumur | 2,12 | 3,21 | **gagal di terang** (komponen 3:1) |
+| Ikon putih / Power oranye | 3,03 | 3,03 | lulus untuk ikon besar; teks kecil di atas oranye dilarang |
+
+Konsekuensi: nilai mockup tidak boleh dipakai apa adanya. Perbaikan wajib sebelum rilis: gelapkan label mono dan teks redup di mode terang, terangkan teks redup dan placeholder di graphite, naikkan kontras segitiga arah, dan jangan menaruh teks kecil di atas oranye. Setelah disesuaikan, semua pasangan teks harus ≥4,5:1 dan ikon/tanda arah ≥3:1 (tes unit).
+
+**Prinsip khusus konsep A**
+1. Dekorasi harus fungsional: tanda tick = petunjuk gestur putar/seek (Fase 2) atau skala volume, bukan hiasan kosong; bayangan bawah = penanda tombol dapat ditekan.
+2. Tekan terlihat: tombol "masuk" (bayangan bawah menghilang, bergeser 2-4 dp) saat ditekan, dengan haptic; tombol nonaktif datar dan redup disertai alasan (UXR-005).
+3. Aksen oranye hanya untuk Power dan status; tidak dipakai untuk dekorasi lain.
+4. Label mono untuk istilah teknis; teks yang dibaca lama memakai sans.
+5. Jangan meniru benda fisik sampai mengorbankan keterbacaan (kontras, target sentuh 48 dp, font 200%).
+
 ## 4. Persyaratan Fase 1 (urut dampak)
 
 Setiap butir: **Sumber** · **Kriteria penerimaan** (dapat diperiksa) · **Perkiraan perubahan**.
 
 ### UXR-101 Tangga tonal dan penghapusan border
+> **Diubah oleh keputusan Konsep A:** palet tonal biru-abu usulan awal di bawah digantikan oleh dua palet Konsep A (bagian 3A). Prinsip tetap: kedalaman dari nada dan bayangan, bukan border. Tes kontras dan penghapusan border tetap berlaku.
+
 - Isi `surfaceContainerLowest..Highest` dengan nada berbeda tiap tingkat; `outlineVariant` untuk pemisah halus; `outline` hanya fokus/input. Titik awal gelap: background 0E1013, 15181C, 1B1F24, 23282E, 2B3138; `outlineVariant` 2E343B [H] belum diuji. Cabut `.border()` dari KeyButton, StatusChip, kartu pemilih TV; cabang `PaletteHc` mempertahankan border.
 - Sumber: [B] audit; token M3 (NavigationBar `surfaceContainer`, kartu filled `surfaceContainerHighest`, chip outlined `outlineVariant` 1 dp).
 - Penerimaan: (a) tes unit kontras: setiap pasangan teks/latar ≥4,5:1 dan ikon/komponen ≥3:1 (WCAG 1.4.3, 1.4.11) pada palet terang, gelap, dan kontras tinggi; (b) selisih antar-tingkat surface terukur ≥1,1:1; (c) render Robolectric layar Remote/Pengaturan/Pilih TV sebelum-sesudah dilampirkan; (d) jumlah `.border(` di komponen berkurang dan setiap sisa border punya alasan tertulis.
@@ -72,6 +120,22 @@ Setiap butir: **Sumber** · **Kriteria penerimaan** (dapat diperiksa) · **Perki
 ### UXR-107 Bilah atas, Pengaturan, ikon, teks
 - `IconButton` polos 40 dp untuk Kembali/Pengaturan; pemilih TV dan chip fill tonal 32 dp; saklar dikelompokkan dalam kartu tonal baris 56 dp dengan pemisah `outlineVariant`; header seksi 12 sp Medium kapital; satu keluarga ikon konsisten (ekspor 41 ikon ke XML, tanpa `material-icons-extended`); teks penjelas permanen dipindah ke tooltip/snackbar sekali; catatan Wi-Fi Samsung/LG jadi lencana "Segera hadir"; item developer disembunyikan dari onboarding rilis.
 - Penerimaan: tidak ada teks penjelas permanen di layar Remote; semua string baru tanpa kata ganti (cek `gen-strings.py --check`); ukuran APK tidak bertambah >100 KB (cek `check-apk-size.sh`) [H].
+
+### UXR-111 Token dan tema Konsep A (terang dan graphite)
+- Dua `ColorScheme` + token tambahan (bezel, sumur, tepi tombol, tick, LED) yang tidak ada di Material; `AppTheme` memilih antara terang dan graphite mengikuti sistem (opsi Terang/Graphite/Sistem di Pengaturan; bawaan Sistem) [keputusan pemilik tertunda: lihat 3A dan bagian 9]. `PaletteHc` (kontras tinggi) dipertahankan dan tidak memakai bayangan sebagai pembeda.
+- Penerimaan: tes unit kontras memakai tabel bagian 3A setelah koreksi; semua pasangan teks ≥4,5:1 dan komponen ≥3:1 pada terang, graphite, dan kontras tinggi; tidak ada warna literal di `ui/` di luar token.
+
+### UXR-112 Tipografi: sans + mono
+- Sans (Inter atau Roboto Flex, bila lisensi dan ukuran APK mengizinkan) untuk judul dan isi; JetBrains Mono (atau setara berlisensi terbuka) hanya untuk label kapital pendek (≤12 karakter). Mono tidak dipakai untuk kalimat.
+- Penerimaan: lisensi font tercantum di `docs/third-party-licenses.md` dan lolos `check-licenses.py`; kenaikan ukuran APK ≤200 KB [H] (diukur `check-apk-size.sh`); label mono terbaca pada fontScale 2,0 tanpa terpotong; fallback ke font sistem bila font gagal dimuat.
+
+### UXR-113 Komponen taktil
+- `TactileKey` (tombol dengan gradien tipis, tepi bawah, bayangan, animasi masuk saat ditekan), `RockerKey` (tuas − / MUTE / + satu bilah), `ClickpadRing` (bezel, sumur, tick, segitiga arah, OK timbul), `StatusLed` (LED oranye dengan lingkar redup). Semua menggambar di Canvas/`drawBehind` tanpa gambar bitmap; target sentuh 48 dp tetap dan semantik TalkBack tidak berubah.
+- Penerimaan: render Robolectric terang dan graphite; tes sentuh sudut cincin dan OK tetap lulus; animasi tekan ≤120 ms dan mati bila animator scale 0 (token `Motion` yang ada); kinerja: tidak ada alokasi `Brush` per frame (di-`remember`) [H] diperiksa lewat tinjauan kode.
+
+### UXR-114 Penerapan ke layar
+- Urutan: Remote (D-pad) → Remote (touchpad) → Jenis TV → Pengaturan → Pairing/Discovery → Log. Rancangan mockup layar selain Remote dibuat dalam gaya A sebelum dikodekan; layar teknis (Log, Pengaturan) memakai versi datar dari token yang sama tanpa efek timbul berlebihan.
+- Penerimaan: setiap layar punya render sebelum-sesudah di `docs/ux/render/` dan lolos gerbang proyek.
 
 ### UXR-108 Aksesibilitas dan pengujian visual (lintas butir)
 - Tambah: tes kontras palet, tes fontScale 2,0 untuk layar utama, render sebelum-sesudah tersimpan di `docs/ux/render/`, tes sentuh sudut D-pad, tes TalkBack untuk segmented/NavRow.
@@ -129,9 +193,11 @@ Tiap langkah: komit lokal, gerbang penuh hijau, APK debug untuk dinilai pemilik 
 
 ## 9. Pertanyaan terbuka untuk pemilik
 
-1. Arah gaya: apakah gambar contoh "modern, berkelas" tersedia untuk menetapkan nada visual (warna aksen, kerapatan)? Tanpa itu, PRD memakai sistem tonal M3 netral-gelap.
+1. ~~Arah gaya~~ **Terjawab 2026-11-19:** Konsep A dengan dua warna (terang dan graphite).
 2. Seberapa ringkas yang diinginkan: pegangan nilai default tombol visual 44 dp, atau lebih besar untuk satu tangan/lansia?
-3. Mode terang: seberapa penting dibandingkan mode gelap (pengguna saat ini gelap)?
+3. Mode bawaan: mengikuti sistem (usulan) atau tetap graphite? Mode terang kini ada (Konsep A terang).
+5. Layar selain Remote dalam gaya A (Jenis TV, Pengaturan, touchpad): dirancang dulu sebagai mockup sebelum dikodekan?
+6. Font: bundel sans + mono (lisensi terbuka, tambah ±APK) atau gunakan font sistem dan hanya mono untuk label?
 4. Apakah kustomisasi tombol (UXR-203) layak masuk v1.1 atau ditunda?
 
 ## 10. Keterlacakan
@@ -142,4 +208,5 @@ Tiap langkah: komit lokal, gerbang penuh hijau, APK debug untuk dinilai pemilik 
 | UXR-105, 106 | A: "Skala dan ruang"; B temuan 1 (pola hibrida) |
 | UXR-107 | A: "Bentuk, komponen, teks penjelas"; B temuan 2 (pengurangan tombol) |
 | UXR-201, 202 | B temuan 1, 2; klaim jumlah tombol ditolak |
+| UXR-111..114 | Keputusan pemilik 2026-11-19 (Konsep A, dua warna); mockup `docs/ux/mockup/konsep/`; hitung kontras di bagian 3A; B temuan 1 (cincin/clickpad diakui desain) |
 | UXR-208, 209 | B temuan 7 (Liquid Glass); klaim M3E ditolak |
