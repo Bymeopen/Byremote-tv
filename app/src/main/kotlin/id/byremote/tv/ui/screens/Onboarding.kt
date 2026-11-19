@@ -61,6 +61,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import id.byremote.tv.R
+import id.byremote.tv.ui.components.hcBorder
 import id.byremote.tv.controller.ChannelType
 import id.byremote.tv.controller.ui.CardNote
 import id.byremote.tv.controller.ui.PairingCodeModel
@@ -134,24 +135,32 @@ fun KindScreen(
 
 @Composable
 private fun KindCard(c: TvKindCard, selected: Boolean, onSelect: () -> Unit) {
-    val shape = RoundedCornerShape(Radius.MEDIUM.dp)
-    // Pemilihan beralih halus (warna garis, tebal garis, rona latar) alih-alih berubah mendadak.
-    val borderColor by animateColorAsState(if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline, tween(Motion.MEDIUM_MS), label = "kindBorder")
-    val borderWidth by animateDpAsState(if (selected) 2.dp else 1.dp, tween(Motion.MEDIUM_MS), label = "kindBorderWidth")
-    val fill by animateColorAsState(if (selected) lerp(MaterialTheme.colorScheme.surface, MaterialTheme.colorScheme.primary, 0.08f) else MaterialTheme.colorScheme.surface, tween(Motion.MEDIUM_MS), label = "kindFill")
+    val shape = RoundedCornerShape(Radius.LARGE.dp)
+    // Pilihan terlihat dari nada latar (tanpa border): kartu terpilih memakai primaryContainer, lainnya surface; peralihan halus.
+    val fill by animateColorAsState(if (selected) MaterialTheme.colorScheme.surfaceContainerHigh else MaterialTheme.colorScheme.surface, tween(Motion.MEDIUM_MS), label = "kindFill")
     Row(
         Modifier.fillMaxWidth().heightIn(min = Sizes.TV_CARD_MIN.dp).clip(shape).background(fill)
-            .border(borderWidth, borderColor, shape)
             .selectable(selected = selected, role = Role.RadioButton, onClick = onSelect).padding(horizontal = Spacing.L.dp, vertical = Spacing.M.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.M.dp),
     ) {
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Spacing.XS.dp)) {
             Text(kindTitle(c.kind), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
             Text(kindSub(c.kind), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            noteText(c.note)?.let { Hint(it, error = c.note == CardNote.NO_USABLE_CHANNEL) }
+            noteText(c.note)?.let {
+                if (c.note == CardNote.WIFI_NOT_SUPPORTED_YET) SoonBadge(it) else Hint(it, error = c.note == CardNote.NO_USABLE_CHANNEL)
+            }
         }
         RadioButton(selected = selected, onClick = null)
     }
+}
+
+/** Lencana kecil "segera hadir": menggantikan kalimat catatan tiga baris (UXR-124). */
+@Composable
+private fun SoonBadge(text: String) {
+    Text(
+        text, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onPrimaryContainer,
+        modifier = Modifier.padding(top = Spacing.XS.dp).clip(RoundedCornerShape(Radius.CHIP.dp)).background(MaterialTheme.colorScheme.primaryContainer).padding(horizontal = Spacing.M.dp, vertical = Spacing.XS.dp),
+    )
 }
 
 @Composable
@@ -167,11 +176,11 @@ enum class ProbeUi { REACHABLE, SLEEPING, NO_REMOTE_SERVICE, UNREACHABLE, NOT_LA
 fun DiscoveryScreen(
     found: List<FoundTv>, scanning: Boolean, ssid: String?, noWifi: Boolean, permissionMissing: Boolean, timedOut: Boolean, probe: ProbeUi?,
     onPick: (FoundTv) -> Unit, onGrant: () -> Unit, onRetry: () -> Unit, onProbeIp: (String) -> Unit, onBluetooth: () -> Unit, onBack: () -> Unit,
-    irAvailable: Boolean = false, onIr: () -> Unit = {},
+    irAvailable: Boolean = false, onIr: () -> Unit = {}, step: Pair<Int, Int> = 2 to 3,
 ) {
     var ipDialog by rememberSaveable { mutableStateOf(false) }
     ScreenScaffold(stringResource(R.string.disc_title), onBack) {
-        Text(stringResource(R.string.step_of, 2, 3), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(stringResource(R.string.step_of, step.first, step.second), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
         when {
             noWifi -> Hint(stringResource(R.string.disc_no_wifi), error = true)
             permissionMissing -> { Hint(stringResource(R.string.disc_permission), error = true); PrimaryAction(stringResource(R.string.disc_grant), onGrant) }
@@ -185,7 +194,7 @@ fun DiscoveryScreen(
         for (tv in found) {
             val paired = stringResource(R.string.disc_paired_badge)
             Row(
-                Modifier.fillMaxWidth().heightIn(min = Sizes.TV_CARD_MIN.dp).border(1.dp, MaterialTheme.colorScheme.outline, RoundedCornerShape(Radius.MEDIUM.dp)).clickable(role = Role.Button) { onPick(tv) }.padding(Spacing.L.dp),
+                Modifier.fillMaxWidth().heightIn(min = Sizes.TV_CARD_MIN.dp).clip(RoundedCornerShape(Radius.LARGE.dp)).background(MaterialTheme.colorScheme.surface).hcBorder(RoundedCornerShape(Radius.LARGE.dp)).clickable(role = Role.Button) { onPick(tv) }.padding(Spacing.L.dp),
                 verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.M.dp),
             ) {
                 Column(Modifier.weight(1f)) {
@@ -244,7 +253,7 @@ fun PairingScreen(
                     // Karakter yang baru diketik muncul dengan sedikit membesar (pegas), bukan tiba-tiba.
                     val pop by animateFloatAsState(if (ch != null) 1f else 0.6f, spring(dampingRatio = 0.5f, stiffness = Spring.StiffnessMedium), label = "codePop")
                     Box(
-                        Modifier.weight(1f).heightIn(min = Sizes.TV_CARD_MIN.dp).background(MaterialTheme.colorScheme.primaryContainer, shape).border(borderWidth, borderColor, shape),
+                        Modifier.weight(1f).heightIn(min = Sizes.TV_CARD_MIN.dp).background(MaterialTheme.colorScheme.primaryContainer, shape).border(borderWidth, borderColor, shape), // border = penanda kotak kode aktif (fungsional)
                         contentAlignment = Alignment.Center,
                     ) { Text(ch?.toString() ?: "", style = MaterialTheme.typography.titleLarge, fontFamily = FontFamily.Monospace, color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.graphicsLayer { scaleX = pop; scaleY = pop; alpha = if (ch != null) 1f else 0f }) }
                 }
@@ -274,9 +283,10 @@ enum class HidProblem { PROFILE_UNAVAILABLE, REGISTER_CONFLICT, PERMISSION_MISSI
 
 /** Pairing Bluetooth HID terpandu (FR-DISC-004): tiga langkah; alamat MAC sebagai jalur cadangan. */
 @Composable
-fun BluetoothGuideScreen(problem: HidProblem?, onDiscoverable: () -> Unit, onGrant: () -> Unit, onConnect: (String) -> Unit, onBack: () -> Unit) {
+fun BluetoothGuideScreen(problem: HidProblem?, onDiscoverable: () -> Unit, onGrant: () -> Unit, onConnect: (String) -> Unit, onBack: () -> Unit, step: Pair<Int, Int>? = null) {
     var mac by rememberSaveable { mutableStateOf("") }
     ScreenScaffold(stringResource(R.string.bt_guide_title), onBack) {
+        step?.let { Text(stringResource(R.string.step_of, it.first, it.second), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant) }
         when (problem) {
             HidProblem.PROFILE_UNAVAILABLE -> Hint(stringResource(R.string.err_hid_profile), error = true)
             HidProblem.REGISTER_CONFLICT -> Hint(stringResource(R.string.err_hid_conflict), error = true)

@@ -59,6 +59,22 @@ object OnboardingModel {
         TvKind.SAMSUNG_LG, TvKind.NON_SMART -> 2
     }
 
+    /**
+     * Nomor langkah per layar onboarding (UXR-123): "Langkah n dari N" konsisten di Penemuan, Pairing, panduan Bluetooth, dan wizard IR.
+     * Jalur 3 langkah (Google TV, tidak tahu): jenis → penemuan → pairing; Bluetooth dan IR yang dibuka dari penemuan adalah langkah 3.
+     * Jalur 2 langkah (Samsung/LG, TV biasa): jenis → wizard IR atau panduan Bluetooth.
+     */
+    fun stepOf(kind: TvKind, screen: OnboardingStep): Pair<Int, Int> {
+        val total = totalSteps(kind)
+        return when (screen) {
+            OnboardingStep.KIND -> 1 to total
+            OnboardingStep.DISCOVERY -> 2 to 3
+            OnboardingStep.PAIRING -> 3 to 3
+            OnboardingStep.IR_WIZARD, OnboardingStep.BLUETOOTH_GUIDE -> total to total
+            else -> total to total
+        }
+    }
+
     /** Jalur Google TV: KIND → DISCOVERY → PAIRING → remote (nama ruangan bawaan; ROOM_NAME tidak lagi ditampilkan). Jumlah layar sampai remote pertama (FR-ONB-001 ≤3 layar interaktif). */
     fun googleTvPath(): List<OnboardingStep> = listOf(OnboardingStep.KIND, OnboardingStep.DISCOVERY, OnboardingStep.PAIRING, OnboardingStep.DONE)
 

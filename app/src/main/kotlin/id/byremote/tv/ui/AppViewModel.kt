@@ -44,6 +44,9 @@ import id.byremote.tv.controller.RemoteKey
 import id.byremote.tv.controller.TvStore
 import id.byremote.tv.controller.powerOnCommand
 import id.byremote.tv.controller.ui.AppShortcut
+import id.byremote.tv.controller.ui.TvKind
+import id.byremote.tv.controller.ui.OnboardingStep
+import id.byremote.tv.controller.ui.OnboardingModel
 import id.byremote.tv.controller.ui.AppShortcuts
 import id.byremote.tv.controller.ui.ForgetFlow
 import id.byremote.tv.controller.ui.PairingRecovery
@@ -54,8 +57,6 @@ import id.byremote.tv.controller.ui.HealthChecks
 import id.byremote.tv.controller.ui.HealthInputs
 import id.byremote.tv.controller.ui.HealthRow
 import id.byremote.tv.controller.ui.NavMode
-import id.byremote.tv.controller.ui.OnboardingModel
-import id.byremote.tv.controller.ui.OnboardingStep
 import id.byremote.tv.controller.ui.PairingCodeModel
 import id.byremote.tv.controller.ui.RemoteUiState
 import id.byremote.tv.controller.ui.Settings
@@ -499,7 +500,13 @@ class AppViewModel(application: Application) : AndroidViewModel(application), Re
 
     fun startAddFlow() { mutableStack.value = mutableStack.value.filter { it == Screen.Remote }.ifEmpty { listOf(Screen.Remote) } + Screen.Kind }
 
+    private var chosenKind: TvKind = TvKind.GOOGLE_TV
+
+    /** "Langkah n dari N" untuk layar onboarding berdasarkan jenis TV yang dipilih (UXR-123). */
+    fun stepOf(screen: OnboardingStep): Pair<Int, Int> = OnboardingModel.stepOf(chosenKind, screen)
+
     fun chooseKind(card: TvKindCard) {
+        chosenKind = card.kind
         when (OnboardingModel.nextAfterKind(card)) {
             OnboardingStep.DISCOVERY -> { go(Screen.Discovery); startDiscovery() }
             OnboardingStep.IR_WIZARD -> { loadBrands(); go(Screen.IrWizard) }

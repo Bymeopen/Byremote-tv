@@ -303,6 +303,24 @@ fun RockerKey(segments: List<RockerSegment>, modifier: Modifier = Modifier, hapt
     }
 }
 
+/** Kartu tonal pengelompok baris pengaturan (UXR-102): kedalaman dari nada surface, tanpa border; isi diberi padding horizontal. */
+@Composable
+fun GroupCard(content: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit) {
+    Column(
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(id.byremote.tv.controller.ui.Radius.LARGE.dp)).background(MaterialTheme.colorScheme.surface)
+            .padding(horizontal = Spacing.L.dp, vertical = Spacing.XS.dp),
+        content = content,
+    )
+}
+
+/** Baris navigasi (judul, keterangan opsional, panah) menggantikan tombol outline selebar layar untuk Log, Panel uji, Tentang (UXR-102). */
+@Composable
+fun NavRow(title: String, onClick: () -> Unit, subtitle: String? = null) {
+    ListRow(title, subtitle = subtitle, onClick = onClick, trailing = {
+        androidx.compose.material3.Icon(ChevronIcon, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(22.dp))
+    })
+}
+
 /** Satu baris tombol berbobot sama; pada font besar ditumpuk penuh lebar supaya teks tidak terpotong atau patah per huruf. */
 @Composable
 fun ButtonGroup(items: List<@Composable (Modifier) -> Unit>) {
@@ -332,15 +350,27 @@ fun Divider() = HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy
 
 /** Baris daftar ≥56 dp yang seluruhnya dapat diketuk. */
 @Composable
-fun ListRow(title: String, modifier: Modifier = Modifier, subtitle: String? = null, trailing: @Composable (() -> Unit)? = null, onClick: (() -> Unit)? = null) {
-    Row(
-        modifier.fillMaxWidth().heightIn(min = Sizes.MIN_TOUCH.dp).let { if (onClick != null) it.clickable(role = Role.Button, onClick = onClick) else it }.padding(vertical = Spacing.XS.dp),
-        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.M.dp),
-    ) {
-        Column(Modifier.weight(1f)) {
+fun ListRow(
+    title: String, modifier: Modifier = Modifier, subtitle: String? = null, trailing: @Composable (() -> Unit)? = null, onClick: (() -> Unit)? = null,
+    /** Pada font besar (≥1,3) aksi trailing pindah ke bawah teks: tanpa ini judul menyusut ke lebar nol di samping tombol (UXR-130). Jangan dipakai untuk saklar. */
+    stackOnLargeFont: Boolean = false,
+) {
+    val rowModifier = modifier.fillMaxWidth().heightIn(min = Sizes.MIN_TOUCH.dp).let { if (onClick != null) it.clickable(role = Role.Button, onClick = onClick) else it }.padding(vertical = Spacing.XS.dp)
+    val texts: @Composable (Modifier) -> Unit = { m ->
+        Column(m) {
             Text(title, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
             if (subtitle != null) Text(subtitle, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
-        trailing?.invoke()
+    }
+    if (stackOnLargeFont && trailing != null && androidx.compose.ui.platform.LocalDensity.current.fontScale >= STACK_FONT_SCALE) {
+        Column(rowModifier, verticalArrangement = Arrangement.spacedBy(Spacing.S.dp)) {
+            texts(Modifier.fillMaxWidth())
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) { trailing() }
+        }
+    } else {
+        Row(rowModifier, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.M.dp)) {
+            texts(Modifier.weight(1f))
+            trailing?.invoke()
+        }
     }
 }

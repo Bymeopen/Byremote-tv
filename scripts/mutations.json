@@ -294,5 +294,21 @@
   "to": "    val HC_LIGHT = Tactile(\n        raised = true,",
   "task": ":controller:test",
   "note": "UXR-111: kontras tinggi tanpa bayangan/gradien sebagai pembeda"
+ },
+ {
+  "id": "onb-step-ir-total",
+  "file": "controller/src/main/kotlin/id/byremote/tv/controller/ui/OnboardingModel.kt",
+  "from": "OnboardingStep.IR_WIZARD, OnboardingStep.BLUETOOTH_GUIDE -> total to total",
+  "to": "OnboardingStep.IR_WIZARD, OnboardingStep.BLUETOOTH_GUIDE -> 1 to total",
+  "task": ":controller:test",
+  "note": "UXR-123: nomor langkah IR/Bluetooth = langkah terakhir jalur"
+ },
+ {
+  "id": "env-dedup-volatile",
+  "file": "controller/src/main/kotlin/id/byremote/tv/controller/EnvDedup.kt",
+  "from": "val VOLATILE = setOf(\"uptime_ms\", \"process_age_ms\", \"mem_avail_mb\", \"wifi_rssi_bucket\", \"wifi_link_mbps\", \"reason\")",
+  "to": "val VOLATILE = setOf(\"reason\")",
+  "task": ":controller:test",
+  "note": "UXR-135: kolom yang selalu berubah tidak boleh memicu pencatatan ulang"
  }
 ]

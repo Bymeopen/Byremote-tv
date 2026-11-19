@@ -61,9 +61,15 @@ class AppContainer(val context: Context, private val appLog: AppLog) {
     }
 
     /** Potret lingkungan (tanpa SSID/IP/pengenal) per kelompok: mudah disaring di layar Log (kategori Sistem/Jaringan). */
+    private val envDedup = id.byremote.tv.controller.EnvDedup()
+
     fun logEnvironment(reason: String) {
         try {
-            for ((group, fields) in EnvSnapshot.groups(context)) {
+            val groups = EnvSnapshot.groups(context)
+            val changed = envDedup.changedGroups(groups)
+            if (changed.isEmpty()) { log.log("sys_env_unchanged", mapOf("reason" to reason), LogLevel.DEBUG); return }
+            for ((group, fields) in groups) {
+                if (group !in changed) continue
                 if (group == "network") log.log("net_env", fields + ("reason" to reason), LogLevel.INFO)
                 else log.log("sys_env", fields + mapOf("group" to group, "reason" to reason), LogLevel.INFO)
             }

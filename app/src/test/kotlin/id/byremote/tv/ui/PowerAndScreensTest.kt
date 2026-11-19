@@ -10,6 +10,7 @@ import androidx.compose.ui.test.down
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.onNodeWithText
@@ -391,6 +392,15 @@ class SecondaryScreensTest {
         rule.onAllNodes(hasText(str(R.string.shortcuts_reset)) and hasAnyAncestor(isDialog())).onLast().performClick(); assertEquals(1, reset)
     }
 
+    // UXR-128: daftar di atas formulir; isian tautan memberi contoh sebagai teks bantu.
+    @Test fun shortcutsListComesBeforeTheFormAndTheLinkFieldShowsAnExample() {
+        rule.setContent { Themed { ShortcutsScreen(AppShortcuts.DEFAULTS, { _, _, _ -> null }, {}, {}, {}) } }
+        val listTop = rule.onNodeWithText("Netflix").getBoundsInRoot().top
+        val formTop = rule.onNodeWithText(str(R.string.shortcuts_name)).getBoundsInRoot().top
+        assertTrue(listTop < formTop, "daftar harus di atas formulir")
+        rule.onNodeWithText(str(R.string.shortcuts_link_example)).assertExists()
+    }
+
     @Test fun cancellingTheShortcutConfirmationsChangesNothing() {
         val deleted = ArrayList<Int>(); var reset = 0
         rule.setContent { Themed { ShortcutsScreen(AppShortcuts.DEFAULTS, { _, _, _ -> null }, { deleted += it }, { reset++ }, {}) } }
@@ -401,10 +411,30 @@ class SecondaryScreensTest {
         assertEquals(emptyList<Int>(), deleted); assertEquals(0, reset)
     }
 
+    // UXR-127: subbagian berjudul dan lisensi pihak ketiga sebagai daftar, bukan satu kalimat panjang.
+    @Test fun aboutGroupsContentUnderHeadingsAndListsEachThirdPartyLicense() {
+        rule.setContent { Themed { AboutScreen("1.0.0-rc", {}) } }
+        for (r in listOf(R.string.about_sec_privacy, R.string.about_sec_license, R.string.about_sec_source, R.string.about_tp_atvremote2, R.string.about_tp_louis49, R.string.about_tp_irdb)) rule.onNodeWithText(str(r)).performScrollTo().assertExists()
+    }
+
     @Test fun aboutShowsDisclaimerPrivacyAndLicense() {
         rule.setContent { Themed { AboutScreen("1.0.0-rc", {}) } }
         for (r in listOf(R.string.about_disclaimer, R.string.about_privacy, R.string.about_license)) rule.onNodeWithText(str(r)).assertExists()
         rule.onNodeWithText(str(R.string.about_version, "1.0.0-rc")).assertExists()
+    }
+
+    @Test fun emptyPickerExplainsHowToAdd() {
+        rule.setContent { Themed { TvPickerScreen(emptyList(), {}, {}, { _, _ -> }, {}, {}) } }
+        rule.onNodeWithText(str(R.string.picker_empty)).assertExists()
+    }
+
+    @Test fun rowMenuOffersRenameAndRemove() {
+        val rooms = listOf(PickerRoom("Ruang Tamu", listOf(PickerTv(1, "Sharp", listOf(ChannelType.IR), null, true))))
+        rule.setContent { Themed { TvPickerScreen(rooms, {}, {}, { _, _ -> }, {}, {}) } }
+        rule.onNodeWithText(str(R.string.action_rename)).assertDoesNotExist() // dilipat di menu, tidak lagi tombol di baris
+        rule.onNodeWithContentDescription(str(R.string.cd_more)).performClick()
+        rule.onNodeWithText(str(R.string.action_rename)).assertExists()
+        rule.onNodeWithText(str(R.string.action_forget)).assertExists()
     }
 
     @Test fun pickerSelectsAddsAndConfirmsForget() {
@@ -413,6 +443,7 @@ class SecondaryScreensTest {
         rule.setContent { Themed { TvPickerScreen(rooms, { log += "select$it" }, { log += "add" }, { id, n -> log += "rename$id$n" }, { log += "forget$it" }, {}) } }
         rule.onNodeWithText("Sharp").performClick()
         rule.onNodeWithText(str(R.string.picker_add)).performClick()
+        rule.onNodeWithContentDescription(str(R.string.cd_more)).performClick()    // aksi TV dilipat dalam menu (UXR-126)
         rule.onNodeWithText(str(R.string.action_forget)).performClick()
         assertEquals(listOf("select1", "add"), log)
         rule.onAllNodesWithText(str(R.string.action_forget)).onLast().performClick()

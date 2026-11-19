@@ -1,6 +1,18 @@
 package id.byremote.tv.ui.screens
 
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.ui.unit.dp
+import id.byremote.tv.controller.ui.Spacing
+import androidx.compose.runtime.remember
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.background
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -40,18 +52,29 @@ fun ShortcutsScreen(shortcuts: List<AppShortcut>, onSave: (Int?, String, String)
     var confirmReset by rememberSaveable { mutableStateOf(false) }
     fun clear() { editing = null; name = ""; link = ""; error = null }
 
+    val formBring = remember { androidx.compose.foundation.relocation.BringIntoViewRequester() }
+    androidx.compose.runtime.LaunchedEffect(editing) { if (editing != null) formBring.bringIntoView() } // ketuk baris: formulir di bawah daftar ikut terlihat
+
     ScreenScaffold(stringResource(R.string.shortcuts_title), onBack) {
-        OutlinedTextField(name, { name = it; error = null }, singleLine = true, modifier = Modifier.fillMaxWidth(), label = { Text(stringResource(R.string.shortcuts_name)) },
-            isError = error == ShortcutError.NAME_EMPTY || error == ShortcutError.NAME_TOO_LONG || error == ShortcutError.DUPLICATE_NAME)
-        OutlinedTextField(link, { link = it; error = null }, singleLine = true, modifier = Modifier.fillMaxWidth(), label = { Text(stringResource(R.string.shortcuts_link)) },
-            isError = error == ShortcutError.LINK_EMPTY || error == ShortcutError.LINK_INVALID)
-        error?.let { Hint(errorText(it), error = true) }
-        PrimaryAction(stringResource(if (editing == null) R.string.shortcuts_add else R.string.shortcuts_save), { error = onSave(editing, name, link); if (error == null) clear() })
-        if (editing != null) SecondaryAction(stringResource(R.string.shortcuts_cancel_edit), ::clear, Modifier.fillMaxWidth())
+        // Daftar dahulu, formulir di bawahnya (UXR-128); baris yang sedang disunting ditandai dengan nada latar.
         for ((i, s) in shortcuts.withIndex()) {
-            ListRow(s.name, subtitle = s.link, onClick = { editing = i; name = s.name; link = s.link; error = null }, trailing = {
+            val rowShape = androidx.compose.foundation.shape.RoundedCornerShape(id.byremote.tv.controller.ui.Radius.MEDIUM.dp)
+            val mark = if (editing == i) Modifier.clip(rowShape).background(MaterialTheme.colorScheme.surfaceContainerHigh).padding(horizontal = Spacing.S.dp) else Modifier
+            ListRow(s.name, modifier = mark, subtitle = s.link, onClick = { editing = i; name = s.name; link = s.link; error = null }, stackOnLargeFont = true, trailing = {
                 SecondaryAction(stringResource(R.string.action_delete), { confirmDelete = i })
             })
+        }
+        Column(Modifier.fillMaxWidth().bringIntoViewRequester(formBring), verticalArrangement = Arrangement.spacedBy(Spacing.S.dp)) {
+            OutlinedTextField(name, { name = it; error = null }, singleLine = true, modifier = Modifier.fillMaxWidth(), label = { Text(stringResource(R.string.shortcuts_name)) },
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
+                isError = error == ShortcutError.NAME_EMPTY || error == ShortcutError.NAME_TOO_LONG || error == ShortcutError.DUPLICATE_NAME)
+            OutlinedTextField(link, { link = it; error = null }, singleLine = true, modifier = Modifier.fillMaxWidth(), label = { Text(stringResource(R.string.shortcuts_link)) },
+                supportingText = { Text(stringResource(R.string.shortcuts_link_example)) },
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = ImeAction.Done),
+                isError = error == ShortcutError.LINK_EMPTY || error == ShortcutError.LINK_INVALID)
+            error?.let { Hint(errorText(it), error = true) }
+            PrimaryAction(stringResource(if (editing == null) R.string.shortcuts_add else R.string.shortcuts_save), { error = onSave(editing, name, link); if (error == null) clear() })
+            if (editing != null) SecondaryAction(stringResource(R.string.shortcuts_cancel_edit), ::clear, Modifier.fillMaxWidth())
         }
         SecondaryAction(stringResource(R.string.shortcuts_reset), { confirmReset = true }, Modifier.fillMaxWidth())
     }

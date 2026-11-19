@@ -25,6 +25,7 @@ import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import id.byremote.tv.R
+import id.byremote.tv.ui.components.hcBorder
 import id.byremote.tv.controller.RemoteKey
 import id.byremote.tv.controller.ui.Settings
 import id.byremote.tv.controller.ui.Spacing
@@ -41,14 +42,14 @@ fun TouchpadSurface(settings: Settings, mouseMode: Boolean, actions: RemoteActio
     val model = remember(settings.swipeThresholdDp) { TouchpadGestureModel(settings.swipeThresholdDp) }
     val density = LocalDensity.current.density
     val haptic = LocalHapticFeedback.current
-    val shape = RoundedCornerShape(id.byremote.tv.controller.ui.Radius.MEDIUM.dp)
+    val shape = RoundedCornerShape(id.byremote.tv.controller.ui.Radius.XL.dp)
     val labels = mapOf(
         RemoteKey.UP to stringResource(R.string.cd_up), RemoteKey.DOWN to stringResource(R.string.cd_down), RemoteKey.LEFT to stringResource(R.string.cd_left),
         RemoteKey.RIGHT to stringResource(R.string.cd_right), RemoteKey.OK to stringResource(R.string.cd_ok),
     )
     val description = stringResource(if (mouseMode) R.string.pad_hint_mouse else R.string.pad_hint)
     Box(
-        modifier.background(MaterialTheme.colorScheme.surface, shape).border(2.dp, MaterialTheme.colorScheme.outline, shape)
+        modifier.background(MaterialTheme.colorScheme.surface, shape).hcBorder(shape)
             .semantics { contentDescription = description; customActions = labels.map { (k, l) -> CustomAccessibilityAction(l) { actions.press(k); true } } }
             .pointerInput(mouseMode, settings.touchpadSensitivity) {
                 var dx = 0f; var dy = 0f

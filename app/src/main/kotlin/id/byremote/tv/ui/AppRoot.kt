@@ -45,6 +45,7 @@ import id.byremote.tv.ui.screens.HealthScreen
 import id.byremote.tv.ui.screens.IdentityChangedDialog
 import id.byremote.tv.ui.screens.IrWizardScreen
 import id.byremote.tv.ui.screens.KindScreen
+import id.byremote.tv.controller.ui.OnboardingStep
 import id.byremote.tv.ui.screens.LogScreen
 import id.byremote.tv.ui.screens.PairingScreen
 import id.byremote.tv.ui.screens.RemoteScreen
@@ -123,7 +124,7 @@ private fun Routes(vm: AppViewModel, screen: Screen, canGoBack: Boolean) {
             val found by vm.found.collectAsState(); val scanning by vm.scanning.collectAsState(); val timedOut by vm.timedOut.collectAsState(); val probe by vm.probe.collectAsState()
             DiscoveryScreen(found, scanning, vm.ssid(), noWifi = !vm.wifiConnected(), permissionMissing = false, timedOut = timedOut, probe = probe,
                 onPick = vm::pickFound, onGrant = {}, onRetry = vm::startDiscovery, onProbeIp = vm::probeIp, onBluetooth = { vm.go(Screen.BluetoothGuide) }, onBack = { vm.goBack() },
-                irAvailable = vm.hasIrEmitter(), onIr = vm::useIrInstead)
+                irAvailable = vm.hasIrEmitter(), onIr = vm::useIrInstead, step = vm.stepOf(OnboardingStep.DISCOVERY))
         }
         Screen.Pairing -> {
             val p by vm.pairing.collectAsState()
@@ -131,7 +132,7 @@ private fun Routes(vm: AppViewModel, screen: Screen, canGoBack: Boolean) {
         }
         Screen.BluetoothGuide -> {
             val problem by vm.hidProblem.collectAsState()
-            BluetoothGuideScreen(problem, vm::requestDiscoverable, vm::grantBluetooth, vm::connectBluetooth, onBack = { vm.goBack() })
+            BluetoothGuideScreen(problem, vm::requestDiscoverable, vm::grantBluetooth, vm::connectBluetooth, onBack = { vm.goBack() }, step = vm.stepOf(OnboardingStep.BLUETOOTH_GUIDE))
         }
         Screen.Demo -> {
             val up by vm.demoChannels.collectAsState(); val fail by vm.demoFailSends.collectAsState()
@@ -139,7 +140,7 @@ private fun Routes(vm: AppViewModel, screen: Screen, canGoBack: Boolean) {
         }
         Screen.IrWizard -> {
             val wiz by vm.irWizard.collectAsState()
-            IrWizardScreen(wiz, vm::irBrand, vm::irSend, vm::irWorked, vm::irNext, vm::irFinish, onBack = { vm.goBack() }, onRestart = vm::irRestart)
+            IrWizardScreen(wiz, vm::irBrand, vm::irSend, vm::irWorked, vm::irNext, vm::irFinish, onBack = { vm.goBack() }, onRestart = vm::irRestart, step = vm.stepOf(OnboardingStep.IR_WIZARD))
         }
         Screen.Health -> {
             val rows by vm.health.collectAsState(); val latency by vm.latency.collectAsState(); val running by vm.testRunning.collectAsState()

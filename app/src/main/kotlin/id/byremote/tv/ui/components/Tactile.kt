@@ -2,6 +2,7 @@ package id.byremote.tv.ui.components
 
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.waitForUpOrCancellation
@@ -105,3 +106,10 @@ fun Modifier.pressGesture(
 /** Bantu: keadaan tekan lokal. */
 @Composable
 fun rememberPressState() = remember { mutableStateOf(false) }
+
+/** Batas hanya untuk mode kontras tinggi (palet datar): pada palet biasa kedalaman datang dari nada permukaan, bukan garis (UXR-101). */
+@Composable
+fun Modifier.hcBorder(shape: Shape): Modifier {
+    val t = LocalTactile.current
+    return if (t.raised) this else this.then(Modifier.border(2.dp, Color(t.keyEdge), shape))
+}

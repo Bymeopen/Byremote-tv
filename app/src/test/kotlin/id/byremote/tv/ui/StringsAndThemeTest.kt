@@ -47,7 +47,7 @@ class StringsTest {
     @Test fun mandatoryErrorTextsAreVerbatim() {
         assertEquals("Profil HID tidak tersedia di HP ini.", id.getValue("err_hid_profile"))
         assertEquals("Aplikasi lain sedang memakai fitur Bluetooth HID. Tutup aplikasi remote Bluetooth lain lalu coba lagi.", id.getValue("err_hid_conflict"))
-        assertEquals("Ponsel dan TV berada di jaringan berbeda (%1\$s vs %2\$s).", id.getValue("err_subnet_different"))
+        assertEquals("Ponsel dan TV berada di jaringan berbeda (%1\$s vs %2\$s). Sambungkan ponsel ke Wi-Fi yang sama dengan TV.", id.getValue("err_subnet_different"))
         assertEquals("TV ini tidak menyediakan layanan remote jaringan; gunakan IR.", id.getValue("disc_probe_adb"))
     }
 }

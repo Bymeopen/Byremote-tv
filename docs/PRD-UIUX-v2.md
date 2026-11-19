@@ -237,25 +237,39 @@ Tiap langkah: komit lokal, gerbang penuh hijau, APK debug untuk dinilai pemilik 
 | UXR-111..114 | Keputusan pemilik 2026-11-19 (Konsep A, dua warna); mockup `docs/ux/mockup/konsep/`; hitung kontras di bagian 3A; B temuan 1 (cincin/clickpad diakui desain) |
 | UXR-208, 209 | B temuan 7 (Liquid Glass); klaim M3E ditolak |
 
-## Status implementasi (2026-11-19, HEAD setelah U1-U4)
+## Status implementasi (2026-11-19, setelah U5 sebagian)
+
+Skor memakai bobot sama per butir: SELESAI = 1, SEBAGIAN = 0,5, BELUM/DITUNDA = 0. Hanya terverifikasi lewat tes JVM/Robolectric dan render; **belum diuji di HP/TV nyata**.
 
 | UXR | Status | Bukti/catatan |
 |---|---|---|
-| 101 tangga tonal | **SEBAGIAN**: palet Konsep A + tangga `surfaceContainer*` terpasang; border dicabut dari tombol remote, chip, aksi; border `outline` masih ada di beberapa komponen Material (kolom isian, segmented lama) | ADR 0009; `TactileTokensTest` |
-| 102 hierarki tombol | **SEBAGIAN**: `SecondaryAction`/`DangerAction` tonal tanpa border, `PrimaryAction` kapsul; `NavRow`, segmented M3, kartu per seksi **belum** | render `docs/ux/render/u3/` |
-| 103 tipografi | **SELESAI (JVM)**: enam tingkat, Medium | ADR 0008, `DesignTokensTest` |
-| 104 bentuk | **SELESAI (token)**: radius bertingkat di `Shapes`; literal `RoundedCornerShape` di beberapa layar belum diganti | |
-| 105 krom Remote | **SEBAGIAN**: cincin ≤320 dp, Power 52 dp; tinggi visual 44 dp terpisah dari sentuh 48 dp **belum** (tinggi tombol masih 48 dp); ukuran render belum diukur dalam persen | |
-| 106 D-pad/touchpad | **SELESAI (D-pad)**: `ClickpadRing`; tes sentuh sudut; touchpad penuh **belum** | `RemoteScreenTest`, mutan `ui-ring-corner-axis` |
-| 107 bilah atas/pengaturan/ikon | **BELUM** (bilah atas sebagian: LED + Power taktil) | |
-| 108 aksesibilitas/tes | **SEBAGIAN**: tes kontras, tes sudut; tes fontScale 2,0 untuk layar utama dan TalkBack segmented **belum** | |
-| 111 tema | **SELESAI (JVM)**: dua palet + HC datar; opsi Terang/Graphite/Sistem sudah ada (label "Graphite") | |
-| 112 font | **DITUNDA**: font sistem + mono sistem; font bundel belum dievaluasi | ADR 0008 |
-| 113 komponen taktil | **SEBAGIAN**: `tactileSurface`, `KeyButton`, `RockerKey`, `StatusChip` (LED), `PowerHoldButton`, `ClickpadRing`; `StatusLed` terpisah belum | |
-| 114 penerapan layar | **SEBAGIAN**: Remote selesai; U4 mockup 7 layar selesai; kodekan layar lain **belum** | `u4_*` |
-| 120-136 kegunaan | **BELUM** | |
+| 101 tangga tonal | **SELESAI (JVM)**: palet Konsep A + tangga `surfaceContainer*`; border hanya di (a) mode kontras tinggi (`hcBorder`) dan (b) penanda kotak kode pairing aktif (fungsional) | ADR 0009, `TactileTokensTest` |
+| 102 hierarki tombol | **SELESAI**: `SecondaryAction`/`DangerAction` tonal, `GroupCard`, `NavRow`, segmented M3 (ditumpuk bila font ≥1,3) | render `docs/ux/render/`, `SecondaryScreensTest` |
+| 103 tipografi | **SELESAI (JVM)** | ADR 0008 |
+| 104 bentuk | **SELESAI (token)** | |
+| 105 krom Remote | **SEBAGIAN**: cincin ≤320 dp; tinggi visual 44 dp terpisah dari sentuh 48 dp belum | |
+| 106 D-pad/touchpad | **SELESAI (D-pad)**; touchpad tonal tanpa border (HC bertepi) | `RemoteScreenTest`, mutan `ui-ring-corner-axis` |
+| 107 bilah atas/ikon | **BELUM** (mockup memakai tombol taktil untuk Kembali, bertentangan dengan butir "IconButton polos"; perlu keputusan) | |
+| 108 aksesibilitas/tes | **SEBAGIAN**: kontras, sudut cincin, fontScale 2,0 untuk 5 layar; TalkBack segmented belum | |
+| 111 tema | **SELESAI (JVM)** | |
+| 112 font | **DITUNDA**: font sistem + mono sistem | ADR 0008 |
+| 113 komponen taktil | **SEBAGIAN** (`StatusLed` terpisah belum) | |
+| 114 penerapan layar | **SEBAGIAN**: Remote, Pengaturan, Jenis TV, Pilih TV, Pintasan, Tentang, kartu Discovery; Pairing, Log, wizard IR belum disamakan dengan u4 | `u4_*` |
+| 120 izin Discovery | **BELUM** | |
+| 121 pesan galat | **SELESAI** (string) | `StringsAndThemeTest` |
+| 122 layar Bluetooth | **BELUM** | |
+| 123 indikator langkah | **SELESAI** | `OnboardingStepTest`, mutan `onb-step-ir-total` |
+| 124 jenis TV | **SELESAI** (subteks manfaat, lencana "Wi-Fi segera hadir"; urutan Samsung/LG terverifikasi: saluran pertama IR) | `OnboardingModel` |
+| 125 Kesehatan | **BELUM** (hanya baris aksi pada font besar) | |
+| 126 Pilih TV | **SELESAI**: keadaan kosong, menu titik tiga, "Hapus TV" (alur rename lewat menu belum teruji otomatis) | `SecondaryScreensTest` |
+| 127 Tentang | **SEBAGIAN**: subbagian dan daftar lisensi; tautan buka URL **tidak ditambahkan** (URL repositori tidak ada di aplikasi) | |
+| 128 Pintasan | **SELESAI** | `SecondaryScreensTest` |
+| 129 Log ringkas | **BELUM** | |
+| 130 baris font besar | **SELESAI** (Kesehatan, Pintasan, Pilih TV) | `UxPolishTest` fontScale 2,0 |
+| 131-134, 136 | **BELUM** | |
+| 135 log tidak berulang | **SELESAI** | `EnvDedupTest`, mutan `env-dedup-volatile` |
 
-Seluruh status di atas hanya terverifikasi lewat tes JVM/Robolectric dan render; **belum diuji di HP/TV nyata**.
+**Skor Fase 1: 15,5 / 29 = ±53%** (SELESAI: 101, 102, 103, 104, 106, 111, 121, 123, 124, 126, 128, 130, 135 = 13; SEBAGIAN: 105, 108, 113, 114, 127 = 5 × 0,5 = 2,5).
 
 ## Lampiran A. Pemetaan seluruh temuan riset dan audit ke PRD
 

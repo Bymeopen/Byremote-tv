@@ -18,6 +18,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
 import androidx.compose.ui.res.stringResource
@@ -39,6 +41,10 @@ import id.byremote.tv.controller.ui.ThemeMode
 import id.byremote.tv.ui.components.ButtonGroup
 import id.byremote.tv.ui.components.DangerAction
 import id.byremote.tv.ui.components.Divider
+import id.byremote.tv.controller.ui.Sizes
+import androidx.compose.foundation.layout.heightIn
+import id.byremote.tv.ui.components.NavRow
+import id.byremote.tv.ui.components.GroupCard
 import id.byremote.tv.ui.components.HealthDot
 import id.byremote.tv.ui.components.Hint
 import id.byremote.tv.ui.components.ListRow
@@ -58,9 +64,10 @@ sealed interface IrWizardUi {
 }
 
 @Composable
-fun IrWizardScreen(state: IrWizardUi, onBrand: (String) -> Unit, onSend: () -> Unit, onWorked: () -> Unit, onNext: () -> Unit, onFinish: () -> Unit, onBack: () -> Unit, onRestart: () -> Unit = {}) {
+fun IrWizardScreen(state: IrWizardUi, onBrand: (String) -> Unit, onSend: () -> Unit, onWorked: () -> Unit, onNext: () -> Unit, onFinish: () -> Unit, onBack: () -> Unit, onRestart: () -> Unit = {}, step: Pair<Int, Int>? = null) {
     var query by rememberSaveable { mutableStateOf("") }
     ScreenScaffold(stringResource(R.string.ir_title), onBack) {
+        step?.let { Text(stringResource(R.string.step_of, it.first, it.second), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant) }
         when (state) {
             IrWizardUi.NoEmitter -> Hint(stringResource(R.string.ir_no_emitter), error = true)
             is IrWizardUi.PickBrand -> {
@@ -122,7 +129,7 @@ fun HealthScreen(rows: List<HealthRow>, testResult: String?, testRunning: Boolea
             val detail = if (r.item == HealthItem.SAME_SUBNET && r.status == HealthStatus.PROBLEM) r.detail?.split(" / ")?.takeIf { it.size == 2 }?.let { stringResource(R.string.err_subnet_different, it[0], it[1]) } else r.detail
             Row(Modifier.fillMaxWidth().semantics { stateDescription = status }, horizontalArrangement = Arrangement.spacedBy(Spacing.M.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
                 HealthDot(r.status)
-                ListRow(title, Modifier.weight(1f), subtitle = detail ?: status, trailing = fixLabel(r.fix)?.let { l -> { SecondaryAction(l, { onFix(r) }) } })
+                ListRow(title, Modifier.weight(1f), subtitle = detail ?: status, trailing = fixLabel(r.fix)?.let { l -> { SecondaryAction(l, { onFix(r) }) } }, stackOnLargeFont = true)
             }
             Divider()
         }
@@ -141,13 +148,30 @@ private fun SwitchRow(title: String, checked: Boolean, onChange: (Boolean) -> Un
     ListRow(title, subtitle = subtitle, onClick = { onChange(!checked) }, trailing = { Switch(checked, null) })
 }
 
+/** Pilihan 2-3 opsi sebagai tombol segmen M3 (status terpilih terbaca TalkBack). Pada font besar ditumpuk penuh lebar agar teks tidak terpotong. */
 @Composable
 private fun <T> ChoiceRow(title: String, options: List<Pair<T, String>>, selected: T, onSelect: (T) -> Unit) {
-    Column(verticalArrangement = Arrangement.spacedBy(Spacing.XS.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(Spacing.XS.dp), modifier = Modifier.padding(vertical = Spacing.XS.dp)) {
         Text(title, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
-        ButtonGroup(options.map { (v, label) ->
-            { m: Modifier -> if (v == selected) PrimaryAction(label, { onSelect(v) }, m, capsule = false) else SecondaryAction(label, { onSelect(v) }, m) }
-        })
+        if (androidx.compose.ui.platform.LocalDensity.current.fontScale >= 1.3f) {
+            ButtonGroup(options.map { (v, label) ->
+                { m: Modifier -> if (v == selected) PrimaryAction(label, { onSelect(v) }, m, capsule = false) else SecondaryAction(label, { onSelect(v) }, m) }
+            })
+        } else {
+            val colors = androidx.compose.material3.SegmentedButtonDefaults.colors(
+                activeContainerColor = MaterialTheme.colorScheme.primary, activeContentColor = MaterialTheme.colorScheme.onPrimary, activeBorderColor = androidx.compose.ui.graphics.Color.Transparent,
+                inactiveContainerColor = MaterialTheme.colorScheme.surface, inactiveContentColor = MaterialTheme.colorScheme.onSurface, inactiveBorderColor = MaterialTheme.colorScheme.outlineVariant,
+            )
+            androidx.compose.material3.SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().heightIn(min = Sizes.MIN_TOUCH.dp)) {
+                options.forEachIndexed { i, (v, label) ->
+                    SegmentedButton(
+                        selected = v == selected, onClick = { onSelect(v) }, colors = colors,
+                        shape = androidx.compose.material3.SegmentedButtonDefaults.itemShape(i, options.size),
+                        icon = {}, label = { Text(label, style = MaterialTheme.typography.labelLarge, maxLines = 1) },
+                    )
+                }
+            }
+        }
     }
 }
 
@@ -156,26 +180,32 @@ fun SettingsScreen(settings: Settings, channels: List<ChannelSwitch>, onChange: 
     var confirm by rememberSaveable { mutableStateOf(false) }
     ScreenScaffold(stringResource(R.string.settings_title), onBack) {
         SectionLabel(stringResource(R.string.set_remote))
-        ChoiceRow(stringResource(R.string.set_nav_default), listOf(NavMode.DPAD to stringResource(R.string.nav_dpad), NavMode.TOUCHPAD to stringResource(R.string.nav_touchpad)), settings.defaultNav) { onChange(settings.copy(defaultNav = it)) }
-        SwitchRow(stringResource(R.string.set_physical_volume), settings.physicalVolumeKeys, { onChange(settings.copy(physicalVolumeKeys = it)) }, stringResource(R.string.set_physical_volume_sub))
-        SwitchRow(stringResource(R.string.set_haptics), settings.haptics, { onChange(settings.copy(haptics = it)) })
-        SwitchRow(stringResource(R.string.set_hold_repeat), settings.holdToRepeat, { onChange(settings.copy(holdToRepeat = it)) })
-        SwitchRow(stringResource(R.string.set_enter_ok), settings.enterAsOk, { onChange(settings.copy(enterAsOk = it)) }, stringResource(R.string.set_enter_ok_sub))
-        ChoiceRow(stringResource(R.string.set_touchpad_sensitivity), (1..3).map { it to it.toString() }, settings.touchpadSensitivity) { onChange(settings.copy(touchpadSensitivity = it)) }
+        GroupCard {
+            ChoiceRow(stringResource(R.string.set_nav_default), listOf(NavMode.DPAD to stringResource(R.string.nav_dpad), NavMode.TOUCHPAD to stringResource(R.string.nav_touchpad)), settings.defaultNav) { onChange(settings.copy(defaultNav = it)) }
+            SwitchRow(stringResource(R.string.set_physical_volume), settings.physicalVolumeKeys, { onChange(settings.copy(physicalVolumeKeys = it)) }, stringResource(R.string.set_physical_volume_sub))
+            SwitchRow(stringResource(R.string.set_haptics), settings.haptics, { onChange(settings.copy(haptics = it)) })
+            SwitchRow(stringResource(R.string.set_hold_repeat), settings.holdToRepeat, { onChange(settings.copy(holdToRepeat = it)) })
+            SwitchRow(stringResource(R.string.set_enter_ok), settings.enterAsOk, { onChange(settings.copy(enterAsOk = it)) }, stringResource(R.string.set_enter_ok_sub))
+            ChoiceRow(stringResource(R.string.set_touchpad_sensitivity), (1..3).map { it to it.toString() }, settings.touchpadSensitivity) { onChange(settings.copy(touchpadSensitivity = it)) }
+        }
         SectionLabel(stringResource(R.string.set_quick))
-        SwitchRow(stringResource(R.string.set_notification_actions), settings.notificationActions, { onChange(settings.copy(notificationActions = it)) }, stringResource(R.string.set_notification_actions_sub))
+        GroupCard { SwitchRow(stringResource(R.string.set_notification_actions), settings.notificationActions, { onChange(settings.copy(notificationActions = it)) }, stringResource(R.string.set_notification_actions_sub)) }
         SectionLabel(stringResource(R.string.set_display))
-        ChoiceRow(stringResource(R.string.set_theme), listOf(ThemeMode.SYSTEM to stringResource(R.string.theme_system), ThemeMode.LIGHT to stringResource(R.string.theme_light), ThemeMode.DARK to stringResource(R.string.theme_dark)), settings.theme) { onChange(settings.copy(theme = it)) }
-        ChoiceRow(stringResource(R.string.set_button_size), listOf(ButtonSize.STANDARD to stringResource(R.string.size_standard), ButtonSize.LARGE to stringResource(R.string.size_large)), settings.buttonSize) { onChange(settings.copy(buttonSize = it)) }
-        SwitchRow(stringResource(R.string.set_high_contrast), settings.highContrast, { onChange(settings.copy(highContrast = it)) })
+        GroupCard {
+            ChoiceRow(stringResource(R.string.set_theme), listOf(ThemeMode.SYSTEM to stringResource(R.string.theme_system), ThemeMode.LIGHT to stringResource(R.string.theme_light), ThemeMode.DARK to stringResource(R.string.theme_dark)), settings.theme) { onChange(settings.copy(theme = it)) }
+            ChoiceRow(stringResource(R.string.set_button_size), listOf(ButtonSize.STANDARD to stringResource(R.string.size_standard), ButtonSize.LARGE to stringResource(R.string.size_large)), settings.buttonSize) { onChange(settings.copy(buttonSize = it)) }
+            SwitchRow(stringResource(R.string.set_high_contrast), settings.highContrast, { onChange(settings.copy(highContrast = it)) })
+        }
         SectionLabel(stringResource(R.string.set_channels))
-        for (c in channels) SwitchRow(stringResource(channelName(c.type)), c.enabled, { onChannel(c.type, it) })
+        GroupCard { for (c in channels) SwitchRow(stringResource(channelName(c.type)), c.enabled, { onChannel(c.type, it) }) }
         SectionLabel(stringResource(R.string.set_diagnostics))
-        SwitchRow(stringResource(R.string.set_verbose_log), settings.verboseLog, { onChange(settings.copy(verboseLog = it)) }, stringResource(R.string.set_verbose_log_sub))
-        SecondaryAction(stringResource(R.string.log_title), onLog, Modifier.fillMaxWidth())
-        onDemo?.let { SecondaryAction(stringResource(R.string.demo_panel), it, Modifier.fillMaxWidth()) }
+        GroupCard {
+            SwitchRow(stringResource(R.string.set_verbose_log), settings.verboseLog, { onChange(settings.copy(verboseLog = it)) }, stringResource(R.string.set_verbose_log_sub))
+            NavRow(stringResource(R.string.log_title), onLog)
+            onDemo?.let { NavRow(stringResource(R.string.demo_panel), it) }
+        }
         SectionLabel(stringResource(R.string.set_more))
-        SecondaryAction(stringResource(R.string.about_title), onAbout, Modifier.fillMaxWidth())
+        GroupCard { NavRow(stringResource(R.string.about_title), onAbout) }
         Spacer(Modifier.height(Spacing.XL.dp))
         SectionLabel(stringResource(R.string.set_data))
         DangerAction(stringResource(R.string.set_forget_all), { confirm = true }, Modifier.fillMaxWidth())
@@ -195,13 +225,23 @@ fun channelName(t: ChannelType): Int = when (t) { ChannelType.REMOTE_V2 -> R.str
 @Composable
 fun AboutScreen(versionName: String, onBack: () -> Unit) {
     ScreenScaffold(stringResource(R.string.about_title), onBack) {
-        Text(stringResource(R.string.app_name), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
-        Hint(stringResource(R.string.about_version, versionName))
-        Hint(stringResource(R.string.about_privacy))
-        Hint(stringResource(R.string.about_disclaimer))
-        Hint(stringResource(R.string.about_license))
-        Hint(stringResource(R.string.about_third_party))
-        Hint(stringResource(R.string.about_source))
+        Text(stringResource(R.string.app_name), style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onSurface)
+        Text(stringResource(R.string.about_version, versionName), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        SectionLabel(stringResource(R.string.about_sec_privacy))
+        GroupCard {
+            ListRow(stringResource(R.string.about_privacy))
+            ListRow(stringResource(R.string.about_disclaimer))
+        }
+        SectionLabel(stringResource(R.string.about_sec_license))
+        GroupCard {
+            ListRow(stringResource(R.string.about_license))
+            ListRow(stringResource(R.string.about_tp_atvremote2))
+            ListRow(stringResource(R.string.about_tp_louis49))
+            ListRow(stringResource(R.string.about_tp_irdb))
+            ListRow(stringResource(R.string.about_third_party))
+        }
+        SectionLabel(stringResource(R.string.about_sec_source))
+        GroupCard { ListRow(stringResource(R.string.about_source)) }
     }
 }
 
@@ -216,15 +256,23 @@ fun TvPickerScreen(rooms: List<PickerRoom>, onSelect: (Long) -> Unit, onAdd: () 
     var newName by rememberSaveable { mutableStateOf("") }
     var forget by rememberSaveable { mutableStateOf<Long?>(null) }
     ScreenScaffold(stringResource(R.string.picker_title), onBack) {
+        if (rooms.all { it.tvs.isEmpty() }) Hint(stringResource(R.string.picker_empty))
         for (room in rooms) {
             SectionLabel(room.name)
             for (tv in room.tvs) ListRow(
                 tv.name, subtitle = tv.subtitle, onClick = { onSelect(tv.id) },
-                trailing = {
-                    Row(horizontalArrangement = Arrangement.spacedBy(Spacing.XS.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-                        for (c in tv.chips) Text(stringResource(channelName(c)), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
-                        SecondaryAction(stringResource(R.string.action_rename), { rename = tv.id; newName = tv.name })
-                        SecondaryAction(stringResource(R.string.action_forget), { forget = tv.id })
+                stackOnLargeFont = true, trailing = {
+                    Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                        for (c in tv.chips) Text(stringResource(channelName(c)).uppercase(), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        var menu by remember { mutableStateOf(false) }
+                        // Ganti nama dan Hapus TV dilipat dalam satu menu (UXR-126): baris tidak lagi berdesakan, "Hapus" tidak berdampingan dengan target lain.
+                        androidx.compose.foundation.layout.Box {
+                            androidx.compose.material3.IconButton({ menu = true }) { androidx.compose.material3.Icon(id.byremote.tv.ui.components.MoreIcon, stringResource(R.string.cd_more)) }
+                            androidx.compose.material3.DropdownMenu(menu, { menu = false }) {
+                                androidx.compose.material3.DropdownMenuItem({ Text(stringResource(R.string.action_rename)) }, { menu = false; rename = tv.id; newName = tv.name })
+                                androidx.compose.material3.DropdownMenuItem({ Text(stringResource(R.string.action_forget), color = MaterialTheme.colorScheme.error) }, { menu = false; forget = tv.id })
+                            }
+                        }
                     }
                 },
             )
@@ -242,7 +290,7 @@ fun TvPickerScreen(rooms: List<PickerRoom>, onSelect: (Long) -> Unit, onAdd: () 
     forget?.let { id ->
         AlertDialog(
             onDismissRequest = { forget = null }, title = { Text(stringResource(R.string.action_forget)) }, text = { Text(stringResource(R.string.forget_body)) },
-            confirmButton = { TextButton({ onForget(id); forget = null }) { Text(stringResource(R.string.action_forget)) } },
+            confirmButton = { TextButton({ onForget(id); forget = null }) { Text(stringResource(R.string.action_forget), color = MaterialTheme.colorScheme.error) } },
             dismissButton = { TextButton({ forget = null }) { Text(stringResource(R.string.action_cancel)) } },
         )
     }
