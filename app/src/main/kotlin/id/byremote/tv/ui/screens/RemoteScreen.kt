@@ -103,7 +103,8 @@ fun RemoteScreen(
     val keyH = settings.keyHeightDp().dp
     LaunchedEffect(imeRequestTick) { if (imeRequestTick > 0) sheetModel.onImeShowRequest() }
     BoxWithConstraints(modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing).imePadding()) {
-        val maxSheet = maxHeight * 0.5f
+        // Panel bawah maksimal separuh layar, tetapi D-pad dipertahankan di ukuran standar: panel yang menyempit (isinya digulir), bukan D-pad yang mengecil.
+        val maxSheet = (maxHeight - REMOTE_FIXED_ROWS_DP.dp - DPAD_STANDARD_DP.dp).coerceIn(SHEET_MIN_DP.dp, maxHeight * 0.5f)
         // Layar pendek (lanskap ponsel) atau font sangat besar: semua kontrol punya tinggi tetap, jadi seluruh kolom digulir dan area D-pad diberi tinggi tetap.
         // Tanpa ini D-pad (minimal 192 dp) menimpa baris di bawahnya.
         val compact = maxHeight < COMPACT_HEIGHT_DP.dp || LocalDensity.current.fontScale >= COMPACT_FONT_SCALE
@@ -125,7 +126,7 @@ fun RemoteScreen(
                     state.currentApp != null -> Text(stringResource(R.string.info_current_app, state.currentApp.orEmpty()), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
-            Box((if (compact) Modifier.height(DPAD_AREA_COMPACT_DP.dp) else Modifier.weight(1f)).fillMaxWidth()) {
+            Box((if (compact) Modifier.height(DPAD_AREA_COMPACT_DP.dp) else Modifier.weight(1f).heightIn(min = DPAD_STANDARD_DP.dp)).fillMaxWidth()) {
                 if (nav == NavMode.DPAD) Dpad(state, settings, actions, Modifier.fillMaxSize()) else TouchpadSurface(settings, mouseMode = false, actions = actions, modifier = Modifier.fillMaxSize())
                 Row(Modifier.align(Alignment.TopEnd).padding(Spacing.S.dp), horizontalArrangement = Arrangement.spacedBy(Spacing.S.dp)) {
                     // Touchpad layar penuh (dan mode mouse HID) hanya terjangkau dari sini; tanpa tombol ini layar itu tidak punya pintu masuk.
@@ -220,3 +221,8 @@ private fun VolumeRow(state: RemoteUiState, settings: Settings, actions: RemoteA
 private const val COMPACT_HEIGHT_DP = 560
 private const val COMPACT_FONT_SCALE = 1.5f
 private const val DPAD_AREA_COMPACT_DP = 240
+/** Tinggi area D-pad standar yang dipertahankan saat panel angka/media terbuka. */
+private const val DPAD_STANDARD_DP = 232
+/** Perkiraan tinggi baris tetap di atas dan di bawah D-pad (bilah atas, slot info, sistem, volume, jarak). */
+private const val REMOTE_FIXED_ROWS_DP = 300
+private const val SHEET_MIN_DP = 200
