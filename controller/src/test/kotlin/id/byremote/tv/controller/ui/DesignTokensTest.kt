@@ -116,3 +116,7 @@ class DesignTokensTest {
         assertEquals(NavDirection.REPLACE, NavDirection.of(2, 2)) // mis. onboarding selesai: layar diganti, bukan didorong
     }
 }
+
+class MessageDurationTest {
+    @org.junit.Test fun messageIsOneSecond() { org.junit.Assert.assertEquals(1_000L, Motion.MESSAGE_MS) }
+}

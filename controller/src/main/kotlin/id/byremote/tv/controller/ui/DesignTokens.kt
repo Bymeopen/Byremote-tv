@@ -53,6 +53,8 @@ object Sizes {
 }
 
 object Motion {
+    /** Lama pesan sementara (Snackbar) tampil: 1 detik (permintaan pemilik). */
+    const val MESSAGE_MS = 1_000L
     /** Animasi hanya umpan balik dan ≤200 ms; harus tetap berfungsi pada animator scale 0. */
     const val MAX_MS = 200
     /** Tahan Power (keputusan pemilik, ADR 0006). */

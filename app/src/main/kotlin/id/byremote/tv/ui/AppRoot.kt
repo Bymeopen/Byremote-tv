@@ -1,5 +1,7 @@
 package id.byremote.tv.ui
 
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.delay
 import androidx.activity.compose.BackHandler
 import id.byremote.tv.controller.ui.NavDirection
 import id.byremote.tv.controller.ui.Motion
@@ -66,7 +68,16 @@ fun AppRoot(vm: AppViewModel, onEvent: (UiEvent) -> Unit) {
 
     LaunchedEffect(Unit) {
         vm.events.collect { e ->
-            if (e is UiEvent.Message) snackbar.showSnackbar(resources.getString(e.res, *e.args.toTypedArray())) else onEvent(e)
+            if (e is UiEvent.Message) {
+                val text = resources.getString(e.res, *e.args.toTypedArray())
+                // collect berjalan berurutan: tiap pesan diberi 1 detik lalu ditutup (Short bawaan M3 = 4 dtk).
+                snackbar.currentSnackbarData?.dismiss()
+                launch {
+                    val job = launch { delay(id.byremote.tv.controller.ui.Motion.MESSAGE_MS); snackbar.currentSnackbarData?.dismiss() }
+                    snackbar.showSnackbar(text, duration = androidx.compose.material3.SnackbarDuration.Indefinite)
+                    job.cancel()
+                }
+            } else onEvent(e)
         }
     }
     BackHandler(enabled = stack.size > 1) { vm.goBack() }
