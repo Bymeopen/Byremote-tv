@@ -106,7 +106,9 @@ fun RemoteScreen(
     val keyH = settings.keyHeightDp().dp
     LaunchedEffect(imeRequestTick) { if (imeRequestTick > 0) sheetModel.onImeShowRequest() }
     BoxWithConstraints(modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing).imePadding(), contentAlignment = Alignment.TopCenter) {
-        val twoPane = Layout.twoPane(maxWidth.value, maxHeight.value)
+        // Dari ukuran jendela, bukan area setelah IME: struktur tidak berganti saat papan ketik terbuka.
+        val config = androidx.compose.ui.platform.LocalConfiguration.current
+        val twoPane = Layout.twoPane(config.screenWidthDp.toFloat(), config.screenHeightDp.toFloat())
         val width = if (twoPane) Layout.REMOTE_TWO_PANE_MAX_DP.dp else Layout.REMOTE_COLUMN_MAX_DP.dp
         // Panel bawah maksimal separuh layar, tetapi D-pad dipertahankan di ukuran standar: panel yang menyempit (isinya digulir), bukan D-pad yang mengecil.
         val maxSheet = if (twoPane) maxHeight else (maxHeight - REMOTE_FIXED_ROWS_DP.dp - DPAD_STANDARD_DP.dp).coerceAtLeast(SHEET_MIN_DP.dp).coerceAtMost(maxHeight * 0.5f)

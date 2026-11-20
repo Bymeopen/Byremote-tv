@@ -66,16 +66,18 @@ fun AppRoot(vm: AppViewModel, onEvent: (UiEvent) -> Unit) {
     val snackbar = remember { SnackbarHostState() }
     val resources = LocalResources.current
 
+    val accessibility = androidx.compose.ui.platform.LocalAccessibilityManager.current
     LaunchedEffect(Unit) {
+        var shown: kotlinx.coroutines.Job? = null
         vm.events.collect { e ->
             if (e is UiEvent.Message) {
                 val text = resources.getString(e.res, *e.args.toTypedArray())
-                // collect berjalan berurutan: tiap pesan diberi 1 detik lalu ditutup (Short bawaan M3 = 4 dtk).
-                snackbar.currentSnackbarData?.dismiss()
-                launch {
-                    val job = launch { delay(id.byremote.tv.controller.ui.Motion.MESSAGE_MS); snackbar.currentSnackbarData?.dismiss() }
-                    snackbar.showSnackbar(text, duration = androidx.compose.material3.SnackbarDuration.Indefinite)
-                    job.cancel()
+                // Pesan baru menggantikan yang lama (pembatalan menutup Snackbar); pewaktu mulai tepat saat pesan tampil.
+                // Short bawaan M3 = 4 dtk, jadi durasi diatur sendiri: 1 dtk, diperpanjang bila pengguna memakai pengaturan waktu aksesibilitas (TalkBack).
+                val ms = accessibility?.calculateRecommendedTimeoutMillis(Motion.MESSAGE_MS, containsIcons = false, containsText = true, containsControls = false) ?: Motion.MESSAGE_MS
+                shown?.cancel()
+                shown = launch {
+                    kotlinx.coroutines.withTimeoutOrNull(ms) { snackbar.showSnackbar(text, duration = androidx.compose.material3.SnackbarDuration.Indefinite) }
                 }
             } else onEvent(e)
         }

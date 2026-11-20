@@ -62,7 +62,7 @@ import id.byremote.tv.ui.theme.LocalTactile
 class DpadZone(val key: RemoteKey, val icon: ImageVector, val description: String, val enabled: Boolean, val label: String? = null)
 
 /**
- * D-pad cincin (≥64 dp per segmen, OK ≥72 dp). Gambar di Canvas; tiap zona juga punya kotak semantik transparan supaya TalkBack
+ * D-pad cincin: ukuran mengikuti ruang tersedia (maks 320 dp); zona dan dekorasi diskalakan agar panah tetap di dalam bezel. Sentuh seluruh cincin dihitung per kuadran, jadi segmen kecil tetap terjangkau. Gambar di Canvas; tiap zona juga punya kotak semantik transparan supaya TalkBack
  * dapat memfokuskannya satu per satu. Tekan-tahan memanggil [onHoldStart]/[onHoldEnd] (ulang oleh pemanggil); tap memanggil [onTap].
  */
 @Composable

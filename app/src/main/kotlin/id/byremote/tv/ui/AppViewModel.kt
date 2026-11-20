@@ -567,7 +567,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application), Re
             launch { delay(DISCOVERY_TIMEOUT_MS); if (mutableFound.value.isEmpty()) { mutableTimedOut.value = true; container.log.log("discovery_timeout", mapOf("seconds" to DISCOVERY_TIMEOUT_MS / 1000), LogLevel.WARN) } }
             try {
                 container.log.log("discovery_start")
-                container.discovery.discover().collect { tv ->
+                container.discovery.discover(diagnose = true).collect { tv ->
                     if (discoveredByName.put(tv.instanceName, tv) == null) container.log.log("discovery_found", mapOf("total" to discoveredByName.size))
                     results.upsert(tv)
                     mutableFound.value = results.listing(pairedIds, pairedHosts).map { FoundTv(it.tv.instanceName, it.tv.displayName, maskHost(it.tv.host), it.alreadyPaired) }

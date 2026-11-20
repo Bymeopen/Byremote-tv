@@ -116,7 +116,7 @@ fun KindScreen(
 ) {
     var selected by rememberSaveable { mutableStateOf(0) }
     val current = cards.getOrNull(selected) ?: return
-    androidx.compose.foundation.layout.Box(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing), contentAlignment = androidx.compose.ui.Alignment.TopCenter) { Column(Modifier.fillMaxSize().widthIn(max = id.byremote.tv.controller.ui.Layout.CONTENT_MAX_DP.dp).padding(horizontal = Spacing.L.dp)) {
+    androidx.compose.foundation.layout.Box(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing), contentAlignment = androidx.compose.ui.Alignment.TopCenter) { Column(Modifier.widthIn(max = id.byremote.tv.controller.ui.Layout.CONTENT_MAX_DP.dp).fillMaxSize().padding(horizontal = Spacing.L.dp)) {
         Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(Spacing.M.dp)) {
             if (onBack != null) KeyButton(null, stringResource(R.string.cd_back), BackIcon, true, onBack, {}, height = Sizes.MIN_TOUCH.dp)
             else Spacer(Modifier.height(Spacing.XL.dp))
@@ -244,7 +244,7 @@ fun PairingScreen(
     tvName: String, code: String, error: PairingFailure?, connectionLost: Boolean, busy: Boolean,
     onKey: (Char) -> Unit, onBackspace: () -> Unit, onSubmit: () -> Unit, onCancel: () -> Unit, retryable: Boolean = false, onRetry: () -> Unit = {},
 ) {
-    androidx.compose.foundation.layout.Box(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing), contentAlignment = androidx.compose.ui.Alignment.TopCenter) { Column(Modifier.fillMaxSize().widthIn(max = id.byremote.tv.controller.ui.Layout.CONTENT_MAX_DP.dp).padding(horizontal = Spacing.L.dp)) {
+    androidx.compose.foundation.layout.Box(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing), contentAlignment = androidx.compose.ui.Alignment.TopCenter) { Column(Modifier.widthIn(max = id.byremote.tv.controller.ui.Layout.CONTENT_MAX_DP.dp).fillMaxSize().padding(horizontal = Spacing.L.dp)) {
         Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(Spacing.M.dp)) {
             KeyButton(null, stringResource(R.string.cd_back), BackIcon, true, onCancel, {}, height = Sizes.MIN_TOUCH.dp)
             StepHeader(3, 3, stringResource(R.string.pair_headline), stringResource(R.string.pair_sub, tvName))

@@ -17,15 +17,18 @@ object DiscoveryDiagnosis {
         TARGET_MISSING("target_missing_probe_ok"),
         /** Tidak ada layanan mDNS apa pun: multicast diblokir (isolasi AP/router/Wi-Fi hemat daya) atau tidak ada TV di jaringan. */
         NO_MDNS("no_mdns_at_all"),
+        /** Layanan target tidak terlihat dan pembanding tidak berjalan/gagal: tidak bisa membedakan penyebabnya. */
+        TARGET_MISSING_NO_PROBE("target_missing_probe_unavailable"),
         /** Layanan terlihat tetapi tidak bisa di-resolve: masalah resolusi NsdManager, bukan jaringan. */
         RESOLVE_PROBLEM("seen_but_unresolved"),
     }
 
-    fun verdict(startFailed: Boolean, targetFound: Int, targetResolved: Int, probeFound: Int, elapsedMs: Long): Verdict = when {
+    fun verdict(startFailed: Boolean, targetFound: Int, targetResolved: Int, probeFound: Int, elapsedMs: Long, probeUsable: Boolean = true): Verdict = when {
         startFailed -> Verdict.STARTED_FAILED
         targetResolved > 0 -> Verdict.FOUND
         targetFound > 0 -> Verdict.RESOLVE_PROBLEM
         elapsedMs < MIN_CONCLUSIVE_MS -> Verdict.TOO_SHORT
+        !probeUsable -> Verdict.TARGET_MISSING_NO_PROBE
         probeFound > 0 -> Verdict.TARGET_MISSING
         else -> Verdict.NO_MDNS
     }

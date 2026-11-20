@@ -13,6 +13,7 @@ class DiscoveryDiagnosisTest {
     @Test fun leavingEarlyIsInconclusive() = assertEquals(DiscoveryDiagnosis.Verdict.TOO_SHORT, v(probe = 3, ms = 900))
     @Test fun probeSeenButTargetMissingMeansTvServiceOff() = assertEquals(DiscoveryDiagnosis.Verdict.TARGET_MISSING, v(probe = 1))
     @Test fun nothingAtAllMeansMdnsBlockedOrNoTv() = assertEquals(DiscoveryDiagnosis.Verdict.NO_MDNS, v())
+    @Test fun probeUnavailableCannotConcludeBlockedMdns() = assertEquals(DiscoveryDiagnosis.Verdict.TARGET_MISSING_NO_PROBE, DiscoveryDiagnosis.verdict(false, 0, 0, 0, 30_000, probeUsable = false))
     @Test fun boundaryIsConclusive() = assertEquals(DiscoveryDiagnosis.Verdict.NO_MDNS, v(ms = DiscoveryDiagnosis.MIN_CONCLUSIVE_MS))
     @Test fun labelsAreValidLogValues() = DiscoveryDiagnosis.Verdict.entries.forEach { assert(Regex("[a-z][a-z0-9_]*").matches(it.label)) }
 }

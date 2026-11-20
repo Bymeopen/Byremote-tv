@@ -7,6 +7,9 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.ui.platform.testTag
 import id.byremote.tv.R
 import id.byremote.tv.controller.ui.*
 import id.byremote.tv.ui.screens.*
@@ -79,4 +82,15 @@ class SizeMatrixTabletLandscapeTest : SizeMatrixBase() {
 @Config(sdk = [34], qualifiers = "w1024dp-h600dp-mdpi")
 class SizeMatrixTablet10LandTest : SizeMatrixBase() {
     @Test fun remoteFits() = check(160)
+}
+
+/** Regresi review: batas lebar isi layar sekunder harus benar-benar berlaku di tablet (urutan modifier widthIn/fillMaxSize). */
+@Config(sdk = [34], qualifiers = "w800dp-h1280dp-xhdpi")
+class SizeMatrixScaffoldWidthTest : SizeMatrixBase() {
+    @Test fun secondaryContentIsCappedOnTablet() {
+        val s = Settings()
+        rule.setContent { Themed(s) { ScreenScaffold("T", null) { androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.fillMaxWidth().height(10.dp).testTag("c")) } } }
+        val b = rule.onNodeWithTag("c").getBoundsInRoot()
+        assertTrue("lebar ${b.right - b.left}", b.right - b.left <= Layout.CONTENT_MAX_DP.dp)
+    }
 }
