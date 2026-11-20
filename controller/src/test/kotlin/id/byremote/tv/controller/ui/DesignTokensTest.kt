@@ -118,5 +118,5 @@ class DesignTokensTest {
 }
 
 class MessageDurationTest {
-    @org.junit.Test fun messageIsOneSecond() { org.junit.Assert.assertEquals(1_000L, Motion.MESSAGE_MS) }
+    @kotlin.test.Test fun messageIsOneSecond() { kotlin.test.assertEquals(1_000L, Motion.MESSAGE_MS) }
 }
