@@ -142,7 +142,8 @@ fun KeyboardSheet(
                 for ((t, v) in tabs) {
                     val label = stringResource(v.second)
                     val shortLabel = when (t) { SheetTab.NUMBERS -> stringResource(R.string.tab_numbers_short); SheetTab.KEYBOARD -> stringResource(R.string.tab_keyboard_short); else -> label }
-                    KeyButton(label = shortLabel, description = label, icon = v.first, enabled = true, stacked = true, onClick = { tab = t.ordinal; if (t != SheetTab.KEYBOARD) { model.onNonKeyboardTabSelected(); recompose++ } }, onDisabledTap = {}, modifier = Modifier.weight(1f), height = Sizes.MIN_TOUCH.dp, haptics = haptics)
+                    // Font sangat besar: label kapital mono tak muat di empat tab sebaris (terpotong 'NUMBE'), jadi hanya ikon; nama tetap lewat contentDescription.
+                    KeyButton(label = if (androidx.compose.ui.platform.LocalDensity.current.fontScale >= TAB_ICON_ONLY_FONT_SCALE) null else shortLabel, description = label, icon = v.first, enabled = true, stacked = true, onClick = { tab = t.ordinal; if (t != SheetTab.KEYBOARD) { model.onNonKeyboardTabSelected(); recompose++ } }, onDisabledTap = {}, modifier = Modifier.weight(1f), height = Sizes.MIN_TOUCH.dp, haptics = haptics)
                 }
             }
             val current = SheetTab.entries[tab]
@@ -256,3 +257,6 @@ private fun AppsPanel(state: RemoteUiState, actions: RemoteActions, shortcuts: L
     if (apps.enabled) Hint(stringResource(R.string.shortcuts_sent_hint))
     SecondaryAction(stringResource(R.string.shortcuts_edit), actions::openShortcuts, Modifier.fillMaxWidth())
 }
+
+/** Pada skala font ini ke atas tab panel bawah hanya menampilkan ikon. */
+private const val TAB_ICON_ONLY_FONT_SCALE = 1.5f

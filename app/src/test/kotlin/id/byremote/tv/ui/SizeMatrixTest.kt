@@ -94,3 +94,12 @@ class SizeMatrixScaffoldWidthTest : SizeMatrixBase() {
         assertTrue("lebar ${b.right - b.left}", b.right - b.left <= Layout.CONTENT_MAX_DP.dp)
     }
 }
+
+/** Regresi emulator: pada font 2,0 label tab terpotong; tab tetap ada dan dapat dijangkau lewat nama aksesibilitasnya. */
+@Config(sdk = [34], qualifiers = "w360dp-h640dp-xhdpi", fontScale = 2.0f)
+class SizeMatrixFont2Test : SizeMatrixBase() {
+    @Test fun sheetTabsStayReachableAtLargeFont() {
+        check(120)
+        rule.onNodeWithContentDescription(androidx.test.core.app.ApplicationProvider.getApplicationContext<android.content.Context>().getString(R.string.tab_numbers)).assertExists()
+    }
+}
