@@ -75,9 +75,11 @@ fun DpadRing(
     val haptic = LocalHapticFeedback.current
     val t = LocalTactile.current
     BoxWithConstraints(modifier, contentAlignment = Alignment.Center) {
-        val side: Dp = minOf(maxWidth, maxHeight, MAX_SIDE_DP.dp).coerceAtLeast((Sizes.DPAD_SEGMENT_MIN * 3).dp)
-        val okSize = (side.value * 0.36f).coerceAtLeast(Sizes.DPAD_OK_MIN.toFloat()).dp
-        val segment = ((side.value - okSize.value) / 2f).coerceAtLeast(Sizes.DPAD_SEGMENT_MIN.toFloat()).dp
+        // Ukuran cincin tidak pernah melebihi ruang yang tersedia (saat panel angka/media terbuka ruangnya sempit); zona mengikuti ukuran cincin
+        // supaya panah tetap di dalam bezel. Area sentuh tetap seluruh cincin (hit-test sudut), jadi segmen kecil tidak mengurangi keterjangkauan.
+        val side: Dp = minOf(maxWidth, maxHeight, MAX_SIDE_DP.dp)
+        val okSize = (side.value * 0.38f).dp
+        val segment = ((side.value - okSize.value) / 2f).dp
         Box(Modifier.size(side), contentAlignment = Alignment.Center) {
             val ringShadow = if (t.raised) Modifier.shadow(10.dp, CircleShape, clip = false, ambientColor = Color(t.shadow), spotColor = Color(t.shadow)) else Modifier
             Canvas(
@@ -96,7 +98,7 @@ fun DpadRing(
                     }
                 },
             ) {
-                drawClickpadRing(t, okSize.toPx())
+                drawClickpadRing(t, okSize.toPx(), (side.value / FULL_SIDE_DP).coerceIn(0.5f, 1f))
             }
             @Composable
             fun zone(z: DpadZone, size: Dp, dx: Dp, dy: Dp, isCenter: Boolean) {
@@ -133,7 +135,7 @@ fun DpadRing(
                 ) {
                     val lift = Modifier.graphicsLayer { translationY = TACTILE_DEPTH.toPx() * press.value * (if (isCenter && t.raised) 1f else 0f) }
                     if (z.label != null) Text(z.label, style = MaterialTheme.typography.titleMedium.copy(fontFamily = FontFamily.Monospace, letterSpacing = 1.sp), color = Color(t.okText), modifier = lift)
-                    else Icon(z.icon, null, tint = Color(t.arrow), modifier = Modifier.size(28.dp))
+                    else Icon(z.icon, null, tint = Color(t.arrow), modifier = Modifier.size(minOf(28f, size.value * 0.6f).dp))
                 }
             }
             val reach = (side.value / 2f - segment.value / 2f).dp
@@ -147,10 +149,10 @@ fun DpadRing(
 }
 
 /** Cincin klikpad Konsep A: bezel (gradien + bibir), sumur, dan tanda tick. Tick hanya hiasan (bukan target sentuh); skala berfungsi menunggu Fase 2 (UXR-201). */
-private fun DrawScope.drawClickpadRing(t: Tactile, okPx: Float) {
+private fun DrawScope.drawClickpadRing(t: Tactile, okPx: Float, k: Float) {
     val r = size.minDimension / 2f
     val c = center
-    val lip = 4.dp.toPx()
+    val lip = (4 * k).dp.toPx()
     if (t.raised) {
         val bodyR = r - lip / 2f
         drawCircle(Color(t.bezelEdge), bodyR, Offset(c.x, c.y + lip / 2f))
@@ -161,19 +163,20 @@ private fun DrawScope.drawClickpadRing(t: Tactile, okPx: Float) {
         drawCircle(Color(t.bezelTop), r)
         drawCircle(Color(t.bezelEdge), r - 1.dp.toPx(), style = Stroke(2.dp.toPx()))
     }
-    val wellR = r - 18.dp.toPx()
+    val wellR = r - (18 * k).dp.toPx()
     val well = if (t.raised) Brush.verticalGradient(listOf(Color(t.wellTop), Color(t.wellBottom)), c.y - wellR, c.y + wellR) else Brush.verticalGradient(listOf(Color(t.wellTop), Color(t.wellTop)))
     drawCircle(well, wellR, c)
     if (!t.raised) drawCircle(Color(t.bezelEdge), wellR, c, style = Stroke(1.5.dp.toPx()))
     val tick = Color(t.tick)
-    val count = 60
+    val count = if (k < 0.8f) 36 else 60
     for (i in 0 until count) {
-        val major = i % 5 == 0
+        val major = i % (count / 12) == 0
         val a = Math.toRadians(i * 360.0 / count - 90.0)
-        val r0 = wellR - 5.dp.toPx(); val r1 = r0 - (if (major) 11.dp else 7.dp).toPx()
+        val r0 = wellR - (5 * k).dp.toPx(); val r1 = r0 - ((if (major) 11 else 7) * k).dp.toPx()
         val cs = kotlin.math.cos(a).toFloat(); val sn = kotlin.math.sin(a).toFloat()
-        drawLine(tick, Offset(c.x + r0 * cs, c.y + r0 * sn), Offset(c.x + r1 * cs, c.y + r1 * sn), strokeWidth = (if (major) 2.2f else 1.5f).dp.toPx(), cap = androidx.compose.ui.graphics.StrokeCap.Round)
+        drawLine(tick, Offset(c.x + r0 * cs, c.y + r0 * sn), Offset(c.x + r1 * cs, c.y + r1 * sn), strokeWidth = ((if (major) 2.2f else 1.5f) * k).dp.toPx(), cap = androidx.compose.ui.graphics.StrokeCap.Round)
     }
 }
 
 private const val MAX_SIDE_DP = 320
+private const val FULL_SIDE_DP = 240f
