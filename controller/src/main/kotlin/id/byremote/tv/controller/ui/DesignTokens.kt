@@ -231,3 +231,16 @@ object Contrast {
     const val TEXT_HC_MIN = 7.0
     const val ICON_HC_MIN = 4.5
 }
+
+/** Tata letak adaptif (HP kecil, HP lanskap, lipat, tablet). Murni agar bisa diuji di JVM. */
+object Layout {
+    /** Lebar maksimal isi layar sekunder dan onboarding; di atasnya isi dipusatkan. */
+    const val CONTENT_MAX_DP = 640
+    /** Lebar maksimal kolom Remote satu panel (tablet potret): remote fisik tidak melebar. */
+    const val REMOTE_COLUMN_MAX_DP = 560
+    /** Lebar maksimal Remote dua panel. */
+    const val REMOTE_TWO_PANE_MAX_DP = 1040
+    const val TWO_PANE_MIN_WIDTH_DP = 600
+    /** Dua panel (kontrol kiri, panel angka/ketik kanan) hanya bila lebar cukup dan bentuknya melebar. */
+    fun twoPane(widthDp: Float, heightDp: Float): Boolean = widthDp >= TWO_PANE_MIN_WIDTH_DP && widthDp >= heightDp * 1.15f
+}

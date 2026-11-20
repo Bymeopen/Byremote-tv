@@ -25,6 +25,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.height
@@ -115,7 +116,7 @@ fun KindScreen(
 ) {
     var selected by rememberSaveable { mutableStateOf(0) }
     val current = cards.getOrNull(selected) ?: return
-    Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing).padding(horizontal = Spacing.L.dp)) {
+    androidx.compose.foundation.layout.Box(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing), contentAlignment = androidx.compose.ui.Alignment.TopCenter) { Column(Modifier.fillMaxSize().widthIn(max = id.byremote.tv.controller.ui.Layout.CONTENT_MAX_DP.dp).padding(horizontal = Spacing.L.dp)) {
         Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(Spacing.M.dp)) {
             if (onBack != null) KeyButton(null, stringResource(R.string.cd_back), BackIcon, true, onBack, {}, height = Sizes.MIN_TOUCH.dp)
             else Spacer(Modifier.height(Spacing.XL.dp))
@@ -134,6 +135,7 @@ fun KindScreen(
             FooterLink(stringResource(R.string.kind_about_short), onAbout)
         }
         onDemo?.let { FooterLink(stringResource(R.string.demo_start), it) } // hanya build debug
+    }
     }
 }
 
@@ -242,7 +244,7 @@ fun PairingScreen(
     tvName: String, code: String, error: PairingFailure?, connectionLost: Boolean, busy: Boolean,
     onKey: (Char) -> Unit, onBackspace: () -> Unit, onSubmit: () -> Unit, onCancel: () -> Unit, retryable: Boolean = false, onRetry: () -> Unit = {},
 ) {
-    Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing).padding(horizontal = Spacing.L.dp)) {
+    androidx.compose.foundation.layout.Box(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing), contentAlignment = androidx.compose.ui.Alignment.TopCenter) { Column(Modifier.fillMaxSize().widthIn(max = id.byremote.tv.controller.ui.Layout.CONTENT_MAX_DP.dp).padding(horizontal = Spacing.L.dp)) {
         Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(Spacing.M.dp)) {
             KeyButton(null, stringResource(R.string.cd_back), BackIcon, true, onCancel, {}, height = Sizes.MIN_TOUCH.dp)
             StepHeader(3, 3, stringResource(R.string.pair_headline), stringResource(R.string.pair_sub, tvName))
@@ -278,6 +280,7 @@ fun PairingScreen(
         // Sesi berakhir (koneksi hilang / TV menolak sebelum ada kode): keypad tidak berguna, tawarkan "Coba lagi".
         if (retryable) PrimaryAction(stringResource(R.string.action_retry), onRetry, Modifier.padding(vertical = Spacing.S.dp))
         else PrimaryAction(stringResource(if (busy) R.string.pair_connecting else R.string.action_pair), onSubmit, Modifier.padding(vertical = Spacing.S.dp), enabled = !busy && code.length == 6)
+    }
     }
 }
 

@@ -2,6 +2,7 @@ package id.byremote.tv.controller.ui
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 class DesignTokensTest {
@@ -118,5 +119,16 @@ class DesignTokensTest {
 }
 
 class MessageDurationTest {
-    @kotlin.test.Test fun messageIsOneSecond() { kotlin.test.assertEquals(1_000L, Motion.MESSAGE_MS) }
+    @Test fun messageIsOneSecond() { assertEquals(1_000L, Motion.MESSAGE_MS) }
+}
+
+class LayoutTest {
+    @Test fun twoPaneOnlyWhenWideAndLandscape() {
+        assertTrue(Layout.twoPane(891f, 411f))
+        assertTrue(Layout.twoPane(1280f, 800f))
+        assertFalse(Layout.twoPane(411f, 891f))
+        assertFalse(Layout.twoPane(800f, 1280f))
+        assertFalse(Layout.twoPane(600f, 600f))
+        assertFalse(Layout.twoPane(568f, 320f)) // lebar < 600: tetap satu panel
+    }
 }

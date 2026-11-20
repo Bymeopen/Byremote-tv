@@ -14,6 +14,9 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
+import id.byremote.tv.controller.ui.Layout
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
@@ -102,14 +105,16 @@ fun RemoteScreen(
 ) {
     val keyH = settings.keyHeightDp().dp
     LaunchedEffect(imeRequestTick) { if (imeRequestTick > 0) sheetModel.onImeShowRequest() }
-    BoxWithConstraints(modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing).imePadding()) {
+    BoxWithConstraints(modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing).imePadding(), contentAlignment = Alignment.TopCenter) {
+        val twoPane = Layout.twoPane(maxWidth.value, maxHeight.value)
+        val width = if (twoPane) Layout.REMOTE_TWO_PANE_MAX_DP.dp else Layout.REMOTE_COLUMN_MAX_DP.dp
         // Panel bawah maksimal separuh layar, tetapi D-pad dipertahankan di ukuran standar: panel yang menyempit (isinya digulir), bukan D-pad yang mengecil.
-        val maxSheet = (maxHeight - REMOTE_FIXED_ROWS_DP.dp - DPAD_STANDARD_DP.dp).coerceAtLeast(SHEET_MIN_DP.dp).coerceAtMost(maxHeight * 0.5f)
+        val maxSheet = if (twoPane) maxHeight else (maxHeight - REMOTE_FIXED_ROWS_DP.dp - DPAD_STANDARD_DP.dp).coerceAtLeast(SHEET_MIN_DP.dp).coerceAtMost(maxHeight * 0.5f)
         // Layar pendek (lanskap ponsel) atau font sangat besar: semua kontrol punya tinggi tetap, jadi seluruh kolom digulir dan area D-pad diberi tinggi tetap.
         // Tanpa ini D-pad (minimal 192 dp) menimpa baris di bawahnya.
-        val compact = maxHeight < COMPACT_HEIGHT_DP.dp || LocalDensity.current.fontScale >= COMPACT_FONT_SCALE
-        val columnModifier = Modifier.fillMaxSize().let { if (compact) it.verticalScroll(rememberScrollState()) else it }.padding(horizontal = Spacing.L.dp)
-        Column(columnModifier, verticalArrangement = Arrangement.spacedBy(Spacing.S.dp)) {
+        // Satu panel: kompak (gulir) bila baris tetap + D-pad minimum + panel minimum tidak muat. Dua panel: bila kolom kontrol kiri tidak muat.
+        val compact = maxHeight < (if (twoPane) COMPACT_HEIGHT_DP else REMOTE_FIXED_ROWS_DP + DPAD_MIN_DP + SHEET_MIN_DP).dp || LocalDensity.current.fontScale >= COMPACT_FONT_SCALE
+        val controls: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit = {
             TopBar(tvName, state, settings, actions)
             // Satu slot berukuran tetap untuk banner/aplikasi aktif/petunjuk IR: D-pad tidak menyusut dan tombol tidak bergeser saat koneksi naik-turun.
             Box(Modifier.fillMaxWidth().heightIn(min = Sizes.MIN_TOUCH.dp), contentAlignment = Alignment.CenterStart) {
@@ -126,7 +131,7 @@ fun RemoteScreen(
                     state.currentApp != null -> Text(stringResource(R.string.info_current_app, state.currentApp.orEmpty()), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
-            Box((if (compact) Modifier.height(DPAD_AREA_COMPACT_DP.dp) else Modifier.weight(1f).heightIn(min = DPAD_STANDARD_DP.dp)).fillMaxWidth()) {
+            Box((if (compact) Modifier.height(DPAD_AREA_COMPACT_DP.dp) else Modifier.weight(1f).heightIn(min = DPAD_MIN_DP.dp)).fillMaxWidth()) {
                 if (nav == NavMode.DPAD) Dpad(state, settings, actions, Modifier.fillMaxSize()) else TouchpadSurface(settings, mouseMode = false, actions = actions, modifier = Modifier.fillMaxSize())
                 Row(Modifier.align(Alignment.TopEnd).padding(Spacing.S.dp), horizontalArrangement = Arrangement.spacedBy(Spacing.S.dp)) {
                     // Touchpad layar penuh (dan mode mouse HID) hanya terjangkau dari sini; tanpa tombol ini layar itu tidak punya pintu masuk.
@@ -139,7 +144,21 @@ fun RemoteScreen(
             }
             SystemRow(state, settings, actions, keyH)
             VolumeRow(state, settings, actions, keyH)
-            KeyboardSheet(sheetModel, state, actions, settings.haptics, networkFieldRequested, maxSheet, Modifier.fillMaxWidth(), positionTick = imeRequestTick, shortcuts = shortcuts)
+        }
+        val sheet: @Composable (Modifier) -> Unit = { m ->
+            KeyboardSheet(sheetModel, state, actions, settings.haptics, networkFieldRequested, maxSheet, m.fillMaxWidth(), positionTick = imeRequestTick, shortcuts = shortcuts)
+        }
+        val scrolling = Modifier.fillMaxHeight().let { if (compact) it.verticalScroll(rememberScrollState()) else it }
+        if (twoPane) {
+            Row(Modifier.widthIn(max = width).fillMaxSize().padding(horizontal = Spacing.L.dp), horizontalArrangement = Arrangement.spacedBy(Spacing.L.dp)) {
+                Column(scrolling.weight(1f), verticalArrangement = Arrangement.spacedBy(Spacing.S.dp), content = controls)
+                Column(Modifier.weight(1f).fillMaxHeight().verticalScroll(rememberScrollState())) { sheet(Modifier) }
+            }
+        } else {
+            Column(scrolling.widthIn(max = width).fillMaxWidth().padding(horizontal = Spacing.L.dp), verticalArrangement = Arrangement.spacedBy(Spacing.S.dp)) {
+                controls()
+                sheet(Modifier)
+            }
         }
     }
 }
@@ -226,3 +245,5 @@ private const val DPAD_STANDARD_DP = 232
 /** Perkiraan tinggi baris tetap di atas dan di bawah D-pad (bilah atas, slot info, sistem, volume, jarak). */
 private const val REMOTE_FIXED_ROWS_DP = 300
 private const val SHEET_MIN_DP = 200
+/** D-pad tidak lebih kecil dari ini di layar satu panel (di bawahnya seluruh kolom digulir). */
+private const val DPAD_MIN_DP = 160
