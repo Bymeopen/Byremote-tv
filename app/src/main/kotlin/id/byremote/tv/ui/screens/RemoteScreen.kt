@@ -104,7 +104,7 @@ fun RemoteScreen(
     LaunchedEffect(imeRequestTick) { if (imeRequestTick > 0) sheetModel.onImeShowRequest() }
     BoxWithConstraints(modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing).imePadding()) {
         // Panel bawah maksimal separuh layar, tetapi D-pad dipertahankan di ukuran standar: panel yang menyempit (isinya digulir), bukan D-pad yang mengecil.
-        val maxSheet = (maxHeight - REMOTE_FIXED_ROWS_DP.dp - DPAD_STANDARD_DP.dp).coerceIn(SHEET_MIN_DP.dp, maxHeight * 0.5f)
+        val maxSheet = (maxHeight - REMOTE_FIXED_ROWS_DP.dp - DPAD_STANDARD_DP.dp).coerceAtLeast(SHEET_MIN_DP.dp).coerceAtMost(maxHeight * 0.5f)
         // Layar pendek (lanskap ponsel) atau font sangat besar: semua kontrol punya tinggi tetap, jadi seluruh kolom digulir dan area D-pad diberi tinggi tetap.
         // Tanpa ini D-pad (minimal 192 dp) menimpa baris di bawahnya.
         val compact = maxHeight < COMPACT_HEIGHT_DP.dp || LocalDensity.current.fontScale >= COMPACT_FONT_SCALE
