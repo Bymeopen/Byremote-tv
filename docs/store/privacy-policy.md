@@ -22,7 +22,7 @@
 | BLUETOOTH_CONNECT (BLUETOOTH, BLUETOOTH_ADMIN hanya Android 11 ke bawah) | Menyambung sebagai remote Bluetooth ke TV yang sudah dipasangkan |
 | TRANSMIT_IR | Mengirim kode inframerah dari pemancar IR HP |
 | RECORD_AUDIO | Perintah suara, hanya saat tombol Suara ditahan |
-| FOREGROUND_SERVICE, FOREGROUND_SERVICE_CONNECTED_DEVICE | Menjaga koneksi ke TV selama remote dipakai (ada notifikasi dengan tombol Putuskan) |
+| FOREGROUND_SERVICE, FOREGROUND_SERVICE_CONNECTED_DEVICE | Menjaga koneksi ke TV selama remote dipakai (selalu ada notifikasi; tombol aksi cepat pada notifikasi bersifat opsional di Pengaturan) |
 | POST_NOTIFICATIONS | Menampilkan notifikasi layanan di atas |
 
 Aplikasi tidak meminta izin lokasi, kontak, penyimpanan, kamera, telepon, SMS, aksesibilitas, atau tampilan di atas aplikasi lain.
