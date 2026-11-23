@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Tanpa lalu lintas teks-biasa. Koneksi ke TV memakai TLS dengan pin sertifikat sendiri (driver-atv), bukan trust store sistem; berkas ini membuat kebijakan eksplisit dan terbaca pemindai. -->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="false">
+        <trust-anchors>
+            <certificates src="system" />
+        </trust-anchors>
+    </base-config>
+</network-security-config>

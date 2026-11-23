@@ -36,8 +36,28 @@ android {
     // Database IR (ir-db/) ikut dikemas sebagai aset; path di app: tv/<Merek>/<berkas>.ir
     sourceSets.getByName("main").assets.srcDir("$rootDir/ir-db")
 
+    // Build debug/uji memakai keystore proyek yang tetap (signing/README.md) supaya tanda tangan sama di mesin mana pun dan HP bisa memperbarui tanpa mencopot.
+    // Rilis hanya ditandatangani bila kunci pemilik diberikan lewat lingkungan; kunci rilis TIDAK ada di repositori.
+    signingConfigs {
+        getByName("debug") {
+            storeFile = rootProject.file("signing/debug.keystore"); storePassword = "android"; keyAlias = "androiddebugkey"; keyPassword = "android"
+        }
+        val releaseStore = System.getenv("BYREMOTE_KEYSTORE")
+        if (!releaseStore.isNullOrBlank()) {
+            create("release") {
+                storeFile = file(releaseStore)
+                storePassword = System.getenv("BYREMOTE_KEYSTORE_PASSWORD")
+                keyAlias = System.getenv("BYREMOTE_KEY_ALIAS")
+                keyPassword = System.getenv("BYREMOTE_KEY_PASSWORD")
+                enableV2Signing = true
+                enableV3Signing = true // memungkinkan rotasi kunci di masa depan tanpa memutus pembaruan
+            }
+        }
+    }
+
     buildTypes {
         release {
+            signingConfigs.findByName("release")?.let { signingConfig = it }
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")

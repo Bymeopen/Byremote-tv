@@ -7,3 +7,5 @@ kode pairing, teks ketikan, atau audio).
 Cakupan: pin sertifikat TV (TOFU), penyimpanan kunci klien, pengecualian backup, izin. Di luar cakupan:
 kerentanan pada firmware TV.
 Tidak ada jaminan waktu respons; pemelihara bekerja paruh waktu.
+
+Postur keamanan, pemicu deteksi yang dihindari, dan batasnya: `docs/security-posture.md`. Tanda tangan APK: `signing/README.md`.

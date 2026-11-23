@@ -106,7 +106,7 @@
  {
   "id": "ui-compact-scroll",
   "file": "app/src/main/kotlin/id/byremote/tv/ui/screens/RemoteScreen.kt",
-  "from": "val compact = maxHeight < COMPACT_HEIGHT_DP.dp || LocalDensity.current.fontScale >= COMPACT_FONT_SCALE",
+  "from": "val compact = maxHeight < (if (twoPane) COMPACT_HEIGHT_DP else REMOTE_FIXED_ROWS_DP + DPAD_MIN_DP + SHEET_MIN_DP).dp || LocalDensity.current.fontScale >= COMPACT_FONT_SCALE",
   "to": "val compact = false",
   "task": ":app:testDebugUnitTest",
   "note": "U-04: layar pendek tidak digulir"

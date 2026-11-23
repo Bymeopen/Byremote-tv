@@ -16,6 +16,7 @@ gate() { # judul perintah...
 }
 gate "Izin APK rilis cocok PRD §11"                        "$here/check-permissions.sh" "$rel"
 gate "Manifest: backup dikecualikan, tidak debuggable, komponen exported"  python3 "$here/check-manifest.py" "$rel"
+gate "Tanda tangan APK debug valid (kunci proyek)"  "$here/verify-signing.sh" "$dbg"
 gate "R8 tidak membuang field protobuf; nama tidak diaburkan"  python3 "$here/check-r8-proto.py" "$dbg" "$rel"
 gate "Ukuran APK rilis (batas keras 8 MB dan baseline +10%)"   "$here/check-apk-size.sh" "$rel"
 gate "Lisensi dependensi runtime + NOTICE"                 python3 "$here/check-licenses.py"
