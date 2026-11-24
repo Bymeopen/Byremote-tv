@@ -24,3 +24,9 @@ Kartu `radius 26 dp` di atas latar tonal, margin 16 dp; baris tinggi ≥64 dp; k
 
 ## Belum diputuskan
 Berapa tema yang dikirim, nama final, dan apakah daftar Tema di Pengaturan (kini Sistem/Terang/Graphite) bertambah. Menambah tema memengaruhi token (`Palette`), uji kontras, dan label.
+
+## Status penerapan (24 November 2026)
+Lima tema (Biru terang, Biru gelap, Krem, Zamrud, Senja) sudah masuk aplikasi sebagai pilihan tambahan di Pengaturan, di samping Sistem, Terang, dan Graphite yang sudah ada. Tema kontras tinggi tidak dijadikan tema: kontras tinggi tetap sakelar terpisah yang menimpa tema mana pun.
+- Kode: `controller/.../ui/Themes.kt` (skema Material + palet taktil turunan), `ThemeMode` bertambah, `ByremoteTheme` memakai `Themes`, pemilih tema di `Secondary.kt`.
+- Yang diterapkan hanya WARNA tema. Tata letak baris Pengaturan (kotak ikon berwarna per baris) pada mockup belum diterapkan; layar Pengaturan masih memakai komponen yang ada.
+- Nilai tema di aplikasi sedikit lebih gelap daripada mockup pada aksen terang (Krem `#B8431A`, Zamrud `#0B7F58`) dan teks sekunder, supaya lulus kontras (`ThemesTest`).

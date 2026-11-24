@@ -74,8 +74,8 @@
  {
   "id": "ui-highcontrast-theme",
   "file": "app/src/main/kotlin/id/byremote/tv/ui/theme/Theme.kt",
-  "from": "paletteFor(dark, settings.highContrast)",
-  "to": "paletteFor(dark, false)",
+  "from": "Themes.scheme(settings.theme, dark, settings.highContrast)",
+  "to": "Themes.scheme(settings.theme, dark, false)",
   "task": ":app:testDebugUnitTest",
   "note": "U-02: sakelar kontras tinggi tak berefek"
  },

@@ -2,6 +2,15 @@ package id.byremote.tv.ui.screens
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.ui.graphics.drawscope.clipRect
+import id.byremote.tv.ui.components.CheckIcon
+import id.byremote.tv.controller.ui.Radius
+import id.byremote.tv.controller.ui.Themes
+import id.byremote.tv.controller.ui.Palette
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -186,6 +195,68 @@ private fun <T> ChoiceRow(title: String, options: List<Pair<T, String>>, selecte
     }
 }
 
+/** Nama tema untuk pemilih dan label aksesibilitas. */
+@Composable
+private fun themeName(m: ThemeMode): String = stringResource(when (m) {
+    ThemeMode.SYSTEM -> R.string.theme_system; ThemeMode.LIGHT -> R.string.theme_light; ThemeMode.DARK -> R.string.theme_dark
+    ThemeMode.BLUE_LIGHT -> R.string.theme_blue_light; ThemeMode.BLUE_DARK -> R.string.theme_blue_dark; ThemeMode.CREAM -> R.string.theme_cream
+    ThemeMode.EMERALD -> R.string.theme_emerald; ThemeMode.DUSK -> R.string.theme_dusk
+})
+
+/** Pemilih tema: kotak dua kolom dengan pratinjau warna (latar, permukaan, aksen). Dipilih = garis tebal beraksen + tanda centang. */
+@Composable
+private fun ThemePicker(title: String, selected: ThemeMode, onSelect: (ThemeMode) -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(Spacing.S.dp), modifier = Modifier.padding(vertical = Spacing.XS.dp)) {
+        Text(title, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
+        for (pair in ThemeMode.entries.chunked(2)) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.S.dp)) {
+                for (m in pair) ThemeChip(m, themeName(m), m == selected, onSelect, Modifier.weight(1f))
+                if (pair.size == 1) androidx.compose.foundation.layout.Spacer(Modifier.weight(1f))
+            }
+        }
+    }
+}
+
+@Composable
+private fun ThemeChip(mode: ThemeMode, name: String, selected: Boolean, onSelect: (ThemeMode) -> Unit, modifier: Modifier) {
+    val shape = androidx.compose.foundation.shape.RoundedCornerShape(Radius.MEDIUM.dp)
+    val accent = MaterialTheme.colorScheme.primary
+    Row(
+        modifier.heightIn(min = Sizes.MIN_TOUCH.dp).clip(shape)
+            .border(if (selected) 2.dp else 1.dp, if (selected) accent else MaterialTheme.colorScheme.outlineVariant, shape)
+            .selectable(selected = selected, role = androidx.compose.ui.semantics.Role.RadioButton, onClick = { onSelect(mode) })
+            .padding(horizontal = Spacing.S.dp, vertical = Spacing.XS.dp),
+        verticalAlignment = androidx.compose.ui.Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.S.dp),
+    ) {
+        ThemeSwatch(mode)
+        Text(name, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurface, maxLines = 2, modifier = Modifier.weight(1f))
+        if (selected) androidx.compose.material3.Icon(CheckIcon, null, tint = accent, modifier = Modifier.size(18.dp))
+    }
+}
+
+/** Tiga lingkaran bertumpuk (latar, permukaan, aksen) dengan batas tipis agar warna terang tetap terlihat; Sistem = setengah terang, setengah gelap. */
+@Composable
+private fun ThemeSwatch(mode: ThemeMode) {
+    val edge = MaterialTheme.colorScheme.outline
+    androidx.compose.foundation.Canvas(Modifier.size(width = 44.dp, height = 24.dp)) {
+        val r = size.height / 2f; val step = r * 0.95f
+        fun dot(i: Int, c: androidx.compose.ui.graphics.Color) {
+            val cx = r + step * i
+            drawCircle(c, r - 0.5.dp.toPx(), androidx.compose.ui.geometry.Offset(cx, r))
+            drawCircle(edge.copy(alpha = 0.6f), r - 0.5.dp.toPx(), androidx.compose.ui.geometry.Offset(cx, r), style = androidx.compose.ui.graphics.drawscope.Stroke(1.dp.toPx()))
+        }
+        if (mode == ThemeMode.SYSTEM) {
+            val l = androidx.compose.ui.graphics.Color(Palette.LIGHT.background); val d = androidx.compose.ui.graphics.Color(Palette.DARK.background)
+            dot(0, l)
+            clipRect(left = r, top = 0f, right = r * 2f, bottom = size.height) { drawCircle(d, r - 0.5.dp.toPx(), androidx.compose.ui.geometry.Offset(r, r)) }
+            dot(1, androidx.compose.ui.graphics.Color(Palette.LIGHT.surface)); dot(2, androidx.compose.ui.graphics.Color(Palette.DARK.surface))
+        } else {
+            val (bg, surface, primary) = Themes.preview(mode)
+            dot(0, androidx.compose.ui.graphics.Color(bg)); dot(1, androidx.compose.ui.graphics.Color(surface)); dot(2, androidx.compose.ui.graphics.Color(primary))
+        }
+    }
+}
+
 @Composable
 fun SettingsScreen(settings: Settings, channels: List<ChannelSwitch>, onChange: (Settings) -> Unit, onChannel: (ChannelType, Boolean) -> Unit, onForgetAll: () -> Unit, onAbout: () -> Unit, onLog: () -> Unit, onBack: () -> Unit, onDemo: (() -> Unit)? = null) {
     var confirm by rememberSaveable { mutableStateOf(false) }
@@ -203,7 +274,7 @@ fun SettingsScreen(settings: Settings, channels: List<ChannelSwitch>, onChange: 
         GroupCard { SwitchRow(stringResource(R.string.set_notification_actions), settings.notificationActions, { onChange(settings.copy(notificationActions = it)) }, stringResource(R.string.set_notification_actions_sub)) }
         SectionLabel(stringResource(R.string.set_display))
         GroupCard {
-            ChoiceRow(stringResource(R.string.set_theme), listOf(ThemeMode.SYSTEM to stringResource(R.string.theme_system), ThemeMode.LIGHT to stringResource(R.string.theme_light), ThemeMode.DARK to stringResource(R.string.theme_dark)), settings.theme) { onChange(settings.copy(theme = it)) }
+            ThemePicker(stringResource(R.string.set_theme), settings.theme) { onChange(settings.copy(theme = it)) }
             ChoiceRow(stringResource(R.string.set_button_size), listOf(ButtonSize.STANDARD to stringResource(R.string.size_standard), ButtonSize.LARGE to stringResource(R.string.size_large)), settings.buttonSize) { onChange(settings.copy(buttonSize = it)) }
             SwitchRow(stringResource(R.string.set_high_contrast), settings.highContrast, { onChange(settings.copy(highContrast = it)) })
         }

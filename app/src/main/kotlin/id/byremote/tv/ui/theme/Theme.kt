@@ -20,8 +20,7 @@ import androidx.compose.ui.unit.sp
 import id.byremote.tv.controller.ui.Radius
 import id.byremote.tv.controller.ui.Scheme
 import id.byremote.tv.controller.ui.TactilePalette
-import id.byremote.tv.controller.ui.tactileFor
-import id.byremote.tv.controller.ui.paletteFor
+import id.byremote.tv.controller.ui.Themes
 import id.byremote.tv.controller.ui.Settings
 import id.byremote.tv.controller.ui.ThemeMode
 import id.byremote.tv.controller.ui.TypeScale
@@ -83,11 +82,18 @@ val LocalTactile = staticCompositionLocalOf { TactilePalette.LIGHT }
 
 @Composable
 fun ByremoteTheme(settings: Settings, content: @Composable () -> Unit) {
-    val dark = when (settings.theme) { ThemeMode.SYSTEM -> isSystemInDarkTheme(); ThemeMode.LIGHT -> false; ThemeMode.DARK -> true }
-    val s = paletteFor(dark, settings.highContrast)
+    val dark = Themes.isDark(settings.theme, isSystemInDarkTheme())
+    val s = Themes.scheme(settings.theme, dark, settings.highContrast)
+    // Ikon status bar dan bilah navigasi mengikuti tema yang dipilih, bukan mode sistem (tema gelap di ponsel terang tidak boleh berikon gelap di atas gelap).
+    val view = androidx.compose.ui.platform.LocalView.current
+    if (!view.isInEditMode) androidx.compose.runtime.SideEffect {
+        val window = (view.context as? android.app.Activity)?.window ?: return@SideEffect
+        val c = androidx.core.view.WindowCompat.getInsetsController(window, view)
+        c.isAppearanceLightStatusBars = !dark; c.isAppearanceLightNavigationBars = !dark
+    }
     androidx.compose.runtime.CompositionLocalProvider(
         LocalStatusColors provides StatusColors(s.success.c(), s.warning.c()),
-        LocalTactile provides tactileFor(dark, settings.highContrast),
+        LocalTactile provides Themes.tactile(settings.theme, dark, settings.highContrast),
     ) {
         MaterialTheme(colorScheme = s.toMaterial(dark), typography = Type, shapes = AppShapes, content = content)
     }

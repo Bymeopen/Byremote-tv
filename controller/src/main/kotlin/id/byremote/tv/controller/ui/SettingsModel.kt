@@ -1,6 +1,7 @@
 package id.byremote.tv.controller.ui
 
-enum class ThemeMode { SYSTEM, LIGHT, DARK }
+/** Tema warna. SYSTEM mengikuti mode gelap sistem (Terang/Graphite). Urutan = urutan tampil di pemilih tema. */
+enum class ThemeMode { SYSTEM, LIGHT, DARK, BLUE_LIGHT, BLUE_DARK, CREAM, EMERALD, DUSK }
 enum class ButtonSize { STANDARD, LARGE }
 enum class NavMode { DPAD, TOUCHPAD }
 

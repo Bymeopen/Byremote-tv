@@ -50,6 +50,7 @@ import id.byremote.tv.ui.screens.PickerTv
 import id.byremote.tv.ui.screens.ProbeUi
 import id.byremote.tv.ui.screens.SettingsScreen
 import id.byremote.tv.ui.screens.TvPickerScreen
+import id.byremote.tv.controller.ui.ThemeMode
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -289,8 +290,33 @@ class SecondaryScreensTest {
     @Test fun settingsLargeButtonSizeIsReported() {
         var last: Settings? = null
         rule.setContent { Themed { SettingsScreen(Settings(), emptyList(), { last = it }, { _, _ -> }, {}, {}, {}, {}) } }
-        rule.onNodeWithText(str(R.string.size_large)).performClick()
+        rule.onNodeWithText(str(R.string.size_large)).performScrollTo().performClick() // di bawah lipatan sejak pemilih tema bertambah
         assertEquals(ButtonSize.LARGE, last?.buttonSize)
+    }
+
+    private val themeNames = mapOf(
+        ThemeMode.SYSTEM to R.string.theme_system, ThemeMode.LIGHT to R.string.theme_light, ThemeMode.DARK to R.string.theme_dark,
+        ThemeMode.BLUE_LIGHT to R.string.theme_blue_light, ThemeMode.BLUE_DARK to R.string.theme_blue_dark, ThemeMode.CREAM to R.string.theme_cream,
+        ThemeMode.EMERALD to R.string.theme_emerald, ThemeMode.DUSK to R.string.theme_dusk,
+    )
+
+    @Test fun themePickerListsEveryThemeAndMarksTheCurrentOne() {
+        rule.setContent { Themed { SettingsScreen(Settings(theme = ThemeMode.EMERALD), emptyList(), {}, { _, _ -> }, {}, {}, {}, {}) } }
+        assertEquals(ThemeMode.entries.toSet(), themeNames.keys) // tema baru wajib punya nama
+        for ((_, res) in themeNames) rule.onNodeWithText(str(res)).performScrollTo().assertExists()
+        rule.onNodeWithText(str(R.string.theme_emerald)).assertIsSelected()
+        rule.onNodeWithText(str(R.string.theme_cream)).assertIsNotSelected()
+    }
+
+    @Test fun pickingEachThemeUpdatesSelectionAndKeepsOtherSettings() {
+        val current = androidx.compose.runtime.mutableStateOf(Settings(theme = ThemeMode.SYSTEM, haptics = false))
+        rule.setContent { Themed { SettingsScreen(current.value, emptyList(), { current.value = it }, { _, _ -> }, {}, {}, {}, {}) } }
+        for ((mode, res) in themeNames) {
+            rule.onNodeWithText(str(res)).performScrollTo().performClick()
+            rule.waitForIdle()
+            org.junit.Assert.assertEquals("pilih $mode", mode, current.value.theme); org.junit.Assert.assertFalse(current.value.haptics)
+            rule.onNodeWithText(str(res)).assertIsSelected()
+        }
     }
 
     @Test fun forgetAllAsksForConfirmation() {

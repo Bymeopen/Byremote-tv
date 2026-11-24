@@ -222,6 +222,11 @@
     <string name="theme_system">System</string>
     <string name="theme_light">Light</string>
     <string name="theme_dark">Graphite</string>
+    <string name="theme_blue_light">Light blue</string>
+    <string name="theme_blue_dark">Dark blue</string>
+    <string name="theme_cream">Cream</string>
+    <string name="theme_emerald">Emerald</string>
+    <string name="theme_dusk">Dusk</string>
     <string name="set_button_size">Button size</string>
     <string name="size_standard">Standard</string>
     <string name="size_large">Large</string>

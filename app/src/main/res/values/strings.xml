@@ -222,6 +222,11 @@
     <string name="theme_system">Sistem</string>
     <string name="theme_light">Terang</string>
     <string name="theme_dark">Graphite</string>
+    <string name="theme_blue_light">Biru terang</string>
+    <string name="theme_blue_dark">Biru gelap</string>
+    <string name="theme_cream">Krem</string>
+    <string name="theme_emerald">Zamrud</string>
+    <string name="theme_dusk">Senja</string>
     <string name="set_button_size">Ukuran tombol</string>
     <string name="size_standard">Standar</string>
     <string name="size_large">Besar</string>
