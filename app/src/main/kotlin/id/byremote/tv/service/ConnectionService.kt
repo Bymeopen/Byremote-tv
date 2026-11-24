@@ -81,9 +81,9 @@ class ConnectionService : Service() {
         false
     }
 
-    private fun action(label: Int, action: String, code: Int): Notification.Action =
+    private fun action(icon: Int, label: Int, action: String, code: Int): Notification.Action =
         Notification.Action.Builder(
-            android.graphics.drawable.Icon.createWithResource(this, android.R.drawable.ic_media_play), getString(label), servicePending(action, code),
+            android.graphics.drawable.Icon.createWithResource(this, icon), getString(label), servicePending(action, code),
         ).build()
 
     private fun servicePending(action: String, code: Int) =
@@ -91,7 +91,7 @@ class ConnectionService : Service() {
 
     private fun buildNotification(): Notification =
         Notification.Builder(this, CHANNEL_ID)
-            .setSmallIcon(android.R.drawable.ic_media_play)
+            .setSmallIcon(R.drawable.ic_stat_remote)
             .setContentTitle(getString(R.string.notif_title))
             .setContentText(getString(R.string.notif_text))
             .setOngoing(true)
@@ -99,11 +99,11 @@ class ConnectionService : Service() {
             .apply {
                 // Keputusan pemilik (ADR 0006): tombol Vol±/Play mati default; "Putuskan" selalu ada.
                 if (SettingsStore(this@ConnectionService).load().notificationActions) {
-                    addAction(action(R.string.action_vol_down, ACTION_VOL_DOWN, 1))
-                    addAction(action(R.string.action_vol_up, ACTION_VOL_UP, 2))
-                    addAction(action(R.string.action_play_pause, ACTION_PLAY_PAUSE, 3))
+                    addAction(action(R.drawable.ic_action_vol_down, R.string.action_vol_down, ACTION_VOL_DOWN, 1))
+                    addAction(action(R.drawable.ic_action_vol_up, R.string.action_vol_up, ACTION_VOL_UP, 2))
+                    addAction(action(R.drawable.ic_action_play_pause, R.string.action_play_pause, ACTION_PLAY_PAUSE, 3))
                 }
-                addAction(action(R.string.action_disconnect, ACTION_STOP, 4))
+                addAction(action(R.drawable.ic_action_disconnect, R.string.action_disconnect, ACTION_STOP, 4))
             }
             .build()
 

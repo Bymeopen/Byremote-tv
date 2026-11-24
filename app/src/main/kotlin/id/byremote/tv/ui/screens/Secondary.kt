@@ -4,6 +4,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.ui.graphics.drawscope.clipRect
 import id.byremote.tv.ui.components.CheckIcon
+import id.byremote.tv.ui.components.AppLogo
 import id.byremote.tv.controller.ui.Radius
 import id.byremote.tv.controller.ui.Themes
 import id.byremote.tv.controller.ui.Palette
@@ -307,8 +308,13 @@ fun channelName(t: ChannelType): Int = when (t) { ChannelType.REMOTE_V2 -> R.str
 @Composable
 fun AboutScreen(versionName: String, onBack: () -> Unit) {
     ScreenScaffold(stringResource(R.string.about_title), onBack) {
-        Text(stringResource(R.string.app_name), style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onSurface)
-        Text(stringResource(R.string.about_version, versionName), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.M.dp)) {
+            AppLogo(72.dp)
+            Column {
+                Text(stringResource(R.string.app_name), style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onSurface)
+                Text(stringResource(R.string.about_version, versionName), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
         SectionLabel(stringResource(R.string.about_sec_privacy))
         GroupCard {
             ListRow(stringResource(R.string.about_privacy))

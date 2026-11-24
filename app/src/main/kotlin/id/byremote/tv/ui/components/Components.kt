@@ -36,6 +36,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
@@ -389,5 +390,19 @@ fun ListRow(
             texts(Modifier.weight(1f))
             trailing?.invoke()
         }
+    }
+}
+
+
+/** Logo aplikasi (lapisan latar + depan ikon peluncur, dipotong ke area terlihat 72/108 lalu dibulatkan). Dekoratif: nama aplikasi tertulis di sebelahnya. */
+@Composable
+fun AppLogo(size: androidx.compose.ui.unit.Dp, modifier: Modifier = Modifier) {
+    androidx.compose.foundation.layout.Box(
+        modifier.size(size).clip(androidx.compose.foundation.shape.RoundedCornerShape(size * 0.24f)),
+        contentAlignment = Alignment.Center,
+    ) {
+        val full = size * (108f / 72f)
+        androidx.compose.foundation.Image(androidx.compose.ui.res.painterResource(id.byremote.tv.R.drawable.ic_launcher_background), null, Modifier.requiredSize(full))
+        androidx.compose.foundation.Image(androidx.compose.ui.res.painterResource(id.byremote.tv.R.drawable.ic_launcher_foreground), null, Modifier.requiredSize(full))
     }
 }
