@@ -1,0 +1,39 @@
+<!doctype html><html lang="id"><head><meta charset="utf-8"><title>Konsep logo Byremote</title>
+<style>
+body{margin:0;background:#E9EBEF;font-family:Inter,Roboto,Arial,sans-serif;color:#222;width:1560px}
+h1{font-size:22px;margin:28px 40px 4px}.sub{margin:0 40px 18px;color:#555;font-size:14px}
+.row{display:flex;gap:30px;padding:0 40px 26px;align-items:flex-start}
+.card{background:#fff;border-radius:18px;padding:22px 22px 18px;width:440px}
+.card h2{margin:0 0 4px;font-size:18px}.card p{margin:0 0 14px;font-size:13px;color:#555;line-height:1.45;min-height:56px}
+.shots{display:flex;gap:14px;align-items:flex-end}
+svg{display:block}
+.small{display:flex;gap:10px;align-items:flex-end;margin-top:14px}
+.dark{background:#16171A;padding:12px;border-radius:12px;display:flex;gap:12px;align-items:flex-end;margin-top:12px}
+.light{background:#F7F7F8;padding:12px;border-radius:12px;display:flex;gap:12px;align-items:flex-end;margin-top:12px}
+</style></head><body>
+<h1>Tiga konsep logo (datar, tanpa gradien)</h1>
+<div class="sub">Semua memakai warna rata dan bentuk geometris sederhana. Masing-masing ditampilkan pada topeng lingkaran dan kotak bulat, ukuran kecil (48/36 dp), dan versi monokrom.</div>
+<div class="row" id="row"></div>
+<script>
+const SZ=108;
+// tiap konsep: bg (warna), fg (markup SVG pada kanvas 108), mono (markup satu warna)
+const C=[
+{n:"A. Huruf b + cincin OK",p:"Huruf b (Byremote) yang mangkuknya adalah cincin D-pad, dengan titik OK di tengah. Terbaca sebagai huruf dan sekaligus remote.",bg:"#EFE9DB",
+ fg:`<rect x="31" y="29" width="10" height="50" rx="5" fill="#26272B"/><circle cx="59" cy="60" r="14.5" fill="none" stroke="#26272B" stroke-width="9"/><circle cx="59" cy="60" r="5.2" fill="#E5532A"/>`,
+ mono:`<rect x="31" y="29" width="10" height="50" rx="5"/><circle cx="59" cy="60" r="14.5" fill="none" stroke="#000" stroke-width="9"/><circle cx="59" cy="60" r="5.2"/>`},
+{n:"B. Siluet remote miring",p:"Remote fisik berbentuk kapsul, miring seperti dipegang tangan: D-pad, dua tombol, satu tombol lebar, dan satu titik daya oranye.",bg:"#2B2D31",
+ fg:`<g transform="rotate(-20 54 54)"><rect x="39" y="23" width="30" height="62" rx="15" fill="#F1ECE0"/><circle cx="54" cy="43" r="8.2" fill="#2B2D31"/><circle cx="54" cy="43" r="3" fill="#F1ECE0"/><circle cx="47.5" cy="61" r="3.2" fill="#2B2D31"/><circle cx="60.5" cy="61" r="3.2" fill="#2B2D31"/><rect x="46" y="69.5" width="16" height="5.5" rx="2.75" fill="#2B2D31"/><circle cx="61.5" cy="31.5" r="3.4" fill="#E5532A"/></g>`,
+ mono:`<g transform="rotate(-20 54 54)"><path fill-rule="evenodd" d="M54 23a15 15 0 0 1 15 15v32a15 15 0 0 1-30 0V38a15 15 0 0 1 15-15zM54 34.8a8.2 8.2 0 1 0 0 16.4 8.2 8.2 0 0 0 0-16.4zM47.5 57.8a3.2 3.2 0 1 0 0 6.4 3.2 3.2 0 0 0 0-6.4zM60.5 57.8a3.2 3.2 0 1 0 0 6.4 3.2 3.2 0 0 0 0-6.4zM48.75 69.5h12.5a2.75 2.75 0 0 1 0 5.5h-12.5a2.75 2.75 0 0 1 0-5.5z"/></g>`},
+{n:"C. B tebal dengan titik OK",p:"Huruf B kapital dari dua mangkuk, dengan satu titik oranye di sela keduanya (tombol OK). Latar oranye agar menonjol di layar utama.",bg:"#E5532A",
+ fg:`<path d="M35 30h13a9.5 9.5 0 0 1 0 19H35zM35 49h15a10.5 10.5 0 0 1 0 21H35z" fill="none" stroke="#FFF6EA" stroke-width="9" stroke-linejoin="round" stroke-linecap="round" transform="translate(2 -1)"/><circle cx="68" cy="49.5" r="4.6" fill="#2B2D31" transform="translate(2 -1)"/>`,
+ mono:`<path d="M35 30h13a9.5 9.5 0 0 1 0 19H35zM35 49h15a10.5 10.5 0 0 1 0 21H35z" fill="none" stroke="#000" stroke-width="9" stroke-linejoin="round" stroke-linecap="round" transform="translate(2 -1)"/>`},
+];
+const mk=(c,shape,px,mono)=>{const m=shape==="circle"?`<clipPath id="m${c.n[0]}${shape}${px}${mono?1:0}"><circle cx="54" cy="54" r="36"/></clipPath>`:`<clipPath id="m${c.n[0]}${shape}${px}${mono?1:0}"><rect x="18" y="18" width="72" height="72" rx="${shape==="squircle"?25.5:15.5}"/></clipPath>`;
+ const id=`m${c.n[0]}${shape}${px}${mono?1:0}`;
+ const bg=mono?"#D1E0FF":c.bg; const fg=mono?`<g fill="#0A3C8C">${c.mono}</g>`:c.fg;
+ return `<svg width="${px}" height="${px}" viewBox="18 18 72 72">${m}<g clip-path="url(#${id})"><rect width="108" height="108" fill="${bg}"/>${fg}</g></svg>`};
+document.getElementById("row").innerHTML=C.map(c=>`<div class="card"><h2>${c.n}</h2><p>${c.p}</p>
+<div class="shots">${mk(c,"circle",150)}${mk(c,"squircle",150)}${mk(c,"circle",104,true)}</div>
+<div class="dark">${mk(c,"squircle",96)}${mk(c,"squircle",64)}${mk(c,"squircle",48)}${mk(c,"circle",36)}</div>
+<div class="light">${mk(c,"squircle",96)}${mk(c,"squircle",64)}${mk(c,"squircle",48)}${mk(c,"circle",36)}</div></div>`).join("");
+</script></body></html>
