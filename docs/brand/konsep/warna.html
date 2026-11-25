@@ -1,0 +1,36 @@
+<!doctype html><html lang="id"><head><meta charset="utf-8"><title>Palet logo</title>
+<style>
+body{margin:0;background:#EDEEF1;font-family:Inter,Roboto,Arial,sans-serif;color:#222;width:1560px}
+h1{font-size:22px;margin:26px 40px 4px}.sub{margin:0 40px 16px;color:#555;font-size:14px}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:22px;padding:0 40px 30px}
+.card{background:#fff;border-radius:18px;padding:18px 20px 16px}
+.card h2{margin:0 0 2px;font-size:17px}.card p{margin:0 0 12px;font-size:12.5px;color:#555;line-height:1.4;min-height:34px}
+.shots{display:flex;gap:12px;align-items:flex-end}
+.strip{display:flex;gap:10px;align-items:flex-end;padding:10px;border-radius:12px;margin-top:10px}
+.d{background:#16171A}.l{background:#F6F6F7}
+svg{display:block}
+</style></head><body>
+<h1>Palet logo yang lebih berwarna (geometri sama)</h1>
+<div class="sub">D-pad empat segmen + tombol tengah berisi segitiga putar. Tiap palet ditampilkan pada topeng lingkaran dan kotak bulat, lalu ukuran 72/48/36 dp pada layar gelap dan terang.</div>
+<div class="grid" id="g"></div>
+<script>
+const P=[
+{n:"1. Biru elektrik",p:"Latar biru jenuh, segmen putih, tombol tengah oranye. Senada tema Biru terang/gelap.",bg:"#2F6BFF",seg:["#FFFFFF","#FFFFFF","#FFFFFF","#FFFFFF"],ct:"#FF6A2B",ol:"#0B2A7A",tri:"#FFFFFF"},
+{n:"2. Oranye hangat",p:"Latar oranye, segmen krem terang, tombol tengah gelap dengan segitiga oranye. Paling mencolok di layar utama.",bg:"#FF6A2B",seg:["#FFF3E6","#FFF3E6","#FFF3E6","#FFF3E6"],ct:"#1F2430",ol:"#4A1A06",tri:"#FF6A2B"},
+{n:"3. Zamrud + kuning",p:"Latar hijau zamrud, segmen putih, tombol tengah kuning. Senada tema Zamrud.",bg:"#0FA37F",seg:["#FFFFFF","#FFFFFF","#FFFFFF","#FFFFFF"],ct:"#FFC83D",ol:"#05382B",tri:"#05382B"},
+{n:"4. Ungu senja",p:"Latar ungu, segmen putih, tombol tengah kuning-amber. Senada tema Senja.",bg:"#7B4DFF",seg:["#FFFFFF","#FFFFFF","#FFFFFF","#FFFFFF"],ct:"#FFB020",ol:"#2A1070",tri:"#2A1070"},
+{n:"5. Empat tombol warna",p:"Segmen bernuansa tombol warna di remote TV (merah, hijau, kuning, biru), tombol tengah gelap. Paling ceria dan paling khas remote.",bg:"#F4F1EA",seg:["#3A7BFF","#FFC93C","#2BB673","#EF4B3E"],ct:"#26272B",ol:"#26272B",tri:"#FFFFFF"},
+{n:"6. Gelap + aksen neon lembut",p:"Latar hampir hitam, segmen krem, tombol tengah oranye cerah tanpa garis tepi tebal. Kontras tertinggi, gaya klasik.",bg:"#15161A",seg:["#F4F0E6","#F4F0E6","#F4F0E6","#F4F0E6"],ct:"#FF6A2B",ol:"#15161A",tri:"#15161A"},
+];
+const C=54,RO=30.5,RI=21,SPAN=70,CR=13.5,SW=4.2;
+const pt=(r,d)=>{const a=d*Math.PI/180;return [C+r*Math.sin(a),C-r*Math.cos(a)]};
+const sec=(c)=>{const a0=c-SPAN/2,a1=c+SPAN/2;const [x0,y0]=pt(RO,a0),[x1,y1]=pt(RO,a1),[x2,y2]=pt(RI,a1),[x3,y3]=pt(RI,a0);return `M${x0},${y0}A${RO},${RO} 0 0 1 ${x1},${y1}L${x2},${y2}A${RI},${RI} 0 0 0 ${x3},${y3}z`};
+const tri=`M${C-3.6},${C-7.2}L${C+8.4},${C}L${C-3.6},${C+7.2}z`;
+let uid=0;
+const mk=(p,shape,px)=>{const id="c"+(uid++);const clip=shape==="circle"?`<circle cx="54" cy="54" r="36"/>`:`<rect x="18" y="18" width="72" height="72" rx="${shape==="squircle"?25.5:15.5}"/>`;
+ const segs=[0,90,180,270].map((c,i)=>`<path d="${sec(c)}" fill="${p.seg[i]}" stroke="${p.ol}" stroke-width="${SW}" stroke-linejoin="round"/>`).join("");
+ return `<svg width="${px}" height="${px}" viewBox="18 18 72 72"><clipPath id="${id}">${clip}</clipPath><g clip-path="url(#${id})"><rect width="108" height="108" fill="${p.bg}"/>${segs}<circle cx="${C}" cy="${C}" r="${CR}" fill="${p.ct}" stroke="${p.ol}" stroke-width="${SW}"/><path d="${tri}" fill="${p.tri}" stroke="${p.ol}" stroke-width="3" stroke-linejoin="round"/></g></svg>`};
+document.getElementById("g").innerHTML=P.map(p=>`<div class="card"><h2>${p.n}</h2><p>${p.p}</p>
+<div class="shots">${mk(p,"circle",130)}${mk(p,"squircle",130)}</div>
+<div class="strip d">${mk(p,"squircle",72)}${mk(p,"squircle",48)}${mk(p,"circle",36)}</div><div class="strip l">${mk(p,"squircle",72)}${mk(p,"squircle",48)}${mk(p,"circle",36)}</div></div>`).join("");
+</script></body></html>
