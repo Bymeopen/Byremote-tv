@@ -65,6 +65,15 @@ android {
     }
 }
 
+// Versi build DEBUG (keputusan pemilik): versionName tetap "0.0.1", versionCode dari app/debug-version-code.txt dan naik SATU angka tiap pembaruan.
+// Build rilis tetap memakai defaultConfig (1.0.0-rc). Naikkan angka di berkas itu sebelum membangun APK uji baru.
+androidComponents {
+    onVariants(selector().withBuildType("debug")) { variant ->
+        val code = rootProject.file("app/debug-version-code.txt").readText().trim().toInt()
+        variant.outputs.forEach { out -> out.versionCode.set(code); out.versionName.set("0.0.1") }
+    }
+}
+
 dependencies {
     implementation(project(":core-protocol"))
     implementation(project(":driver-atv"))

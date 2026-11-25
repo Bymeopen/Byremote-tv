@@ -15,6 +15,7 @@ import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
@@ -101,7 +102,8 @@ fun AppRoot(vm: AppViewModel, onEvent: (UiEvent) -> Unit) {
                     },
                     label = "screen",
                 ) { key -> Routes(vm, key.screen, canGoBack = key.depth > 1) }
-                SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).windowInsetsPadding(WindowInsets.navigationBars).padding(bottom = 96.dp))
+                // Di bawah bilah atas (ruang kosong di atas cincin D-pad), bukan di bawah: di bawah pop up menimpa tab panel Ketik/Angka/Media.
+                SnackbarHost(snackbar, Modifier.align(Alignment.TopCenter).windowInsetsPadding(WindowInsets.safeDrawing).padding(top = 112.dp))
                 val changed by vm.identityChanged.collectAsState()
                 changed?.let { IdentityChangedDialog(it.name, onRepair = vm::repairIdentity, onDismiss = vm::dismissIdentityChanged) }
             }

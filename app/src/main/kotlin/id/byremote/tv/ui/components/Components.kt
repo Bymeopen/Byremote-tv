@@ -73,6 +73,7 @@ import id.byremote.tv.controller.ui.ChipKind
 import id.byremote.tv.controller.ui.HealthStatus
 import id.byremote.tv.controller.ui.Motion
 import id.byremote.tv.controller.ui.PowerHoldModel
+import id.byremote.tv.controller.ui.Radius
 import id.byremote.tv.controller.ui.Sizes
 import id.byremote.tv.controller.ui.Spacing
 import id.byremote.tv.ui.theme.LocalStatusColors
@@ -243,8 +244,10 @@ fun StatusChip(kind: ChipKind, text: String, modifier: Modifier = Modifier, onCl
     Row(
         modifier
             .heightIn(min = Sizes.MIN_TOUCH.dp)
+            // Wadah pil bernada sama dengan pil nama TV supaya chip tidak melayang tanpa batas di antara kontrol berwadah.
+            .clip(RoundedCornerShape(Radius.FULL.dp)).background(MaterialTheme.colorScheme.surface)
             .semantics { contentDescription = chipDescription }.clickable(role = Role.Button, onClick = onClick)
-            .padding(horizontal = Spacing.S.dp),
+            .padding(horizontal = Spacing.M.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(Spacing.S.dp),
     ) {

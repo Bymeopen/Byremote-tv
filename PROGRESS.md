@@ -81,13 +81,8 @@ Semua temuan valid diperbaiki dengan tes regresi; mutasi atas perbaikan baru: 14
 - U5 lanjutan: Kesehatan ringkas (125), Log ringkas (129), banner kompak (134). Skor PRD ±64%. Belum: 120 (izin Discovery), 122, 131-133, 136, 107, 112; Pairing/wizard IR belum disamakan dengan mockup u4.
 - Fase 1 UI/UX v2 ditutup (2026-11-19): ±98% (28,5/29). Sisa: UXR-127 tautan (butuh URL repositori resmi dari pemilik). Deviasi di ADR 0010. Belum teruji di HP/TV nyata. Fase 2 menunggu uji di TV nyata dan uji kegunaan.
 
-## Aturan versi build debug (catatan keputusan pemilik, 24 November 2026; BELUM diterapkan)
-Keputusan: ke depan build **debug** memakai `versionName = "0.0.1"` dan `versionCode` yang naik **satu angka** pada setiap pembaruan (`versionName` tidak berubah). Pemilik meminta ini hanya dicatat dulu: **jangan mengubah versi sebelum pemilik menyuruh menerapkan**.
-
-Keadaan saat ini (belum diubah): `app/build.gradle.kts` → `versionCode = 1`, `versionName = "1.0.0-rc"` untuk semua build.
-
-Catatan untuk saat diterapkan (belum diverifikasi, harus dicek):
-- Cakupan "debug saja": bila build rilis tetap `1.0.0-rc`, versi debug perlu diatur per varian (mis. `androidComponents.onVariants` yang mengisi `versionName` dan `versionCode` varian debug), bukan di `defaultConfig`, yang berlaku untuk semua varian.
-- Android hanya membandingkan `versionCode` saat memperbarui: pemasangan di atas build yang sudah ada tidak boleh menurunkan `versionCode`. APK uji yang sudah beredar bernilai `versionCode = 1`; build berikutnya yang menandai pembaruan sebaiknya mulai dari 2. `versionName` 0.0.1 lebih kecil dari `1.0.0-rc` tetapi tidak berpengaruh pada pembaruan.
-- Tempat yang memuat nomor versi: layar Tentang dan laporan sistem (membaca `BuildConfig`), tiga tes di `PowerAndScreensTest.kt` yang memakai teks `1.0.0-rc` (nilai dikirim langsung, tidak membaca BuildConfig), serta `docs`/`PROGRESS.md`. Penomoran `versionCode` perlu dicatat di satu tempat (mis. berkas `versi-debug.txt`) agar naiknya tepat satu per pembaruan.
-- Build rilis (`1.0.0-rc`) dan tag rilis tetap mengikuti gerbang rilis di `docs/AGENT_PROMPT.md`; aturan ini tidak mengubahnya.
+## Aturan versi build debug (keputusan pemilik; DITERAPKAN 25 November 2026)
+Build **debug**: `versionName = "0.0.1"` tetap; `versionCode` dibaca dari `app/debug-version-code.txt` dan **naik satu angka tiap pembaruan** (mulai 1). Naikkan angka itu sebelum membangun APK uji berikutnya. Build rilis tetap `1.0.0-rc` dari `defaultConfig`.
+- Diatur lewat `androidComponents.onVariants` (varian debug saja); `BuildConfig.VERSION_NAME` dan APK sama-sama melaporkan 0.0.1 (diverifikasi dengan `aapt2 dump badging`), rilis tetap `code=1 name=1.0.0-rc`.
+- Nama berkas APK: `byremote-tv-debug-0.0.1.apk` (`scripts/dist-debug.sh` membangun dan menyalin dengan nama itu ke `dist/`).
+- Android hanya membandingkan `versionCode` saat memperbarui; HP yang sudah memasang build lama (`versionCode 1`) menerima build yang sama atau lebih tinggi, bukan lebih rendah.

@@ -118,24 +118,25 @@ fun RemoteScreen(
         val compact = maxHeight < (if (twoPane) COMPACT_HEIGHT_DP else REMOTE_FIXED_ROWS_DP + DPAD_MIN_DP + SHEET_MIN_DP).dp || LocalDensity.current.fontScale >= COMPACT_FONT_SCALE
         val controls: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit = {
             TopBar(tvName, state, settings, actions)
-            // Satu slot berukuran tetap untuk banner/aplikasi aktif/petunjuk IR: D-pad tidak menyusut dan tombol tidak bergeser saat koneksi naik-turun.
-            Box(Modifier.fillMaxWidth().heightIn(min = Sizes.MIN_TOUCH.dp), contentAlignment = Alignment.CenterStart) {
+            // Satu baris berukuran tetap (48 dp): info/banner di kiri, tombol navigasi di kanan, sejajar dengan Power dan Pengaturan di atasnya.
+            // Tinggi tetap sehingga D-pad tidak bergeser saat koneksi naik-turun (UXR-134). Saat terputus, banner memakai seluruh lebar (D-pad nonaktif, tombol navigasi disembunyikan).
+            Row(Modifier.fillMaxWidth().heightIn(min = Sizes.MIN_TOUCH.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.S.dp)) {
                 val banner = state.banner
-                when {
-                    banner != null -> Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.S.dp)) {
-                        // Satu baris (UXR-134): teks pendek terpotong elipsis, satu tombol utama "Sambungkan", aksi IR sebagai tombol teks.
-                        Text(stringResource(R.string.banner_disconnected), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.error, maxLines = 1,
-                            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
-                        SecondaryAction(stringResource(R.string.banner_reconnect), actions::reconnect)
-                        if (banner.irAlternative) androidx.compose.material3.TextButton(actions::useIr, Modifier.heightIn(min = Sizes.MIN_TOUCH.dp)) { Text(stringResource(R.string.banner_use_ir), style = MaterialTheme.typography.labelLarge) }
+                if (banner != null) {
+                    // Satu baris (UXR-134): teks pendek terpotong elipsis, satu tombol utama "Sambungkan", aksi IR sebagai tombol teks.
+                    Text(stringResource(R.string.banner_disconnected), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.error, maxLines = 1,
+                        overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+                    SecondaryAction(stringResource(R.string.banner_reconnect), actions::reconnect)
+                    if (banner.irAlternative) androidx.compose.material3.TextButton(actions::useIr, Modifier.heightIn(min = Sizes.MIN_TOUCH.dp)) { Text(stringResource(R.string.banner_use_ir), style = MaterialTheme.typography.labelLarge) }
+                } else {
+                    val info = when {
+                        state.chip == ChipKind.IR -> stringResource(R.string.info_ir_oneway)
+                        state.currentApp != null -> stringResource(R.string.info_current_app, state.currentApp.orEmpty())
+                        else -> null
                     }
-                    state.chip == ChipKind.IR -> Text(stringResource(R.string.info_ir_oneway), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    state.currentApp != null -> Text(stringResource(R.string.info_current_app, state.currentApp.orEmpty()), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
-            }
-            Box((if (compact) Modifier.height(DPAD_AREA_COMPACT_DP.dp) else Modifier.weight(1f).heightIn(min = DPAD_MIN_DP.dp)).fillMaxWidth()) {
-                if (nav == NavMode.DPAD) Dpad(state, settings, actions, Modifier.fillMaxSize()) else TouchpadSurface(settings, mouseMode = false, actions = actions, modifier = Modifier.fillMaxSize())
-                Row(Modifier.align(Alignment.TopEnd).padding(Spacing.S.dp), horizontalArrangement = Arrangement.spacedBy(Spacing.S.dp)) {
+                    Box(Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
+                        if (info != null) Text(info, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                    }
                     // Touchpad layar penuh (dan mode mouse HID) hanya terjangkau dari sini; tanpa tombol ini layar itu tidak punya pintu masuk.
                     if (nav == NavMode.TOUCHPAD) KeyButton(null, stringResource(R.string.cd_touchpad_fullscreen), ExpandIcon, true, actions::openTouchpad, {}, height = Sizes.MIN_TOUCH.dp)
                     KeyButton(
@@ -143,6 +144,9 @@ fun RemoteScreen(
                         { actions.setNavMode(if (nav == NavMode.DPAD) NavMode.TOUCHPAD else NavMode.DPAD) }, {}, height = Sizes.MIN_TOUCH.dp,
                     )
                 }
+            }
+            Box((if (compact) Modifier.height(DPAD_AREA_COMPACT_DP.dp) else Modifier.weight(1f).heightIn(min = DPAD_MIN_DP.dp)).fillMaxWidth()) {
+                if (nav == NavMode.DPAD) Dpad(state, settings, actions, Modifier.fillMaxSize()) else TouchpadSurface(settings, mouseMode = false, actions = actions, modifier = Modifier.fillMaxSize())
             }
             SystemRow(state, settings, actions, keyH)
             VolumeRow(state, settings, actions, keyH)

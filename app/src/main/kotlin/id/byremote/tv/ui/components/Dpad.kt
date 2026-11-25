@@ -170,6 +170,8 @@ private fun DrawScope.drawClickpadRing(t: Tactile, okPx: Float, k: Float) {
     val tick = Color(t.tick)
     val count = if (k < 0.8f) 36 else 60
     for (i in 0 until count) {
+        // Garis skala di arah panah (atas/kanan/bawah/kiri) dihilangkan supaya panah tidak bertabrakan dengan garis.
+        if (i % (count / 4) == 0) continue
         val major = i % (count / 12) == 0
         val a = Math.toRadians(i * 360.0 / count - 90.0)
         val r0 = wellR - (5 * k).dp.toPx(); val r1 = r0 - ((if (major) 11 else 7) * k).dp.toPx()
