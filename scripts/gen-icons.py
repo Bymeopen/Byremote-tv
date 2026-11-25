@@ -20,11 +20,11 @@ def circle(cx, cy, r): return f"M{f(cx - r)},{f(cy)}a{f(r)},{f(r)} 0 1 1 {f(2 * 
 
 # --- geometri ikon peluncur (kanvas 108, zona aman 66 => jari-jari 33 termasuk garis tepi)
 # Konsep: D-pad (empat segmen melengkung dengan ujung potongan lurus) mengelilingi tombol bulat berisi segitiga putar. Datar, bergaris tepi tegas.
-# Warna segmen = tombol warna remote TV (atas biru, kanan kuning, bawah hijau, kiri merah) agar ikon tidak abu-abu.
+# Palet "gelap + aksen oranye": latar hampir hitam, segmen krem, tombol tengah oranye cerah dengan segitiga gelap; garis tepi sewarna latar (memperhalus segmen).
 C = 54; R_OUT = 30.5; R_IN = 21.0; SPAN = 70.0   # SPAN: lebar sudut tiap segmen (derajat)
 CENTER_R = 13.5; STROKE = 4.2
-INK = "#FF26272B"; CREAM = "#FFFFFFFF"; BGC = "#FFF4F1EA"
-SEG_COLORS = ["#FF3A7BFF", "#FFFFC93C", "#FF2BB673", "#FFEF4B3E"]  # atas, kanan, bawah, kiri (searah jarum jam)
+BGC = "#FF15161A"; INK = BGC; CREAM = "#FFF4F0E6"; CENTER = "#FFFF6A2B"; TRI = "#FF15161A"
+SEG_COLORS = [CREAM] * 4
 
 def sector(cx, cy, r_in, r_out, a0, a1):
     x0, y0 = pt(cx, cy, r_out, a0); x1, y1 = pt(cx, cy, r_out, a1); x2, y2 = pt(cx, cy, r_in, a1); x3, y3 = pt(cx, cy, r_in, a0)
@@ -47,8 +47,8 @@ OUT[RES / "drawable/ic_launcher_background.xml"] = HEAD + f'''<vector xmlns:andr
 '''
 SEG_XML = "".join(f'''    <path android:pathData="{d}" android:fillColor="{col}" android:strokeColor="{INK}" android:strokeWidth="{f(STROKE)}" android:strokeLineJoin="round" />\n''' for d, col in zip(seg_list(C, C, R_IN, R_OUT, SPAN), SEG_COLORS))
 OUT[RES / "drawable/ic_launcher_foreground.xml"] = HEAD + f'''<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
-{SEG_XML}    <path android:pathData="{circle(C, C, CENTER_R)}" android:fillColor="{INK}" android:strokeColor="{INK}" android:strokeWidth="{f(STROKE)}" />
-    <path android:pathData="{triangle(C, C, 1.0)}" android:fillColor="{CREAM}" android:strokeColor="{CREAM}" android:strokeWidth="3" android:strokeLineJoin="round" />
+{SEG_XML}    <path android:pathData="{circle(C, C, CENTER_R)}" android:fillColor="{CENTER}" android:strokeColor="{INK}" android:strokeWidth="{f(STROKE)}" />
+    <path android:pathData="{triangle(C, C, 1.0)}" android:fillColor="{TRI}" android:strokeColor="{TRI}" android:strokeWidth="3" android:strokeLineJoin="round" />
 </vector>
 '''
 OUT[RES / "drawable/ic_launcher_monochrome.xml"] = HEAD + f'''<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
@@ -85,13 +85,13 @@ OUT[RES / "drawable/ic_action_disconnect.xml"] = icon24(stroke("M12,3.5v8.5") + 
 
 # --- SVG master (kanvas 108 penuh, tanpa topeng): dipakai untuk render PNG 512 dan pratinjau
 def svg(rounded=0):
-    sw = f(STROKE)
-    segs = "".join(f'<path d="{d}" fill="#{col[3:]}" stroke="#26272B" stroke-width="{sw}" stroke-linejoin="round"/>' for d, col in zip(seg_list(C, C, R_IN, R_OUT, SPAN), SEG_COLORS))
+    sw = f(STROKE); hx = lambda c: "#" + c[3:]
+    segs = "".join(f'<path d="{d}" fill="{hx(col)}" stroke="{hx(INK)}" stroke-width="{sw}" stroke-linejoin="round"/>' for d, col in zip(seg_list(C, C, R_IN, R_OUT, SPAN), SEG_COLORS))
     return f'''<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 108 108" width="512" height="512">
-<rect width="108" height="108" rx="{rounded}" fill="#F4F1EA"/>
+<rect width="108" height="108" rx="{rounded}" fill="{hx(BGC)}"/>
 {segs}
-<circle cx="{C}" cy="{C}" r="{CENTER_R}" fill="#26272B" stroke="#26272B" stroke-width="{sw}"/>
-<path d="{triangle(C, C, 1.0)}" fill="#FFFFFF" stroke="#FFFFFF" stroke-width="3" stroke-linejoin="round"/>
+<circle cx="{C}" cy="{C}" r="{CENTER_R}" fill="{hx(CENTER)}" stroke="{hx(INK)}" stroke-width="{sw}"/>
+<path d="{triangle(C, C, 1.0)}" fill="{hx(TRI)}" stroke="{hx(TRI)}" stroke-width="3" stroke-linejoin="round"/>
 </svg>
 '''
 OUT[ROOT / "docs/brand/icon.svg"] = svg(0)

@@ -55,21 +55,18 @@ class IconsTest {
         }
     }
 
-    @Test fun foregroundHasFourColoredSegmentsDarkCenterAndLightBackground() {
+    @Test fun foregroundHasCreamSegmentsOrangeCenterDarkTriangleAndDarkBackground() {
         val px = 432; fun at(b: Bitmap, dx: Float, dy: Float) = b.getPixel((px / 2 + dx * px / 108).toInt(), (px / 2 + dy * px / 108).toInt())
         fun r(c: Int) = (c shr 16) and 0xFF
         fun g(c: Int) = (c shr 8) and 0xFF
         fun bl(c: Int) = c and 0xFF
         val fg = render(R.drawable.ic_launcher_foreground, px)
-        // Empat segmen berwarna jenuh (bukan abu-abu): atas biru, kanan kuning, bawah hijau, kiri merah.
-        val seg = mapOf("atas" to at(fg, 0f, -26f), "kanan" to at(fg, 26f, 0f), "bawah" to at(fg, 0f, 26f), "kiri" to at(fg, -26f, 0f))
-        for ((name, c) in seg) assertTrue("segmen $name tidak berwarna jenuh", maxOf(r(c), g(c), bl(c)) - minOf(r(c), g(c), bl(c)) > 100 && (c ushr 24) > 200)
-        assertTrue("atas harus biru", bl(seg.getValue("atas")) > r(seg.getValue("atas"))); assertTrue("kanan harus kuning", r(seg.getValue("kanan")) > 200 && g(seg.getValue("kanan")) > 150 && bl(seg.getValue("kanan")) < 120)
-        assertTrue("bawah harus hijau", g(seg.getValue("bawah")) > r(seg.getValue("bawah")) && g(seg.getValue("bawah")) > bl(seg.getValue("bawah"))); assertTrue("kiri harus merah", r(seg.getValue("kiri")) > 200 && g(seg.getValue("kiri")) < 120)
-        val center = at(fg, -9f, 0f); assertTrue("tombol tengah harus gelap", r(center) < 80 && (center ushr 24) > 200)
-        val tri = at(fg, 2f, 0f); assertTrue("segitiga putar harus putih", r(tri) > 230 && g(tri) > 230)
+        for ((name, c) in mapOf("atas" to at(fg, 0f, -25.75f), "kanan" to at(fg, 25.75f, 0f), "bawah" to at(fg, 0f, 25.75f), "kiri" to at(fg, -25.75f, 0f)))
+            assertTrue("segmen $name harus krem", r(c) > 220 && g(c) > 215 && bl(c) > 200 && (c ushr 24) > 200)
+        val center = at(fg, -9f, 0f); assertTrue("tombol tengah harus oranye", r(center) > 230 && g(center) in 80..130 && bl(center) < 80)
+        val tri = at(fg, 2f, 0f); assertTrue("segitiga putar harus gelap", r(tri) < 60 && (tri ushr 24) > 200)
         val gap = at(fg, 18f, -18f); assertTrue("celah diagonal antar segmen harus transparan", (gap ushr 24) < 20)
-        val bg = at(render(R.drawable.ic_launcher_background, px), 0f, 0f); assertTrue("latar harus krem terang", r(bg) > 200 && g(bg) > 190)
+        val bg = at(render(R.drawable.ic_launcher_background, px), 0f, 0f); assertTrue("latar harus hampir hitam", r(bg) < 40 && g(bg) < 40 && bl(bg) < 45)
     }
 
     @Test fun smallIconsAreNotBlankAndNotTheSystemPlaceholder() {
