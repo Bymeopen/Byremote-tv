@@ -1,11 +1,12 @@
 # Identitas visual Byremote TV
 
-**Konsep:** cincin D-pad empat segmen (cincin klikpad Konsep A) dengan tombol OK oranye di tengah. Oranye sama dengan tombol Power dan LED di aplikasi; krem dan graphite sama dengan tema bawaan. Tidak berafiliasi dengan merek TV atau pembuat ponsel mana pun; bentuk D-pad adalah simbol umum remote.
+**Konsep:** D-pad datar bergaris tepi: empat segmen melengkung berujung lurus mengelilingi tombol bulat oranye berisi segitiga putar, di atas latar krem. Warna rata tanpa gradien (krem `#EFE9DB`, graphite `#26272B`, oranye `#E5532A`), selaras tema bawaan dan tombol Power/LED. Arah desain berasal dari permintaan pemilik (D-pad empat segmen di sekeliling tombol tengah); gambar acuan karya pihak lain tidak ditiru, bentuknya digambar sendiri. Tidak berafiliasi dengan merek TV atau pembuat ponsel mana pun; D-pad adalah simbol umum remote.
 
 | Berkas | Isi |
 |---|---|
 | `icon.svg` | Master ikon (kanvas 108, tanpa topeng) |
-| `icon-512.png` | Ikon toko 512×512, 32-bit, latar penuh tanpa sudut membulat (syarat Play Console) |
+| `icon-512.png` | Ikon toko 512×512, latar penuh tanpa sudut membulat (syarat Play Console) |
+| `konsep/` | Eksplorasi sebelum arah dipilih (huruf b, siluet remote); tidak dipakai |
 | `preview.png` | Pratinjau: tiga bentuk topeng adaptif, ikon bertema, ukuran nyata, ikon kecil |
 
 ## Aset Android (dihasilkan `scripts/gen-icons.py`, jangan diedit tangan)

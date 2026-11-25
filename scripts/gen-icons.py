@@ -2,7 +2,7 @@
 """Sumber tunggal ikon Byremote TV. Menghasilkan vektor Android dan SVG dari satu geometri:
   app/src/main/res/mipmap-anydpi/ic_launcher.xml (+ _round), drawable/ic_launcher_{background,foreground,monochrome}.xml,
   drawable/ic_stat_remote.xml (notifikasi dan ubin), drawable/ic_action_*.xml (aksi notifikasi), docs/brand/icon.svg.
-Konsep: cincin D-pad empat segmen (cincin klikpad Konsep A) dengan tombol OK oranye di tengah (warna Power/LED).
+Konsep: D-pad empat segmen melengkung berujung lurus mengelilingi tombol bulat oranye berisi segitiga putar; datar dengan garis tepi graphite di atas latar krem.
 Pemakaian: gen-icons.py [--check]  (--check gagal bila berkas di repo berbeda dari hasil skrip)."""
 import math, pathlib, sys
 
@@ -16,47 +16,39 @@ def pt(cx, cy, r, deg):  # derajat: 0 = atas, searah jarum jam
 
 def f(v): return ("%.2f" % v).rstrip("0").rstrip(".")
 
-def ring_paths(cx, cy, r, trim_deg):
-    """Empat busur (atas, kanan, bawah, kiri); tiap busur selebar 90° dikurangi trim di kedua ujung."""
-    ds = []
-    for c in (0, 90, 180, 270):
-        x0, y0 = pt(cx, cy, r, c - 45 + trim_deg); x1, y1 = pt(cx, cy, r, c + 45 - trim_deg)
-        ds.append(f"M{f(x0)},{f(y0)}A{f(r)},{f(r)} 0 0 1 {f(x1)},{f(y1)}")
-    return ds
-
 def circle(cx, cy, r): return f"M{f(cx - r)},{f(cy)}a{f(r)},{f(r)} 0 1 1 {f(2 * r)},0a{f(r)},{f(r)} 0 1 1 {f(-2 * r)},0z"
 
-# --- geometri ikon peluncur (kanvas 108, zona aman 66)
-C = 54; R = 25.25; W = 9.5; CAP = W / 2; OK_R = 10.5
-TRIM = math.degrees((3.0 / 2 + CAP) / R)  # celah terlihat 3 satuan antar ujung membulat
+# --- geometri ikon peluncur (kanvas 108, zona aman 66 => jari-jari 33 termasuk garis tepi)
+# Konsep: D-pad (empat segmen melengkung dengan ujung potongan lurus) mengelilingi tombol bulat berisi segitiga putar. Datar, bergaris tepi tegas.
+C = 54; R_OUT = 30.5; R_IN = 21.0; SPAN = 70.0   # SPAN: lebar sudut tiap segmen (derajat)
+CENTER_R = 13.5; STROKE = 4.2
+INK = "#FF26272B"; CREAM = "#FFFAF7F0"; ORANGE = "#FFE5532A"; BGC = "#FFEFE9DB"
+
+def sector(cx, cy, r_in, r_out, a0, a1):
+    x0, y0 = pt(cx, cy, r_out, a0); x1, y1 = pt(cx, cy, r_out, a1); x2, y2 = pt(cx, cy, r_in, a1); x3, y3 = pt(cx, cy, r_in, a0)
+    return f"M{f(x0)},{f(y0)}A{f(r_out)},{f(r_out)} 0 0 1 {f(x1)},{f(y1)}L{f(x2)},{f(y2)}A{f(r_in)},{f(r_in)} 0 0 0 {f(x3)},{f(y3)}z"
+
+def segments(cx, cy, r_in, r_out, span):
+    return "".join(sector(cx, cy, r_in, r_out, c - span / 2, c + span / 2) for c in (0, 90, 180, 270))
+
+def triangle(cx, cy, k):  # segitiga putar, sedikit ke kanan agar tampak seimbang secara optik
+    return f"M{f(cx - 3.6*k)},{f(cy - 7.2*k)}L{f(cx + 8.4*k)},{f(cy)}L{f(cx - 3.6*k)},{f(cy + 7.2*k)}z"
 
 HEAD = '<?xml version="1.0" encoding="utf-8"?>\n<!-- Dihasilkan scripts/gen-icons.py; jangan diedit tangan. -->\n'
-NS = 'xmlns:android="http://schemas.android.com/apk/res/android" xmlns:aapt="http://schemas.android.com/aapt"'
-
-def grad(kind, **kw):
-    attrs = " ".join(f'android:{k}="{v}"' for k, v in kw.items())
-    return f'<aapt:attr name="android:fillColor"><gradient android:type="{kind}" {attrs} /></aapt:attr>'
-
-# latar: graphite
-OUT[RES / "drawable/ic_launcher_background.xml"] = HEAD + f'''<vector {NS} android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
-    <path android:pathData="M0,0h108v108h-108z">
-        <aapt:attr name="android:fillColor"><gradient android:type="linear" android:startX="0" android:startY="0" android:endX="108" android:endY="108" android:startColor="#FF383A40" android:endColor="#FF17181B" /></aapt:attr>
-    </path>
+SEG = segments(C, C, R_IN, R_OUT, SPAN)
+OUT[RES / "drawable/ic_launcher_background.xml"] = HEAD + f'''<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+    <path android:pathData="M0,0h108v108h-108z" android:fillColor="{BGC}" />
 </vector>
 '''
-ring = "".join(ring_paths(C, C, R, TRIM))
-OUT[RES / "drawable/ic_launcher_foreground.xml"] = HEAD + f'''<vector {NS} android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
-    <path android:pathData="{ring}" android:strokeWidth="{f(W)}" android:strokeLineCap="round" android:fillColor="#00000000">
-        <aapt:attr name="android:strokeColor"><gradient android:type="linear" android:startX="54" android:startY="24" android:endX="54" android:endY="84" android:startColor="#FFFAF7F0" android:endColor="#FFD9D4C8" /></aapt:attr>
-    </path>
-    <path android:pathData="{circle(C, C, OK_R)}">
-        <aapt:attr name="android:fillColor"><gradient android:type="linear" android:startX="54" android:startY="43.5" android:endX="54" android:endY="64.5" android:startColor="#FFFF7A42" android:endColor="#FFDB4F1B" /></aapt:attr>
-    </path>
+OUT[RES / "drawable/ic_launcher_foreground.xml"] = HEAD + f'''<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+    <path android:pathData="{SEG}" android:fillColor="{CREAM}" android:strokeColor="{INK}" android:strokeWidth="{f(STROKE)}" android:strokeLineJoin="round" />
+    <path android:pathData="{circle(C, C, CENTER_R)}" android:fillColor="{ORANGE}" android:strokeColor="{INK}" android:strokeWidth="{f(STROKE)}" />
+    <path android:pathData="{triangle(C, C, 1.0)}" android:fillColor="{CREAM}" android:strokeColor="{INK}" android:strokeWidth="3" android:strokeLineJoin="round" />
 </vector>
 '''
-OUT[RES / "drawable/ic_launcher_monochrome.xml"] = HEAD + f'''<vector {NS} android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
-    <path android:pathData="{ring}" android:strokeWidth="{f(W)}" android:strokeLineCap="round" android:strokeColor="#FF000000" android:fillColor="#00000000" />
-    <path android:pathData="{circle(C, C, OK_R)}" android:fillColor="#FF000000" />
+OUT[RES / "drawable/ic_launcher_monochrome.xml"] = HEAD + f'''<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+    <path android:pathData="{SEG}" android:fillColor="#FF000000" android:strokeColor="#FF000000" android:strokeWidth="{f(STROKE)}" android:strokeLineJoin="round" />
+    <path android:pathData="{circle(C, C, CENTER_R + STROKE / 2)}{triangle(C, C, 1.0)}" android:fillType="evenOdd" android:fillColor="#FF000000" />
 </vector>
 '''
 ADAPTIVE = HEAD + '''<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
@@ -68,13 +60,12 @@ ADAPTIVE = HEAD + '''<adaptive-icon xmlns:android="http://schemas.android.com/ap
 OUT[RES / "mipmap-anydpi/ic_launcher.xml"] = ADAPTIVE
 OUT[RES / "mipmap-anydpi/ic_launcher_round.xml"] = ADAPTIVE
 
-# --- ikon kecil monokrom 24dp (notifikasi, ubin): cincin 4 segmen + titik OK
-SC = 12; SR = 8.1; SW = 2.7; SOK = 3.1
-STRIM = math.degrees((1.0 / 2 + SW / 2) / SR)
-sring = "".join(ring_paths(SC, SC, SR, STRIM))
+# --- ikon kecil monokrom 24dp (notifikasi, ubin): empat segmen terisi + tombol tengah berlubang segitiga putar
+K = 24 / 108.0 * 1.55   # skala: ikon kecil memakai bentuk lebih besar dalam kanvasnya
+SC = 12
 OUT[RES / "drawable/ic_stat_remote.xml"] = HEAD + f'''<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24">
-    <path android:pathData="{sring}" android:strokeWidth="{f(SW)}" android:strokeLineCap="round" android:strokeColor="#FFFFFFFF" android:fillColor="#00000000" />
-    <path android:pathData="{circle(SC, SC, SOK)}" android:fillColor="#FFFFFFFF" />
+    <path android:pathData="{segments(SC, SC, 7.3, 11.0, 66)}" android:fillColor="#FFFFFFFF" />
+    <path android:pathData="{circle(SC, SC, 4.9)}{triangle(SC, SC, 0.36)}" android:fillType="evenOdd" android:fillColor="#FFFFFFFF" />
 </vector>
 '''
 # --- ikon aksi notifikasi (24dp, putih): dibuat dari bentuk dasar sendiri
@@ -87,18 +78,14 @@ OUT[RES / "drawable/ic_action_vol_down.xml"] = icon24(fill(speaker) + stroke("M1
 OUT[RES / "drawable/ic_action_play_pause.xml"] = icon24(fill("M3.5,5.5v13l7.5,-6.5z") + fill("M13.5,5.5h2.4v13h-2.4z") + fill("M18,5.5h2.4v13h-2.4z"))
 OUT[RES / "drawable/ic_action_disconnect.xml"] = icon24(stroke("M12,3.5v8.5") + stroke("M7.2,6.6a7.5,7.5 0 1 0 9.6,0", 2))
 
-# --- SVG pratinjau (kanvas 108 penuh, tanpa topeng): dipakai untuk render PNG 512 dan lembar pratinjau
+# --- SVG master (kanvas 108 penuh, tanpa topeng): dipakai untuk render PNG 512 dan pratinjau
 def svg(rounded=0):
-    segs = "".join(f'<path d="{d}"/>' for d in ring_paths(C, C, R, TRIM))
+    sw = f(STROKE)
     return f'''<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 108 108" width="512" height="512">
-<defs>
-<linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#383A40"/><stop offset="1" stop-color="#17181B"/></linearGradient>
-<linearGradient id="rg" gradientUnits="userSpaceOnUse" x1="54" y1="24" x2="54" y2="84"><stop offset="0" stop-color="#FAF7F0"/><stop offset="1" stop-color="#D9D4C8"/></linearGradient>
-<linearGradient id="ok" gradientUnits="userSpaceOnUse" x1="54" y1="43.5" x2="54" y2="64.5"><stop offset="0" stop-color="#FF7A42"/><stop offset="1" stop-color="#DB4F1B"/></linearGradient>
-</defs>
-<rect width="108" height="108" rx="{rounded}" fill="url(#bg)"/>
-<g fill="none" stroke="url(#rg)" stroke-width="{f(W)}" stroke-linecap="round">{segs}</g>
-<circle cx="{C}" cy="{C}" r="{OK_R}" fill="url(#ok)"/>
+<rect width="108" height="108" rx="{rounded}" fill="#EFE9DB"/>
+<path d="{SEG}" fill="#FAF7F0" stroke="#26272B" stroke-width="{sw}" stroke-linejoin="round"/>
+<circle cx="{C}" cy="{C}" r="{CENTER_R}" fill="#E5532A" stroke="#26272B" stroke-width="{sw}"/>
+<path d="{triangle(C, C, 1.0)}" fill="#FAF7F0" stroke="#26272B" stroke-width="3" stroke-linejoin="round"/>
 </svg>
 '''
 OUT[ROOT / "docs/brand/icon.svg"] = svg(0)

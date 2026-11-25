@@ -14,7 +14,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
-/** Ikon: peluncur adaptif lengkap (latar, depan, monokrom), isi di zona aman 66 dp, warna sesuai identitas, dan ikon kecil tidak kosong. */
+/** Ikon: peluncur adaptif lengkap (latar, depan, monokrom), isi di zona aman 66 dp, warna sesuai identitas (krem, graphite, oranye), dan ikon kecil tidak kosong. */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [34])
@@ -55,13 +55,13 @@ class IconsTest {
         }
     }
 
-    @Test fun foregroundHasOrangeOkButtonCreamRingAndDarkBackground() {
+    @Test fun foregroundHasOrangeCenterCreamSegmentsAndLightBackground() {
         val px = 432; fun at(b: Bitmap, dx: Float, dy: Float) = b.getPixel((px / 2 + dx * px / 108).toInt(), (px / 2 + dy * px / 108).toInt())
         val fg = render(R.drawable.ic_launcher_foreground, px)
-        val ok = at(fg, 0f, 0f); assertTrue("OK harus oranye", ((ok shr 16) and 0xFF) > 200 && ((ok shr 8) and 0xFF) in 60..150 && (ok and 0xFF) < 100)
-        val ring = at(fg, 0f, -25f); assertTrue("cincin harus krem", ((ring shr 16) and 0xFF) > 200 && ((ring shr 8) and 0xFF) > 200 && (ring ushr 24) > 200)
-        val gap = at(fg, 18f, -18f); assertTrue("celah diagonal harus transparan", (gap ushr 24) < 20)
-        val bg = at(render(R.drawable.ic_launcher_background, px), 0f, 0f); assertTrue("latar harus gelap", ((bg shr 16) and 0xFF) < 70)
+        val ok = at(fg, -9f, 0f); assertTrue("tombol tengah harus oranye", ((ok shr 16) and 0xFF) > 200 && ((ok shr 8) and 0xFF) in 60..150 && (ok and 0xFF) < 100)
+        val ring = at(fg, 0f, -26f); assertTrue("segmen harus krem", ((ring shr 16) and 0xFF) > 200 && ((ring shr 8) and 0xFF) > 200 && (ring ushr 24) > 200)
+        val gap = at(fg, 18f, -18f); assertTrue("celah diagonal antar segmen harus transparan", (gap ushr 24) < 20)
+        val bg = at(render(R.drawable.ic_launcher_background, px), 0f, 0f); assertTrue("latar harus krem terang", ((bg shr 16) and 0xFF) > 200 && ((bg shr 8) and 0xFF) > 190)
     }
 
     @Test fun smallIconsAreNotBlankAndNotTheSystemPlaceholder() {
