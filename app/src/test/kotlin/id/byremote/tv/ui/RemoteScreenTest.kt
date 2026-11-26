@@ -221,6 +221,17 @@ class RemoteScreenTest {
         assertTrue(back.bottom - back.top >= 48.dp, "area sentuh Back ${back.bottom - back.top}")
     }
 
+    // Permintaan pemilik: keyboard bisa dilihat dan dicoba walau TV belum terhubung. Kolom aktif (bisa diketik), pengiriman tetap terkunci.
+    @Test fun textFieldIsUsableWhileDisconnectedButSendingStaysLocked() {
+        show(States.ui(States.v2(Health.FAILED), States.hid(Health.FAILED), States.ir(Health.FAILED), active = null), sheet = KeyboardSheetModel(SheetPosition.PEEK))
+        val field = rule.onNode(hasSetTextAction())
+        field.assertIsEnabled()                       // bisa difokuskan → keyboard HP muncul
+        field.performTextInput("halo")
+        field.performImeAction()                      // tombol Kirim di keyboard tidak mengirim saat terputus
+        assertTrue(actions.texts.isEmpty(), "teks terkirim saat TV belum terhubung: ${actions.texts}")
+        rule.onNodeWithContentDescription(str(R.string.kb_send)).assertIsNotEnabled() // tombol Kirim di panel tetap terkunci
+    }
+
     // UXR-134: banner terputus satu baris pada 360 dp; D-pad tidak bergeser karena slot status berukuran tetap.
     @Test fun disconnectedBannerStaysOnOneLineWithReconnectAndIrActions() {
         show(States.ui(States.v2(Health.FAILED), States.ir(Health.FAILED), active = null))

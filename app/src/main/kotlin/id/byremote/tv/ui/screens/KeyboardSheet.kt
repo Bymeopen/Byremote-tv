@@ -169,7 +169,8 @@ private fun TextEntry(draft: String, onDraft: (String) -> Unit, state: RemoteUiS
     val keyboard = androidx.compose.ui.platform.LocalSoftwareKeyboardController.current
     Column(verticalArrangement = Arrangement.spacedBy(Spacing.S.dp)) {
         OutlinedTextField(
-            value = draft, onValueChange = onDraft, enabled = text.enabled, singleLine = compact,
+            // Kolom selalu aktif: keyboard HP bisa dilihat dan dicoba walau TV belum terhubung. Yang dikunci hanya PENGIRIMAN (tombol Kirim/Enter di IME), dengan alasan di bawah kolom.
+            value = draft, onValueChange = onDraft, enabled = true, singleLine = compact,
             label = { Text(stringResource(R.string.kb_hint)) },
             shape = androidx.compose.foundation.shape.RoundedCornerShape(id.byremote.tv.controller.ui.Radius.CHIP.dp),
             colors = androidx.compose.material3.OutlinedTextFieldDefaults.colors(
