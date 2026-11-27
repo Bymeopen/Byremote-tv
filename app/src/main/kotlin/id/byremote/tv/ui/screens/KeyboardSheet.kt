@@ -167,6 +167,8 @@ fun KeyboardSheet(
 private fun TextEntry(draft: String, onDraft: (String) -> Unit, state: RemoteUiState, actions: RemoteActions, networkFieldRequested: Boolean, compact: Boolean, focus: androidx.compose.ui.focus.FocusRequester) {
     val text = state.cap(Cap.TEXT)
     val keyboard = androidx.compose.ui.platform.LocalSoftwareKeyboardController.current
+    // Satu jalur kirim: hanya bila kemampuan aktif dan draf tidak kosong; draf dikosongkan setelah terkirim supaya tidak terkirim ulang (mis. draf yang diketik saat terputus).
+    fun send() { if (text.enabled && draft.isNotEmpty()) { actions.sendText(draft); onDraft("") } }
     Column(verticalArrangement = Arrangement.spacedBy(Spacing.S.dp)) {
         OutlinedTextField(
             // Kolom selalu aktif: keyboard HP bisa dilihat dan dicoba walau TV belum terhubung. Yang dikunci hanya PENGIRIMAN (tombol Kirim/Enter di IME), dengan alasan di bawah kolom.
@@ -175,14 +177,14 @@ private fun TextEntry(draft: String, onDraft: (String) -> Unit, state: RemoteUiS
             shape = androidx.compose.foundation.shape.RoundedCornerShape(id.byremote.tv.controller.ui.Radius.CHIP.dp),
             colors = androidx.compose.material3.OutlinedTextFieldDefaults.colors(
                 focusedContainerColor = Color(LocalTactile.current.field), unfocusedContainerColor = Color(LocalTactile.current.field), disabledContainerColor = Color(LocalTactile.current.field),
-                unfocusedBorderColor = Color.Transparent, disabledBorderColor = Color.Transparent, focusedBorderColor = MaterialTheme.colorScheme.outline,
+                unfocusedBorderColor = Color.Transparent, disabledBorderColor = Color.Transparent, focusedBorderColor = MaterialTheme.colorScheme.primary, // outline gagal 3:1 terhadap kolom pada Krem/Zamrud
                 focusedLabelColor = Color(LocalTactile.current.fieldText), unfocusedLabelColor = Color(LocalTactile.current.fieldText), disabledLabelColor = Color(LocalTactile.current.fieldText),
             ),
             modifier = Modifier.fillMaxWidth().focusRequester(focus).onFocusChanged { if (it.isFocused) keyboard?.show() },
             // Mode PEEK tidak punya tombol "Kirim": tanpa ini ketikan tidak punya jalan ke TV kecuali panel dibuka lebar.
             keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(imeAction = androidx.compose.ui.text.input.ImeAction.Send),
-            keyboardActions = androidx.compose.foundation.text.KeyboardActions(onSend = { if (text.enabled && draft.isNotEmpty()) actions.sendText(draft) }),
-            trailingIcon = if (compact) ({ androidx.compose.material3.IconButton({ actions.sendText(draft) }, enabled = text.enabled && draft.isNotEmpty()) { androidx.compose.material3.Icon(SendIcon, stringResource(R.string.kb_send)) } }) else null,
+            keyboardActions = androidx.compose.foundation.text.KeyboardActions(onSend = { send() }),
+            trailingIcon = if (compact) ({ androidx.compose.material3.IconButton({ send() }, enabled = text.enabled && draft.isNotEmpty()) { androidx.compose.material3.Icon(SendIcon, stringResource(R.string.kb_send)) } }) else null,
         )
         val textReason = text.reason
         when {
@@ -200,7 +202,7 @@ private fun TextEntry(draft: String, onDraft: (String) -> Unit, state: RemoteUiS
                 val ok = state.key(RemoteKey.OK)
                 KeyButton(null, stringResource(R.string.cd_enter), EnterIcon, ok.enabled, { actions.press(RemoteKey.OK) }, { ok.reason?.let(actions::showReason) }, Modifier.weight(1f))
             }
-            PrimaryAction(stringResource(R.string.kb_send), onClick = { if (draft.isNotEmpty()) actions.sendText(draft) }, enabled = text.enabled && draft.isNotEmpty())
+            PrimaryAction(stringResource(R.string.kb_send), onClick = { send() }, enabled = text.enabled && draft.isNotEmpty())
         }
     }
 }

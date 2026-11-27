@@ -28,14 +28,17 @@ abstract class SizeMatrixBase {
     @get:Rule val rule = createComposeRule()
     private val ui = States.ui(States.v2(), States.hid(), States.ir(), volume = VolumeLevel(7, 15, false), app = "com.app")
     private fun str(id: Int) = androidx.test.core.app.ApplicationProvider.getApplicationContext<android.content.Context>().getString(id)
-    protected fun check(minRing: Int) {
+    protected fun check(minRing: Int, visible: Boolean = false) {
         val s = Settings()
         rule.setContent { Themed(s) { RemoteScreen("TV", ui, s, NavMode.DPAD, false, 0, FakeActions(), sheetModel = KeyboardSheetModel(SheetPosition.PEEK)) } }
         val root = rule.onRoot().getBoundsInRoot()
         val ring = rule.onNodeWithTag("dpad_ring").getBoundsInRoot()
         assertTrue("cincin ${ring.right - ring.left} < $minRing", ring.right - ring.left >= minRing.dp)
         assertTrue("cincin keluar kiri/kanan", ring.left >= 0.dp && ring.right <= root.right)
-        for (d in listOf(R.string.cd_up, R.string.cd_ok, R.string.cd_back, R.string.cd_mute, R.string.cd_settings)) rule.onNodeWithContentDescription(str(d)).assertExists()
+        for (d in listOf(R.string.cd_up, R.string.cd_ok, R.string.cd_back, R.string.cd_mute, R.string.cd_settings)) {
+            // Layar yang tidak menggulir: kontrol inti harus terlihat di jendela, bukan sekadar ada di pohon semantik.
+            val n = rule.onNodeWithContentDescription(str(d)); if (visible) n.assertIsDisplayed() else n.assertExists()
+        }
     }
 }
 
@@ -51,12 +54,12 @@ class SizeMatrixPhoneOldTest : SizeMatrixBase() {
 
 @Config(sdk = [34], qualifiers = "w360dp-h800dp-xxhdpi")
 class SizeMatrixPhoneTallTest : SizeMatrixBase() {
-    @Test fun remoteFits() = check(200)
+    @Test fun remoteFits() = check(200, visible = true)
 }
 
 @Config(sdk = [34], qualifiers = "w411dp-h891dp-420dpi")
 class SizeMatrixPhoneStdTest : SizeMatrixBase() {
-    @Test fun remoteFits() = check(200)
+    @Test fun remoteFits() = check(200, visible = true)
 }
 
 @Config(sdk = [34], qualifiers = "w891dp-h411dp-420dpi")
@@ -66,17 +69,17 @@ class SizeMatrixPhoneLandscapeTest : SizeMatrixBase() {
 
 @Config(sdk = [34], qualifiers = "w673dp-h841dp-420dpi")
 class SizeMatrixFoldTest : SizeMatrixBase() {
-    @Test fun remoteFits() = check(200)
+    @Test fun remoteFits() = check(200, visible = true)
 }
 
 @Config(sdk = [34], qualifiers = "w800dp-h1280dp-xhdpi")
 class SizeMatrixTabletPortraitTest : SizeMatrixBase() {
-    @Test fun remoteFits() = check(200)
+    @Test fun remoteFits() = check(200, visible = true)
 }
 
 @Config(sdk = [34], qualifiers = "w1280dp-h800dp-xhdpi")
 class SizeMatrixTabletLandscapeTest : SizeMatrixBase() {
-    @Test fun remoteFits() = check(200)
+    @Test fun remoteFits() = check(200, visible = true)
 }
 
 @Config(sdk = [34], qualifiers = "w1024dp-h600dp-mdpi")

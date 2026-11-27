@@ -36,11 +36,13 @@ android {
     // Database IR (ir-db/) ikut dikemas sebagai aset; path di app: tv/<Merek>/<berkas>.ir
     sourceSets.getByName("main").assets.srcDir("$rootDir/ir-db")
 
-    // Build debug/uji memakai keystore proyek yang tetap (signing/README.md) supaya tanda tangan sama di mesin mana pun dan HP bisa memperbarui tanpa mencopot.
     // Rilis hanya ditandatangani bila kunci pemilik diberikan lewat lingkungan; kunci rilis TIDAK ada di repositori.
     signingConfigs {
-        getByName("debug") {
-            storeFile = rootProject.file("signing/debug.keystore"); storePassword = "android"; keyAlias = "androiddebugkey"; keyPassword = "android"
+        // Debug: bila ada signing/debug.keystore (berkas PRIVAT milik pemilik, di-ignore git) pakai itu supaya tanda tangan sama di tiap build;
+        // bila tidak ada (clone bersih, CI), AGP memakai keystore debug bawaannya sehingga build tetap jalan. Lihat signing/README.md.
+        val projectDebugKeystore = rootProject.file("signing/debug.keystore")
+        if (projectDebugKeystore.exists()) {
+            getByName("debug") { storeFile = projectDebugKeystore; storePassword = "android"; keyAlias = "androiddebugkey"; keyPassword = "android" }
         }
         val releaseStore = System.getenv("BYREMOTE_KEYSTORE")
         if (!releaseStore.isNullOrBlank()) {
@@ -69,7 +71,10 @@ android {
 // Build rilis tetap memakai defaultConfig (1.0.0-rc). Naikkan angka di berkas itu sebelum membangun APK uji baru.
 androidComponents {
     onVariants(selector().withBuildType("debug")) { variant ->
-        val code = rootProject.file("app/debug-version-code.txt").readText().trim().toInt()
+        val codeFile = rootProject.file("app/debug-version-code.txt")
+        if (!codeFile.exists()) throw GradleException("app/debug-version-code.txt tidak ada: buat berkas berisi satu bilangan bulat >= 1 (versionCode build debug).")
+        val code = codeFile.readText().trim().toIntOrNull()?.takeIf { it >= 1 }
+            ?: throw GradleException("app/debug-version-code.txt harus berisi satu bilangan bulat >= 1, isinya: '${codeFile.readText().trim()}'")
         variant.outputs.forEach { out -> out.versionCode.set(code); out.versionName.set("0.0.1") }
     }
 }

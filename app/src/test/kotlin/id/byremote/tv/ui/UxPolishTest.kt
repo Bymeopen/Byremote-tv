@@ -22,6 +22,7 @@ import id.byremote.tv.ui.screens.IrWizardScreen
 import id.byremote.tv.ui.screens.IrWizardUi
 import id.byremote.tv.ui.screens.LogScreen
 import kotlin.test.assertEquals
+import id.byremote.tv.ui.screens.SettingsScreen
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -170,5 +171,22 @@ class UxPolishTest {
         rule.onNodeWithText(str(R.string.disc_permission)).assertIsDisplayed()
         rule.onNodeWithText(str(R.string.disc_grant)).performClick(); assertEquals(1, granted)
         rule.onNodeWithText(str(R.string.disc_none)).assertDoesNotExist()
+    }
+}
+
+/** Regresi review: pemilih tema di layar 320 dp dan font besar tidak boleh memecah atau memotong nama tema. */
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [34], qualifiers = "w320dp-h640dp-xhdpi")
+class ThemePickerNarrowTest {
+    @get:Rule val rule = createComposeRule()
+    private fun str(id: Int) = androidx.test.core.app.ApplicationProvider.getApplicationContext<android.content.Context>().getString(id)
+
+    // Keputusan tata letak: di layar <380 dp pemilih memakai satu kolom (kotak lebar penuh), bukan dua kolom sempit yang bisa memecah nama tema.
+    @Test fun themePickerUsesASingleColumnOnANarrowScreen() {
+        rule.setContent { Themed { SettingsScreen(id.byremote.tv.controller.ui.Settings(), emptyList(), {}, { _, _ -> }, {}, {}, {}, {}) } }
+        for (res in listOf(R.string.theme_blue_light, R.string.theme_blue_dark, R.string.theme_cream, R.string.theme_emerald, R.string.theme_dusk, R.string.theme_system, R.string.theme_light, R.string.theme_dark)) {
+            val b = rule.onNodeWithText(str(res)).performScrollTo().getBoundsInRoot()
+            assertTrue(b.right - b.left >= 200.dp, "${str(res)}: kotak ${b.right - b.left} terlalu sempit untuk satu kolom di 320 dp")
+        }
     }
 }

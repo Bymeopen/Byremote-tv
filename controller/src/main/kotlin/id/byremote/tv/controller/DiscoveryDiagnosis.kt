@@ -23,11 +23,12 @@ object DiscoveryDiagnosis {
         RESOLVE_PROBLEM("seen_but_unresolved"),
     }
 
+    /** Urutan prioritas penting: gagal mulai > ditemukan > terlalu singkat (resolve bisa masih berjalan sampai 5 dtk) > masalah resolve > probe. */
     fun verdict(startFailed: Boolean, targetFound: Int, targetResolved: Int, probeFound: Int, elapsedMs: Long, probeUsable: Boolean = true): Verdict = when {
         startFailed -> Verdict.STARTED_FAILED
         targetResolved > 0 -> Verdict.FOUND
-        targetFound > 0 -> Verdict.RESOLVE_PROBLEM
         elapsedMs < MIN_CONCLUSIVE_MS -> Verdict.TOO_SHORT
+        targetFound > 0 -> Verdict.RESOLVE_PROBLEM
         !probeUsable -> Verdict.TARGET_MISSING_NO_PROBE
         probeFound > 0 -> Verdict.TARGET_MISSING
         else -> Verdict.NO_MDNS

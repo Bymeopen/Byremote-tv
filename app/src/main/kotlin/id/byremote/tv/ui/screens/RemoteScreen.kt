@@ -106,7 +106,8 @@ fun RemoteScreen(
     val keyH = settings.keyHeightDp().dp
     LaunchedEffect(imeRequestTick) { if (imeRequestTick > 0) sheetModel.onImeShowRequest() }
     BoxWithConstraints(modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing).imePadding(), contentAlignment = Alignment.TopCenter) {
-        // Dari ukuran jendela, bukan area setelah IME: struktur tidak berganti saat papan ketik terbuka.
+        // twoPane dari ukuran jendela, bukan area setelah IME: dua panel tidak berganti struktur saat papan ketik terbuka.
+        // (Satu panel: saat IME terbuka tinggi turun, sehingga `compact` aktif dan D-pad diberi tinggi tetap; itu disengaja saat mengetik.)
         val config = androidx.compose.ui.platform.LocalConfiguration.current
         val twoPane = Layout.twoPane(config.screenWidthDp.toFloat(), config.screenHeightDp.toFloat())
         val width = if (twoPane) Layout.REMOTE_TWO_PANE_MAX_DP.dp else Layout.REMOTE_COLUMN_MAX_DP.dp
@@ -116,6 +117,8 @@ fun RemoteScreen(
         // Tanpa ini D-pad (minimal 192 dp) menimpa baris di bawahnya.
         // Satu panel: kompak (gulir) bila baris tetap + D-pad minimum + panel minimum tidak muat. Dua panel: bila kolom kontrol kiri tidak muat.
         val compact = maxHeight < (if (twoPane) COMPACT_HEIGHT_DP else REMOTE_FIXED_ROWS_DP + DPAD_MIN_DP + SHEET_MIN_DP).dp || LocalDensity.current.fontScale >= COMPACT_FONT_SCALE
+        // Saat terputus (banner) D-pad tampil nonaktif dan tombol navigasi disembunyikan: paksa D-pad supaya touchpad tidak tertinggal tanpa jalan kembali.
+        val navShown = if (state.banner != null) NavMode.DPAD else nav
         val controls: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit = {
             TopBar(tvName, state, settings, actions)
             // Satu baris berukuran tetap (48 dp): info/banner di kiri, tombol navigasi di kanan, sejajar dengan Power dan Pengaturan di atasnya.
@@ -123,11 +126,15 @@ fun RemoteScreen(
             Row(Modifier.fillMaxWidth().heightIn(min = Sizes.MIN_TOUCH.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.S.dp)) {
                 val banner = state.banner
                 if (banner != null) {
-                    // Satu baris (UXR-134): teks pendek terpotong elipsis, satu tombol utama "Sambungkan", aksi IR sebagai tombol teks.
-                    Text(stringResource(R.string.banner_disconnected), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.error, maxLines = 1,
-                        overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
-                    SecondaryAction(stringResource(R.string.banner_reconnect), actions::reconnect)
-                    if (banner.irAlternative) androidx.compose.material3.TextButton(actions::useIr, Modifier.heightIn(min = Sizes.MIN_TOUCH.dp)) { Text(stringResource(R.string.banner_use_ir), style = MaterialTheme.typography.labelLarge) }
+                    // Satu baris (UXR-134) bila muat; layar sempit (<360 dp) atau font >=1,3x: teks di atas, aksi di bawah, supaya teks tidak menyempit sampai nol.
+                    val stack = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp < 360 || LocalDensity.current.fontScale >= 1.3f
+                    val message: @Composable (Modifier) -> Unit = { m -> Text(stringResource(R.string.banner_disconnected), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.error, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, modifier = m) }
+                    val actionsRow: @Composable () -> Unit = {
+                        SecondaryAction(stringResource(R.string.banner_reconnect), actions::reconnect)
+                        if (banner.irAlternative) androidx.compose.material3.TextButton(actions::useIr, Modifier.heightIn(min = Sizes.MIN_TOUCH.dp)) { Text(stringResource(R.string.banner_use_ir), style = MaterialTheme.typography.labelLarge) }
+                    }
+                    if (stack) Column(Modifier.fillMaxWidth()) { message(Modifier.fillMaxWidth()); Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S.dp), verticalAlignment = Alignment.CenterVertically) { actionsRow() } }
+                    else { message(Modifier.weight(1f)); actionsRow() }
                 } else {
                     val info = when {
                         state.chip == ChipKind.IR -> stringResource(R.string.info_ir_oneway)
@@ -146,7 +153,7 @@ fun RemoteScreen(
                 }
             }
             Box((if (compact) Modifier.height(DPAD_AREA_COMPACT_DP.dp) else Modifier.weight(1f).heightIn(min = DPAD_MIN_DP.dp)).fillMaxWidth()) {
-                if (nav == NavMode.DPAD) Dpad(state, settings, actions, Modifier.fillMaxSize()) else TouchpadSurface(settings, mouseMode = false, actions = actions, modifier = Modifier.fillMaxSize())
+                if (navShown == NavMode.DPAD) Dpad(state, settings, actions, Modifier.fillMaxSize()) else TouchpadSurface(settings, mouseMode = false, actions = actions, modifier = Modifier.fillMaxSize())
             }
             SystemRow(state, settings, actions, keyH)
             VolumeRow(state, settings, actions, keyH)

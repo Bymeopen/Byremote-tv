@@ -38,7 +38,7 @@ class NsdDiscovery(private val context: Context, private val log: DiagLog) {
         val probeOk = java.util.concurrent.atomic.AtomicBoolean(true)
         log.log("nsd_lock_acquired", level = LogLevel.DEBUG)
         // Awal diagnosis: kondisi yang menentukan apakah paket mDNS bisa sampai (tanpa SSID/alamat: hanya status).
-        log.log("nsd_diag_start", mapOf("wifiEnabled" to wifi.isWifiEnabled, "lockHeld" to lock.isHeld, "sdk" to android.os.Build.VERSION.SDK_INT, "target" to MdnsTxt.SERVICE_TYPE, "probe" to PROBE_TYPE))
+        log.log("nsd_diag_start", mapOf("wifiEnabled" to wifi.isWifiEnabled, "lockHeld" to lock.isHeld, "sdk" to android.os.Build.VERSION.SDK_INT, "target" to MdnsTxt.SERVICE_TYPE, "probe" to (if (diagnose) PROBE_TYPE else "off")))
 
         // Beberapa perangkat tidak pernah memanggil callback resolve; tanpa batas waktu mutex macet dan resolusi lain ikut tertahan.
         suspend fun resolve(info: NsdServiceInfo): NsdServiceInfo? = withTimeoutOrNull(RESOLVE_TIMEOUT_MS) { suspendCancellableCoroutine { cont ->
@@ -63,12 +63,11 @@ class NsdDiscovery(private val context: Context, private val log: DiagLog) {
                 launch {
                     // Tanpa log ini, resolusi yang habis waktu (5 dtk) tampak sama dengan "tidak ada TV".
                     val resolved = resolveMutex.withLock { resolve(serviceInfo) } ?: run { log.log("nsd_resolve_none", level = LogLevel.WARN); return@launch }
-                    log.log("nsd_resolved", mapOf("count" to resolvedCount.incrementAndGet(), "port" to resolved.port, "hasHost" to (resolved.host != null)))
-                    // Alamat IPv6 link-local memuat "%wlan0"; scope tidak berguna untuk koneksi dan tidak boleh ikut tersimpan.
-                    // Pilih IPv4 bila ada (API 34+ memberi semua alamat); IPv6 link-local butuh scope dan lebih rapuh untuk disambung.
-                    val candidates = if (android.os.Build.VERSION.SDK_INT >= 34) resolved.hostAddresses else listOfNotNull(resolved.host)
-                    val chosen = candidates.firstOrNull { it is java.net.Inet4Address } ?: candidates.firstOrNull() ?: return@launch
-                    val host = chosen.hostAddress?.substringBefore('%') ?: return@launch
+                    // API 34+ memberi semua alamat; bila daftar kosong atau API lebih rendah pakai host tunggal. Tanpa ini TV hilang diam-diam.
+                    val candidates = (if (android.os.Build.VERSION.SDK_INT >= 34) resolved.hostAddresses else emptyList()).ifEmpty { listOfNotNull(resolved.host) }
+                    val host = HostChoice.pick(candidates)
+                    if (host == null) { log.log("nsd_resolve_no_address", mapOf("port" to resolved.port), LogLevel.WARN); return@launch }
+                    log.log("nsd_resolved", mapOf("count" to resolvedCount.incrementAndGet(), "port" to resolved.port, "addresses" to candidates.size))
                     trySend(DiscoveredTv(resolved.serviceName, resolved.serviceName, host, resolved.port, MdnsTxt.wakePort(resolved.attributes)))
                 }
             }
@@ -105,9 +104,12 @@ class NsdDiscovery(private val context: Context, private val log: DiagLog) {
             val elapsed = android.os.SystemClock.elapsedRealtime() - startedAt
             val verdict = DiscoveryDiagnosis.verdict(startFailed.get(), seen.get(), resolvedCount.get(), probeFound.get(), elapsed, probeUsable = diagnose && probeOk.get())
             log.log("nsd_closed", mapOf("found" to seen.get(), "resolved" to resolvedCount.get(), "probeFound" to probeFound.get(), "elapsedMs" to elapsed, "verdict" to verdict.label))
-            if (probeStarted) try { nsd.stopServiceDiscovery(probe) } catch (e: IllegalArgumentException) { /* sudah berhenti */ }
-            try { nsd.stopServiceDiscovery(listener) } catch (e: IllegalArgumentException) { log.log("nsd_not_running") }
-            if (lock.isHeld) lock.release()
+            try {
+                if (probeStarted) try { nsd.stopServiceDiscovery(probe) } catch (e: RuntimeException) { /* sudah berhenti */ }
+                try { nsd.stopServiceDiscovery(listener) } catch (e: RuntimeException) { log.log("nsd_not_running", mapOf("type" to e::class.simpleName)) }
+            } finally {
+                if (lock.isHeld) lock.release() // selalu dilepas, apa pun yang dilempar saat menghentikan pencarian
+            }
         }
     }
 

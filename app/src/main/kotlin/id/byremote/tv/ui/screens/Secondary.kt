@@ -11,6 +11,7 @@ import id.byremote.tv.controller.ui.Palette
 import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -207,12 +208,15 @@ private fun themeName(m: ThemeMode): String = stringResource(when (m) {
 /** Pemilih tema: kotak dua kolom dengan pratinjau warna (latar, permukaan, aksen). Dipilih = garis tebal beraksen + tanda centang. */
 @Composable
 private fun ThemePicker(title: String, selected: ThemeMode, onSelect: (ThemeMode) -> Unit) {
-    Column(verticalArrangement = Arrangement.spacedBy(Spacing.S.dp), modifier = Modifier.padding(vertical = Spacing.XS.dp)) {
+    // Layar sempit (<380 dp) atau font besar: satu kolom, supaya nama tema tidak pecah di tengah kata atau terpotong.
+    val density = androidx.compose.ui.platform.LocalDensity.current
+    val narrow = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp < 380 || density.fontScale >= 1.3f
+    Column(verticalArrangement = Arrangement.spacedBy(Spacing.S.dp), modifier = Modifier.padding(vertical = Spacing.XS.dp).selectableGroup()) {
         Text(title, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
-        for (pair in ThemeMode.entries.chunked(2)) {
+        for (group in ThemeMode.entries.chunked(if (narrow) 1 else 2)) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.S.dp)) {
-                for (m in pair) ThemeChip(m, themeName(m), m == selected, onSelect, Modifier.weight(1f))
-                if (pair.size == 1) androidx.compose.foundation.layout.Spacer(Modifier.weight(1f))
+                for (m in group) ThemeChip(m, themeName(m), m == selected, onSelect, Modifier.weight(1f))
+                if (group.size == 1 && !narrow) androidx.compose.foundation.layout.Spacer(Modifier.weight(1f))
             }
         }
     }

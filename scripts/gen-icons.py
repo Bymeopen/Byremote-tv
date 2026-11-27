@@ -2,7 +2,7 @@
 """Sumber tunggal ikon Byremote TV. Menghasilkan vektor Android dan SVG dari satu geometri:
   app/src/main/res/mipmap-anydpi/ic_launcher.xml (+ _round), drawable/ic_launcher_{background,foreground,monochrome}.xml,
   drawable/ic_stat_remote.xml (notifikasi dan ubin), drawable/ic_action_*.xml (aksi notifikasi), docs/brand/icon.svg.
-Konsep: D-pad empat segmen melengkung berujung lurus mengelilingi tombol bulat oranye berisi segitiga putar; datar dengan garis tepi graphite di atas latar krem.
+Konsep: D-pad empat segmen melengkung berujung lurus mengelilingi tombol bulat oranye berisi segitiga putar; datar, garis tepi sewarna latar, palet gelap + aksen oranye (latar hampir hitam, segmen krem, tombol tengah oranye).
 Pemakaian: gen-icons.py [--check]  (--check gagal bila berkas di repo berbeda dari hasil skrip)."""
 import math, pathlib, sys
 
@@ -66,7 +66,6 @@ OUT[RES / "mipmap-anydpi/ic_launcher.xml"] = ADAPTIVE
 OUT[RES / "mipmap-anydpi/ic_launcher_round.xml"] = ADAPTIVE
 
 # --- ikon kecil monokrom 24dp (notifikasi, ubin): empat segmen terisi + tombol tengah berlubang segitiga putar
-K = 24 / 108.0 * 1.55   # skala: ikon kecil memakai bentuk lebih besar dalam kanvasnya
 SC = 12
 OUT[RES / "drawable/ic_stat_remote.xml"] = HEAD + f'''<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24">
     <path android:pathData="{segments(SC, SC, 7.3, 11.0, 66)}" android:fillColor="#FFFFFFFF" />

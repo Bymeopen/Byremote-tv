@@ -361,6 +361,8 @@ class AppViewModel(application: Application) : AndroidViewModel(application), Re
     override fun showReason(reason: DisabledReason) = message(reasonRes(reason))
 
     override fun sendText(text: String) {
+        // Penjaga kedua (UI sudah mengunci): jangan kirim bila tidak ada saluran teks aktif, mis. TV terputus.
+        if (container.sessions.controller.value?.activeChannel(Cap.TEXT) == null) { container.log.log("ui_text_blocked", mapOf("chars" to text.length), LogLevel.INFO); return }
         container.log.log("ui_text_sent", mapOf("chars" to text.length, "channel" to container.sessions.controller.value?.activeChannel(Cap.TEXT)), LogLevel.INFO) // isi ketikan tidak pernah dicatat
         if (container.sessions.controller.value?.activeChannel(Cap.TEXT) == ChannelType.BT_HID) {
             val skipped = HidKeyboardText.unsupported(text)

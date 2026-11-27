@@ -117,6 +117,12 @@ object Themes {
         }
     }
 
+    /**
+     * Warna wadah tonal tinggi (dialog, panel menonjol): primaryContainer bila teks beraksen (TextButton = primary) di atasnya terbaca (>=4,5:1),
+     * jika tidak (mis. Biru terang, Krem, Zamrud) pakai warna kartu. Tanpa ini tombol teks dialog gagal kontras pada tema terang baru.
+     */
+    fun containerHigh(s: Scheme): Long = if (Contrast.ratio(s.primary, s.primaryContainer) >= Contrast.TEXT_MIN) s.primaryContainer else s.surface
+
     /** Tiga warna pratinjau (latar, permukaan, aksen) untuk pemilih tema; SYSTEM ditampilkan terbelah terang/gelap oleh UI. */
     fun preview(mode: ThemeMode): Triple<Long, Long, Long> {
         val s = scheme(mode, isDark(mode, false), false)

@@ -8,11 +8,12 @@
 - Daftar TV yang Anda tambahkan (nama, alamat IP lokal, pengenal jaringan) dan pengaturan aplikasi, disimpan lokal.
 - Kunci dan sertifikat pairing: kunci klien di Android Keystore; sidik jari sertifikat TV disimpan lokal untuk memastikan Anda tersambung ke TV yang sama.
 - Log diagnostik di penyimpanan privat aplikasi. Kode pairing, teks ketikan, dan alamat lengkap disamarkan. Log hanya keluar dari perangkat bila Anda memilih Bagikan.
+- Tombol Salin log menyalin teks log ke clipboard Android atas perintah Anda (aplikasi tidak pernah membaca clipboard).
 - Backup Android dimatikan; data aplikasi tidak ikut cadangan atau transfer perangkat.
 
 ## Data yang dikirim
 - Perintah remote dikirim hanya ke TV atau perangkat yang Anda pilih, lewat jaringan lokal (Wi-Fi), Bluetooth, atau inframerah. Tidak ada koneksi ke server pengembang atau pihak ketiga.
-- Mikrofon: bila Anda memakai tombol Suara dan memberi izin, audio dikirim ke TV Anda selama tombol ditahan. Audio tidak direkam atau disimpan oleh aplikasi. *(Pemilik: konfirmasi perilaku ini pada build rilis sebelum dikirim ke toko.)*
+- Mikrofon: bila Anda memakai tombol Suara dan memberi izin, pada sambungan jaringan Android TV audio dikirim ke TV Anda selama tombol ditahan. **Pada saluran Bluetooth atau IR**, aplikasi memakai pengenalan ucapan bawaan sistem Android (`SpeechRecognizer`) untuk mengubah ucapan menjadi teks yang lalu dikirim ke TV; tergantung pengaturan dan penyedia di ponsel (mis. layanan Google), audio dapat diproses di server penyedia itu, di luar kendali aplikasi. Aplikasi sendiri tidak merekam atau menyimpan audio. *(Pemilik: konfirmasi perilaku ini pada build rilis sebelum dikirim ke toko.)*
 
 ## Izin dan alasannya
 | Izin | Untuk |

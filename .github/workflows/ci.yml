@@ -19,6 +19,8 @@ jobs:
         run: python3 scripts/check-log-events.py
       - name: Cek string ID+EN
         run: python3 scripts/gen-strings.py --check
+      - name: Cek ikon sinkron dengan skrip pembangkit
+        run: python3 scripts/gen-icons.py --check
       - name: Tes JVM
         run: ./gradlew :core-protocol:test :driver-atv:test :driver-ir:test :driver-bthid:test :controller:test :data:testDebugUnitTest :app:testDebugUnitTest --no-daemon
       - name: Semua @Test benar-benar berjalan

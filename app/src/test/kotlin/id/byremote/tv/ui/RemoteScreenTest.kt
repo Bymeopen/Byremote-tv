@@ -192,6 +192,8 @@ class RemoteScreenTest {
         rule.onNode(hasSetTextAction()).performTextInput("halo")
         rule.onNode(hasSetTextAction()).performImeAction()
         assertEquals(listOf("halo"), actions.texts)
+        // Draf dikosongkan setelah terkirim; ketik lagi untuk jalur tombol Kirim.
+        rule.onNode(hasSetTextAction()).performTextInput("halo")
         rule.onNodeWithContentDescription(str(R.string.kb_send)).performClick()
         assertEquals(listOf("halo", "halo"), actions.texts)
     }
@@ -230,6 +232,22 @@ class RemoteScreenTest {
         field.performImeAction()                      // tombol Kirim di keyboard tidak mengirim saat terputus
         assertTrue(actions.texts.isEmpty(), "teks terkirim saat TV belum terhubung: ${actions.texts}")
         rule.onNodeWithContentDescription(str(R.string.kb_send)).assertIsNotEnabled() // tombol Kirim di panel tetap terkunci
+    }
+
+    // Regresi review: terputus + mode touchpad tidak boleh meninggalkan permukaan touchpad tanpa jalan kembali; D-pad dipaksa tampil.
+    @Test fun disconnectedWhileInTouchpadModeShowsTheDpadAgain() {
+        show(States.ui(States.v2(Health.FAILED), States.hid(Health.FAILED), States.ir(Health.FAILED), active = null), nav = NavMode.TOUCHPAD)
+        rule.onNodeWithTag("dpad_ring").assertExists()
+        rule.onNodeWithText(str(R.string.banner_reconnect)).assertExists()
+    }
+
+    // Regresi review: draf tidak boleh terkirim dua kali (mis. draf yang diketik saat terputus, lalu Kirim setelah tersambung).
+    @Test fun sendingClearsTheDraftSoItIsNotSentTwice() {
+        show(allUp, sheet = KeyboardSheetModel(SheetPosition.PEEK))
+        rule.onNode(hasSetTextAction()).performTextInput("halo")
+        rule.onNode(hasSetTextAction()).performImeAction()
+        rule.onNode(hasSetTextAction()).performImeAction() // draf sudah kosong: tidak mengirim lagi
+        assertEquals(listOf("halo"), actions.texts)
     }
 
     // UXR-134: banner terputus satu baris pada 360 dp; D-pad tidak bergeser karena slot status berukuran tetap.

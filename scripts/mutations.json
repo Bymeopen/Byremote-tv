@@ -82,7 +82,7 @@
  {
   "id": "ui-peek-ime-send",
   "file": "app/src/main/kotlin/id/byremote/tv/ui/screens/KeyboardSheet.kt",
-  "from": "keyboardActions = androidx.compose.foundation.text.KeyboardActions(onSend = { if (text.enabled && draft.isNotEmpty()) actions.sendText(draft) }),",
+  "from": "keyboardActions = androidx.compose.foundation.text.KeyboardActions(onSend = { send() }),",
   "to": "",
   "task": ":app:testDebugUnitTest",
   "note": "U-05: ImeAction.Send hilang"

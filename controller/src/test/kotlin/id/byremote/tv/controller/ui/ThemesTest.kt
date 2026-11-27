@@ -69,4 +69,45 @@ class ThemesTest {
         assertEquals(0xFF7F7F7FL, ThemePalettes.mix(0xFF000000, 0xFFFFFFFF, 0.5)) // 127,5 dipotong ke 127
         assertEquals(0xFF000000L, ThemePalettes.mix(0xFF000000, 0xFFFFFFFF, 0.0)); assertEquals(0xFFFFFFFFL, ThemePalettes.mix(0xFF000000, 0xFFFFFFFF, 1.0))
     }
+
+    // Regresi review: tombol teks dialog (primary di atas wadah tonal tinggi) harus terbaca di SEMUA tema.
+    @Test fun dialogContainerKeepsAccentTextReadable() {
+        for (m in modes) {
+            val s = Themes.scheme(m, Themes.isDark(m, false), false); val c = Themes.containerHigh(s)
+            assertTrue(Contrast.ratio(s.primary, c) >= Contrast.TEXT_MIN, "$m: aksen/wadah ${"%.2f".format(Contrast.ratio(s.primary, c))}")
+            assertTrue(Contrast.ratio(s.onSurface, c) >= Contrast.TEXT_MIN, "$m: teks/wadah")
+        }
+        assertEquals(Palette.LIGHT.primaryContainer, Themes.containerHigh(Palette.LIGHT)) // tema lama tidak berubah
+        assertEquals(ThemePalettes.BLUE_LIGHT.surface, Themes.containerHigh(ThemePalettes.BLUE_LIGHT)) // tema terang baru jatuh ke kartu
+    }
+
+    @Test fun focusedFieldBorderIsVisible() {
+        for (m in modes) {
+            val dark = Themes.isDark(m, false); val s = Themes.scheme(m, dark, false); val t = Themes.tactile(m, dark, false)
+            assertTrue(Contrast.ratio(s.primary, t.field) >= Contrast.ICON_MIN, "$m: garis fokus/kolom ${"%.2f".format(Contrast.ratio(s.primary, t.field))}")
+        }
+    }
+
+    @Test fun tactilePalettesAreDistinctPerTheme() {
+        val tactiles = modes.map { Themes.tactile(it, Themes.isDark(it, false), false) }
+        assertEquals(tactiles.size, tactiles.toSet().size)
+    }
+
+    @Test fun highContrastUsesExactFlatPalettes() {
+        for (m in modes) {
+            assertEquals(TactilePalette.HC_LIGHT, Themes.tactile(m, false, true)); assertEquals(TactilePalette.HC_DARK, Themes.tactile(m, true, true))
+        }
+    }
+
+    @Test fun mixKeepsChannelsSeparate() {
+        assertEquals(0xFFFF0000L, ThemePalettes.mix(0xFFFF0000, 0xFF0000FF, 0.0)); assertEquals(0xFF0000FFL, ThemePalettes.mix(0xFFFF0000, 0xFF0000FF, 1.0))
+        assertEquals(0xFF7F007FL, ThemePalettes.mix(0xFFFF0000, 0xFF0000FF, 0.5)) // R turun, B naik, G tetap 0
+        assertEquals(0xFF00FF00L, ThemePalettes.mix(0xFF00FF00, 0xFF00FF00, 0.3)) // campuran dua warna sama tidak berubah
+    }
+
+    @Test fun previewMatchesTheSchemeColors() {
+        for (m in modes) {
+            val s = Themes.scheme(m, Themes.isDark(m, false), false); assertEquals(Triple(s.background, s.surface, s.primary), Themes.preview(m))
+        }
+    }
 }

@@ -46,10 +46,10 @@ private fun Scheme.toMaterial(dark: Boolean): ColorScheme {
         inverseSurface = onSurface.c(), inverseOnSurface = surface.c(), inversePrimary = primaryContainer.c(),
         error = error.c(), onError = onError.c(), errorContainer = background.c(), onErrorContainer = error.c(),
         outline = outline.c(), outlineVariant = outline.c().copy(alpha = 0.45f), scrim = Color.Black,
-        // Tangga tonal nyata (UXR-101): kedalaman dari nada, bukan garis. Lowest=latar, Low/Container=surface, High/Highest=primaryContainer.
+        // Tangga tonal nyata (UXR-101): kedalaman dari nada, bukan garis. Lowest=latar, Low/Container=surface, High/Highest=primaryContainer bila terbaca (Themes.containerHigh), selain itu surface.
         surfaceBright = surface.c(), surfaceDim = background.c(),
         surfaceContainerLowest = background.c(), surfaceContainerLow = surface.c(), surfaceContainer = surface.c(),
-        surfaceContainerHigh = primaryContainer.c(), surfaceContainerHighest = primaryContainer.c(),
+        surfaceContainerHigh = Themes.containerHigh(this).c(), surfaceContainerHighest = Themes.containerHigh(this).c(),
     )
 }
 

@@ -28,4 +28,17 @@ class SettingsStoreTest {
         val s = store(); assertEquals(false, s.load().verboseLog)
         s.save(Settings(verboseLog = true)); assertEquals(true, store().load().verboseLog)
     }
+
+    @Test fun everyThemePersistsAcrossInstances() {
+        for (m in id.byremote.tv.controller.ui.ThemeMode.entries) {
+            store().save(Settings(theme = m)); assertEquals(m, store().load().theme, "tema $m tidak tersimpan")
+        }
+    }
+
+    @Test fun unknownStoredThemeFallsBackToDefault() {
+        val prefs = ApplicationProvider.getApplicationContext<android.content.Context>().getSharedPreferences("settings", android.content.Context.MODE_PRIVATE)
+        // Nama tema dari versi lain/masa depan tidak boleh membuat aplikasi gagal: kembali ke bawaan.
+        prefs.edit().putString("theme", "TEMA_DARI_MASA_DEPAN").commit()
+        assertEquals(Settings().theme, store().load().theme)
+    }
 }

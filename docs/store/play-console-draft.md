@@ -5,11 +5,11 @@ Untuk ditinjau pemilik. Jawaban resmi ditentukan pemilik akun dan kebijakan Goog
 ## Keamanan data (Data safety)
 - **Data dikumpulkan pengembang:** tidak ada. Tidak ada server, akun, analitik, iklan, atau SDK pihak ketiga yang menghubungi luar.
 - **Data dibagikan ke pihak ketiga:** tidak ada.
-- **Audio (Suara):** dikirim ke TV milik pengguna di jaringan lokal selama tombol ditahan, tidak ke pengembang. Pemilik memutuskan bagaimana mengisinya setelah membaca panduan Google tentang data yang diproses di perangkat/jaringan lokal pengguna.
+- **Audio (Suara):** pada sambungan jaringan, dikirim ke TV milik pengguna di jaringan lokal selama tombol ditahan, tidak ke pengembang. **Pada saluran Bluetooth/IR** memakai `SpeechRecognizer` sistem tanpa `PREFER_OFFLINE`: audio dapat diproses penyedia pengenalan ucapan perangkat di luar jaringan lokal. Ini harus diungkapkan pada formulir Data safety (penilaian akhir oleh pemilik). Pemilik memutuskan bagaimana mengisinya setelah membaca panduan Google tentang data yang diproses di perangkat/jaringan lokal pengguna.
 - **Enkripsi saat transit:** koneksi Remote v2 memakai TLS dengan pin sertifikat; Bluetooth dan IR mengikuti protokol masing-masing. **Penghapusan data:** Hapus TV di aplikasi menghapus kunci dan data TV; mencopot aplikasi menghapus semuanya.
 
 ## Deklarasi izin dan layanan
-- **Layanan latar `connectedDevice`:** menjaga koneksi ke TV/perangkat Bluetooth yang dipasangkan pengguna selama remote dipakai; selalu ada notifikasi (tombol aksi cepat opsional di Pengaturan); sesi berhenti lewat Putuskan atau setelah idle 5 menit (angka dari log sesi; konfirmasi di kode sebelum diajukan). Play meminta video demonstrasi. Lihat PRD Lampiran A.
+- **Layanan latar `connectedDevice`:** menjaga koneksi ke TV/perangkat Bluetooth yang dipasangkan pengguna selama remote dipakai; selalu ada notifikasi (tombol aksi cepat opsional di Pengaturan); layanan berhenti lewat Putuskan atau bila tampilan aplikasi tidak terlihat selama 5 menit (`ConnectionService`, `IDLE_STOP_MS`). Play meminta video demonstrasi. Lihat PRD Lampiran A.
 - **RECORD_AUDIO:** fitur Suara; diminta saat dipakai, bukan saat awal.
 - **Tidak diminta:** SMS/Log panggilan, lokasi, aksesibilitas, overlay, QUERY_ALL_PACKAGES, REQUEST_INSTALL_PACKAGES, kamera, kontak.
 
