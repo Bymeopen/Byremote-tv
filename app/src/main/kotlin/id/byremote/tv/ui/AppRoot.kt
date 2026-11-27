@@ -46,6 +46,7 @@ import id.byremote.tv.ui.screens.ChannelSwitch
 import id.byremote.tv.ui.screens.DiscoveryScreen
 import id.byremote.tv.ui.screens.HealthScreen
 import id.byremote.tv.ui.screens.IdentityChangedDialog
+import id.byremote.tv.ui.screens.MicDisclosureDialog
 import id.byremote.tv.ui.screens.IrWizardScreen
 import id.byremote.tv.ui.screens.KindScreen
 import id.byremote.tv.controller.ui.OnboardingStep
@@ -106,6 +107,8 @@ fun AppRoot(vm: AppViewModel, onEvent: (UiEvent) -> Unit) {
                 SnackbarHost(snackbar, Modifier.align(Alignment.TopCenter).windowInsetsPadding(WindowInsets.safeDrawing).padding(top = 112.dp))
                 val changed by vm.identityChanged.collectAsState()
                 changed?.let { IdentityChangedDialog(it.name, onRepair = vm::repairIdentity, onDismiss = vm::dismissIdentityChanged) }
+                val micDisclosure by vm.micDisclosure.collectAsState()
+                if (micDisclosure) MicDisclosureDialog(onContinue = vm::confirmMicDisclosure, onDismiss = vm::dismissMicDisclosure)
             }
         }
     }

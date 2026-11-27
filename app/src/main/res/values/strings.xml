@@ -310,6 +310,8 @@
     <string name="msg_power_hold">Tahan setengah detik untuk mengirim Power</string>
     <string name="msg_send_failed">Perintah gagal dikirim</string>
     <string name="msg_mic_permission">Izin mikrofon diperlukan untuk bicara ke TV</string>
+    <string name="mic_disclosure_title">Mikrofon untuk perintah suara</string>
+    <string name="mic_disclosure_body">Mikrofon hanya dipakai selama tombol Suara ditahan. Pada sambungan jaringan, suara dikirim ke TV. Pada Bluetooth atau IR, suara diubah menjadi teks oleh layanan pengenal ucapan bawaan ponsel, yang dapat memprosesnya di server penyedianya. Aplikasi tidak merekam atau menyimpan suara.</string>
     <string name="msg_voice_unavailable">Asisten TV tidak merespons</string>
     <string name="msg_voice_busy">Sesi suara lain sedang berjalan</string>
     <string name="msg_hid_non_ascii">Tidak didukung via Bluetooth dan dilewati: %1$s</string>

@@ -310,6 +310,8 @@
     <string name="msg_power_hold">Hold for half a second to send Power</string>
     <string name="msg_send_failed">The command could not be sent</string>
     <string name="msg_mic_permission">Microphone permission is needed to speak to the TV</string>
+    <string name="mic_disclosure_title">Microphone for voice commands</string>
+    <string name="mic_disclosure_body">The microphone is used only while the Voice button is held. On a network connection the audio goes to the TV. On Bluetooth or IR it is turned into text by the phone\'s built-in speech recognition service, which may process it on its provider\'s servers. The app does not record or store audio.</string>
     <string name="msg_voice_unavailable">The TV assistant did not respond</string>
     <string name="msg_voice_busy">Another voice session is running</string>
     <string name="msg_hid_non_ascii">Not supported over Bluetooth and skipped: %1$s</string>

@@ -41,4 +41,9 @@ class SettingsStoreTest {
         prefs.edit().putString("theme", "TEMA_DARI_MASA_DEPAN").commit()
         assertEquals(Settings().theme, store().load().theme)
     }
+
+    @Test fun micDisclosureIsRemembered() {
+        val s = store(); assertEquals(false, s.micDisclosed())
+        s.setMicDisclosed(); assertEquals(true, store().micDisclosed())
+    }
 }

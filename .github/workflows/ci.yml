@@ -1,5 +1,8 @@
 name: ci
 on: [pull_request, workflow_dispatch]
+# Token minimal (OpenSSF Scorecard Token-Permissions): pekerjaan ini hanya membaca repositori.
+permissions:
+  contents: read
 jobs:
   build:
     runs-on: ubuntu-latest

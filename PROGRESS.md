@@ -86,3 +86,6 @@ Build **debug**: `versionName = "0.0.1"` tetap; `versionCode` dibaca dari `app/d
 - Diatur lewat `androidComponents.onVariants` (varian debug saja); `BuildConfig.VERSION_NAME` dan APK sama-sama melaporkan 0.0.1 (diverifikasi dengan `aapt2 dump badging`), rilis tetap `code=1 name=1.0.0-rc`.
 - Nama berkas APK: `byremote-tv-debug-0.0.1.apk` (`scripts/dist-debug.sh` membangun dan menyalin dengan nama itu ke `dist/`).
 - Android hanya membandingkan `versionCode` saat memperbarui; HP yang sudah memasang build lama (`versionCode 1`) menerima build yang sama atau lebih tinggi, bukan lebih rendah.
+
+## Penerapan riset standar global (28 November 2026)
+Sumber: `reports/Standar global aplikasi remote TV.md`. Diterapkan di sini: R22 (tidak ada `security-crypto`, terverifikasi), keputusan tertulis targetSdk 36 (ADR 0011, bagian R01), `permissions: contents: read` di CI dan Dependabot (R07/R06 sebagian), `SHA256SUMS` pada `dist-debug.sh` (R17 sebagian). Ditunda karena butuh pemilik/perangkat/akun: R02 (keystore rilis dan pendaftaran developer), R03 (Play Console), R10 (tes perangkat nyata), R16 (baseline profile di perangkat nyata), R21 (F-Droid). Keputusan pemilik tetap berlaku: pop up 1 detik (bertentangan dengan WCAG 2.2.1 untuk pesan galat/aksi; sudah diperpanjang oleh pengaturan waktu aksesibilitas sistem).

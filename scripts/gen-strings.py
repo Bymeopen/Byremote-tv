@@ -204,6 +204,8 @@ s("forget_body", "Data sambungan TV ini dihapus. TV perlu dipasangkan lagi.", "T
 s("msg_power_hold", "Tahan setengah detik untuk mengirim Power", "Hold for half a second to send Power")
 s("msg_send_failed", "Perintah gagal dikirim", "The command could not be sent")
 s("msg_mic_permission", "Izin mikrofon diperlukan untuk bicara ke TV", "Microphone permission is needed to speak to the TV")
+s("mic_disclosure_title", "Mikrofon untuk perintah suara", "Microphone for voice commands")
+s("mic_disclosure_body", "Mikrofon hanya dipakai selama tombol Suara ditahan. Pada sambungan jaringan, suara dikirim ke TV. Pada Bluetooth atau IR, suara diubah menjadi teks oleh layanan pengenal ucapan bawaan ponsel, yang dapat memprosesnya di server penyedianya. Aplikasi tidak merekam atau menyimpan suara.", "The microphone is used only while the Voice button is held. On a network connection the audio goes to the TV. On Bluetooth or IR it is turned into text by the phone's built-in speech recognition service, which may process it on its provider's servers. The app does not record or store audio.")
 s("msg_voice_unavailable", "Asisten TV tidak merespons", "The TV assistant did not respond")
 s("msg_voice_busy", "Sesi suara lain sedang berjalan", "Another voice session is running")
 s("msg_hid_non_ascii", "Tidak didukung via Bluetooth dan dilewati: %1$s", "Not supported over Bluetooth and skipped: %1$s")

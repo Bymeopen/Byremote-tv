@@ -319,6 +319,17 @@ class SecondaryScreensTest {
         }
     }
 
+    @Test fun micDisclosureExplainsBeforeAskingAndOffersContinueOrCancel() {
+        var go = 0; var no = 0
+        rule.setContent { Themed { id.byremote.tv.ui.screens.MicDisclosureDialog(onContinue = { go++ }, onDismiss = { no++ }) } }
+        rule.onNodeWithText(str(R.string.mic_disclosure_title)).assertExists()
+        // Harus mengungkap pemrosesan ucapan di luar aplikasi (jalur Bluetooth/IR) dan bahwa aplikasi tidak merekam.
+        val body = str(R.string.mic_disclosure_body)
+        assertTrue((body.contains("pengenal ucapan") || body.contains("speech recognition")) && (body.contains("tidak merekam") || body.contains("does not record")), "isi pengungkapan: $body")
+        rule.onNodeWithText(str(R.string.action_continue)).performClick(); assertEquals(1, go)
+        rule.onNodeWithText(str(R.string.action_cancel)).performClick(); assertEquals(1, no)
+    }
+
     @Test fun forgetAllAsksForConfirmation() {
         var forgot = 0
         rule.setContent { Themed { SettingsScreen(Settings(), emptyList(), {}, { _, _ -> }, { forgot++ }, {}, {}, {}) } }

@@ -10,7 +10,7 @@ Untuk ditinjau pemilik. Jawaban resmi ditentukan pemilik akun dan kebijakan Goog
 
 ## Deklarasi izin dan layanan
 - **Layanan latar `connectedDevice`:** menjaga koneksi ke TV/perangkat Bluetooth yang dipasangkan pengguna selama remote dipakai; selalu ada notifikasi (tombol aksi cepat opsional di Pengaturan); layanan berhenti lewat Putuskan atau bila tampilan aplikasi tidak terlihat selama 5 menit (`ConnectionService`, `IDLE_STOP_MS`). Play meminta video demonstrasi. Lihat PRD Lampiran A.
-- **RECORD_AUDIO:** fitur Suara; diminta saat dipakai, bukan saat awal.
+- **RECORD_AUDIO:** fitur Suara; diminta saat dipakai, bukan saat awal. Sebelum dialog izin sistem, aplikasi menampilkan penjelasan sekali (`MicDisclosureDialog`: kapan mikrofon aktif, ke mana suara pergi pada jalur jaringan vs Bluetooth/IR, aplikasi tidak merekam/menyimpan).
 - **Tidak diminta:** SMS/Log panggilan, lokasi, aksesibilitas, overlay, QUERY_ALL_PACKAGES, REQUEST_INSTALL_PACKAGES, kamera, kontak.
 
 ## Persyaratan lain (dari PRD Lampiran A, diverifikasi November 2026)

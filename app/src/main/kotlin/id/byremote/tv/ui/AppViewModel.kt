@@ -145,6 +145,11 @@ class AppViewModel(application: Application) : AndroidViewModel(application), Re
     val imeRequestTick: StateFlow<Int> = mutableImeTick.asStateFlow()
     private val mutableFieldRequested = MutableStateFlow(false)
     val networkFieldRequested: StateFlow<Boolean> = mutableFieldRequested.asStateFlow()
+    private val mutableMicDisclosure = MutableStateFlow(false)
+    /** True: tampilkan penjelasan mikrofon sebelum dialog izin sistem (Android best practice: jelaskan sebelum meminta). */
+    val micDisclosure: StateFlow<Boolean> = mutableMicDisclosure.asStateFlow()
+    fun confirmMicDisclosure() { store.setMicDisclosed(); mutableMicDisclosure.value = false; mutableEvents.tryEmit(UiEvent.RequestPermission(Manifest.permission.RECORD_AUDIO)) }
+    fun dismissMicDisclosure() { mutableMicDisclosure.value = false }
     private val mutableIdentityChanged = MutableStateFlow<TvEntity?>(null)
     val identityChanged: StateFlow<TvEntity?> = mutableIdentityChanged.asStateFlow()
     private val mutableHasTv = MutableStateFlow<Boolean?>(null)
@@ -415,7 +420,11 @@ class AppViewModel(application: Application) : AndroidViewModel(application), Re
     private fun hasPermission(p: String) = ContextCompat.checkSelfPermission(ctx, p) == PackageManager.PERMISSION_GRANTED
 
     override fun micDown() {
-        if (!hasPermission(Manifest.permission.RECORD_AUDIO)) { mutableEvents.tryEmit(UiEvent.RequestPermission(Manifest.permission.RECORD_AUDIO)); message(R.string.msg_mic_permission); return }
+        if (!hasPermission(Manifest.permission.RECORD_AUDIO)) {
+            // Jelaskan dulu (sekali) apa yang dilakukan mikrofon, termasuk pemrosesan ucapan di luar aplikasi pada jalur Bluetooth/IR, baru minta izin sistem.
+            if (!store.micDisclosed()) { mutableMicDisclosure.value = true; return }
+            mutableEvents.tryEmit(UiEvent.RequestPermission(Manifest.permission.RECORD_AUDIO)); message(R.string.msg_mic_permission); return
+        }
         micUp()
         recordJob = viewModelScope.launch {
             val session = container.sessions.session

@@ -15,6 +15,10 @@ import id.byremote.tv.controller.ui.ThemeMode
 class SettingsStore(context: Context) {
     private val prefs = context.applicationContext.getSharedPreferences("settings", Context.MODE_PRIVATE)
 
+    /** Penjelasan mikrofon sudah ditampilkan sebelum permintaan izin sistem (sekali; bukan bagian Settings pengguna). */
+    fun micDisclosed(): Boolean = prefs.getBoolean("micDisclosed", false)
+    fun setMicDisclosed() { prefs.edit().putBoolean("micDisclosed", true).apply() }
+
     private inline fun <reified E : Enum<E>> enumOf(key: String, default: E): E =
         prefs.getString(key, null)?.let { n -> enumValues<E>().firstOrNull { it.name == n } } ?: default
 

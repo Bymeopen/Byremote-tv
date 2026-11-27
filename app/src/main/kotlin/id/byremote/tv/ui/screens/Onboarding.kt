@@ -332,3 +332,15 @@ fun IdentityChangedDialog(tvName: String, onRepair: () -> Unit, onDismiss: () ->
         dismissButton = { TextButton(onDismiss) { Text(stringResource(R.string.action_cancel)) } },
     )
 }
+
+/** Penjelasan mikrofon sebelum dialog izin sistem. */
+@Composable
+fun MicDisclosureDialog(onContinue: () -> Unit, onDismiss: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.mic_disclosure_title)) },
+        text = { Text(stringResource(R.string.mic_disclosure_body)) },
+        confirmButton = { TextButton(onContinue) { Text(stringResource(R.string.action_continue)) } },
+        dismissButton = { TextButton(onDismiss) { Text(stringResource(R.string.action_cancel)) } },
+    )
+}
