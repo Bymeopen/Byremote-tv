@@ -136,7 +136,7 @@ s("health_ir", "Pemancar IR", "IR emitter"); s("health_battery", "Pengecualian h
 s("status_ok", "Baik", "OK"); s("status_warning", "Perlu perhatian", "Needs attention"); s("status_problem", "Bermasalah", "Problem")
 s("fix_open_wifi", "Buka Wi-Fi", "Open Wi-Fi"); s("fix_open_bluetooth", "Buka Bluetooth", "Open Bluetooth"); s("fix_open_battery", "Kecualikan", "Exempt")
 s("fix_run_discovery", "Cari TV", "Find TV"); s("fix_open_app_settings", "Buka pengaturan aplikasi", "Open app settings")
-s("health_latency", "Rata-rata %1$d ms dari %2$d percobaan", "Average %1$d ms over %2$d attempts"); s("health_all_ok", "Semua baik", "All good"); s("health_problems", "%1$d masalah", "%1$d problems"); s("health_warnings", "%1$d peringatan", "%1$d warnings"); s("health_latency_none", "TV tidak dapat dijangkau untuk uji koneksi", "The TV could not be reached for the connection test")
+s("health_latency", "Rata-rata %1$d ms dari %2$d percobaan", "Average %1$d ms over %2$d attempts"); s("health_all_ok", "Semua baik", "All good"); s("health_problems", "%1$d masalah", "Problems: %1$d"); s("health_warnings", "%1$d peringatan", "Warnings: %1$d"); s("health_latency_none", "TV tidak dapat dijangkau untuk uji koneksi", "The TV could not be reached for the connection test")
 s("health_test", "Uji koneksi", "Test connection"); s("health_copy", "Salin laporan", "Copy report")
 s("err_subnet_different", "Ponsel dan TV berada di jaringan berbeda (%1$s vs %2$s). Sambungkan ponsel ke Wi-Fi yang sama dengan TV.", "The phone and the TV are on different networks (%1$s vs %2$s). Connect the phone to the same Wi-Fi as the TV.")
 # --- pengaturan
@@ -174,7 +174,7 @@ s("msg_app_launch_failed", "Tautan gagal dikirim ke TV", "Could not send the lin
 s("cd_touchpad_fullscreen", "Touchpad layar penuh", "Full-screen touchpad")
 s("log_title", "Log sistem", "System log")
 s("log_privacy", "Kode pairing, teks ketikan, dan alamat lengkap disamarkan. Isi tetap perlu diperiksa sebelum dibagikan.", "Pairing codes, typed text, and full addresses are masked. Still check the contents before sharing.")
-s("log_filter_all", "Semua", "All"); s("log_filter_info", "Info", "Info"); s("log_filter_warn", "Peringatan", "Warning"); s("log_filter_error", "Galat", "Error")
+s("log_filter_all", "Semua", "All"); s("log_filter_info", "Info", "Info"); s("log_filter_warn", "Peringatan", "Warn"); s("log_filter_error", "Galat", "Error")
 s("log_clear", "Hapus", "Clear")
 s("log_cat_all", "Semua", "All"); s("log_cat_network", "Jaringan", "Network"); s("log_cat_pairing", "Pairing", "Pairing"); s("log_cat_session", "Sesi", "Session")
 s("log_cat_hid", "Bluetooth", "Bluetooth"); s("log_cat_ir", "IR", "IR"); s("log_cat_orchestrator", "Kontrol", "Control"); s("log_cat_ui", "Layar", "Screen"); s("log_cat_system", "Sistem", "System")

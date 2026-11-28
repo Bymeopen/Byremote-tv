@@ -194,8 +194,8 @@
     <string name="fix_open_app_settings">Open app settings</string>
     <string name="health_latency">Average %1$d ms over %2$d attempts</string>
     <string name="health_all_ok">All good</string>
-    <string name="health_problems">%1$d problems</string>
-    <string name="health_warnings">%1$d warnings</string>
+    <string name="health_problems">Problems: %1$d</string>
+    <string name="health_warnings">Warnings: %1$d</string>
     <string name="health_latency_none">The TV could not be reached for the connection test</string>
     <string name="health_test">Test connection</string>
     <string name="health_copy">Copy report</string>
@@ -259,7 +259,7 @@
     <string name="log_privacy">Pairing codes, typed text, and full addresses are masked. Still check the contents before sharing.</string>
     <string name="log_filter_all">All</string>
     <string name="log_filter_info">Info</string>
-    <string name="log_filter_warn">Warning</string>
+    <string name="log_filter_warn">Warn</string>
     <string name="log_filter_error">Error</string>
     <string name="log_clear">Clear</string>
     <string name="log_cat_all">All</string>
