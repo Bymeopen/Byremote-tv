@@ -26,6 +26,8 @@ object ExitReasons {
         ApplicationExitInfo.REASON_USER_REQUESTED -> "user_requested"
         ApplicationExitInfo.REASON_USER_STOPPED -> "user_stopped"
         ApplicationExitInfo.REASON_FREEZER -> "freezer"
+        ApplicationExitInfo.REASON_PACKAGE_STATE_CHANGE -> "package_state_change" // API 34: komponen/paket diubah (mis. dinonaktifkan)
+        ApplicationExitInfo.REASON_PACKAGE_UPDATED -> "package_updated" // API 34: aplikasi diperbarui (memasang APK baru menghentikan proses lama)
         ApplicationExitInfo.REASON_OTHER -> "other"
         ApplicationExitInfo.REASON_UNKNOWN -> "unknown"
         else -> "other_$reason"

@@ -14,6 +14,11 @@ class ExitReasonsTest {
         assertEquals("signaled", ExitReasons.name(ApplicationExitInfo.REASON_SIGNALED)) // sinyal kill: tanda khas dimatikan penghemat baterai OEM
     }
 
+    // Regresi dari log perangkat nyata: other_16 sebenarnya pembaruan aplikasi.
+    @Test fun packageUpdateReasonsHaveNames() {
+        assertEquals("package_updated", ExitReasons.name(16)); assertEquals("package_state_change", ExitReasons.name(15))
+    }
+
     @Test fun unknownReasonKeepsTheNumber() = assertEquals("other_9999", ExitReasons.name(9999))
 
     @Test fun everyNameIsAValidLogValue() {
