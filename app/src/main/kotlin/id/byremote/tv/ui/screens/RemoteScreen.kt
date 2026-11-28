@@ -258,5 +258,8 @@ private const val DPAD_STANDARD_DP = 232
 /** Perkiraan tinggi baris tetap di atas dan di bawah D-pad (bilah atas, slot info, sistem, volume, jarak). */
 private const val REMOTE_FIXED_ROWS_DP = 300
 private const val SHEET_MIN_DP = 200
-/** D-pad tidak lebih kecil dari ini di layar satu panel (di bawahnya seluruh kolom digulir). */
-private const val DPAD_MIN_DP = 160
+/**
+ * D-pad tidak lebih kecil dari ukuran standar di layar satu panel: bila tinggi tidak cukup untuk baris tetap + D-pad standar + panel minimum, seluruh kolom digulir
+ * (compact). Diukur (Robolectric, panel PEEK): cincin = tinggi − 495 dp, jadi tanpa ini cincin turun di bawah 232 dp pada tinggi < ±727 dp.
+ */
+private const val DPAD_MIN_DP = DPAD_STANDARD_DP

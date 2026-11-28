@@ -106,3 +106,14 @@ class SizeMatrixFont2Test : SizeMatrixBase() {
         rule.onNodeWithContentDescription(androidx.test.core.app.ApplicationProvider.getApplicationContext<android.content.Context>().getString(R.string.tab_numbers)).assertExists()
     }
 }
+
+/** Regresi pengukuran: pada tinggi menengah cincin tidak boleh turun di bawah ukuran standar 232 dp (menggulir bila tidak muat). */
+@Config(sdk = [34], qualifiers = "w411dp-h735dp-420dpi")
+class SizeMatrixPhoneMid735Test : SizeMatrixBase() {
+    @Test fun remoteKeepsStandardRing() = check(232)
+}
+
+@Config(sdk = [34], qualifiers = "w411dp-h700dp-420dpi")
+class SizeMatrixPhoneMid700Test : SizeMatrixBase() {
+    @Test fun remoteKeepsStandardRing() = check(232)
+}

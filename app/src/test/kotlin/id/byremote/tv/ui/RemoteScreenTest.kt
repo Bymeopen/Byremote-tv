@@ -258,6 +258,20 @@ class RemoteScreenTest {
         rule.onNodeWithText(str(R.string.banner_reconnect)).assertExists()
     }
 
+    // Dugaan reviewer: kanvas cincin dan zona OK sama-sama memiliki pointerInput sehingga ketukan di OK bisa memicu OK dan satu arah. Dibuktikan di sini.
+    @Test fun tappingTheCenterPressesOnlyOkAndTappingASegmentPressesOnlyThatDirection() {
+        show(allUp)
+        rule.onNodeWithContentDescription(str(R.string.cd_ok)).performClick()
+        assertEquals(listOf(RemoteKey.OK), actions.pressed.toList(), "ketuk OK memicu: ${actions.pressed}")
+        val before = actions.pressed.size
+        for ((res, key) in listOf(R.string.cd_up to RemoteKey.UP, R.string.cd_down to RemoteKey.DOWN, R.string.cd_left to RemoteKey.LEFT, R.string.cd_right to RemoteKey.RIGHT)) {
+            val n = actions.pressed.size
+            rule.onNodeWithContentDescription(str(res)).performClick()
+            assertEquals(listOf(key), actions.pressed.drop(n), "ketuk ${str(res)} memicu: ${actions.pressed.drop(n)}")
+        }
+        assertEquals(before + 4, actions.pressed.size)
+    }
+
     // Sudut cincin (di luar kotak segmen) menekan arah terdekat dari sudut sentuh terhadap pusat; sebelumnya sentuhan di sana diam.
     @Test fun touchingTheRingCornersPressesTheNearestDirection() {
         show(allUp)

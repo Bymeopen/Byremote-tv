@@ -19,6 +19,13 @@ class ExitReasonsTest {
         assertEquals("package_updated", ExitReasons.name(16)); assertEquals("package_state_change", ExitReasons.name(15))
     }
 
+    // Regresi dari log perangkat nyata: alasan lama dicatat ulang di tiap start.
+    @Test fun onlyNewerExitsAreLoggedAgain() {
+        assertEquals(listOf(30L, 40L), ExitReasons.fresh(listOf(10L, 20L, 30L, 40L), 20L))
+        assertEquals(emptyList<Long>(), ExitReasons.fresh(listOf(10L, 20L), 20L))
+        assertEquals(listOf(5L), ExitReasons.fresh(listOf(5L), 0L))
+    }
+
     @Test fun unknownReasonKeepsTheNumber() = assertEquals("other_9999", ExitReasons.name(9999))
 
     @Test fun everyNameIsAValidLogValue() {

@@ -33,15 +33,23 @@ object ExitReasons {
         else -> "other_$reason"
     }
 
+    /** Hanya entri yang lebih baru dari yang sudah dicatat: tanpa ini alasan lama dicatat ulang di tiap start. */
+    fun fresh(timestamps: List<Long>, lastLogged: Long): List<Long> = timestamps.filter { it > lastLogged }
+
     /** Dicatat saat start; aman di API < 30 (tidak ada data) dan tidak pernah melempar. [maxEntries] entri terbaru. */
     fun logRecent(context: Context, log: DiagLog, maxEntries: Int = 5) {
         if (android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.R) return
         try {
             val am = context.getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager
             val now = System.currentTimeMillis()
-            for (info in am.getHistoricalProcessExitReasons(null, 0, maxEntries)) {
+            val prefs = context.applicationContext.getSharedPreferences("exit_reasons", Context.MODE_PRIVATE)
+            val last = prefs.getLong("last_ts", 0L)
+            val infos = am.getHistoricalProcessExitReasons(null, 0, maxEntries)
+            val fresh = fresh(infos.map { it.timestamp }, last).toSet()
+            for (info in infos.filter { it.timestamp in fresh }.sortedBy { it.timestamp }) {
                 log.log("process_exit", mapOf("reason" to name(info.reason), "importance" to info.importance, "ageMs" to (now - info.timestamp), "status" to info.status), LogLevel.INFO)
             }
+            infos.maxOfOrNull { it.timestamp }?.let { if (it > last) prefs.edit().putLong("last_ts", it).apply() }
         } catch (e: RuntimeException) { log.log("process_exit_unavailable", mapOf("type" to e::class.simpleName), LogLevel.DEBUG) }
     }
 }
