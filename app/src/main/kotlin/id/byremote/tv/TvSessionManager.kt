@@ -52,7 +52,7 @@ class TvSessionManager(private val c: AppContainer) {
      * @param irAssetPath berkas `.ir` di aset (null = tanpa IR).
      */
     fun activate(tv: TvEntity, irAssetPath: String?, hidAddress: String?) {
-        deactivate()
+        deactivate(releaseHid = false) // HID diputus/dipindah di bawah sesuai alamat baru, supaya koneksi yang sama tidak putus-sambung
         activeTvId = tv.id
         c.log.log("tv_activate", mapOf("tv" to tv.id, "paired" to (tv.certFingerprint != null), "ir" to (irAssetPath != null), "hid" to (hidAddress != null)))
         if (BuildConfig.DEBUG && tv.mdnsId == DemoTv.MDNS_ID) {
@@ -66,6 +66,7 @@ class TvSessionManager(private val c: AppContainer) {
         hidDriver = hid
         mutableAtv.value = atv
         mutableController.value = RemoteController(listOfNotNull(atv, hid, ir), c.log, { flags }, clock = SystemClock::elapsedRealtime)
+        if (hidAddress == null) c.hidManager.disconnect()
         if (hidAddress != null) {
             c.hidManager.start()
             c.hidManager.onBluetoothStateChanged(c.hidAdapter.isBluetoothEnabled()) // tanpa ini, Bluetooth yang sudah mati dilaporkan sebagai "profil tidak tersedia"
@@ -74,15 +75,18 @@ class TvSessionManager(private val c: AppContainer) {
         if (tv.certFingerprint != null) loop = c.scope.launch { Reconnector(now = SystemClock::elapsedRealtime, log = c.log).run { attempt(tv, atv) } }
     }
 
+    private val freshIp = java.util.concurrent.ConcurrentHashMap<Long, String>()
     private val mutableConnecting = kotlinx.coroutines.flow.MutableStateFlow(false)
     /** true selama satu percobaan sambung berjalan (UI menampilkan "Menyambung…" alih-alih banner terputus). */
     val connecting: kotlinx.coroutines.flow.StateFlow<Boolean> get() = mutableConnecting
 
-    fun deactivate() {
+    fun deactivate(releaseHid: Boolean = true) {
         mutableConnecting.value = false
         activeTvId?.let { c.log.log("tv_deactivate", mapOf("tv" to it)) }
         loop?.cancel(); loop = null
         hidDriver?.close(); hidDriver = null
+        // Tanpa ini link Bluetooth dan reconnect otomatis tetap hidup untuk TV yang sudah dilepas (perintah bisa nyasar ke TV lama).
+        if (releaseHid) c.hidManager.disconnect()
         currentSession?.close()
         currentSession = null
         activeTvId = null
@@ -104,7 +108,15 @@ class TvSessionManager(private val c: AppContainer) {
 
     private suspend fun attempt(tv: TvEntity, driver: AtvTvDriver): Attempt {
         mutableConnecting.value = true
-        try { return attemptInner(tv, driver) } finally { mutableConnecting.value = false }
+        try {
+            return attemptInner(tv, driver)
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            // Eksepsi tak terduga (mDNS, Keystore) tidak boleh mematikan loop sambung ulang selamanya.
+            c.log.log("link_attempt_error", mapOf("type" to e::class.simpleName), LogLevel.WARN)
+            return Attempt.Failed(CloseCause.IO_ERROR)
+        } finally { mutableConnecting.value = false }
     }
 
     private suspend fun attemptInner(tv: TvEntity, driver: AtvTvDriver): Attempt {
@@ -125,12 +137,14 @@ class TvSessionManager(private val c: AppContainer) {
             driver.attach(s); currentSession = s
             state = s.open(host, identity, pin, port)
         }
-        tv.lastIp?.let { tryOpen(it, TvPorts.CONTROL) }
+        val knownIp = freshIp[tv.id] ?: tv.lastIp // IP terbaru dari mDNS dipakai siklus berikutnya, bukan yang basi dari saat aktivasi
+        knownIp?.let { tryOpen(it, TvPorts.CONTROL) }
         if (state !is LinkState.Ready && !(state is LinkState.Closed && (state as LinkState.Closed).cause == CloseCause.IDENTITY_CHANGED)) {
             // IP lama gagal: cari ulang lewat mDNS dan perbarui IP.
             val found = withTimeoutOrNull(DISCOVERY_WAIT_MS) { c.discovery.discover().first { it.instanceName == tv.mdnsId } }
             if (found != null) {
                 c.database.tvs().updateIp(tv.id, found.host)
+                freshIp[tv.id] = found.host
                 tryOpen(found.host, found.port)
             }
         }

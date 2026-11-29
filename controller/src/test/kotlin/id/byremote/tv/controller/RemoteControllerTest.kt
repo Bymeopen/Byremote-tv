@@ -57,6 +57,25 @@ class RemoteControllerTest {
         assertTrue(r.log.export().contains("channel_switch")) // perpindahan saluran tetap INFO; "fallback" per perintah kini DEBUG (ctl_cmd memuat fallback=)
     }
 
+    // Remote v2 "sehat" tapi sedang menyambung ulang (kirim Failed): tombol harus tetap sampai lewat Bluetooth.
+    @Test fun failedSendOnPreferredChannelIsRetriedOnceOnTheNextOne() = runTest {
+        val a = v2(); val b = hid()
+        a.behaviour = { CommandResult.Failed("sesi tidak siap") }
+        val d = rig(a, b).c.send(volUp)
+        assertEquals(ChannelType.BT_HID, d.channel)
+        assertEquals(CommandResult.Ok, d.result)
+        assertEquals(1, b.sent.size)
+    }
+
+    // Teks bisa terkirim sebagian: tidak diulang di saluran lain.
+    @Test fun failedTextIsNotRetriedElsewhere() = runTest {
+        val a = v2(); val b = hid()
+        a.behaviour = { CommandResult.Failed("x") }
+        val d = rig(a, b).c.send(Command(Cap.TEXT, "type"))
+        assertTrue(d.result is CommandResult.Failed)
+        assertTrue(b.sent.isEmpty())
+    }
+
     @Test fun powerOnFallsBackToIr() = runTest {
         val a = v2(); val i = ir()
         a.health.value = Health.FAILED
@@ -112,7 +131,8 @@ class RemoteControllerTest {
         a.behaviour = { CommandResult.Failed("x") }
         val r = rig(a, b)
         repeat(5) { r.c.send(volUp) }
-        assertEquals(ChannelType.REMOTE_V2, r.c.send(volUp).channel)
+        r.c.send(volUp)
+        assertEquals(ChannelType.REMOTE_V2, r.c.activeChannel(Cap.VOLUME)) // tidak ditandai gagal; tombolnya sendiri tetap sampai lewat HID
     }
 
     @Test fun slowDriverIsCutOffAtCommandTimeout() = runTest {

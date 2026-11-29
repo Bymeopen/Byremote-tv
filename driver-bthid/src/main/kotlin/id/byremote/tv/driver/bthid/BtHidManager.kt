@@ -2,6 +2,7 @@ package id.byremote.tv.driver.bthid
 
 import id.byremote.tv.controller.DiagLog
 import id.byremote.tv.controller.LogLevel
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
@@ -76,7 +77,12 @@ class BtHidManager(
     private var proxyHeld = false
 
     init {
-        scope.launch { for (input in inbox) process(input) }
+        scope.launch {
+            for (input in inbox) {
+                // Satu eksepsi tak terduga dari platform tidak boleh mematikan mesin status (UI akan membeku).
+                try { process(input) } catch (e: CancellationException) { throw e } catch (e: Exception) { log?.log("hid_process_error", mapOf("error" to e.javaClass.simpleName), LogLevel.WARN) }
+            }
+        }
     }
 
     fun start() = post(Input.Start)

@@ -78,7 +78,7 @@ class HidTvDriver(private val manager: BtHidManager, private val input: HidInput
     override suspend fun send(command: Command): CommandResult {
         val result = when (command.cap) {
             Cap.TEXT -> input.typeText(command.payload as? String ?: return CommandResult.Unsupported)
-            Cap.MOUSE -> (command.payload as? MouseMove ?: return CommandResult.Unsupported).let { input.moveMouse(it.dx, it.dy, it.buttons) }
+            Cap.MOUSE -> if (command.name == "click") input.clickMouse() else (command.payload as? MouseMove ?: return CommandResult.Unsupported).let { input.moveMouse(it.dx, it.dy, it.buttons) }
             Cap.NAV, Cap.VOLUME, Cap.POWER_OFF -> when (val t = HidKeyMap.targetFor(command.payload as? RemoteKey ?: return CommandResult.Unsupported)) {
                 is HidKeyMap.Target.Consumer -> input.pressConsumer(t.usage)
                 is HidKeyMap.Target.Keyboard -> input.pressKeyboardKey(t.usage)

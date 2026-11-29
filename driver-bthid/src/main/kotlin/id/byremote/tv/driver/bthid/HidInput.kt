@@ -10,7 +10,7 @@ import kotlinx.coroutines.withContext
 
 sealed interface InputResult {
     /** [dropped]: karakter non-ASCII yang dibuang (UI memperingatkan "tidak didukung via Bluetooth"). */
-    data class Sent(val dropped: List<Char> = emptyList()) : InputResult
+    data class Sent(val dropped: List<String> = emptyList()) : InputResult
     data object NotConnected : InputResult
     /** Platform menolak report (layanan HID mati, izin dicabut): jangan dilaporkan sukses. */
     data object SendFailed : InputResult
@@ -26,6 +26,7 @@ class HidInput(
     // Satu pengirim per Report ID: report "lepas" (nol) milik satu operasi tidak boleh melepas tombol operasi lain.
     private val keyboardLock = Mutex()
     private val consumerLock = Mutex()
+    private val mouseLock = Mutex()
 
     suspend fun typeText(text: String): InputResult = keyboardLock.withLock {
         val address = connectedAddress() ?: return@withLock InputResult.NotConnected.also { log?.log("hid_text", mapOf("result" to "NotConnected", "chars" to text.length), LogLevel.WARN) }
@@ -37,7 +38,7 @@ class HidInput(
                 pressed = platform.sendReport(address, ReportId.KEYBOARD, HidDescriptors.keyboardReport(stroke.modifier, stroke.keyCode))
                 if (pressed && keyGapMs > 0) delay(keyGapMs)
             } finally {
-                withContext(NonCancellable) { platform.sendReport(address, ReportId.KEYBOARD, HidDescriptors.keyboardRelease()) }
+                withContext(NonCancellable) { release(address, ReportId.KEYBOARD, HidDescriptors.keyboardRelease()) }
             }
             if (!pressed) return@withLock InputResult.SendFailed.also { log?.log("hid_text", mapOf("result" to "SendFailed", "chars" to text.length, "strokes" to plan.strokes.size), LogLevel.WARN) }
             if (keyGapMs > 0) delay(keyGapMs) // jeda setelah lepas: huruf ganda ("ll") tidak ditelan TV lambat
@@ -57,7 +58,7 @@ class HidInput(
             pressed = platform.sendReport(address, ReportId.KEYBOARD, HidDescriptors.keyboardReport(0, keyCode))
             if (pressed) delay(DEFAULT_TAP_MS)
         } finally {
-            withContext(NonCancellable) { platform.sendReport(address, ReportId.KEYBOARD, HidDescriptors.keyboardRelease()) }
+            withContext(NonCancellable) { release(address, ReportId.KEYBOARD, HidDescriptors.keyboardRelease()) }
         }
         if (pressed) InputResult.Sent() else InputResult.SendFailed
     }
@@ -70,7 +71,7 @@ class HidInput(
             pressed = platform.sendReport(address, ReportId.CONSUMER, HidDescriptors.consumerReport(usage))
             if (pressed) delay(holdMs)
         } finally {
-            withContext(NonCancellable) { platform.sendReport(address, ReportId.CONSUMER, HidDescriptors.consumerReport(0)) }
+            withContext(NonCancellable) { release(address, ReportId.CONSUMER, HidDescriptors.consumerReport(0)) }
         }
         if (pressed) InputResult.Sent() else InputResult.SendFailed
     }
@@ -83,7 +84,32 @@ class HidInput(
             pressed = platform.sendReport(address, ReportId.CONSUMER, HidDescriptors.consumerReport(usage))
             if (pressed) whileHeld()
         } finally {
-            withContext(NonCancellable) { platform.sendReport(address, ReportId.CONSUMER, HidDescriptors.consumerReport(0)) }
+            withContext(NonCancellable) { release(address, ReportId.CONSUMER, HidDescriptors.consumerReport(0)) }
+        }
+        if (pressed) InputResult.Sent() else InputResult.SendFailed
+    }
+
+    /**
+     * Mengirim report "lepas" dan mencobanya lagi bila gagal sesaat (buffer BT penuh, link berkedip): tombol yang gagal
+     * dilepas membuat TV mengulang tombol itu terus. Gagal terus tercatat WARN.
+     */
+    private suspend fun release(address: String, id: Int, report: ByteArray) {
+        repeat(RELEASE_ATTEMPTS) { attempt ->
+            if (platform.sendReport(address, id, report)) return
+            if (attempt < RELEASE_ATTEMPTS - 1) delay(RELEASE_RETRY_MS)
+        }
+        log?.log("hid_release_failed", mapOf("report_id" to id), LogLevel.WARN)
+    }
+
+    /** Klik kiri: tekan lalu lepas; pelepasan selalu terkirim walau dibatalkan, dan tidak berselang-seling dengan gerak. */
+    suspend fun clickMouse(): InputResult = mouseLock.withLock {
+        val address = connectedAddress() ?: return@withLock InputResult.NotConnected
+        var pressed = false
+        try {
+            pressed = platform.sendReport(address, ReportId.MOUSE, HidDescriptors.mouseReport(1, 0, 0))
+            if (pressed) delay(DEFAULT_TAP_MS)
+        } finally {
+            withContext(NonCancellable) { release(address, ReportId.MOUSE, HidDescriptors.mouseReport(0, 0, 0)) }
         }
         if (pressed) InputResult.Sent() else InputResult.SendFailed
     }
@@ -107,5 +133,7 @@ class HidInput(
         const val DEFAULT_KEY_GAP_MS: Long = 10
         const val DEFAULT_TAP_MS: Long = 40
         private const val MAX_DELTA = 127
+        private const val RELEASE_ATTEMPTS = 3
+        private const val RELEASE_RETRY_MS = 20L
     }
 }

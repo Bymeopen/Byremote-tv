@@ -64,7 +64,7 @@ class HidKeyboardTextTest {
     @Test fun nonAsciiIsDroppedAndReported() {
         val plan = HidKeyboardText.plan("héllo wörld 😀")
         assertTrue(plan.hasDroppedCharacters)
-        assertEquals(listOf('é', 'ö', '\uD83D', '\uDE00'), plan.dropped)
+        assertEquals(listOf("é", "ö", "😀"), plan.dropped)
         assertEquals("hllo wrld ".length, plan.strokes.size)
         assertFalse(HidKeyboardText.plan("plain").hasDroppedCharacters)
         assertNull(HidKeyboardText.strokeFor('é'))

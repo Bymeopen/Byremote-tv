@@ -39,7 +39,7 @@ class HidInputTest {
 
     @Test fun droppedNonAsciiIsReportedToCaller() = runTest {
         val r = HidInput(FakeHidPlatform(), { tv }).typeText("aé")
-        assertEquals(InputResult.Sent(listOf('é')), r)
+        assertEquals(InputResult.Sent(listOf("é")), r)
     }
 
     // Tombol tidak boleh tertinggal tertekan di TV bila pengetikan dibatalkan.
@@ -97,7 +97,7 @@ class HidInputTest {
         val p = FakeHidPlatform().also { it.sendResult = false }
         val r = HidInput(p, { tv }, keyGapMs = 0).typeText("abc")
         assertEquals(InputResult.SendFailed, r)
-        assertEquals(2, p.reports.size) // satu tekan (ditolak) + satu lepas; huruf berikutnya tidak dicoba
+        assertEquals(4, p.reports.size) // satu tekan (ditolak) + lepas dicoba 3x (semua ditolak); huruf berikutnya tidak dicoba
         assertEquals(InputResult.SendFailed, HidInput(p, { tv }).pressConsumer(ConsumerUsage.MUTE))
         assertEquals(InputResult.SendFailed, HidInput(p, { tv }).moveMouse(1, 1))
     }
@@ -110,5 +110,34 @@ class HidInputTest {
         assertEquals(InputResult.Sent(), input.moveMouse(1, 1))
         assertEquals(InputResult.Sent(), input.typeText("a"))
         hold.cancel()
+    }
+
+    // Pelepasan yang gagal sesaat harus diulang: tombol yang tak terlepas membuat TV mengulang tombol itu terus.
+    @Test fun failedReleaseIsRetriedUntilItGoesThrough() = runTest {
+        val p = FakeHidPlatform()
+        var releaseFailures = 1
+        p.onSendReport = { id, data -> if (id == ReportId.CONSUMER && data.all { it.toInt() == 0 } && releaseFailures-- > 0) p.sendResult = false else p.sendResult = true }
+        val r = HidInput(p, { tv }).pressConsumer(ConsumerUsage.MUTE)
+        assertEquals(InputResult.Sent(), r)
+        val releases = p.reports.filter { it.second == ReportId.CONSUMER && it.third.all { b -> b == 0 } }
+        assertEquals(2, releases.size) // satu gagal, satu berhasil
+    }
+
+    // Klik mouse: pelepasan tetap terkirim bila dibatalkan di antara tekan dan lepas.
+    @Test fun mouseClickAlwaysReleasesEvenWhenCancelled() = runTest {
+        val p = FakeHidPlatform()
+        val job = launch { HidInput(p, { tv }).clickMouse() }
+        testScheduler.advanceTimeBy(10)
+        job.cancel()
+        testScheduler.advanceUntilIdle()
+        val mouse = p.reports.filter { it.second == ReportId.MOUSE }.map { it.third }
+        assertEquals(listOf(1, 0, 0), mouse.first().drop(0).take(3).let { listOf(it[0], it[1], it[2]) })
+        assertEquals(0, mouse.last()[0])
+    }
+
+    @Test fun mouseClickNormalPressesThenReleases() = runTest {
+        val p = FakeHidPlatform()
+        assertEquals(InputResult.Sent(), HidInput(p, { tv }).clickMouse())
+        assertEquals(listOf(1, 0), p.reports.filter { it.second == ReportId.MOUSE }.map { it.third[0] })
     }
 }

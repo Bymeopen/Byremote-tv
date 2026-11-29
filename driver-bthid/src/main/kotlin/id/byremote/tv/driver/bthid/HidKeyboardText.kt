@@ -3,7 +3,7 @@ package id.byremote.tv.driver.bthid
 class KeyStroke(val modifier: Int, val keyCode: Int)
 
 /** Hasil rencana mengetik: [strokes] untuk karakter ASCII yang bisa dikirim, [dropped] untuk yang dibuang (FR-BT-007). */
-class TextPlan(val strokes: List<KeyStroke>, val dropped: List<Char>) {
+class TextPlan(val strokes: List<KeyStroke>, val dropped: List<String>) {
     val hasDroppedCharacters: Boolean get() = dropped.isNotEmpty()
 }
 
@@ -53,8 +53,14 @@ object HidKeyboardText {
 
     fun plan(text: String): TextPlan {
         val strokes = ArrayList<KeyStroke>()
-        val dropped = ArrayList<Char>()
-        for (c in text) strokeFor(c)?.let(strokes::add) ?: dropped.add(c)
+        val dropped = ArrayList<String>()
+        var i = 0
+        while (i < text.length) {
+            val cp = text.codePointAt(i)
+            i += Character.charCount(cp)
+            val stroke = if (cp <= 0xFFFF) strokeFor(cp.toChar()) else null
+            if (stroke != null) strokes.add(stroke) else dropped.add(String(Character.toChars(cp)))
+        }
         return TextPlan(strokes, dropped)
     }
 }

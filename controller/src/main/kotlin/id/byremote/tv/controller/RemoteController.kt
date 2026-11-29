@@ -132,6 +132,21 @@ class RemoteController(
             CommandResult.Failed("exception")
         }
         synchronized(lock) { record(channel, result) }
+        // Saluran "sehat" tapi pengiriman gagal (mis. Remote v2 sedang menyambung ulang): arahkan SEKALI ke saluran berikutnya
+        // supaya tombol tidak hilang saat Bluetooth siap. Hanya navigasi/volume: gagal berarti tidak terkirim, dan mengulangnya
+        // aman (berbeda dengan teks atau toggle daya yang bisa terkirim sebagian).
+        if (result is CommandResult.Failed && command.cap in RETRYABLE) {
+            val next = synchronized(lock) { priorities[command.cap].orEmpty().firstOrNull { it != channel && canTry(it, command.cap) } }
+            if (next != null) {
+                val retry = try { withTimeout(hysteresis.commandTimeoutMs) { checkNotNull(driver(next)).send(command) } }
+                    catch (e: TimeoutCancellationException) { CommandResult.Timeout }
+                    catch (e: CancellationException) { throw e }
+                    catch (e: Exception) { CommandResult.Failed("exception") }
+                synchronized(lock) { record(next, retry) }
+                log.log("ctl_cmd_retry", mapOf("cap" to command.cap, "from" to channel, "to" to next, "result" to retry::class.simpleName), LogLevel.INFO)
+                if (retry == CommandResult.Ok) return Dispatch(command, next, retry, fallback = true)
+            }
+        }
         // Satu baris per perintah (DEBUG): saluran, hasil, dan latensi. Isi perintah (teks, tautan, tombol) tidak dicatat di sini.
         log.log("ctl_cmd", mapOf("cap" to command.cap, "channel" to channel, "result" to result::class.simpleName, "fallback" to fallback, "ms" to (clock() - t0)),
             if (result == CommandResult.Ok) LogLevel.DEBUG else LogLevel.INFO)
@@ -165,4 +180,5 @@ class RemoteController(
             CommandResult.Unsupported -> Unit
         }
     }
+    private companion object { val RETRYABLE = setOf(Cap.NAV, Cap.VOLUME) }
 }

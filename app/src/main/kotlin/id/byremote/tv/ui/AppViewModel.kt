@@ -72,6 +72,7 @@ import id.byremote.tv.driver.atv.DiscoveryResults
 import id.byremote.tv.driver.atv.LinkState
 import id.byremote.tv.driver.atv.PairingOutcome
 import id.byremote.tv.driver.bthid.HidKeyboardText
+import id.byremote.tv.driver.bthid.HidState
 import id.byremote.tv.driver.ir.SendResult
 import id.byremote.tv.driver.atv.TvPresence
 import id.byremote.tv.driver.atv.PairingSession
@@ -336,14 +337,20 @@ class AppViewModel(application: Application) : AndroidViewModel(application), Re
         }
     }
 
-    override fun holdEnd() { holdJob?.cancel(); holdJob = null }
+    override fun holdEnd() {
+        holdJob?.cancel(); holdJob = null
+        // Bila jari keluar dari tombol, tidak ada ketukan susulan yang memakai penanda ini; tanpa reset, ketukan BERIKUTNYA tertelan.
+        if (suppressNextPress) viewModelScope.launch { delay(SUPPRESS_WINDOW_MS); suppressNextPress = false }
+    }
 
     override fun powerFire() {
         viewModelScope.launch {
             val on = container.sessions.session?.remote?.value?.isOn
             container.log.log("ui_power_fire", mapOf("tv_on" to (on == true), "tv_state_known" to (on != null)), LogLevel.INFO)
-            val d = if (on == true) container.sessions.send(RemoteKey.POWER.command()) else container.sessions.send(powerOnCommand())
-            if (d != null && d.result is CommandResult.Failed) message(R.string.msg_send_failed)
+            // Hanya Bluetooth: tidak ada saluran "nyalakan" khusus, jadi pakai tombol daya biasa (toggle) alih-alih diam tanpa efek.
+            val noDedicatedOn = container.sessions.controller.value?.activeChannel(Cap.POWER_ON) == null
+            val d = if (on == true || noDedicatedOn) container.sessions.send(RemoteKey.POWER.command()) else container.sessions.send(powerOnCommand())
+            if (d == null || d.result is CommandResult.Failed || d.result is CommandResult.Unsupported) message(R.string.msg_send_failed)
         }
     }
 
@@ -373,7 +380,10 @@ class AppViewModel(application: Application) : AndroidViewModel(application), Re
             val skipped = HidKeyboardText.unsupported(text)
             if (skipped.isNotEmpty()) message(R.string.msg_hid_non_ascii, skipped.joinToString(" "))
         }
-        viewModelScope.launch { container.sessions.send(Command(Cap.TEXT, "type", text)) }
+        viewModelScope.launch {
+            val d = container.sessions.send(Command(Cap.TEXT, "type", text))
+            if (d == null || d.result is CommandResult.Failed || d.result is CommandResult.Timeout) message(R.string.msg_send_failed)
+        }
     }
 
     override fun launchApp(link: String) {
@@ -406,10 +416,8 @@ class AppViewModel(application: Application) : AndroidViewModel(application), Re
 
     override fun mouseMove(dx: Int, dy: Int) { viewModelScope.launch { container.sessions.send(Command(Cap.MOUSE, "move", MouseMove(dx, dy))) } }
     override fun mouseClick() {
-        viewModelScope.launch {
-            container.sessions.send(Command(Cap.MOUSE, "down", MouseMove(0, 0, 1)))
-            container.sessions.send(Command(Cap.MOUSE, "up", MouseMove(0, 0, 0)))
-        }
+        // Satu perintah: tekan dan lepas dijamin utuh di driver (tidak ada tombol tersangkut bila layar berpindah / link putus).
+        viewModelScope.launch { container.sessions.send(Command(Cap.MOUSE, "click", MouseMove(0, 0, 1))) }
     }
 
     // ---------------- suara (FR-VOI) ----------------
@@ -736,7 +744,43 @@ class AppViewModel(application: Application) : AndroidViewModel(application), Re
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) mutableHidProblem.value = null
         else mutableEvents.tryEmit(UiEvent.RequestPermission(Manifest.permission.BLUETOOTH_CONNECT))
     }
-    fun onBluetoothPermissionResult(granted: Boolean) { mutableHidProblem.value = if (granted) null else HidProblem.PERMISSION_MISSING }
+    fun onBluetoothPermissionResult(granted: Boolean) {
+        mutableHidProblem.value = if (granted) null else HidProblem.PERMISSION_MISSING
+        if (granted && btPairingJob != null) { btPairingJob?.cancel(); btPairingJob = null; startBluetoothPairing() }
+    }
+
+    private var btPairingJob: Job? = null
+
+    /**
+     * Dipanggil saat panduan Bluetooth terbuka: HP didaftarkan sebagai keyboard/remote HID SEKARANG (bukan baru setelah
+     * onboarding), supaya TV yang memasangkan dari sisinya langsung terhubung. Alamat TV diambil dari koneksi masuk itu,
+     * jadi pengguna tidak perlu mengetik MAC. Masalah (profil tidak ada, bentrok, izin) dipetakan ke [HidProblem].
+     */
+    fun startBluetoothPairing() {
+        if (btPairingJob?.isActive == true) return
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && !hasPermission(Manifest.permission.BLUETOOTH_CONNECT)) {
+            btPairingJob = Job() // penanda: lanjutkan otomatis setelah izin diberikan
+            mutableHidProblem.value = HidProblem.PERMISSION_MISSING
+            return
+        }
+        mutableHidProblem.value = null
+        container.log.log("bt_pairing_start")
+        container.hidManager.start()
+        container.hidManager.onBluetoothStateChanged(container.hidAdapter.isBluetoothEnabled())
+        btPairingJob = viewModelScope.launch {
+            container.hidManager.state.collect { s ->
+                when (s) {
+                    is HidState.Connected -> { container.log.log("bt_pairing_connected"); val job = btPairingJob; btPairingJob = null; connectBluetooth(s.address); job?.cancel() }
+                    HidState.ProfileUnavailable -> mutableHidProblem.value = HidProblem.PROFILE_UNAVAILABLE
+                    HidState.RegisterConflict -> mutableHidProblem.value = HidProblem.REGISTER_CONFLICT
+                    HidState.Registered, HidState.Registering -> if (mutableHidProblem.value != HidProblem.PERMISSION_MISSING) mutableHidProblem.value = null
+                    else -> Unit
+                }
+            }
+        }
+    }
+
+    fun stopBluetoothPairing() { btPairingJob?.cancel(); btPairingJob = null }
 
     fun connectBluetooth(mac: String) = viewModelScope.launch {
         val db = container.database
@@ -942,6 +986,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application), Re
         const val UI_POLL_MS = 500L
         const val CLIPBOARD_MAX_CHARS = 200_000
         const val HOLD_START_MS = 400L
+        const val SUPPRESS_WINDOW_MS = 250L
         const val HOLD_REPEAT_MS = 120L
         const val DISCOVERY_TIMEOUT_MS = 15_000L
         const val VOICE_RATE = 8_000
