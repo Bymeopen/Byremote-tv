@@ -481,14 +481,14 @@ class AppViewModel(application: Application) : AndroidViewModel(application), Re
 
     /** HID/IR tanpa asisten TV: STT sistem mengubah suara menjadi teks (FR-VOI-002). */
     private fun startSpeechToText() {
-        if (!SpeechRecognizer.isRecognitionAvailable(ctx)) { message(R.string.msg_voice_unavailable); return }
+        if (!SpeechRecognizer.isRecognitionAvailable(ctx)) { message(R.string.msg_voice_stt_failed); return }
         Handler(Looper.getMainLooper()).post {
             val r = SpeechRecognizer.createSpeechRecognizer(ctx).also { recognizer = it }
             r.setRecognitionListener(object : RecognitionListener {
                 override fun onResults(results: android.os.Bundle?) {
                     results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull()?.let { sendText(it) }
                 }
-                override fun onError(error: Int) { message(R.string.msg_voice_unavailable) }
+                override fun onError(error: Int) { message(R.string.msg_voice_stt_failed) }
                 override fun onReadyForSpeech(params: android.os.Bundle?) = Unit
                 override fun onBeginningOfSpeech() = Unit
                 override fun onRmsChanged(rmsdB: Float) = Unit

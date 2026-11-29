@@ -114,7 +114,7 @@ fun KeyboardSheet(
         }
     }
 
-    Column(modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surface, RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp)).animateContentSize(androidx.compose.animation.core.tween(id.byremote.tv.controller.ui.Motion.MEDIUM_MS))) {
+    Column(modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surface, RoundedCornerShape(topStart = id.byremote.tv.controller.ui.Radius.LARGE.dp, topEnd = id.byremote.tv.controller.ui.Radius.LARGE.dp)).animateContentSize(androidx.compose.animation.core.tween(id.byremote.tv.controller.ui.Motion.MEDIUM_MS))) {
         val toggleLabel = stringResource(R.string.cd_sheet_toggle)
         val handleLabel = stringResource(R.string.cd_sheet_handle)
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
