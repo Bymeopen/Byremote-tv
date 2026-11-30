@@ -182,7 +182,7 @@ private fun Routes(vm: AppViewModel, screen: Screen, canGoBack: Boolean) {
             LaunchedEffect(filter) { while (true) { raw = vm.logLines(filter); kotlinx.coroutines.delay(2_000) } }
             val lines = remember(raw, category, query) { id.byremote.tv.controller.ui.LogView.filter(raw, filter, category, query) }
             LogScreen(id.byremote.tv.controller.ui.LogView.visible(lines), lines.size, filter, { filter = it }, vm::copyReport, vm::shareLog, vm::clearLog, onBack = { vm.goBack() },
-                category = category, onCategory = { category = it }, query = query, onQuery = { query = it })
+                onSave = vm::saveLog, category = category, onCategory = { category = it }, query = query, onQuery = { query = it })
         }
         Screen.Shortcuts -> {
             val shortcuts by vm.shortcuts.collectAsState()

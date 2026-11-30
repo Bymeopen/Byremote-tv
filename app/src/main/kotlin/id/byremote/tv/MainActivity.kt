@@ -27,6 +27,7 @@ class MainActivity : ComponentActivity() {
         pendingPermission = null
         vm.refreshHealth()
     }
+    private val saveLauncher = registerForActivityResult(ActivityResultContracts.CreateDocument("text/plain")) { uri -> vm.writeLogTo(uri) }
     private val intentLauncher = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { vm.refreshHealth() }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -41,6 +42,7 @@ class MainActivity : ComponentActivity() {
             is UiEvent.RequestPermission -> { pendingPermission = e.permission; permissionLauncher.launch(e.permission) }
             is UiEvent.Launch -> try { intentLauncher.launch(e.intent) } catch (_: android.content.ActivityNotFoundException) { /* perangkat tanpa layar pengaturan itu */ }
             is UiEvent.CopyToClipboard -> getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText("laporan", e.text))
+            is UiEvent.SaveFile -> try { saveLauncher.launch(e.suggestedName) } catch (_: android.content.ActivityNotFoundException) { vm.shareLog() }
             is UiEvent.Message -> Unit
         }
     }

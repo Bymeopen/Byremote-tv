@@ -969,6 +969,26 @@ class AppViewModel(application: Application) : AndroidViewModel(application), Re
         }
     }
 
+    /** Simpan seluruh laporan ke berkas pilihan pengguna (pemilih berkas sistem, tanpa izin penyimpanan). */
+    fun saveLog() {
+        val stamp = java.text.SimpleDateFormat("yyyyMMdd-HHmmss", java.util.Locale.US).format(java.util.Date())
+        mutableEvents.tryEmit(UiEvent.SaveFile("byremote-log-$stamp.txt"))
+    }
+
+    fun writeLogTo(uri: android.net.Uri?) {
+        if (uri == null) return // pengguna membatalkan pemilih berkas
+        viewModelScope.launch(kotlinx.coroutines.Dispatchers.IO) {
+            try {
+                val text = report()
+                ctx.contentResolver.openOutputStream(uri, "wt")?.use { it.write(text.toByteArray(Charsets.UTF_8)) } ?: throw java.io.IOException("stream null")
+                container.log.log("log_saved", mapOf("lines" to container.log.lines().size, "bytes" to text.length))
+                message(R.string.log_saved)
+            } catch (e: Exception) {
+                container.log.log("log_save_failed", mapOf("type" to e::class.simpleName), LogLevel.WARN); message(R.string.log_save_failed)
+            }
+        }
+    }
+
     fun clearLog() {
         container.clearLog()
         viewModelScope.launch(kotlinx.coroutines.Dispatchers.IO) { java.io.File(ctx.cacheDir, "logs/byremote-log.txt").delete() } // disk di luar thread utama

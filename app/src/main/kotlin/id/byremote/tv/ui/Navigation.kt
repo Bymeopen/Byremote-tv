@@ -27,4 +27,6 @@ sealed interface UiEvent {
     data class RequestPermission(val permission: String) : UiEvent
     data class Launch(val intent: Intent) : UiEvent
     data class CopyToClipboard(val text: String) : UiEvent
+    /** Buka pemilih berkas sistem (SAF) untuk menyimpan log; tanpa izin penyimpanan. */
+    data class SaveFile(val suggestedName: String) : UiEvent
 }

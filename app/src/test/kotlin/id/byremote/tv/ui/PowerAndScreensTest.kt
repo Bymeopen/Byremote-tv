@@ -384,6 +384,15 @@ class SecondaryScreensTest {
         rule.onNodeWithText(str(R.string.log_search_clear)).performClick(); assertEquals("", q)
     }
 
+    // Simpan ke berkas ada di menu lanjutan, aktif bila ada log, dan memanggil aksi simpan tepat satu kali.
+    @Test fun logCanBeSavedToAFileFromTheMoreMenu() {
+        var saved = 0
+        rule.setContent { Themed { LogScreen(LogView.visible(sample), 3, LogLevel.INFO, {}, {}, {}, {}, {}, onSave = { saved++ }) } }
+        rule.onNodeWithContentDescription(str(R.string.cd_log_more)).performClick()
+        rule.onNodeWithText(str(R.string.log_save)).performClick()
+        assertEquals(1, saved)
+    }
+
     @Test fun clearingTheLogAsksForConfirmationFirst() {
         var cleared = 0
         rule.setContent { Themed { LogScreen(LogView.visible(sample), 3, LogLevel.INFO, {}, {}, {}, { cleared++ }, {}) } }

@@ -69,7 +69,7 @@ private fun categoryLabel(c: LogCategory) = stringResource(when (c) {
  */
 @Composable
 fun LogScreen(lines: List<LogLineView>, total: Int, filter: LogLevel, onFilter: (LogLevel) -> Unit, onCopy: () -> Unit, onShare: () -> Unit, onClear: () -> Unit, onBack: () -> Unit,
-    category: LogCategory = LogCategory.ALL, onCategory: (LogCategory) -> Unit = {}, query: String = "", onQuery: (String) -> Unit = {}) {
+    onSave: () -> Unit = {}, category: LogCategory = LogCategory.ALL, onCategory: (LogCategory) -> Unit = {}, query: String = "", onQuery: (String) -> Unit = {}) {
     var confirm by rememberSaveable { mutableStateOf(false) }
     var filterOpen by rememberSaveable { mutableStateOf(false) }
     var menuOpen by remember { mutableStateOf(false) }
@@ -82,6 +82,7 @@ fun LogScreen(lines: List<LogLineView>, total: Int, filter: LogLevel, onFilter: 
             Box {
                 IconButton({ menuOpen = true }) { Icon(MoreIcon, stringResource(R.string.cd_log_more)) }
                 DropdownMenu(menuOpen, { menuOpen = false }) {
+                    DropdownMenuItem({ Text(stringResource(R.string.log_save)) }, { menuOpen = false; onSave() }, enabled = total > 0)
                     DropdownMenuItem({ Text(stringResource(R.string.log_clear), color = MaterialTheme.colorScheme.error) }, { menuOpen = false; confirm = true }, enabled = total > 0)
                 }
             }

@@ -283,6 +283,9 @@
     <string name="log_clear_title">Hapus semua log?</string>
     <string name="log_clear_body">Log di perangkat dihapus dan tidak dapat dipulihkan.</string>
     <string name="log_cleared">Log dihapus</string>
+    <string name="log_save">Simpan ke berkas</string>
+    <string name="log_saved">Log disimpan ke berkas</string>
+    <string name="log_save_failed">Log gagal disimpan</string>
     <string name="log_copied">Laporan disalin</string>
     <string name="log_share_title">Bagikan log</string>
     <string name="log_share_failed">Log gagal disiapkan</string>

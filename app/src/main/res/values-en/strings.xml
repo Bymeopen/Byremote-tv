@@ -283,6 +283,9 @@
     <string name="log_clear_title">Clear all logs?</string>
     <string name="log_clear_body">Logs on the device are deleted and cannot be restored.</string>
     <string name="log_cleared">Log cleared</string>
+    <string name="log_save">Save to file</string>
+    <string name="log_saved">Log saved to file</string>
+    <string name="log_save_failed">The log could not be saved</string>
     <string name="log_copied">Report copied</string>
     <string name="log_share_title">Share log</string>
     <string name="log_share_failed">Could not prepare the log</string>
