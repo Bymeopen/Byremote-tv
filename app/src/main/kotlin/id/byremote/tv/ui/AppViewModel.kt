@@ -615,10 +615,10 @@ class AppViewModel(application: Application) : AndroidViewModel(application), Re
     private var codeRequest: CompletableDeferred<String?>? = null
     private var pendingTvId: Long? = null
 
-    class PairingUi(val code: String, val error: PairingFailure?, val connectionLost: Boolean, val busy: Boolean, val tvName: String, val retryable: Boolean = false)
+    class PairingUi(val code: String, val error: PairingFailure?, val connectionLost: Boolean, val busy: Boolean, val tvName: String, val retryable: Boolean = false, val lostCause: id.byremote.tv.driver.atv.LostCause? = null)
 
-    private fun publishPairing(lost: Boolean = false, busy: Boolean = false, name: String = mutablePairing.value.tvName, retryable: Boolean = false) {
-        mutablePairing.value = PairingUi(pairingModel.code, pairingModel.error, lost, busy, name, retryable)
+    private fun publishPairing(lost: Boolean = false, busy: Boolean = false, name: String = mutablePairing.value.tvName, retryable: Boolean = false, cause: id.byremote.tv.driver.atv.LostCause? = null) {
+        mutablePairing.value = PairingUi(pairingModel.code, pairingModel.error, lost, busy, name, retryable, cause)
     }
 
     private var pairTarget: DiscoveredTv? = null
@@ -673,7 +673,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application), Re
                         PairingRecovery.Action.OFFER_RETRY -> publishPairing(retryable = true)
                     }
                 }
-                PairingOutcome.ConnectionLost -> { container.log.log("pairing_connection_lost", level = LogLevel.WARN); abortPairing(tvId, keepScreen = true); publishPairing(lost = true, retryable = true) }
+                is PairingOutcome.ConnectionLost -> { container.log.log("pairing_connection_lost", mapOf("cause" to outcome.cause), LogLevel.WARN); abortPairing(tvId, keepScreen = true); publishPairing(lost = true, retryable = true, cause = outcome.cause) }
                 PairingOutcome.Cancelled -> { container.log.log("pairing_cancelled"); abortPairing(tvId) }
             }
         }

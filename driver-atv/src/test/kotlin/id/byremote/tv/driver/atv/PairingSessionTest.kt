@@ -61,10 +61,18 @@ class PairingSessionTest {
         assertEquals(PairingOutcome.Failed(PairingFailure.BAD_SECRET), pair { tv.displayedCode })
     }
 
+    // TV tersambung (TLS jadi) tetapi diam: harus dibedakan dari "tidak bisa tersambung" supaya pesan ke pengguna tepat.
+    @Test fun silentTvAfterConnectYieldsNoReply() {
+        tv.stallReads = true
+        try {
+            assertEquals(PairingOutcome.ConnectionLost(LostCause.NO_REPLY), pair { tv.displayedCode })
+        } finally { tv.stallReads = false }
+    }
+
     @Test fun unreachableTvYieldsConnectionLost() {
         // Port 1: di luar rentang ephemeral, jadi tidak bisa terjadi TCP self-connect pada localhost (sumber flaky bila memakai port yang baru ditutup).
         val outcome = runBlocking(Dispatchers.Default) { PairingSession("x").pair("127.0.0.1", clientId, port = 1) { null } }
-        assertEquals(PairingOutcome.ConnectionLost, outcome)
+        assertEquals(PairingOutcome.ConnectionLost(LostCause.CANNOT_CONNECT), outcome)
     }
 
     @Test fun pairedFingerprintAllowsControlConnectionAndOtherFingerprintDoesNot() = runBlocking(Dispatchers.Default) {
@@ -85,7 +93,7 @@ class PairingSessionTest {
             val outcome = runBlocking(Dispatchers.Default) {
                 withTimeout(20_000) { PairingSession("x").pair("127.0.0.1", clientId, ecTv.pairingPort) { "000000" } }
             }
-            assertTrue(outcome is PairingOutcome.Failed || outcome == PairingOutcome.ConnectionLost, "outcome: $outcome")
+            assertTrue(outcome is PairingOutcome.Failed || outcome is PairingOutcome.ConnectionLost, "outcome: $outcome")
         } finally { ecTv.close() }
     }
 }

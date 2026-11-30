@@ -21,9 +21,21 @@ sealed interface PairingOutcome {
     /** Sertifikat TV dicatat untuk pin (TOFU). */
     class Paired(val serverFingerprint: String, val serverCertificate: X509Certificate) : PairingOutcome
     data class Failed(val reason: PairingFailure) : PairingOutcome
-    /** TV tidak merespons dalam [PairingSession.RESPONSE_TIMEOUT_MS] atau menutup koneksi. */
-    data object ConnectionLost : PairingOutcome
+    /** Sambungan ke TV hilang atau tidak terbentuk; [cause] menentukan pesan yang spesifik di UI. */
+    data class ConnectionLost(val cause: LostCause = LostCause.CLOSED_BY_TV) : PairingOutcome
     data object Cancelled : PairingOutcome
+}
+
+/** Tahap dan sifat kegagalan sambungan pairing, supaya pesan ke pengguna bisa spesifik. */
+enum class LostCause {
+    /** TCP ke port pairing gagal (ditolak, waktu habis, tidak ada rute): TV mati/tidur, beda jaringan, atau tidak menjalankan layanan itu. */
+    CANNOT_CONNECT,
+    /** TCP terbentuk tetapi jabat tangan TLS gagal. */
+    TLS_FAILED,
+    /** Tersambung, tetapi TV tidak membalas dalam [PairingSession.RESPONSE_TIMEOUT_MS] (mis. layanan Remote versi lama). */
+    NO_REPLY,
+    /** TV menutup koneksi di tengah pairing. */
+    CLOSED_BY_TV,
 }
 
 /** Menjalankan pairing Remote v2 lewat TLS memakai [PairingClientEngine]. */
@@ -45,15 +57,16 @@ class PairingSession(private val clientName: String, private val log: DiagLog? =
         val conn = try {
             TlsConnector.connect(host, port, identity, trust, RESPONSE_TIMEOUT_MS, log = log)
         } catch (e: IOException) {
-            log?.log("pair_result", mapOf("outcome" to "ConnectionLost", "stage" to "connect", "type" to e::class.simpleName, "ms" to elapsed()), LogLevel.WARN)
-            return PairingOutcome.ConnectionLost
+            val cause = if (e is javax.net.ssl.SSLException) LostCause.TLS_FAILED else LostCause.CANNOT_CONNECT
+            log?.log("pair_result", mapOf("outcome" to "ConnectionLost", "stage" to "connect", "cause" to cause, "type" to e::class.simpleName, "ms" to elapsed()), LogLevel.WARN)
+            return PairingOutcome.ConnectionLost(cause)
         } catch (e: java.security.GeneralSecurityException) {
-            log?.log("pair_result", mapOf("outcome" to "ConnectionLost", "stage" to "connect", "type" to e::class.simpleName, "ms" to elapsed()), LogLevel.WARN)
-            return PairingOutcome.ConnectionLost
+            log?.log("pair_result", mapOf("outcome" to "ConnectionLost", "stage" to "connect", "cause" to LostCause.TLS_FAILED, "type" to e::class.simpleName, "ms" to elapsed()), LogLevel.WARN)
+            return PairingOutcome.ConnectionLost(LostCause.TLS_FAILED)
         }
         val outcome = conn.use { drive(it, identity, requestCode) }
         // Hanya jenis hasil dan alasan (enum); kode, hash, dan sertifikat tidak pernah masuk log.
-        log?.log("pair_result", mapOf("outcome" to outcome::class.simpleName, "reason" to (outcome as? PairingOutcome.Failed)?.reason, "ms" to elapsed()),
+        log?.log("pair_result", mapOf("outcome" to outcome::class.simpleName, "reason" to (outcome as? PairingOutcome.Failed)?.reason, "cause" to (outcome as? PairingOutcome.ConnectionLost)?.cause, "ms" to elapsed()),
             if (outcome is PairingOutcome.Paired) LogLevel.INFO else LogLevel.WARN)
         return outcome
     }
@@ -95,7 +108,7 @@ class PairingSession(private val clientName: String, private val log: DiagLog? =
                     }
                     else -> {
                         val n = conn.read(buffer)
-                        if (n < 0) return PairingOutcome.ConnectionLost
+                        if (n < 0) return PairingOutcome.ConnectionLost(LostCause.CLOSED_BY_TV)
                         for (frame in decoder.feed(buffer.copyOf(n))) {
                             for (reply in engine.onMessage(OuterMessage.parseFrom(frame))) {
                                 conn.write(Framing.encode(reply.toByteArray()))
@@ -107,9 +120,9 @@ class PairingSession(private val clientName: String, private val log: DiagLog? =
         } catch (e: CancellationException) {
             throw e
         } catch (e: SocketTimeoutException) {
-            return PairingOutcome.ConnectionLost
+            return PairingOutcome.ConnectionLost(LostCause.NO_REPLY)
         } catch (e: IOException) {
-            return PairingOutcome.ConnectionLost
+            return PairingOutcome.ConnectionLost(LostCause.CLOSED_BY_TV)
         } catch (e: FrameCorruptException) {
             log?.log("pair_error", mapOf("type" to "FrameCorrupt"), LogLevel.WARN)
             return PairingOutcome.Failed(PairingFailure.UNEXPECTED_MESSAGE)

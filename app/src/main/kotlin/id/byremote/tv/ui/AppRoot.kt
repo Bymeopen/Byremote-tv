@@ -146,7 +146,7 @@ private fun Routes(vm: AppViewModel, screen: Screen, canGoBack: Boolean) {
         }
         Screen.Pairing -> {
             val p by vm.pairing.collectAsState()
-            PairingScreen(p.tvName, p.code, p.error, p.connectionLost, p.busy, vm::pairingKey, vm::pairingBackspace, vm::pairingSubmit, onCancel = { vm.goBack() }, retryable = p.retryable, onRetry = vm::retryPairing)
+            PairingScreen(p.tvName, p.code, p.error, p.connectionLost, p.busy, vm::pairingKey, vm::pairingBackspace, vm::pairingSubmit, onCancel = { vm.goBack() }, retryable = p.retryable, onRetry = vm::retryPairing, lostCause = p.lostCause)
         }
         Screen.BluetoothGuide -> {
             val problem by vm.hidProblem.collectAsState()

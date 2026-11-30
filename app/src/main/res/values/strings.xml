@@ -282,6 +282,10 @@
     <string name="log_empty">Belum ada log pada filter ini.</string>
     <string name="log_clear_title">Hapus semua log?</string>
     <string name="log_clear_body">Log di perangkat dihapus dan tidak dapat dipulihkan.</string>
+    <string name="pair_lost_connect">Tidak bisa tersambung ke TV. Pastikan TV menyala dan HP serta TV memakai Wi-Fi yang sama</string>
+    <string name="pair_lost_tls">Sambungan aman ke TV gagal. Matikan lalu nyalakan TV, lalu coba lagi</string>
+    <string name="pair_lost_no_reply">TV tersambung tetapi tidak menampilkan kode. Perbarui Android TV Remote Service di TV, lalu coba lagi</string>
+    <string name="pair_lost_closed">TV menutup sambungan pairing. Mulai ulang pairing di TV, lalu coba lagi</string>
     <string name="log_cleared">Log dihapus</string>
     <string name="log_save">Simpan ke berkas</string>
     <string name="log_saved">Log disimpan ke berkas</string>

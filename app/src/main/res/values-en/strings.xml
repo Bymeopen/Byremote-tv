@@ -282,6 +282,10 @@
     <string name="log_empty">No log entries for this filter.</string>
     <string name="log_clear_title">Clear all logs?</string>
     <string name="log_clear_body">Logs on the device are deleted and cannot be restored.</string>
+    <string name="pair_lost_connect">Could not connect to the TV. Make sure the TV is on and both devices use the same Wi-Fi</string>
+    <string name="pair_lost_tls">The secure connection to the TV failed. Turn the TV off and on, then try again</string>
+    <string name="pair_lost_no_reply">The TV connected but did not show a code. Update Android TV Remote Service on the TV, then try again</string>
+    <string name="pair_lost_closed">The TV closed the pairing connection. Restart pairing on the TV, then try again</string>
     <string name="log_cleared">Log cleared</string>
     <string name="log_save">Save to file</string>
     <string name="log_saved">Log saved to file</string>

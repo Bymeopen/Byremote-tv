@@ -243,6 +243,7 @@ private fun pairError(f: PairingFailure) = stringResource(
 fun PairingScreen(
     tvName: String, code: String, error: PairingFailure?, connectionLost: Boolean, busy: Boolean,
     onKey: (Char) -> Unit, onBackspace: () -> Unit, onSubmit: () -> Unit, onCancel: () -> Unit, retryable: Boolean = false, onRetry: () -> Unit = {},
+    lostCause: id.byremote.tv.driver.atv.LostCause? = null,
 ) {
     androidx.compose.foundation.layout.Box(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing), contentAlignment = androidx.compose.ui.Alignment.TopCenter) { Column(Modifier.widthIn(max = id.byremote.tv.controller.ui.Layout.CONTENT_MAX_DP.dp).fillMaxSize().padding(horizontal = Spacing.L.dp)) {
         Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(Spacing.M.dp)) {
@@ -265,7 +266,13 @@ fun PairingScreen(
                 }
             }
             error?.let { Hint(pairError(it), error = true) }
-            if (connectionLost) Hint(stringResource(R.string.pair_timeout), error = true)
+            if (connectionLost) Hint(stringResource(when (lostCause) {
+                id.byremote.tv.driver.atv.LostCause.CANNOT_CONNECT -> R.string.pair_lost_connect
+                id.byremote.tv.driver.atv.LostCause.TLS_FAILED -> R.string.pair_lost_tls
+                id.byremote.tv.driver.atv.LostCause.NO_REPLY -> R.string.pair_lost_no_reply
+                id.byremote.tv.driver.atv.LostCause.CLOSED_BY_TV -> R.string.pair_lost_closed
+                null -> R.string.pair_timeout
+            }), error = true)
             if (!retryable) {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     Text(stringResource(R.string.pair_charset_hint), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1f))

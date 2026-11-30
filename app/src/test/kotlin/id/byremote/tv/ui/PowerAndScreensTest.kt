@@ -220,6 +220,23 @@ class SecondaryScreensTest {
         rule.onNodeWithContentDescription(str(R.string.cd_hex_key, "A")).performClick(); assertEquals("A", typed)
     }
 
+    // Pesan kehilangan sambungan spesifik per penyebab; tanpa penyebab memakai pesan umum.
+    @Test fun pairingShowsASpecificMessagePerLostCause() {
+        val cause = androidx.compose.runtime.mutableStateOf<id.byremote.tv.driver.atv.LostCause?>(null)
+        rule.setContent { Themed { PairingScreen("Sharp", "", null, true, false, {}, {}, {}, {}, lostCause = cause.value) } }
+        rule.onNodeWithText(str(R.string.pair_timeout)).assertExists()
+        for ((c, res) in listOf(
+            id.byremote.tv.driver.atv.LostCause.CANNOT_CONNECT to R.string.pair_lost_connect,
+            id.byremote.tv.driver.atv.LostCause.TLS_FAILED to R.string.pair_lost_tls,
+            id.byremote.tv.driver.atv.LostCause.NO_REPLY to R.string.pair_lost_no_reply,
+            id.byremote.tv.driver.atv.LostCause.CLOSED_BY_TV to R.string.pair_lost_closed,
+        )) {
+            cause.value = c; rule.waitForIdle()
+            rule.onNodeWithText(str(res)).assertExists()
+            rule.onNodeWithText(str(R.string.pair_timeout)).assertDoesNotExist()
+        }
+    }
+
     @Test fun pairingShowsConnectionLostMessage() {
         rule.setContent { Themed { PairingScreen("Sharp", "", null, true, false, {}, {}, {}, {}) } }
         rule.onNodeWithText(str(R.string.pair_timeout)).assertExists()

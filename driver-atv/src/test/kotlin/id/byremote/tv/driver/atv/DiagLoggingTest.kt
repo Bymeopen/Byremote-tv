@@ -60,9 +60,9 @@ class DiagLoggingTest {
 
     @Test fun pairingToAClosedPortLogsTheFailureStage() {
         val outcome = run2 { PairingSession("x", log).pair("127.0.0.1", clientId, 1) { null } }
-        assertEquals(PairingOutcome.ConnectionLost, outcome)
+        assertEquals(PairingOutcome.ConnectionLost(LostCause.CANNOT_CONNECT), outcome)
         assertTrue(lines("tls_failed").single().contains("phase=connect"))
-        assertTrue(lines("pair_result").single().let { it.contains("outcome=ConnectionLost") && it.contains("stage=connect") })
+        assertTrue(lines("pair_result").single().let { it.contains("outcome=ConnectionLost") && it.contains("stage=connect") && it.contains("cause=CANNOT_CONNECT") })
     }
 
     @Test fun nonLanTargetIsLoggedAsRejectedBeforeAnyConnection() {
