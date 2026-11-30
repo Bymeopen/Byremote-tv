@@ -15,6 +15,7 @@ import id.byremote.tv.driver.bthid.BtHidManager
 import id.byremote.tv.driver.bthid.HidInput
 import id.byremote.tv.driver.bthid.HidState
 import id.byremote.tv.driver.ir.IrSender
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -115,7 +116,8 @@ class AppContainer(val context: Context, private val appLog: AppLog) {
     init {
         log.log("app_start", mapOf("version" to BuildConfig.VERSION_NAME, "build" to BuildConfig.GIT_ID, "sdk" to android.os.Build.VERSION.SDK_INT))
         logEnvironment("start")
-        id.byremote.tv.android.ExitReasons.logRecent(context, log)
+        // SharedPreferences + ActivityManager membaca disk: jangan di main thread saat start (StrictMode DiskReadViolation).
+        scope.launch(Dispatchers.IO) { id.byremote.tv.android.ExitReasons.logRecent(context, log) }
         watchNetwork()
     }
 
