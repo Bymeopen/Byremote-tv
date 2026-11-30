@@ -70,6 +70,14 @@ object HidDescriptors {
     fun keyboardRelease(): ByteArray = ByteArray(KEYBOARD_REPORT_BYTES)
 
     /** Usage 16 bit little-endian; usage 0 = lepas. */
+    /** Panjang report (tanpa byte Report ID) untuk balasan GET_REPORT; null bila ID tidak dikenal. */
+    fun reportSize(id: Int): Int? = when (id) {
+        ReportId.KEYBOARD -> KEYBOARD_REPORT_BYTES
+        ReportId.CONSUMER -> 2
+        ReportId.MOUSE -> 4
+        else -> null
+    }
+
     fun consumerReport(usage: Int): ByteArray = byteArrayOf((usage and 0xFF).toByte(), ((usage shr 8) and 0xFF).toByte())
 
     fun mouseReport(buttons: Int, dx: Int, dy: Int, wheel: Int = 0): ByteArray =

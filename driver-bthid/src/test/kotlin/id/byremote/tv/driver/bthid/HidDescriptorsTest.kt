@@ -76,4 +76,12 @@ class HidDescriptorsTest {
     @Test fun keyboardReportLayoutIsModifierReservedKey() {
         assertEquals(listOf(2, 0, 0x0B, 0, 0, 0, 0, 0), HidDescriptors.keyboardReport(HidDescriptors.SHIFT_MODIFIER, 0x0B).map { it.toInt() })
     }
+
+    // Balasan GET_REPORT harus sepanjang report sebenarnya per ID; ID tak dikenal null (dijawab INVALID_RPT_ID).
+    @Test fun reportSizeMatchesBuildersAndRejectsUnknownIds() {
+        assertEquals(HidDescriptors.keyboardRelease().size, HidDescriptors.reportSize(ReportId.KEYBOARD))
+        assertEquals(HidDescriptors.consumerReport(0).size, HidDescriptors.reportSize(ReportId.CONSUMER))
+        assertEquals(HidDescriptors.mouseReport(0, 0, 0).size, HidDescriptors.reportSize(ReportId.MOUSE))
+        assertEquals(null, HidDescriptors.reportSize(99))
+    }
 }

@@ -11,6 +11,7 @@ import id.byremote.tv.controller.DiagLog
 import id.byremote.tv.controller.LogLevel
 import id.byremote.tv.driver.bthid.BtHidManager
 import id.byremote.tv.driver.bthid.HidPlatform
+import id.byremote.tv.driver.bthid.HidDescriptors
 import id.byremote.tv.driver.bthid.LinkEvent
 import java.util.concurrent.Executor
 
@@ -71,6 +72,28 @@ class HidPlatformAdapter(
                     else -> return // CONNECTING/DISCONNECTING bukan keadaan terminal
                 }
                 manager.onConnectionStateChanged(generation, device.address, event)
+            }
+
+            // Dokumentasi BluetoothHidDevice: GET_REPORT/SET_REPORT dari host WAJIB dibalas, kalau tidak host bisa timeout atau
+            // memutus. Kita hanya mengirim input, jadi GET_REPORT dijawab nol (keadaan "tidak ada tombol ditekan").
+            override fun onGetReport(device: BluetoothDevice, type: Byte, id: Byte, bufferSize: Int) {
+                val size = HidDescriptors.reportSize(id.toInt() and 0xFF)
+                if (size == null) { guarded("reportError") { proxy.reportError(device, BluetoothHidDevice.ERROR_RSP_INVALID_RPT_ID) }; return }
+                guarded("replyReport") { proxy.replyReport(device, type, id, ByteArray(maxOf(size, 0))) }
+            }
+
+            override fun onSetReport(device: BluetoothDevice, type: Byte, id: Byte, data: ByteArray) {
+                // Mis. LED NumLock/CapsLock dari host: tidak dipakai, tapi dijawab sukses agar host tidak menganggap perangkat rusak.
+                guarded("reportError") { proxy.reportError(device, BluetoothHidDevice.ERROR_RSP_SUCCESS) }
+            }
+
+            override fun onSetProtocol(device: BluetoothDevice, protocol: Byte) {
+                log.log("hid_set_protocol", mapOf("boot" to (protocol == BluetoothHidDevice.PROTOCOL_BOOT_MODE)))
+            }
+
+            override fun onVirtualCableUnplug(device: BluetoothDevice) {
+                log.log("hid_virtual_cable_unplug", level = LogLevel.WARN)
+                manager.onConnectionStateChanged(generation, device.address, LinkEvent.DISCONNECTED)
             }
         }
         guarded("registerApp") { proxy.registerApp(sdp, null, null, executor, callback) }
