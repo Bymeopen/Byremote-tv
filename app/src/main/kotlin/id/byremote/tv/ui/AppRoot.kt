@@ -196,7 +196,7 @@ private fun Routes(vm: AppViewModel, screen: Screen, canGoBack: Boolean) {
             val shortcuts by vm.shortcuts.collectAsState()
             ShortcutsScreen(shortcuts, vm::saveShortcut, vm::deleteShortcut, vm::resetShortcuts, onBack = { vm.goBack() })
         }
-        Screen.About -> AboutScreen(BuildConfig.VERSION_NAME, onBack = { vm.goBack() })
+        Screen.About -> AboutScreen("${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})", onBack = { vm.goBack() })
     }
 }
 
