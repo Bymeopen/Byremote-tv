@@ -61,7 +61,7 @@
     <string name="cd_input">Input</string>
     <string name="pad_mouse_mode">Mode mouse (Bluetooth HID)</string>
     <string name="pad_hint">Geser untuk arah, ketuk untuk OK</string>
-    <string name="reason_not_connected">Belum terhubung ke TV</string>
+    <string name="reason_not_connected">Belum terhubung ke TV. Menyambung ulang bila TV menyala</string>
     <string name="reason_needs_wifi">Hanya tersedia lewat Wi-Fi</string>
     <string name="reason_needs_bluetooth">Butuh Bluetooth HID</string>
     <string name="reason_text_not_on_ir">IR tidak mendukung teks</string>
@@ -317,6 +317,7 @@
     <string name="set_bluetooth">Bluetooth</string>
     <string name="set_bt_compat">Mode Bluetooth kompatibel</string>
     <string name="set_bt_compat_sub">Meniru konfigurasi aplikasi remote Bluetooth yang berhasil di banyak TV. Matikan bila TV menolak, lalu coba lagi</string>
+    <string name="msg_voice_to_text">TV tidak memproses suara. Ucapan diubah jadi teks di HP lalu dikirim ke TV</string>
     <string name="log_cleared">Log dihapus</string>
     <string name="log_save">Simpan ke berkas</string>
     <string name="log_saved">Log disimpan ke berkas</string>
@@ -352,7 +353,7 @@
     <string name="mic_disclosure_body">Mikrofon hanya dipakai selama tombol Suara ditahan. Pada sambungan jaringan, suara dikirim ke TV. Pada Bluetooth atau IR, suara diubah menjadi teks oleh layanan pengenal ucapan bawaan ponsel, yang dapat memprosesnya di server penyedianya. Aplikasi tidak merekam atau menyimpan suara.</string>
     <string name="msg_voice_unavailable">Asisten TV tidak merespons</string>
     <string name="msg_voice_stt_failed">Suara tidak dikenali. Coba lagi dengan lebih jelas</string>
-    <string name="msg_voice_busy">Sesi suara lain sedang berjalan</string>
+    <string name="msg_voice_busy">Suara sedang dipakai. Coba lagi sebentar</string>
     <string name="msg_hid_non_ascii">Tidak didukung via Bluetooth dan dilewati: %1$s</string>
     <string name="kb_hid_unsupported">Tidak bisa diketik lewat Bluetooth: %1$s</string>
 </resources>

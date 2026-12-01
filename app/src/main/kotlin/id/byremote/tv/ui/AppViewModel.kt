@@ -479,7 +479,9 @@ class AppViewModel(application: Application) : AndroidViewModel(application), Re
     private suspend fun streamToTv(session: id.byremote.tv.driver.atv.ControlSession) {
         when (val start = session.startVoice()) {
             VoiceStart.Busy -> message(R.string.msg_voice_busy)
-            VoiceStart.NoAssistant, VoiceStart.NotConnected -> message(R.string.msg_voice_unavailable)
+            // TV tidak menjawab sesi suara (tanpa asisten/mikrofon): ucapan diubah jadi teks di HP lalu diketik ke TV lewat IME.
+            VoiceStart.NoAssistant -> { container.log.log("voice_fallback_stt", level = LogLevel.INFO); message(R.string.msg_voice_to_text); startSpeechToText() }
+            VoiceStart.NotConnected -> message(R.string.msg_voice_unavailable)
             is VoiceStart.Started -> {
                 voice = start.session
                 var rec: AudioRecord? = null
@@ -532,7 +534,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application), Re
                 override fun onPartialResults(partialResults: android.os.Bundle?) = Unit
                 override fun onEvent(eventType: Int, params: android.os.Bundle?) = Unit
             })
-            r.startListening(Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM))
+            r.startListening(Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM).putExtra(RecognizerIntent.EXTRA_LANGUAGE, java.util.Locale.getDefault().toLanguageTag()))
         }
     }
 

@@ -61,7 +61,7 @@
     <string name="cd_input">Input</string>
     <string name="pad_mouse_mode">Mouse mode (Bluetooth HID)</string>
     <string name="pad_hint">Swipe for direction, tap for OK</string>
-    <string name="reason_not_connected">Not connected to the TV</string>
+    <string name="reason_not_connected">Not connected to the TV. Reconnecting when the TV is on</string>
     <string name="reason_needs_wifi">Only available over Wi-Fi</string>
     <string name="reason_needs_bluetooth">Needs Bluetooth HID</string>
     <string name="reason_text_not_on_ir">IR does not support text</string>
@@ -317,6 +317,7 @@
     <string name="set_bluetooth">Bluetooth</string>
     <string name="set_bt_compat">Compatible Bluetooth mode</string>
     <string name="set_bt_compat_sub">Mimics the setup of Bluetooth remote apps that work on many TVs. Turn off if the TV refuses, then try again</string>
+    <string name="msg_voice_to_text">The TV did not handle voice. Speech is turned into text on the phone and sent to the TV</string>
     <string name="log_cleared">Log cleared</string>
     <string name="log_save">Save to file</string>
     <string name="log_saved">Log saved to file</string>
@@ -352,7 +353,7 @@
     <string name="mic_disclosure_body">The microphone is used only while the Voice button is held. On a network connection the audio goes to the TV. On Bluetooth or IR it is turned into text by the phone\'s built-in speech recognition service, which may process it on its provider\'s servers. The app does not record or store audio.</string>
     <string name="msg_voice_unavailable">The TV assistant did not respond</string>
     <string name="msg_voice_stt_failed">Speech was not recognised. Try again more clearly</string>
-    <string name="msg_voice_busy">Another voice session is running</string>
+    <string name="msg_voice_busy">Voice is in use. Try again in a moment</string>
     <string name="msg_hid_non_ascii">Not supported over Bluetooth and skipped: %1$s</string>
     <string name="kb_hid_unsupported">Cannot be typed over Bluetooth: %1$s</string>
 </resources>
