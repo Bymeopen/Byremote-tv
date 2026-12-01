@@ -1216,17 +1216,31 @@ class AppViewModel(application: Application) : AndroidViewModel(application), Re
 
     /** Latensi didekati dengan waktu sambung TCP ke port kontrol (20 percobaan); bukan ping protokol [Opini]. */
     fun testConnection() = viewModelScope.launch {
-        val host = activeTv?.lastIp
+        val tv = activeTv
+        val host = tv?.lastIp
         if (host == null) { mutableLatency.value = ctx.getString(R.string.health_latency_none); return@launch }
         mutableTestRunning.value = true
-        val samples = ArrayList<Long>()
-        repeat(LATENCY_SAMPLES) {
-            val t0 = System.nanoTime()
-            if (TcpProbe.isOpen(host, TvPorts.CONTROL, 1_000)) samples += (System.nanoTime() - t0) / 1_000_000
-        }
-        mutableLatency.value = if (samples.isEmpty()) ctx.getString(R.string.health_latency_none)
-        else samples.sorted().let { s -> ctx.getString(R.string.health_latency, s.average().toInt(), LATENCY_SAMPLES) }
-        mutableTestRunning.value = false
+        try {
+            val samples = ArrayList<id.byremote.tv.controller.ui.ProbeSample>()
+            repeat(DIAG_SAMPLES) { samples += id.byremote.tv.driver.atv.tcpSample(host, TvPorts.CONTROL, DIAG_TIMEOUT_MS); kotlinx.coroutines.delay(DIAG_GAP_MS) }
+            val mdns = try { TvPresence.isVisible(tv.mdnsId, tv.lastIp, container.discovery.discover(), DIAG_MDNS_MS) } catch (e: SecurityException) { null } catch (e: IllegalArgumentException) { null }
+            val sameSubnet = container.wifiBinding.sameSubnet(host)
+            val d = id.byremote.tv.controller.ui.ConnectionDiagnosis.analyze(samples, mdns, sameSubnet)
+            container.log.log("conn_diag", mapOf("verdict" to d.verdict.name, "ok" to d.ok, "total" to d.total, "min_ms" to d.minMs, "median_ms" to d.medianMs, "max_ms" to d.maxMs,
+                "top_error" to d.topError, "mdns" to mdns, "same_subnet" to sameSubnet), LogLevel.INFO)
+            val verdictText = ctx.getString(when (d.verdict) {
+                id.byremote.tv.controller.ui.ConnVerdict.HEALTHY -> R.string.diag_healthy
+                id.byremote.tv.controller.ui.ConnVerdict.SLOW -> R.string.diag_slow
+                id.byremote.tv.controller.ui.ConnVerdict.INTERMITTENT -> R.string.diag_intermittent
+                id.byremote.tv.controller.ui.ConnVerdict.TV_SILENT -> R.string.diag_tv_silent
+                id.byremote.tv.controller.ui.ConnVerdict.SERVICE_DOWN -> R.string.diag_service_down
+                id.byremote.tv.controller.ui.ConnVerdict.TV_NOT_FOUND -> R.string.diag_tv_not_found
+                id.byremote.tv.controller.ui.ConnVerdict.DIFFERENT_SUBNET -> R.string.diag_different_subnet
+                id.byremote.tv.controller.ui.ConnVerdict.NO_DATA -> R.string.health_latency_none
+            })
+            val detail = if (d.total == 0) "" else "\n" + ctx.getString(R.string.diag_detail, d.ok, d.total, d.minMs, d.medianMs, d.maxMs, d.topError ?: "-")
+            mutableLatency.value = verdictText + detail
+        } finally { mutableTestRunning.value = false }
     }
 
     // ---------------- log sistem ----------------
@@ -1355,6 +1369,9 @@ class AppViewModel(application: Application) : AndroidViewModel(application), Re
         const val VOICE_SEND_CHUNK = 20 * 1024
         const val VOICE_TAIL_MS = 1_500L
         const val VOICE_AFTER_TV_MS = 600L
-        const val LATENCY_SAMPLES = 20
+        const val DIAG_SAMPLES = 8
+        const val DIAG_TIMEOUT_MS = 1_500
+        const val DIAG_GAP_MS = 200L
+        const val DIAG_MDNS_MS = 3_000L
     }
 }

@@ -199,7 +199,14 @@
     <string name="fix_open_battery">Kecualikan</string>
     <string name="fix_run_discovery">Cari TV</string>
     <string name="fix_open_app_settings">Buka pengaturan aplikasi</string>
-    <string name="health_latency">Rata-rata %1$d ms dari %2$d percobaan</string>
+    <string name="diag_healthy">Jalur HP ke TV sehat: semua percobaan berhasil dan cepat</string>
+    <string name="diag_slow">Jalur ke TV lambat atau berfluktuasi. Wi-Fi TV kemungkinan hemat daya atau sinyalnya lemah</string>
+    <string name="diag_intermittent">Putus-putus: sebagian percobaan ke TV gagal. Cek Wi-Fi TV dan router</string>
+    <string name="diag_tv_silent">TV terlihat di jaringan tetapi tidak menjawab sambungan. Kemungkinan Wi-Fi TV hemat daya atau router memisahkan perangkat</string>
+    <string name="diag_service_down">TV menolak sambungan: layanan remote di TV tidak aktif. Reboot TV atau hentikan paksa Android TV Remote Service</string>
+    <string name="diag_tv_not_found">TV tidak ditemukan dan tidak menjawab. TV mati, di jaringan lain, atau IP-nya berubah</string>
+    <string name="diag_different_subnet">HP dan TV berada di subnet berbeda. Sambungkan keduanya ke Wi-Fi yang sama</string>
+    <string name="diag_detail">Berhasil %1$d dari %2$d. Waktu min %3$d, median %4$d, maks %5$d ms. Galat terbanyak: %6$s</string>
     <string name="health_all_ok">Semua baik</string>
     <string name="health_problems">%1$d masalah</string>
     <string name="health_warnings">%1$d peringatan</string>

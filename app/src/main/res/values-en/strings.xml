@@ -199,7 +199,14 @@
     <string name="fix_open_battery">Exempt</string>
     <string name="fix_run_discovery">Find TV</string>
     <string name="fix_open_app_settings">Open app settings</string>
-    <string name="health_latency">Average %1$d ms over %2$d attempts</string>
+    <string name="diag_healthy">The phone-to-TV path is healthy: every attempt succeeded and was fast</string>
+    <string name="diag_slow">The path to the TV is slow or uneven. The TV Wi-Fi may be power saving or weak</string>
+    <string name="diag_intermittent">Intermittent: some attempts to the TV failed. Check the TV Wi-Fi and the router</string>
+    <string name="diag_tv_silent">The TV shows up on the network but does not answer connections. Its Wi-Fi may be power saving or the router may isolate devices</string>
+    <string name="diag_service_down">The TV refuses connections: its remote service is not running. Reboot the TV or force-stop Android TV Remote Service</string>
+    <string name="diag_tv_not_found">The TV was not found and does not answer. It is off, on another network, or its IP changed</string>
+    <string name="diag_different_subnet">The phone and the TV are on different subnets. Connect both to the same Wi-Fi</string>
+    <string name="diag_detail">%1$d of %2$d succeeded. Time min %3$d, median %4$d, max %5$d ms. Top error: %6$s</string>
     <string name="health_all_ok">All good</string>
     <string name="health_problems">Problems: %1$d</string>
     <string name="health_warnings">Warnings: %1$d</string>

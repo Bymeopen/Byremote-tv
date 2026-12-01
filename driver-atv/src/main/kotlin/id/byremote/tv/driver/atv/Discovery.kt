@@ -49,6 +49,20 @@ object TcpProbe {
     }
 }
 
+/** Satu percobaan sambung TCP berwaktu, dengan nama errno saat gagal (dipakai uji koneksi di layar Kesehatan). */
+suspend fun tcpSample(host: String, port: Int, timeoutMs: Int = TcpProbe.DEFAULT_TIMEOUT_MS): id.byremote.tv.controller.ui.ProbeSample {
+    val address = LanAddress.parse(host) ?: return id.byremote.tv.controller.ui.ProbeSample(false, 0, "BAD_ADDRESS")
+    return withContext(Dispatchers.IO) {
+        val t0 = System.nanoTime()
+        try {
+            Socket().use { TlsConnector.socketBinder?.invoke(it); it.connect(InetSocketAddress(address, port), timeoutMs) }
+            id.byremote.tv.controller.ui.ProbeSample(true, (System.nanoTime() - t0) / 1_000_000)
+        } catch (e: IOException) {
+            id.byremote.tv.controller.ui.ProbeSample(false, (System.nanoTime() - t0) / 1_000_000, TlsConnector.errnoName(e))
+        }
+    }
+}
+
 /** Apakah TV tersimpan terlihat oleh discovery sekarang (baris "TV ditemukan" di layar Kesehatan, FR-HLT). */
 object TvPresence {
     const val DEFAULT_TIMEOUT_MS: Long = 4_000
