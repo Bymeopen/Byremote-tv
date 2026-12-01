@@ -45,6 +45,14 @@ Akibat di aplikasi: Polytron tidak ada di daftar merek wizard IR. Solusi yang di
 - Profil HID Device disediakan ROM. Pada POCO F4 GT (21121210G) aplikasi lain (Bluetooth Remote) juga gagal ("HID service has not been initialized"), jadi profil itu tidak tersedia. Pada Xiaomi 17 aplikasi yang sama tidak menampilkan galat (profil kemungkinan tersedia; belum diuji kirim ke TV).
 - Sumber pembanding: dokumentasi BluetoothHidDevice; kasus Fairphone 6 (profil dimatikan ROM).
 
+## 5b. Mengapa HP tidak muncul di layar "Mencari aksesori" TV (hasil baca kode AOSP)
+
+- TvSettings (`BluetoothScanner`) memakai inquiry Bluetooth klasik dan `InputDeviceCriteria` menyaring perangkat dengan Class of Device **Major = PERIPHERAL** (keyboard, pointing, joystick, gamepad, remote). HP berkelas PHONE disaring dan tidak tampil. Sumber: android.googlesource.com/platform/packages/apps/TvSettings (accessories/InputDeviceCriteria.java, util/bluetooth/BluetoothScanner.java). Status: V dari kode; bahwa inilah penyebab di TV pemilik masih D.
+- `BluetoothHidDevice.registerApp` hanya menulis rekaman SDP dan tidak mengubah Class of Device HP (bta_hd_act.cc, btif_hd.cc, hidd_api.cc: tanpa BTM_SetDeviceClass). Aplikasi biasa tidak bisa mengubah CoD.
+- Remote bawaan Polytron (HOME + LEFT) memakai jalur Bluetooth LE yang terpisah; TvSettings tidak memindai BLE.
+- Pengamatan nyata (Xiaomi 17): HP tersambung HID ke TV, lalu TV memutus dalam 8-46 ms, berulang. Konsisten dengan TV yang hanya menerima perangkat berkelas peripheral. Sony menyatakan ponsel tidak bisa dihubungkan sebagai perangkat input lewat Bluetooth TV (sumber: sony.ca/en/electronics/support/articles/00186140). Status: dugaan kuat, belum pasti.
+- Kesimpulan: jalur Bluetooth dari HP ke TV ini kemungkinan tidak bisa diandalkan; jalur utama adalah Wi-Fi (Remote v2), dengan IR sebagai cadangan.
+
 ## 6. Belum diketahui
 
 - Kode dan tombol Netflix, Prime, MOLA, Vidio, YouTube, SOURCE, teletext Polytron.

@@ -300,7 +300,7 @@
     <string name="bt_connect_failed">Sudah dipasangkan, tetapi TV tidak menerima HP sebagai remote. Coba lagi, atau pakai Wi-Fi</string>
     <string name="bt_scan_permission">Pencarian butuh izin Bluetooth (perangkat sekitar). Ketuk Cari untuk memberi izin</string>
     <string name="bt_scan_unavailable">Pencarian perangkat butuh Android 12 atau lebih baru. Pasangkan TV lewat Pengaturan Bluetooth HP, lalu pilih di daftar ini</string>
-    <string name="bt_peer_dropped">TV menerima sambungan lalu langsung memutusnya. Kemungkinan pairing lama masih tersimpan: lepas pemasangan di HP (Pengaturan Bluetooth) dan di TV, tutup aplikasi remote Bluetooth lain, lalu pasangkan ulang dari sini</string>
+    <string name="bt_peer_dropped">TV menerima sambungan lalu langsung memutusnya. Kemungkinan pairing lama masih tersimpan: lepas pemasangan di HP (Pengaturan Bluetooth) dan di TV, tutup aplikasi remote Bluetooth lain, lalu pasangkan ulang dari sini. Bila tetap begitu, TV ini kemungkinan hanya menerima remote Bluetooth asli: pakai Wi-Fi atau IR</string>
     <string name="bt_open_settings">Buka Pengaturan Bluetooth</string>
     <string name="log_cleared">Log dihapus</string>
     <string name="log_save">Simpan ke berkas</string>

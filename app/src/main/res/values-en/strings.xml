@@ -300,7 +300,7 @@
     <string name="bt_connect_failed">Paired, but the TV did not accept the phone as a remote. Try again, or use Wi-Fi</string>
     <string name="bt_scan_permission">Searching needs the Bluetooth (nearby devices) permission. Tap Search to allow it</string>
     <string name="bt_scan_unavailable">Device search needs Android 12 or newer. Pair the TV in the phone Bluetooth settings, then pick it from this list</string>
-    <string name="bt_peer_dropped">The TV accepted the connection and dropped it right away. An old pairing may still be stored: unpair on the phone (Bluetooth settings) and on the TV, close other Bluetooth remote apps, then pair again from here</string>
+    <string name="bt_peer_dropped">The TV accepted the connection and dropped it right away. An old pairing may still be stored: unpair on the phone (Bluetooth settings) and on the TV, close other Bluetooth remote apps, then pair again from here. If it keeps happening, this TV probably accepts only its original Bluetooth remote: use Wi-Fi or IR</string>
     <string name="bt_open_settings">Open Bluetooth settings</string>
     <string name="log_cleared">Log cleared</string>
     <string name="log_save">Save to file</string>
