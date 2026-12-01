@@ -807,6 +807,28 @@ class AppViewModel(application: Application) : AndroidViewModel(application), Re
         mutableIr.value = IrWizardUi.PickBrand(brands)
     }
 
+    /**
+     * Merek tidak ada di basis data (mis. Polytron): uji SEMUA kode bawaan. Banyak pabrik TV memakai protokol dan alamat yang
+     * sama, jadi kode merek lain kadang cocok; pengguna yang menilai kode mana yang membuat TV bereaksi. Pasangan pola
+     * identik hanya diuji sekali (IrCandidates), jadi daftar jauh lebih pendek daripada jumlah berkas.
+     */
+    fun irAllBrands() {
+        viewModelScope.launch {
+            val files = withContext(Dispatchers.IO) {
+                ctx.assets.list("tv").orEmpty().sorted().flatMap { brand ->
+                    ctx.assets.list("tv/$brand").orEmpty().filter { it.endsWith(".ir") }.map { f ->
+                        val path = "tv/$brand/$f"
+                        path to FlipperIrParser.parse(ctx.assets.open(path).bufferedReader().use { it.readText() })
+                    }
+                }
+            }
+            val w = CodeTrialWizard(IrCandidates.from(files))
+            wizard = w
+            publishWizard(w)
+            container.log.log("ir_wizard_all_brands", mapOf("files" to files.size, "emitter" to container.irTransmitter.hasEmitter))
+        }
+    }
+
     fun irBrand(brand: String) {
         val files = ctx.assets.list("tv/$brand").orEmpty().filter { it.endsWith(".ir") }.map { f ->
             val path = "tv/$brand/$f"

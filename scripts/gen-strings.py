@@ -66,7 +66,7 @@ s("demo_hint", "TV palsu untuk memeriksa layar dan kontrol di HP. Tidak ada kone
 s("demo_channels", "Saluran aktif", "Active channels"); s("demo_faults", "Simulasi gangguan", "Fault simulation")
 s("demo_fail_sends", "Gagalkan semua pengiriman", "Fail every send"); s("demo_ime", "Simulasikan TV meminta keyboard", "Simulate the TV asking for the keyboard")
 s("chip_connecting", "Menyambung…", "Connecting…"); s("cd_status_chip", "Status koneksi: %1$s. Ketuk untuk rincian", "Connection status: %1$s. Tap for details")
-s("ir_other_brand", "Pilih merek lain", "Choose another brand"); s("ir_skip", "Lewati", "Skip")
+s("ir_all_brands", "Merek tidak ada di daftar: coba semua kode", "My brand is not listed: try all codes"); s("ir_all_brands_hint", "Mis. Polytron. Banyak pabrik TV memakai kode yang sama, jadi salah satu kode merek lain mungkin cocok. Arahkan pemancar IR HP ke TV, kirim kode, dan tekan Berfungsi bila TV bereaksi. Tidak ada jaminan.", "E.g. Polytron. Many TV makers share codes, so a code from another brand may work. Point the phone IR emitter at the TV, send the code, and press It works if the TV reacts. There is no guarantee."); s("ir_other_brand", "Pilih merek lain", "Choose another brand"); s("ir_skip", "Lewati", "Skip")
 s("set_more", "Lainnya", "More")
 s("info_ir_oneway", "IR: perintah dikirim tanpa konfirmasi dari TV", "IR: commands are sent without confirmation from the TV"); s("pad_hint_mouse", "Geser untuk menggerakkan kursor, ketuk untuk klik", "Swipe to move the cursor, tap to click")
 s("tab_keyboard_short", "Ketik", "Type")

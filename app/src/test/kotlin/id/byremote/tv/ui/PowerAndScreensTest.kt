@@ -402,6 +402,14 @@ class SecondaryScreensTest {
     }
 
     // Simpan ke berkas ada di menu lanjutan, aktif bila ada log, dan memanggil aksi simpan tepat satu kali.
+    // Merek yang tidak ada di daftar (mis. Polytron) tidak buntu: ada jalur "coba semua kode".
+    @Test fun irWizardOffersTryingAllCodesWhenTheBrandIsNotListed() {
+        var all = 0
+        rule.setContent { Themed { IrWizardScreen(IrWizardUi.PickBrand(listOf("LG", "Samsung")), {}, {}, {}, {}, {}, {}, onAllBrands = { all++ }) } }
+        rule.onNodeWithText(str(R.string.ir_all_brands)).performClick()
+        assertEquals(1, all)
+    }
+
     @Test fun logCanBeSavedToAFileFromTheMoreMenu() {
         var saved = 0
         rule.setContent { Themed { LogScreen(LogView.visible(sample), 3, LogLevel.INFO, {}, {}, {}, {}, {}, onSave = { saved++ }) } }

@@ -89,6 +89,8 @@
     <string name="demo_ime">Simulate the TV asking for the keyboard</string>
     <string name="chip_connecting">Connecting…</string>
     <string name="cd_status_chip">Connection status: %1$s. Tap for details</string>
+    <string name="ir_all_brands">My brand is not listed: try all codes</string>
+    <string name="ir_all_brands_hint">E.g. Polytron. Many TV makers share codes, so a code from another brand may work. Point the phone IR emitter at the TV, send the code, and press It works if the TV reacts. There is no guarantee.</string>
     <string name="ir_other_brand">Choose another brand</string>
     <string name="ir_skip">Skip</string>
     <string name="set_more">More</string>

@@ -160,7 +160,7 @@ private fun Routes(vm: AppViewModel, screen: Screen, canGoBack: Boolean) {
         }
         Screen.IrWizard -> {
             val wiz by vm.irWizard.collectAsState()
-            IrWizardScreen(wiz, vm::irBrand, vm::irSend, vm::irWorked, vm::irNext, vm::irFinish, onBack = { vm.goBack() }, onRestart = vm::irRestart, step = vm.stepOf(OnboardingStep.IR_WIZARD))
+            IrWizardScreen(wiz, vm::irBrand, vm::irSend, vm::irWorked, vm::irNext, vm::irFinish, onBack = { vm.goBack() }, onRestart = vm::irRestart, onAllBrands = vm::irAllBrands, step = vm.stepOf(OnboardingStep.IR_WIZARD))
         }
         Screen.Health -> {
             val rows by vm.health.collectAsState(); val latency by vm.latency.collectAsState(); val running by vm.testRunning.collectAsState()

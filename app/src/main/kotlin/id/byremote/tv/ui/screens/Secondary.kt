@@ -76,13 +76,16 @@ sealed interface IrWizardUi {
 }
 
 @Composable
-fun IrWizardScreen(state: IrWizardUi, onBrand: (String) -> Unit, onSend: () -> Unit, onWorked: () -> Unit, onNext: () -> Unit, onFinish: () -> Unit, onBack: () -> Unit, onRestart: () -> Unit = {}, step: Pair<Int, Int>? = null) {
+fun IrWizardScreen(state: IrWizardUi, onBrand: (String) -> Unit, onSend: () -> Unit, onWorked: () -> Unit, onNext: () -> Unit, onFinish: () -> Unit, onBack: () -> Unit, onRestart: () -> Unit = {}, onAllBrands: () -> Unit = {}, step: Pair<Int, Int>? = null) {
     var query by rememberSaveable { mutableStateOf("") }
     ScreenScaffold(stringResource(R.string.ir_title), onBack) {
         step?.let { Text(stringResource(R.string.step_of, it.first, it.second), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant) }
         when (state) {
             IrWizardUi.NoEmitter -> Hint(stringResource(R.string.ir_no_emitter), error = true)
             is IrWizardUi.PickBrand -> {
+                // Merek yang tidak ada di daftar (mis. Polytron) tidak boleh buntu: tawarkan uji semua kode.
+                PrimaryAction(stringResource(R.string.ir_all_brands), onAllBrands)
+                Hint(stringResource(R.string.ir_all_brands_hint))
                 OutlinedTextField(query, { query = it }, singleLine = true, modifier = Modifier.fillMaxWidth(), label = { Text(stringResource(R.string.ir_search_hint)) })
                 for (b in state.brands.filter { it.contains(query, ignoreCase = true) }) ListRow(b, onClick = { onBrand(b) })
             }

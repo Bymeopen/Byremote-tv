@@ -89,6 +89,8 @@
     <string name="demo_ime">Simulasikan TV meminta keyboard</string>
     <string name="chip_connecting">Menyambung…</string>
     <string name="cd_status_chip">Status koneksi: %1$s. Ketuk untuk rincian</string>
+    <string name="ir_all_brands">Merek tidak ada di daftar: coba semua kode</string>
+    <string name="ir_all_brands_hint">Mis. Polytron. Banyak pabrik TV memakai kode yang sama, jadi salah satu kode merek lain mungkin cocok. Arahkan pemancar IR HP ke TV, kirim kode, dan tekan Berfungsi bila TV bereaksi. Tidak ada jaminan.</string>
     <string name="ir_other_brand">Pilih merek lain</string>
     <string name="ir_skip">Lewati</string>
     <string name="set_more">Lainnya</string>
