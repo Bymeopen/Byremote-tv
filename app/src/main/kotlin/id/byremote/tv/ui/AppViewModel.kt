@@ -374,6 +374,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application), Re
             delay(HOLD_START_MS)
             suppressNextPress = true // ketukan yang menyusul saat dilepas tidak boleh menambah satu kirim lagi
             val session = container.sessions.session
+            if (mutableSettings.value.voicePhone) { startSpeechToText(); return@launch }
             val v2 = session?.takeIf { it.link.value == LinkState.Ready && container.sessions.controller.value?.activeChannel(Cap.NAV) == ChannelType.REMOTE_V2 }
             if (v2 != null) v2.holdKey(AtvKeyMap.codeFor(key)) { awaitCancellation() } // START_LONG, END_LONG di finally (FR-NET-002)
             else while (isActive) { container.sessions.press(key); delay(HOLD_REPEAT_MS) }
@@ -512,6 +513,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application), Re
             VoiceStart.NotConnected -> message(R.string.msg_voice_unavailable)
             is VoiceStart.Started -> {
                 voice = start.session
+                val startedAt = android.os.SystemClock.elapsedRealtime()
                 var rec: AudioRecord? = null
                 // Pembuatan dan start AudioRecord berada di dalam try: mikrofon yang sedang dipakai aplikasi lain melempar IllegalStateException,
                 // dan sesi suara yang sudah Started di TV harus tetap diakhiri (sebelumnya yatim dan proses crash).
@@ -539,6 +541,8 @@ class AppViewModel(application: Application) : AndroidViewModel(application), Re
                         rec?.let { r -> try { r.stop() } catch (_: IllegalStateException) { /* belum sempat start */ }; r.release() }
                         start.session.end(); voice = null
                     }
+                    // TV tidak melaporkan hasil pengenalan ke aplikasi: yang bisa dipastikan hanya audio terkirim.
+                    message(R.string.msg_voice_sent, ((android.os.SystemClock.elapsedRealtime() - startedAt) / 1000).toInt())
                 }
             }
         }
@@ -551,10 +555,10 @@ class AppViewModel(application: Application) : AndroidViewModel(application), Re
             val r = SpeechRecognizer.createSpeechRecognizer(ctx).also { recognizer = it }
             r.setRecognitionListener(object : RecognitionListener {
                 override fun onResults(results: android.os.Bundle?) {
-                    results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull()?.let { sendText(it) }
+                    results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull()?.let { message(R.string.msg_voice_heard, it); sendText(it) }
                 }
                 override fun onError(error: Int) { message(R.string.msg_voice_stt_failed) }
-                override fun onReadyForSpeech(params: android.os.Bundle?) = Unit
+                override fun onReadyForSpeech(params: android.os.Bundle?) { message(R.string.msg_voice_listening) }
                 override fun onBeginningOfSpeech() = Unit
                 override fun onRmsChanged(rmsdB: Float) = Unit
                 override fun onBufferReceived(buffer: ByteArray?) = Unit
@@ -958,8 +962,26 @@ class AppViewModel(application: Application) : AndroidViewModel(application), Re
         }
     }
 
+    /** TV yang sedang dipakai (mis. sudah dipasangkan lewat Wi-Fi) mendapat saluran Bluetooth HID, bukan TV baru bernama "Bluetooth". */
+    var btAttachTvId: Long? = null
+
+    fun startBluetoothForActiveTv() {
+        btAttachTvId = container.sessions.activeTvId
+        container.log.log("bt_setup_for_active", mapOf("attach" to (btAttachTvId != null)))
+        go(Screen.BluetoothGuide)
+    }
+
     fun connectBluetooth(mac: String) = viewModelScope.launch {
         val db = container.database
+        val attach = btAttachTvId
+        if (attach != null && db.tvs().get(attach) != null) {
+            btAttachTvId = null
+            db.channels().upsert(ChannelEntity(attach, ChannelType.BT_HID.name, 1, true, null, 0, "mac=$mac"))
+            container.log.log("bt_channel_attached")
+            pendingTvId = attach
+            finishOnboarding()
+            return@launch
+        }
         val tvId = db.tvs().insert(TvEntity(roomId = defaultRoomId(), name = ctx.getString(R.string.chip_bluetooth), brand = "", os = "", lastIp = null, macWifi = null, macLan = null, mdnsId = null, certFingerprint = null))
         db.channels().upsert(ChannelEntity(tvId, ChannelType.BT_HID.name, 1, true, null, 0, "mac=$mac"))
         pendingTvId = tvId

@@ -24,6 +24,8 @@ data class Settings(
     val verboseLog: Boolean = false,
     /** Bluetooth: true = konfigurasi seperti aplikasi remote Bluetooth yang terbukti jalan (subclass tak terkategori, QoS, tanpa balasan GET/SET report); false = lengkap (COMBO + balasan). */
     val btCompat: Boolean = true,
+    /** Suara: true = ucapan diubah jadi teks di HP lalu dikirim sebagai ketikan; false = audio dialirkan ke asisten TV (di TV uji, asisten terbuka tetapi tidak menghasilkan teks). */
+    val voicePhone: Boolean = false,
 ) {
     init { require(touchpadSensitivity in 1..3) { "sensitivitas 1..3" } }
 
@@ -36,6 +38,6 @@ data class Settings(
         if (haptics != old.haptics) add("haptics"); if (holdToRepeat != old.holdToRepeat) add("holdToRepeat"); if (enterAsOk != old.enterAsOk) add("enterAsOk")
         if (physicalVolumeKeys != old.physicalVolumeKeys) add("physicalVolumeKeys"); if (notificationActions != old.notificationActions) add("notificationActions")
         if (touchpadSensitivity != old.touchpadSensitivity) add("touchpadSensitivity"); if (swipeThresholdDp != old.swipeThresholdDp) add("swipeThresholdDp")
-        if (highContrast != old.highContrast) add("highContrast"); if (verboseLog != old.verboseLog) add("verboseLog"); if (btCompat != old.btCompat) add("btCompat")
+        if (highContrast != old.highContrast) add("highContrast"); if (verboseLog != old.verboseLog) add("verboseLog"); if (btCompat != old.btCompat) add("btCompat"); if (voicePhone != old.voicePhone) add("voicePhone")
     }
 }

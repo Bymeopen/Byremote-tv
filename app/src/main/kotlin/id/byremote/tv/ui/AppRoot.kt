@@ -148,7 +148,7 @@ private fun Routes(vm: AppViewModel, screen: Screen, canGoBack: Boolean) {
         Screen.Discovery -> {
             val found by vm.found.collectAsState(); val scanning by vm.scanning.collectAsState(); val timedOut by vm.timedOut.collectAsState(); val probe by vm.probe.collectAsState(); val probePorts by vm.probePorts.collectAsState()
             DiscoveryScreen(found, scanning, vm.ssid(), noWifi = !vm.wifiConnected(), permissionMissing = vm.discoveryPermissionMissing.collectAsState().value, timedOut = timedOut, probe = probe, probePorts = probePorts,
-                onPick = vm::pickFound, onGrant = vm::grantDiscoveryPermission, onRetry = vm::startDiscovery, onProbeIp = vm::probeIp, onBluetooth = { vm.go(Screen.BluetoothGuide) }, onBack = { vm.goBack() },
+                onPick = vm::pickFound, onGrant = vm::grantDiscoveryPermission, onRetry = vm::startDiscovery, onProbeIp = vm::probeIp, onBluetooth = { vm.btAttachTvId = null; vm.go(Screen.BluetoothGuide) }, onBack = { vm.goBack() },
                 irAvailable = vm.hasIrEmitter(), onIr = vm::useIrInstead, step = vm.stepOf(OnboardingStep.DISCOVERY))
         }
         Screen.Pairing -> {
@@ -179,7 +179,7 @@ private fun Routes(vm: AppViewModel, screen: Screen, canGoBack: Boolean) {
             val flags by vm.flags.collectAsState()
             SettingsScreen(settings, ChannelType.entries.map { ChannelSwitch(it, flags.isEnabled(it)) },
                 vm::updateSettings, vm::setChannelEnabled, vm::forgetAll, onAbout = { vm.go(Screen.About) }, onLog = { vm.go(Screen.Log) }, onBack = { vm.goBack() },
-                onDemo = if (vm.demoEnabled) ({ vm.go(Screen.Demo) }) else null)
+                onDemo = if (vm.demoEnabled) ({ vm.go(Screen.Demo) }) else null, onBluetoothSetup = vm::startBluetoothForActiveTv)
         }
         Screen.Log -> {
             var filter by rememberSaveable { androidx.compose.runtime.mutableStateOf(id.byremote.tv.controller.LogLevel.INFO) }

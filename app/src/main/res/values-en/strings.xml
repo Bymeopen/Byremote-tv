@@ -358,6 +358,13 @@
     <string name="msg_voice_unavailable">The TV assistant did not respond</string>
     <string name="msg_voice_stt_failed">Speech was not recognised. Try again more clearly</string>
     <string name="msg_voice_latched">Listening. Speak, then tap the microphone again</string>
+    <string name="set_voice">Voice</string>
+    <string name="set_voice_phone">Voice through the phone (speech to text)</string>
+    <string name="set_voice_phone_sub">The phone turns speech into text and types it into the field on the TV. Use it when the TV assistant opens but produces no text</string>
+    <string name="set_bt_setup">Connect Bluetooth to this TV</string>
+    <string name="msg_voice_sent">Audio sent to the TV (%1$d s). The result shows only on the TV screen</string>
+    <string name="msg_voice_heard">Heard: %1$s</string>
+    <string name="msg_voice_listening">Listening on the phone. Speak now</string>
     <string name="msg_voice_busy">Voice is in use. Try again in a moment</string>
     <string name="msg_hid_non_ascii">Not supported over Bluetooth and skipped: %1$s</string>
     <string name="kb_hid_unsupported">Cannot be typed over Bluetooth: %1$s</string>

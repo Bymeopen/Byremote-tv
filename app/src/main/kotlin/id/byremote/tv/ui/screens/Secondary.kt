@@ -266,7 +266,7 @@ private fun ThemeSwatch(mode: ThemeMode) {
 }
 
 @Composable
-fun SettingsScreen(settings: Settings, channels: List<ChannelSwitch>, onChange: (Settings) -> Unit, onChannel: (ChannelType, Boolean) -> Unit, onForgetAll: () -> Unit, onAbout: () -> Unit, onLog: () -> Unit, onBack: () -> Unit, onDemo: (() -> Unit)? = null) {
+fun SettingsScreen(settings: Settings, channels: List<ChannelSwitch>, onChange: (Settings) -> Unit, onChannel: (ChannelType, Boolean) -> Unit, onForgetAll: () -> Unit, onAbout: () -> Unit, onLog: () -> Unit, onBack: () -> Unit, onDemo: (() -> Unit)? = null, onBluetoothSetup: (() -> Unit)? = null) {
     var confirm by rememberSaveable { mutableStateOf(false) }
     ScreenScaffold(stringResource(R.string.settings_title), onBack) {
         SectionLabel(stringResource(R.string.set_remote))
@@ -288,7 +288,10 @@ fun SettingsScreen(settings: Settings, channels: List<ChannelSwitch>, onChange: 
         }
         SectionLabel(stringResource(R.string.set_channels))
         GroupCard { for (c in channels) SwitchRow(stringResource(channelName(c.type)), c.enabled, { onChannel(c.type, it) }) }
+        SectionLabel(stringResource(R.string.set_voice))
+        GroupCard { SwitchRow(stringResource(R.string.set_voice_phone), settings.voicePhone, { onChange(settings.copy(voicePhone = it)) }, stringResource(R.string.set_voice_phone_sub)) }
         SectionLabel(stringResource(R.string.set_bluetooth))
+        if (onBluetoothSetup != null) id.byremote.tv.ui.components.SecondaryAction(stringResource(R.string.set_bt_setup), onBluetoothSetup, Modifier.fillMaxWidth())
         GroupCard { SwitchRow(stringResource(R.string.set_bt_compat), settings.btCompat, { onChange(settings.copy(btCompat = it)) }, stringResource(R.string.set_bt_compat_sub)) }
         SectionLabel(stringResource(R.string.set_diagnostics))
         GroupCard {

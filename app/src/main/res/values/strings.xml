@@ -358,6 +358,13 @@
     <string name="msg_voice_unavailable">Asisten TV tidak merespons</string>
     <string name="msg_voice_stt_failed">Suara tidak dikenali. Coba lagi dengan lebih jelas</string>
     <string name="msg_voice_latched">Mendengarkan. Bicara lalu ketuk mikrofon lagi</string>
+    <string name="set_voice">Suara</string>
+    <string name="set_voice_phone">Suara lewat HP (ucapan jadi teks)</string>
+    <string name="set_voice_phone_sub">HP mengubah ucapan jadi teks lalu mengetiknya ke kolom di TV. Pakai bila asisten TV terbuka tetapi tidak menghasilkan teks</string>
+    <string name="set_bt_setup">Sambungkan Bluetooth ke TV ini</string>
+    <string name="msg_voice_sent">Audio terkirim ke TV (%1$d dtk). Hasil hanya terlihat di layar TV</string>
+    <string name="msg_voice_heard">Terdengar: %1$s</string>
+    <string name="msg_voice_listening">Mendengarkan di HP. Silakan bicara</string>
     <string name="msg_voice_busy">Suara sedang dipakai. Coba lagi sebentar</string>
     <string name="msg_hid_non_ascii">Tidak didukung via Bluetooth dan dilewati: %1$s</string>
     <string name="kb_hid_unsupported">Tidak bisa diketik lewat Bluetooth: %1$s</string>
