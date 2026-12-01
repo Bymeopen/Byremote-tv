@@ -56,6 +56,9 @@ sealed interface PowerResult {
     data object NotConnected : PowerResult
 }
 
+/** [dropped]: karakter yang tidak dikirim (tak terpetakan atau tulis gagal); [failed]: tulis ke TV gagal di tengah jalan. */
+class TypeResult(val dropped: Int, val failed: Boolean)
+
 sealed interface VoiceStart {
     class Started(val session: VoiceSession) : VoiceStart
     /** Hanya satu sesi suara dalam satu waktu [Komunitas]. */
@@ -290,16 +293,16 @@ class ControlSession(
      * Cadangan bila IME TV tidak menerima teks: setiap karakter dikirim sebagai tombol (a-z, 0-9, spasi, enter, titik, minus).
      * Huruf besar dikirim sebagai huruf kecil; karakter lain dibuang. @return jumlah karakter yang dibuang.
      */
-    suspend fun typeByKeys(text: String, gapMs: Long = KEY_TYPING_GAP_MS): Int {
-        var dropped = 0
-        for (ch in text) {
+    suspend fun typeByKeys(text: String, gapMs: Long = KEY_TYPING_GAP_MS): TypeResult {
+        var dropped = 0; var failed = false
+        for ((i, ch) in text.withIndex()) {
             val code = TypingKeys.codeFor(ch)
             if (code == null) { dropped++; continue }
-            if (!send(RemoteCommands.key(code))) { dropped += text.length; break }
+            if (!send(RemoteCommands.key(code))) { dropped += text.length - i; failed = true; break } // hanya yang belum terkirim
             if (gapMs > 0) kotlinx.coroutines.delay(gapMs)
         }
-        log?.log("atv_text_send", mapOf("mode" to "keys", "chars" to text.length, "dropped" to dropped), LogLevel.DEBUG) // hanya jumlah
-        return dropped
+        log?.log("atv_text_send", mapOf("mode" to "keys", "chars" to text.length, "dropped" to dropped, "failed" to failed), LogLevel.DEBUG) // hanya jumlah
+        return TypeResult(dropped, failed)
     }
 
     suspend fun launchApp(appLink: String): Boolean { log?.log("atv_app_launch", mapOf("scheme" to appLink.substringBefore(':', "?").take(24)), LogLevel.DEBUG); return send(RemoteCommands.launchApp(appLink)) } // tautan tidak dicatat

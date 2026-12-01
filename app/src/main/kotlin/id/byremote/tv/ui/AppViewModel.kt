@@ -194,12 +194,13 @@ class AppViewModel(application: Application) : AndroidViewModel(application), Re
     }
 
     // ---------------- navigasi ----------------
-    fun go(s: Screen) { container.log.log("screen_open", mapOf("screen" to s::class.simpleName)); mutableStack.value = mutableStack.value + s }
+    fun go(s: Screen) { if (s != Screen.BluetoothGuide) btAttachTvId = null; container.log.log("screen_open", mapOf("screen" to s::class.simpleName)); mutableStack.value = mutableStack.value + s }
     fun goBack(): Boolean {
         val st = mutableStack.value
         if (st.size <= 1) return false
         if (screen == Screen.Discovery) stopDiscovery()
         if (screen == Screen.Pairing) cancelPairing()
+        if (screen == Screen.BluetoothGuide) btAttachTvId = null
         container.log.log("screen_back", mapOf("from" to screen::class.simpleName, "to" to st[st.size - 2]::class.simpleName), LogLevel.DEBUG)
         mutableStack.value = st.dropLast(1)
         return true
@@ -335,9 +336,19 @@ class AppViewModel(application: Application) : AndroidViewModel(application), Re
     }
 
     // ---------------- RemoteActions ----------------
+    /** Satu antrean untuk semua tekan tombol: urutan terjaga dan tombol yang menunggu lebih lama dari [PRESS_STALE_MS] dibuang (tidak dikirim terlambat ke layar yang sudah berganti). */
+    private val pressQueue = kotlinx.coroutines.channels.Channel<Pair<RemoteKey, Long>>(PRESS_QUEUE_DEPTH, BufferOverflow.DROP_OLDEST)
+    init { viewModelScope.launch { for ((k, at) in pressQueue) deliverPress(k, at) } }
+
     override fun press(key: RemoteKey) {
         if (suppressNextPress) { suppressNextPress = false; return }
-        viewModelScope.launch {
+        gridCursor = null // tombol lain menggeser fokus TV: kursor kisi tidak lagi diketahui
+        pressQueue.trySend(key to android.os.SystemClock.elapsedRealtime())
+    }
+
+    private suspend fun deliverPress(key: RemoteKey, queuedAt: Long) {
+        if (android.os.SystemClock.elapsedRealtime() - queuedAt > PRESS_STALE_MS) { container.log.log("key_stale", level = LogLevel.INFO); return }
+        run {
             val d = container.sessions.press(key)
             container.log.log("key_press", mapOf("button" to (if (key.name.startsWith("DIGIT")) "DIGIT" else key.name), "channel" to d?.channel, "result" to (d?.result?.let { it::class.simpleName } ?: "NoController")), LogLevel.DEBUG)
             if (d != null && d.result is CommandResult.Failed) message(R.string.msg_send_failed)
@@ -347,11 +358,12 @@ class AppViewModel(application: Application) : AndroidViewModel(application), Re
     private val gridMutex = kotlinx.coroutines.sync.Mutex()
     private var gridCursor: id.byremote.tv.controller.ui.PinGrid.Cell? = null
 
-    override fun resetGrid() { gridCursor = null }
+    override fun resetGrid() { viewModelScope.launch { gridMutex.withLock { gridCursor = null } } } // menunggu rencana yang sedang berjalan agar tidak ditimpa
 
     /** Tekan berurutan dan antre (ketukan cepat tidak boleh saling menyela). Berhenti dan lupakan posisi bila satu tombol gagal. */
     override fun pressGrid(key: RemoteKey) {
         val digit = key.name.removePrefix("DIGIT_").toIntOrNull()
+        if (digit == null && key != RemoteKey.BACKSPACE) { press(key); return } // Panduan/Info/CH: tombol biasa, bukan bagian kisi
         viewModelScope.launch {
             gridMutex.withLock {
                 val plan = if (key == RemoteKey.BACKSPACE) id.byremote.tv.controller.ui.PinGrid.planBackspace(gridCursor)
@@ -515,6 +527,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application), Re
                 voice = start.session
                 val startedAt = android.os.SystemClock.elapsedRealtime()
                 var rec: AudioRecord? = null
+                val acc = ByteArray(VOICE_SEND_CHUNK); var fill = 0; var failed = false
                 // Pembuatan dan start AudioRecord berada di dalam try: mikrofon yang sedang dipakai aplikasi lain melempar IllegalStateException,
                 // dan sesi suara yang sudah Started di TV harus tetap diakhiri (sebelumnya yatim dan proses crash).
                 try {
@@ -525,39 +538,74 @@ class AppViewModel(application: Application) : AndroidViewModel(application), Re
                     check(created.state == AudioRecord.STATE_INITIALIZED) { "mikrofon tidak siap" }
                     created.startRecording()
                     withContext(Dispatchers.IO) {
+                        // Kumpulkan sampai 20 KiB per pesan: pada kasus terlaporkan (androidtvremote2 #49, TV Sharp) pesan 8 KiB membuat TV mendeteksi akhir ucapan tetapi hasilnya kosong, 20 KiB dikenali.
                         val buf = ByteArray(VOICE_CHUNK)
-                        while (isActive) { val n = created.read(buf, 0, buf.size); if (n > 0) start.session.sendPcm(buf.copyOf(n)) else if (n < 0) break }
+                        while (isActive) {
+                            val n = created.read(buf, 0, buf.size)
+                            if (n < 0) break
+                            var off = 0
+                            while (off < n) {
+                                val take = minOf(n - off, acc.size - fill)
+                                System.arraycopy(buf, off, acc, fill, take); fill += take; off += take
+                                if (fill == acc.size) { start.session.sendPcm(acc.copyOf()); fill = 0 }
+                            }
+                        }
                     }
                 } catch (e: kotlinx.coroutines.CancellationException) {
                     throw e
                 } catch (e: IllegalStateException) {
-                    container.log.log("voice_mic_failed", mapOf("type" to e::class.simpleName), LogLevel.WARN); message(R.string.msg_voice_unavailable)
+                    container.log.log("voice_mic_failed", mapOf("type" to e::class.simpleName), LogLevel.WARN); message(R.string.msg_voice_unavailable); failed = true
                 } catch (e: IllegalArgumentException) {
-                    container.log.log("voice_mic_failed", mapOf("type" to e::class.simpleName), LogLevel.WARN); message(R.string.msg_voice_unavailable)
+                    container.log.log("voice_mic_failed", mapOf("type" to e::class.simpleName), LogLevel.WARN); message(R.string.msg_voice_unavailable); failed = true
                 } catch (e: SecurityException) {
-                    container.log.log("voice_mic_denied", level = LogLevel.WARN); message(R.string.msg_mic_permission)
+                    container.log.log("voice_mic_denied", level = LogLevel.WARN); message(R.string.msg_mic_permission); failed = true
                 } finally {
                     withContext(NonCancellable) {
                         rec?.let { r -> try { r.stop() } catch (_: IllegalStateException) { /* belum sempat start */ }; r.release() }
+                        // Sisa ucapan (dilengkapi hening sampai 20 KiB) lalu satu pesan hening dan jeda: menutup sesi tepat setelah ucapan membatalkan pengenalan di TV (kasus yang sama).
+                        if (rec != null) {
+                            if (fill > 0) start.session.sendPcm(acc.copyOf())
+                            start.session.sendPcm(ByteArray(VOICE_SEND_CHUNK))
+                            kotlinx.coroutines.delay(VOICE_TAIL_MS)
+                        }
                         start.session.end(); voice = null
                     }
                     // TV tidak melaporkan hasil pengenalan ke aplikasi: yang bisa dipastikan hanya audio terkirim.
-                    message(R.string.msg_voice_sent, ((android.os.SystemClock.elapsedRealtime() - startedAt) / 1000).toInt())
+                    val secs = ((android.os.SystemClock.elapsedRealtime() - startedAt) / 1000).toInt()
+                    if (!failed && secs > 0) message(R.string.msg_voice_sent, secs)
                 }
             }
         }
     }
 
-    /** HID/IR tanpa asisten TV: STT sistem mengubah suara menjadi teks (FR-VOI-002). */
+    private var sttGen = 0
+    private var sttPending = false
+
+    /** HID/IR tanpa asisten TV, atau mode "suara lewat HP" (FR-VOI-002): ucapan jadi teks di HP lalu diketik ke TV. */
     private fun startSpeechToText() {
-        if (!SpeechRecognizer.isRecognitionAvailable(ctx)) { message(R.string.msg_voice_stt_failed); return }
+        if (!SpeechRecognizer.isRecognitionAvailable(ctx)) { message(R.string.msg_voice_stt_unavailable); return }
+        val gen = ++sttGen
+        sttPending = true
         Handler(Looper.getMainLooper()).post {
+            sttPending = false
+            if (gen != sttGen) return@post // dibatalkan sebelum sempat dibuat: jangan mendengarkan tanpa ada yang bisa menghentikan
+            destroyRecognizer()
             val r = SpeechRecognizer.createSpeechRecognizer(ctx).also { recognizer = it }
             r.setRecognitionListener(object : RecognitionListener {
                 override fun onResults(results: android.os.Bundle?) {
-                    results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull()?.let { message(R.string.msg_voice_heard, it); sendText(it) }
+                    val text = results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull()
+                    if (gen == sttGen && text != null) { message(R.string.msg_voice_heard, text); sendText(text) }
+                    destroyRecognizer()
                 }
-                override fun onError(error: Int) { message(R.string.msg_voice_stt_failed) }
+                override fun onError(error: Int) {
+                    if (gen == sttGen) message(when (error) {
+                        SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS -> R.string.msg_mic_permission
+                        SpeechRecognizer.ERROR_NO_MATCH, SpeechRecognizer.ERROR_SPEECH_TIMEOUT -> R.string.msg_voice_stt_failed
+                        else -> R.string.msg_voice_stt_unavailable
+                    })
+                    container.log.log("voice_stt_error", mapOf("stt_error" to error), LogLevel.INFO)
+                    destroyRecognizer()
+                }
                 override fun onReadyForSpeech(params: android.os.Bundle?) { message(R.string.msg_voice_listening) }
                 override fun onBeginningOfSpeech() = Unit
                 override fun onRmsChanged(rmsdB: Float) = Unit
@@ -570,7 +618,18 @@ class AppViewModel(application: Application) : AndroidViewModel(application), Re
         }
     }
 
-    override fun micToggle() { if (recordJob?.isActive == true || recognizer != null) micStop() else micDown() }
+    private fun destroyRecognizer() {
+        val r = recognizer ?: return
+        recognizer = null
+        if (Looper.myLooper() == Looper.getMainLooper()) r.destroy() else Handler(Looper.getMainLooper()).post { r.destroy() }
+    }
+
+    override fun micToggle() {
+        if (recordJob?.isActive == true || recognizer != null || sttPending) { micStop(); return }
+        micDown()
+        // TalkBack/Switch Access tidak bisa menahan: rekaman dibatasi waktu supaya tidak berjalan tanpa akhir.
+        if (recordJob?.isActive == true) { micLatched = true; latchJob = viewModelScope.launch { delay(MIC_LATCH_MAX_MS); micStop() } }
+    }
 
     private var micPressedAt = 0L
     private var micLatched = false
@@ -579,10 +638,12 @@ class AppViewModel(application: Application) : AndroidViewModel(application), Re
     /**
      * Tombol dilepas. TV baru menjawab sesi suara ±0,9 dtk setelah KEYCODE_SEARCH (terukur di log nyata), jadi ketukan singkat
      * dilepas sebelum TV siap dan sebelumnya membatalkan semuanya. Lepas sebelum sesi mulai = rekaman dikunci sampai ketukan kedua (maks. [MIC_LATCH_MAX_MS]).
+     * Pengenalan di HP: lepas = berhenti mendengarkan; hasil tetap ditunggu (recognizer tidak dihancurkan di sini).
      */
     override fun micUp() {
+        if (recognizer != null || sttPending) { recognizer?.stopListening(); return }
         val early = android.os.SystemClock.elapsedRealtime() - micPressedAt < MIC_LATCH_MS
-        if (early && !micLatched && voice == null && recordJob?.isActive == true && recognizer == null) {
+        if (early && !micLatched && voice == null && recordJob?.isActive == true) {
             micLatched = true
             container.log.log("voice_latched", level = LogLevel.DEBUG)
             message(R.string.msg_voice_latched)
@@ -595,8 +656,8 @@ class AppViewModel(application: Application) : AndroidViewModel(application), Re
     private fun micStop() {
         micLatched = false; latchJob?.cancel(); latchJob = null
         recordJob?.cancel(); recordJob = null
-        val r = recognizer; recognizer = null
-        if (r != null) Handler(Looper.getMainLooper()).post { r.stopListening(); r.destroy() }
+        sttGen++; sttPending = false
+        destroyRecognizer()
     }
 
     /** FR-VOI-003: tidak merekam di latar; dipanggil saat Activity berhenti. */
@@ -626,7 +687,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application), Re
         when (OnboardingModel.nextAfterKind(card)) {
             OnboardingStep.DISCOVERY -> { go(Screen.Discovery); startDiscovery() }
             OnboardingStep.IR_WIZARD -> { loadBrands(); go(Screen.IrWizard) }
-            OnboardingStep.BLUETOOTH_GUIDE -> go(Screen.BluetoothGuide)
+            OnboardingStep.BLUETOOTH_GUIDE -> { btAttachTvId = null; go(Screen.BluetoothGuide) }
             else -> Unit
         }
     }
@@ -967,6 +1028,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application), Re
 
     fun startBluetoothForActiveTv() {
         btAttachTvId = container.sessions.activeTvId
+        container.hidManager.stop() // sambungan HID lama (TV lain) tidak boleh dianggap hasil pemasangan ini
         container.log.log("bt_setup_for_active", mapOf("attach" to (btAttachTvId != null)))
         go(Screen.BluetoothGuide)
     }
@@ -974,8 +1036,8 @@ class AppViewModel(application: Application) : AndroidViewModel(application), Re
     fun connectBluetooth(mac: String) = viewModelScope.launch {
         val db = container.database
         val attach = btAttachTvId
+        btAttachTvId = null
         if (attach != null && db.tvs().get(attach) != null) {
-            btAttachTvId = null
             db.channels().upsert(ChannelEntity(attach, ChannelType.BT_HID.name, 1, true, null, 0, "mac=$mac"))
             container.log.log("bt_channel_attached")
             pendingTvId = attach
@@ -1246,6 +1308,8 @@ class AppViewModel(application: Application) : AndroidViewModel(application), Re
         const val UI_POLL_MS = 500L
         const val CLIPBOARD_MAX_CHARS = 200_000
         const val HOLD_START_MS = 400L
+        const val PRESS_STALE_MS = 1_500L
+        const val PRESS_QUEUE_DEPTH = 16
         const val MIC_LATCH_MS = 1500L
         const val MIC_LATCH_MAX_MS = 12_000L
         const val GRID_STEP_MS = 90L // jeda antar panah: UI TV (mis. Netflix) menjatuhkan tombol yang datang terlalu rapat
@@ -1261,7 +1325,9 @@ class AppViewModel(application: Application) : AndroidViewModel(application), Re
         const val HOLD_REPEAT_MS = 120L
         const val DISCOVERY_TIMEOUT_MS = 15_000L
         const val VOICE_RATE = 8_000
-        const val VOICE_CHUNK = 8 * 1024
+        const val VOICE_CHUNK = 4 * 1024
+        const val VOICE_SEND_CHUNK = 20 * 1024
+        const val VOICE_TAIL_MS = 1_500L
         const val LATENCY_SAMPLES = 20
     }
 }

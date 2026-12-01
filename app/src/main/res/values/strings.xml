@@ -365,6 +365,7 @@
     <string name="msg_voice_sent">Audio terkirim ke TV (%1$d dtk). Hasil hanya terlihat di layar TV</string>
     <string name="msg_voice_heard">Terdengar: %1$s</string>
     <string name="msg_voice_listening">Mendengarkan di HP. Silakan bicara</string>
+    <string name="msg_voice_stt_unavailable">Pengenal suara tidak tersedia di HP ini</string>
     <string name="msg_voice_busy">Suara sedang dipakai. Coba lagi sebentar</string>
     <string name="msg_hid_non_ascii">Tidak didukung via Bluetooth dan dilewati: %1$s</string>
     <string name="kb_hid_unsupported">Tidak bisa diketik lewat Bluetooth: %1$s</string>

@@ -38,6 +38,7 @@ import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
@@ -231,9 +232,9 @@ private fun NumbersPanel(state: RemoteUiState, actions: RemoteActions, haptics: 
         if (k == RemoteKey.BACKSPACE) sent = sent.dropLast(1)
         else k.name.removePrefix("DIGIT_").takeIf { it.length == 1 && it[0].isDigit() }?.let { sent = (sent + it).takeLast(12) }
     }
-    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().toggleable(grid, role = Role.Switch, onValueChange = { grid = it; actions.resetGrid() })) {
         Text(stringResource(R.string.num_grid_mode), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
-        androidx.compose.material3.Switch(grid, { grid = it; actions.resetGrid() })
+        androidx.compose.material3.Switch(grid, null)
     }
     if (grid) Hint(stringResource(R.string.num_grid_hint))
     Text(if (sent.isEmpty()) stringResource(R.string.num_sent_none) else stringResource(R.string.num_sent, sent), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -246,9 +247,9 @@ private fun NumbersPanel(state: RemoteUiState, actions: RemoteActions, haptics: 
     }
     Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S.dp), modifier = Modifier.fillMaxWidth()) {
         val chUp = state.key(RemoteKey.CHANNEL_UP); val chDown = state.key(RemoteKey.CHANNEL_DOWN)
-        KeyButton(null, stringResource(R.string.cd_ch_down), ArrowDownIcon, chDown.enabled, { actions.press(RemoteKey.CHANNEL_DOWN) }, { chDown.reason?.let(actions::showReason) }, Modifier.weight(1f), haptics = haptics)
+        KeyButton(null, stringResource(R.string.cd_ch_down), ArrowDownIcon, chDown.enabled, { press(RemoteKey.CHANNEL_DOWN) }, { chDown.reason?.let(actions::showReason) }, Modifier.weight(1f), haptics = haptics)
         DigitKey(RemoteKey.DIGIT_0, state, actions, press, haptics, Modifier.weight(1f))
-        KeyButton(null, stringResource(R.string.cd_ch_up), ArrowUpIcon, chUp.enabled, { actions.press(RemoteKey.CHANNEL_UP) }, { chUp.reason?.let(actions::showReason) }, Modifier.weight(1f), haptics = haptics)
+        KeyButton(null, stringResource(R.string.cd_ch_up), ArrowUpIcon, chUp.enabled, { press(RemoteKey.CHANNEL_UP) }, { chUp.reason?.let(actions::showReason) }, Modifier.weight(1f), haptics = haptics)
     }
     Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S.dp), modifier = Modifier.fillMaxWidth()) {
         for ((k, icon, desc) in listOf(Triple(RemoteKey.GUIDE, GuideIcon, R.string.cd_guide), Triple(RemoteKey.INFO, InfoIcon, R.string.cd_info), Triple(RemoteKey.BACKSPACE, BackspaceIcon, R.string.cd_backspace))) {

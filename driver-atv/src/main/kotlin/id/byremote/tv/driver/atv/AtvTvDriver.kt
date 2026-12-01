@@ -78,9 +78,10 @@ class AtvTvDriver(private val scope: CoroutineScope, private val log: DiagLog? =
     /** Mengganti sesi aktif. Sesi lama ditutup (idempoten) agar koneksi/soket tidak bocor; pemanggil tidak perlu menutupnya sendiri. */
     fun attach(newSession: ControlSession) {
         watcher?.cancel()
+        val replaced = session != null
         session?.takeIf { it !== newSession }?.close()
         session = newSession
-        log?.log("atv_attach", mapOf("replaced" to (session != null)), LogLevel.DEBUG)
+        log?.log("atv_attach", mapOf("replaced" to replaced), LogLevel.DEBUG)
         watcher = scope.launch {
             newSession.link.collect {
                 val next = when (it) {
@@ -103,7 +104,7 @@ class AtvTvDriver(private val scope: CoroutineScope, private val log: DiagLog? =
             }
             Cap.TEXT -> {
                 val text = command.payload as? String ?: return CommandResult.Unsupported
-                if (command.name == "keys") { s.typeByKeys(text); true } else s.sendText(text)
+                if (command.name == "keys") !s.typeByKeys(text).failed else s.sendText(text)
             }
             Cap.APP_LAUNCH -> s.launchApp(command.payload as? String ?: return CommandResult.Unsupported)
             Cap.STATUS -> s.link.value == LinkState.Ready

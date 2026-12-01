@@ -365,6 +365,7 @@
     <string name="msg_voice_sent">Audio sent to the TV (%1$d s). The result shows only on the TV screen</string>
     <string name="msg_voice_heard">Heard: %1$s</string>
     <string name="msg_voice_listening">Listening on the phone. Speak now</string>
+    <string name="msg_voice_stt_unavailable">Speech recognition is not available on this phone</string>
     <string name="msg_voice_busy">Voice is in use. Try again in a moment</string>
     <string name="msg_hid_non_ascii">Not supported over Bluetooth and skipped: %1$s</string>
     <string name="kb_hid_unsupported">Cannot be typed over Bluetooth: %1$s</string>

@@ -36,8 +36,8 @@ class TouchpadGestureModel(private val thresholdDp: Float = DEFAULT_THRESHOLD_DP
             val keys = ArrayList<RemoteKey>()
             val th = thresholdDp.coerceAtLeast(1f)
             while (keys.size < MAX_STEPS_PER_EVENT && maxOf(abs(dx), abs(dy)) >= th) {
-                if (abs(dx) >= abs(dy)) { keys += if (dx > 0) RemoteKey.RIGHT else RemoteKey.LEFT; dx -= if (dx > 0) th else -th }
-                else { keys += if (dy > 0) RemoteKey.DOWN else RemoteKey.UP; dy -= if (dy > 0) th else -th }
+                if (abs(dx) >= abs(dy)) { keys += if (dx > 0) RemoteKey.RIGHT else RemoteKey.LEFT; dx -= if (dx > 0) th else -th; dy = 0f } // sumbu minor dikuras: drift kecil tidak boleh menumpuk jadi panah tak diminta
+                else { keys += if (dy > 0) RemoteKey.DOWN else RemoteKey.UP; dy -= if (dy > 0) th else -th; dx = 0f }
             }
             return Steps(keys, dx, dy)
         }

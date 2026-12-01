@@ -72,7 +72,7 @@ class MainActivity : ComponentActivity() {
     override fun onStop() {
         (application as ByremoteApp).container.uiVisible = false
         diag.log("activity_stopped", mapOf("changing_config" to isChangingConfigurations), LogLevel.DEBUG)
-        vm.onAppStopped() // FR-VOI-003: tidak merekam di latar
+        if (!isChangingConfigurations) vm.onAppStopped() // FR-VOI-003: tidak merekam di latar (rotasi bukan ke latar: rekaman dan sambungan tidak diputus)
         super.onStop()
     }
 

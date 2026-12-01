@@ -472,7 +472,13 @@ class TouchpadContinuousSwipeTest {
 
     @Test fun crossingTheThresholdSendsOneArrowNowAndCarriesTheRemainder() {
         val s = TouchpadGestureModel.steps(30f, 4f, th)
-        assertEquals(listOf(RemoteKey.RIGHT), s.keys); assertEquals(6f, s.remainderDx); assertEquals(4f, s.remainderDy)
+        assertEquals(listOf(RemoteKey.RIGHT), s.keys); assertEquals(6f, s.remainderDx); assertEquals(0f, s.remainderDy) // sumbu minor dikuras saat panah terkirim
+    }
+
+    @Test fun smallSideDriftDuringALongHorizontalSwipeNeverBecomesAnUnwantedVerticalArrow() {
+        var dx = 0f; var dy = 0f; val sent = ArrayList<RemoteKey>()
+        repeat(40) { val r = TouchpadGestureModel.steps(dx + 12f, dy + 2f, th); sent += r.keys; dx = r.remainderDx; dy = r.remainderDy }
+        assertTrue(sent.isNotEmpty() && sent.all { it == RemoteKey.RIGHT })
     }
 
     @Test fun longSwipesSendSeveralButNeverMoreThanTheCapPerEvent() {

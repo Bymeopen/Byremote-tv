@@ -138,7 +138,8 @@ class RemoteController(
         val fallback = channel != first
         if (fallback) log.log("fallback", mapOf("cap" to command.cap, "channel" to channel), LogLevel.DEBUG) // satu per perintah bila hanya satu saluran aktif: ctl_cmd sudah memuat fallback=
         val result = try {
-            val limit = if (command.cap == Cap.TEXT || command.cap == Cap.VOICE) hysteresis.longCommandTimeoutMs else hysteresis.commandTimeoutMs
+            // Ketik huruf demi huruf butuh waktu sebanding panjang teks (±35 ms per huruf); batas tetap membuat teks panjang terpotong.
+            val limit = if (command.cap == Cap.TEXT || command.cap == Cap.VOICE) maxOf(hysteresis.longCommandTimeoutMs, ((command.payload as? String)?.length ?: 0) * TEXT_MS_PER_CHAR + TEXT_MARGIN_MS) else hysteresis.commandTimeoutMs
             withTimeout(limit) { checkNotNull(driver(channel)).send(command) }
         } catch (e: TimeoutCancellationException) {
             CommandResult.Timeout
@@ -149,7 +150,8 @@ class RemoteController(
             log.log("driver_exception", mapOf("channel" to channel, "type" to e::class.simpleName))
             CommandResult.Failed("exception")
         }
-        synchronized(lock) { record(channel, result) }
+        // Batas waktu teks/suara bukan tanda saluran rusak: jangan ikut hitungan kegagalan (dua tempel panjang menandai saluran sehat gagal).
+        if (!(result == CommandResult.Timeout && (command.cap == Cap.TEXT || command.cap == Cap.VOICE))) synchronized(lock) { record(channel, result) }
         // Saluran "sehat" tapi pengiriman gagal (mis. Remote v2 sedang menyambung ulang): arahkan SEKALI ke saluran berikutnya
         // supaya tombol tidak hilang saat Bluetooth siap. Hanya navigasi/volume: gagal berarti tidak terkirim, dan mengulangnya
         // aman (berbeda dengan teks atau toggle daya yang bisa terkirim sebagian).
@@ -203,6 +205,8 @@ class RemoteController(
         val RETRYABLE = setOf(Cap.NAV, Cap.VOLUME)
         val QUEUEABLE = setOf(Cap.NAV, Cap.VOLUME)
         const val QUEUE_WAIT_MS = 3_000L
+        const val TEXT_MS_PER_CHAR = 60L
+        const val TEXT_MARGIN_MS = 5_000L
         const val QUEUE_POLL_MS = 100L
         const val RECENT_OK_MS = 10_000L
     }
