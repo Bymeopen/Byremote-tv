@@ -170,6 +170,6 @@ class TvSessionManager(private val c: AppContainer) {
     private companion object {
         const val DISCOVERY_WAIT_MS = 5_000L
         /** Selama layar remote terlihat, jeda sambung ulang tidak lebih dari ini (bawaan sampai 30 dtk membuat pemulihan terasa lama). */
-        const val UI_MAX_WAIT_MS = 8_000L
+        const val UI_MAX_WAIT_MS = 4_000L
     }
 }
