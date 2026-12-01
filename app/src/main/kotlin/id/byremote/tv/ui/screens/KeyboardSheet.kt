@@ -225,11 +225,17 @@ private fun KeyRow(state: RemoteUiState, actions: RemoteActions, haptics: Boolea
 private fun NumbersPanel(state: RemoteUiState, actions: RemoteActions, haptics: Boolean) {
     // Gema lokal: angka yang dikirim dari HP ini (bukan dibaca dari TV, yang tidak bisa dibaca aplikasi). Tidak disimpan dan tidak dicatat di log.
     var sent by remember { mutableStateOf("") }
+    var grid by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
     val press: (RemoteKey) -> Unit = { k ->
-        actions.press(k)
+        if (grid) actions.pressGrid(k) else actions.press(k)
         if (k == RemoteKey.BACKSPACE) sent = sent.dropLast(1)
         else k.name.removePrefix("DIGIT_").takeIf { it.length == 1 && it[0].isDigit() }?.let { sent = (sent + it).takeLast(12) }
     }
+    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+        Text(stringResource(R.string.num_grid_mode), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
+        androidx.compose.material3.Switch(grid, { grid = it; actions.resetGrid() })
+    }
+    if (grid) Hint(stringResource(R.string.num_grid_hint))
     Text(if (sent.isEmpty()) stringResource(R.string.num_sent_none) else stringResource(R.string.num_sent, sent), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
     val digits = listOf(
         listOf(RemoteKey.DIGIT_1, RemoteKey.DIGIT_2, RemoteKey.DIGIT_3), listOf(RemoteKey.DIGIT_4, RemoteKey.DIGIT_5, RemoteKey.DIGIT_6),

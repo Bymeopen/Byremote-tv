@@ -109,6 +109,7 @@ import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -343,6 +344,29 @@ class AppViewModel(application: Application) : AndroidViewModel(application), Re
         }
     }
 
+    private val gridMutex = kotlinx.coroutines.sync.Mutex()
+    private var gridCursor: id.byremote.tv.controller.ui.PinGrid.Cell? = null
+
+    override fun resetGrid() { gridCursor = null }
+
+    /** Tekan berurutan dan antre (ketukan cepat tidak boleh saling menyela). Berhenti dan lupakan posisi bila satu tombol gagal. */
+    override fun pressGrid(key: RemoteKey) {
+        val digit = key.name.removePrefix("DIGIT_").toIntOrNull()
+        viewModelScope.launch {
+            gridMutex.withLock {
+                val plan = if (key == RemoteKey.BACKSPACE) id.byremote.tv.controller.ui.PinGrid.planBackspace(gridCursor)
+                    else digit?.let { id.byremote.tv.controller.ui.PinGrid.planDigit(gridCursor, it) } ?: return@withLock
+                container.log.log("grid_plan", mapOf("steps" to plan.keys.size, "synced" to (gridCursor == null)), LogLevel.DEBUG)
+                for (k in plan.keys) {
+                    val d = container.sessions.press(k)
+                    if (d == null || d.result !is CommandResult.Ok) { gridCursor = null; message(R.string.msg_send_failed); return@withLock }
+                    delay(GRID_STEP_MS)
+                }
+                gridCursor = plan.endsAt
+            }
+        }
+    }
+
     override fun holdStart(key: RemoteKey) {
         holdJob?.cancel()
         suppressNextPress = false
@@ -470,7 +494,9 @@ class AppViewModel(application: Application) : AndroidViewModel(application), Re
             if (!store.micDisclosed()) { mutableMicDisclosure.value = true; return }
             mutableEvents.tryEmit(UiEvent.RequestPermission(Manifest.permission.RECORD_AUDIO)); message(R.string.msg_mic_permission); return
         }
-        micUp()
+        if (micLatched) { micStop(); return } // ketukan kedua mengakhiri rekaman yang dikunci
+        micStop()
+        micPressedAt = android.os.SystemClock.elapsedRealtime()
         recordJob = viewModelScope.launch {
             val session = container.sessions.session
             val v2 = session?.takeIf { s -> s.link.value == LinkState.Ready && container.sessions.controller.value?.statuses()?.any { it.type == ChannelType.REMOTE_V2 && it.connected } == true }
@@ -540,16 +566,37 @@ class AppViewModel(application: Application) : AndroidViewModel(application), Re
         }
     }
 
-    override fun micToggle() { if (recordJob?.isActive == true || recognizer != null) micUp() else micDown() }
+    override fun micToggle() { if (recordJob?.isActive == true || recognizer != null) micStop() else micDown() }
 
+    private var micPressedAt = 0L
+    private var micLatched = false
+    private var latchJob: Job? = null
+
+    /**
+     * Tombol dilepas. TV baru menjawab sesi suara ±0,9 dtk setelah KEYCODE_SEARCH (terukur di log nyata), jadi ketukan singkat
+     * dilepas sebelum TV siap dan sebelumnya membatalkan semuanya. Lepas sebelum sesi mulai = rekaman dikunci sampai ketukan kedua (maks. [MIC_LATCH_MAX_MS]).
+     */
     override fun micUp() {
+        val early = android.os.SystemClock.elapsedRealtime() - micPressedAt < MIC_LATCH_MS
+        if (early && !micLatched && voice == null && recordJob?.isActive == true && recognizer == null) {
+            micLatched = true
+            container.log.log("voice_latched", level = LogLevel.DEBUG)
+            message(R.string.msg_voice_latched)
+            latchJob = viewModelScope.launch { delay(MIC_LATCH_MAX_MS); micStop() }
+            return
+        }
+        micStop()
+    }
+
+    private fun micStop() {
+        micLatched = false; latchJob?.cancel(); latchJob = null
         recordJob?.cancel(); recordJob = null
         val r = recognizer; recognizer = null
         if (r != null) Handler(Looper.getMainLooper()).post { r.stopListening(); r.destroy() }
     }
 
     /** FR-VOI-003: tidak merekam di latar; dipanggil saat Activity berhenti. */
-    fun onAppStopped() { micUp(); holdEnd() }
+    fun onAppStopped() { micStop(); holdEnd() }
 
     // ---------------- onboarding ----------------
     /** Kembali ke pilihan jenis TV (mis. dari panduan Bluetooth yang buntu): memangkas back stack sampai layar Kind. */
@@ -1171,12 +1218,15 @@ class AppViewModel(application: Application) : AndroidViewModel(application), Re
         if (granted && permission in DiscoveryPermissions.required(Build.VERSION.SDK_INT, ctx.applicationInfo.targetSdkVersion) && screen == Screen.Discovery) startDiscovery() // izin baru diberikan: cari lagi
     }
 
-    override fun onCleared() { micUp() }
+    override fun onCleared() { micStop() }
 
     private companion object {
         const val UI_POLL_MS = 500L
         const val CLIPBOARD_MAX_CHARS = 200_000
         const val HOLD_START_MS = 400L
+        const val MIC_LATCH_MS = 1500L
+        const val MIC_LATCH_MAX_MS = 12_000L
+        const val GRID_STEP_MS = 90L // jeda antar panah: UI TV (mis. Netflix) menjatuhkan tombol yang datang terlalu rapat
         const val SUPPRESS_WINDOW_MS = 250L
         const val BT_SCAN_MS = 15_000L
         const val BT_CONNECT_MS = 20_000L

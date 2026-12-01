@@ -196,7 +196,8 @@ class ControlSession(
             log?.log("atv_proto_error", mapOf("bytes" to frame.size), LogLevel.WARN) // isi frame tidak dicatat
             return // pesan tak dikenal diabaikan, aliran tetap sinkron karena panjang frame sudah benar
         }
-        log?.log("atv_rx", mapOf("kind" to rxKind(msg), "bytes" to frame.size), LogLevel.DEBUG)
+        val rejected = if (msg.hasRemoteError()) rxKind(msg.remoteError.getMessage()) else null // permintaan yang ditolak TV
+        log?.log("atv_rx", mapOf("kind" to rxKind(msg), "bytes" to frame.size, "rejected" to rejected), LogLevel.DEBUG)
         if (msg.hasRemoteConfigure()) {
             // Identitas dan kemampuan yang TV umumkan (vendor, model, versi layanan, bitmask fitur): bukan data pengguna.
             val cfg = msg.remoteConfigure
@@ -292,7 +293,7 @@ class ControlSession(
         return dropped
     }
 
-    suspend fun launchApp(appLink: String): Boolean { log?.log("atv_app_launch", level = LogLevel.DEBUG); return send(RemoteCommands.launchApp(appLink)) } // tautan tidak dicatat
+    suspend fun launchApp(appLink: String): Boolean { log?.log("atv_app_launch", mapOf("scheme" to appLink.substringBefore(':', "?").take(24)), LogLevel.DEBUG); return send(RemoteCommands.launchApp(appLink)) } // tautan tidak dicatat
 
     /** FR-PWR-001: POWER hanya dikirim bila TV tidur. */
     suspend fun wake(): PowerResult = when {
@@ -350,7 +351,7 @@ class ControlSession(
             m.hasRemoteConfigure() -> "configure"; m.hasRemoteSetActive() -> "set_active"; m.hasRemotePingRequest() -> "ping"
             m.hasRemoteImeKeyInject() -> "ime_inject"; m.hasRemoteImeBatchEdit() -> "ime_batch"; m.hasRemoteImeShowRequest() -> "ime_show"
             m.hasRemoteSetVolumeLevel() -> "volume"; m.hasRemoteStart() -> "start"; m.hasRemoteVoiceBegin() -> "voice_begin"
-            m.hasRemoteVoicePayload() -> "voice_payload"; m.hasRemoteVoiceEnd() -> "voice_end"; m.hasRemoteError() -> "error"
+            m.hasRemoteAppLinkLaunchRequest() -> "app_link"; m.hasRemoteVoicePayload() -> "voice_payload"; m.hasRemoteVoiceEnd() -> "voice_end"; m.hasRemoteError() -> "error"
             else -> "other"
         }
 

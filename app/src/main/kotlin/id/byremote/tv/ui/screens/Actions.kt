@@ -7,6 +7,9 @@ import id.byremote.tv.controller.ui.NavMode
 /** Seluruh aksi layar Remote. Layar bersifat stateless terhadap ini sehingga dapat diuji dengan implementasi palsu. */
 interface RemoteActions {
     fun press(key: RemoteKey)
+    /** Kisi angka di TV: kursor TV dibawa ke angka (atau hapus) lewat panah lalu OK. */
+    fun pressGrid(key: RemoteKey)
+    fun resetGrid()
     fun holdStart(key: RemoteKey)
     fun holdEnd()
     fun powerFire()

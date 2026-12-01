@@ -50,6 +50,8 @@
     <string name="cd_enter">Enter</string>
     <string name="num_sent">Sent to the TV: %1$s</string>
     <string name="num_sent_none">Digits you send appear here. A field on the TV must be active</string>
+    <string name="num_grid_mode">On-screen number grid: cursor jumps to the digit</string>
+    <string name="num_grid_hint">Open the screen that shows a number grid (such as a PIN) first. Each digit is sent as arrows then OK, assuming the layout 1-2-3 / 4-5-6 / 7-8-9 / 0 and delete. If the cursor drifts, switch off and on again to resync</string>
     <string name="cd_digit">Digit %1$s</string>
     <string name="cd_ch_up">Channel up</string>
     <string name="cd_ch_down">Channel down</string>
@@ -355,6 +357,7 @@
     <string name="mic_disclosure_body">The microphone is used only while the Voice button is held. On a network connection the audio goes to the TV. On Bluetooth or IR it is turned into text by the phone\'s built-in speech recognition service, which may process it on its provider\'s servers. The app does not record or store audio.</string>
     <string name="msg_voice_unavailable">The TV assistant did not respond</string>
     <string name="msg_voice_stt_failed">Speech was not recognised. Try again more clearly</string>
+    <string name="msg_voice_latched">Listening. Speak, then tap the microphone again</string>
     <string name="msg_voice_busy">Voice is in use. Try again in a moment</string>
     <string name="msg_hid_non_ascii">Not supported over Bluetooth and skipped: %1$s</string>
     <string name="kb_hid_unsupported">Cannot be typed over Bluetooth: %1$s</string>

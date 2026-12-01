@@ -19,6 +19,10 @@ class FakeActions : RemoteActions {
     val texts = ArrayList<String>()
     val apps = ArrayList<String>()
     override fun press(key: RemoteKey) { pressed += key }
+    val gridPressed = mutableListOf<RemoteKey>()
+    var gridResets = 0
+    override fun pressGrid(key: RemoteKey) { gridPressed += key }
+    override fun resetGrid() { gridResets++ }
     override fun openShortcuts() { calls += "shortcuts" }
     override fun micToggle() { calls += "micToggle" }
     override fun holdStart(key: RemoteKey) { calls += "holdStart:$key" }
