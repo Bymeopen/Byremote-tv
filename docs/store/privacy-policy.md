@@ -33,3 +33,7 @@ Aplikasi tidak meminta izin lokasi, kontak, penyimpanan, kamera, telepon, SMS, a
 
 ## Anak-anak, perubahan, kontak
 Aplikasi tidak mengumpulkan data pribadi dari siapa pun. Perubahan kebijakan dicatat di CHANGELOG. Kontak keamanan: lihat `SECURITY.md`.
+
+## Bluetooth LE (percobaan)
+
+Bila transport Bluetooth LE dinyalakan di Pengaturan, aplikasi meminta izin Perangkat Bluetooth sekitar (iklan) agar HP terlihat oleh TV saat dipasangkan. Iklan memuat nama perangkat HP dan jenis layanan HID. Tidak ada data yang dikirim ke server.

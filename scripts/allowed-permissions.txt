@@ -1,11 +1,11 @@
 # Daftar izin v1 (PRD §11). Izin di luar daftar ini membuat scripts/check-permissions.sh gagal.
-# BLUETOOTH_ADVERTISE/SCAN dan ACCESS_LOCAL_NETWORK sengaja tidak ada (Q-18, FR-SET-003: targetSdk tetap 36).
-# BLUETOOTH_SCAN ada (neverForLocation, ADR 0012: mencari TV untuk dipasangkan); BLUETOOTH_ADVERTISE dan ACCESS_LOCAL_NETWORK sengaja tidak ada (Q-18, FR-SET-003: targetSdk tetap 36).
+# BLUETOOTH_SCAN ada (neverForLocation, ADR 0012: mencari TV untuk dipasangkan). BLUETOOTH_ADVERTISE ada untuk percobaan Bluetooth LE (ADR 0017), diminta hanya saat dinyalakan. ACCESS_LOCAL_NETWORK sengaja tidak ada (Q-18, FR-SET-003: targetSdk tetap 36).
 android.permission.ACCESS_NETWORK_STATE
 android.permission.ACCESS_WIFI_STATE
 android.permission.CHANGE_WIFI_MULTICAST_STATE
 android.permission.BLUETOOTH_CONNECT
 android.permission.BLUETOOTH_SCAN
+android.permission.BLUETOOTH_ADVERTISE
 android.permission.BLUETOOTH
 android.permission.BLUETOOTH_ADMIN
 android.permission.TRANSMIT_IR

@@ -30,6 +30,8 @@ data class Settings(
     val btSubclass: String = "REMOTE",
     /** true = setelah memasangkan, HP menunggu TV yang menyambung (dari daftar perangkat terpasang di TV) alih-alih HP yang memulai; uji nyata: sambungan yang dimulai HP diputus TV dalam 28-311 ms. */
     val btHostConnect: Boolean = false,
+    /** CLASSIC = BluetoothHidDevice (bawaan); BLE = percobaan HID over GATT (butuh izin BLUETOOTH_ADVERTISE, belum terbukti diterima TV). */
+    val btTransport: String = "CLASSIC",
 ) {
     init { require(touchpadSensitivity in 1..3) { "sensitivitas 1..3" } }
 
@@ -42,6 +44,6 @@ data class Settings(
         if (haptics != old.haptics) add("haptics"); if (holdToRepeat != old.holdToRepeat) add("holdToRepeat"); if (enterAsOk != old.enterAsOk) add("enterAsOk")
         if (physicalVolumeKeys != old.physicalVolumeKeys) add("physicalVolumeKeys"); if (notificationActions != old.notificationActions) add("notificationActions")
         if (touchpadSensitivity != old.touchpadSensitivity) add("touchpadSensitivity"); if (swipeThresholdDp != old.swipeThresholdDp) add("swipeThresholdDp")
-        if (highContrast != old.highContrast) add("highContrast"); if (verboseLog != old.verboseLog) add("verboseLog"); if (btCompat != old.btCompat) add("btCompat"); if (voicePhone != old.voicePhone) add("voicePhone"); if (btSubclass != old.btSubclass) add("btSubclass"); if (btHostConnect != old.btHostConnect) add("btHostConnect")
+        if (highContrast != old.highContrast) add("highContrast"); if (verboseLog != old.verboseLog) add("verboseLog"); if (btCompat != old.btCompat) add("btCompat"); if (voicePhone != old.voicePhone) add("voicePhone"); if (btSubclass != old.btSubclass) add("btSubclass"); if (btHostConnect != old.btHostConnect) add("btHostConnect"); if (btTransport != old.btTransport) add("btTransport")
     }
 }

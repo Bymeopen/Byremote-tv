@@ -377,6 +377,11 @@
     <string name="set_bt_host">TV yang memulai sambungan</string>
     <string name="set_bt_host_sub">Setelah memasangkan, HP menunggu TV menyambung dan tidak menyambung sendiri. Pakai bila TV selalu memutus sambungan yang dimulai HP</string>
     <string name="bt_wait_tv">Menunggu TV. Di TV buka Pengaturan, Remote dan Aksesori, pilih HP ini di daftar perangkat terpasang, lalu sambungkan</string>
+    <string name="set_bt_transport">Transport Bluetooth</string>
+    <string name="bt_tr_classic">Klasik</string>
+    <string name="bt_tr_ble">LE (percobaan)</string>
+    <string name="set_bt_transport_sub">LE membuat HP terlihat sebagai perangkat HID Bluetooth LE yang dipasangkan dari TV. Percobaan: belum terbukti diterima TV, dan meminta izin iklan Bluetooth saat dinyalakan. Setelah mengganti, pasangkan ulang</string>
+    <string name="msg_ble_advertising">HP mengiklankan diri sebagai perangkat Bluetooth LE. Di TV buka Pengaturan, Remote dan Aksesori, tambah aksesori, lalu pilih HP ini</string>
     <string name="set_voice">Suara</string>
     <string name="set_voice_phone">Suara lewat HP (ucapan jadi teks)</string>
     <string name="set_voice_phone_sub">HP mengubah ucapan jadi teks lalu mengetiknya ke kolom di TV. Pakai bila asisten TV terbuka tetapi tidak menghasilkan teks</string>

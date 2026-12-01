@@ -39,9 +39,11 @@ class AppContainer(val context: Context, private val appLog: AppLog) {
     val wifiBinding = id.byremote.tv.android.WifiBinding(context, log).also { b -> id.byremote.tv.driver.atv.TlsConnector.socketBinder = { b.bind(it) } }
     val hidAdapter = HidPlatformAdapter(context, context.mainExecutor, log)
     val btDevices = id.byremote.tv.android.BtDevices(context, log)
-    init { val st = SettingsStore(context).load(); hidAdapter.compat = st.btCompat; hidAdapter.subclass = st.btSubclass }
-    private val hidPlatform = LoggingHidPlatform(hidAdapter, log)
-    val hidManager = BtHidManager(hidPlatform, scope, log = log).also { hidAdapter.manager = it }
+    val bleHid = id.byremote.tv.android.BleHidPlatform(context, context.mainExecutor, log)
+    val hidSwitch = id.byremote.tv.android.SwitchableHidPlatform(hidAdapter, bleHid)
+    private val hidPlatform = LoggingHidPlatform(hidSwitch, log)
+    val hidManager = BtHidManager(hidPlatform, scope, log = log).also { hidAdapter.manager = it; bleHid.manager = it }
+    init { val st = SettingsStore(context).load(); hidAdapter.compat = st.btCompat; hidAdapter.subclass = st.btSubclass; hidSwitch.useBle = st.btTransport == "BLE" }
     val hidInput = HidInput(hidPlatform, { (hidManager.state.value as? HidState.Connected)?.address }, log = log)
 
     val irTransmitter = IrTransmitterAdapter(context)

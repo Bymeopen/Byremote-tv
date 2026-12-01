@@ -7,7 +7,7 @@ Tujuan: aplikasi tidak melakukan hal yang dianggap berbahaya oleh Android (Play 
 
 | Pemicu yang lazim dianggap berbahaya | Kondisi Byremote TV | Penegakan |
 |---|---|---|
-| Izin berisiko: aksesibilitas, overlay, pasang paket, daftar semua aplikasi, SMS, kontak, lokasi, status telepon, penyimpanan | Tidak ada. Hanya 12 izin (jaringan lokal, Bluetooth terhubung, IR, mikrofon saat Suara, layanan latar jenis perangkat terhubung, notifikasi) | `scripts/check-permissions.sh` (daftar putih `scripts/allowed-permissions.txt`) dan `audit-forbidden-patterns.sh` |
+| Izin berisiko: aksesibilitas, overlay, pasang paket, daftar semua aplikasi, SMS, kontak, lokasi, status telepon, penyimpanan | Tidak ada. Hanya 13 izin (jaringan lokal, Bluetooth terhubung, IR, mikrofon saat Suara, layanan latar jenis perangkat terhubung, notifikasi) | `scripts/check-permissions.sh` (daftar putih `scripts/allowed-permissions.txt`) dan `audit-forbidden-patterns.sh` |
 | Perilaku mencurigakan: menjalankan shell/proses, memuat kode dinamis, jembatan JavaScript WebView, membaca clipboard, membaca pengenal perangkat (IMEI, serial, ANDROID_ID), mendata aplikasi lain, menyalakan akses root | Tidak ada satu pun di kode produksi. Clipboard hanya DITULIS (tombol Salin log) | `scripts/audit-forbidden-patterns.sh` (diuji di `scripts/test-scripts.sh`) |
 | Lalu lintas jaringan tak terduga, pelacak, iklan | Tidak ada analitik, iklan, atau pelacak. Koneksi hanya ke alamat IP lokal TV pilihan pengguna. Izin INTERNET diperlukan oleh Android untuk soket LAN, bukan untuk layanan luar | Daftar dependensi (`scripts/check-licenses.py`), `dependenciesInfo` dimatikan |
 | Lalu lintas teks-biasa dan sertifikat longgar | `usesCleartextTraffic=false` dan `network_security_config.xml` eksplisit. TLS ke TV memakai pin sertifikat per TV (TOFU), bukan TrustManager permisif | `check-manifest.py`, pola terlarang `TrustManager permisif` |
@@ -44,8 +44,12 @@ Kunci klien Remote v2 adalah kunci perangkat lunak yang disimpan terenkripsi (AE
 
 ## Pembaruan jaringan, suara, dan tautan (ADR 0014-0016)
 
-- Izin: tidak ada izin baru sampai titik ini; daftar putih `scripts/allowed-permissions.txt` tidak berubah (12 izin). Pengikatan soket ke Wi-Fi memakai `ACCESS_NETWORK_STATE` yang sudah ada.
+- Izin: tidak ada izin baru sampai titik ini; daftar putih `scripts/allowed-permissions.txt` tidak berubah (sebelum ADR 0017: 12 izin; sekarang 13 dengan BLUETOOTH_ADVERTISE). Pengikatan soket ke Wi-Fi memakai `ACCESS_NETWORK_STATE` yang sudah ada.
 - Skema tautan pintasan aplikasi `javascript`, `intent`, `file`, `content`, `data`, dan `vbscript` diblokir (`AppShortcuts.BLOCKED_SCHEMES`) supaya pintasan tidak dapat memulai aktivitas sembarang di TV.
 - Log baru memuat kekuatan sinyal Wi-Fi (`rssi_dbm`, `link_mbps`, `freq_mhz`), `same_subnet`, errno, dan statistik audio (jumlah byte, pesan, puncak amplitudo). Tidak memuat SSID/BSSID, isi audio, atau teks hasil pengenalan ucapan (hanya jumlah karakter). Redaksi log tetap best-effort (ADR 0007).
 - Mode "suara lewat HP" memakai `SpeechRecognizer` sistem; audio dapat diproses penyedia layanan di luar kendali aplikasi (lihat `docs/store/privacy-policy.md`). Perilaku itu belum diverifikasi pada build rilis.
 - Opsi Bluetooth (`btSubclass`, `btCompat`, `btHostConnect`) hanya mengubah catatan SDP, QoS, dan arah sambungan HID; tidak menambah izin atau komponen. Kemampuan itu tidak terbukti memperbaiki sambungan (ADR 0015).
+
+## Percobaan Bluetooth LE (ADR 0017)
+
+`BLUETOOTH_ADVERTISE` ditambahkan hanya untuk transport LE (percobaan, default mati) dan diminta saat dinyalakan. Iklan hanya berisi UUID layanan HID dan nama perangkat; tidak ada data pengguna. Belum terbukti diterima TV.

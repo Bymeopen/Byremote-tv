@@ -377,6 +377,11 @@
     <string name="set_bt_host">TV starts the connection</string>
     <string name="set_bt_host_sub">After pairing, the phone waits for the TV to connect instead of connecting itself. Use it when the TV always drops a connection started by the phone</string>
     <string name="bt_wait_tv">Waiting for the TV. On the TV open Settings, Remotes and Accessories, pick this phone in the paired list, then connect</string>
+    <string name="set_bt_transport">Bluetooth transport</string>
+    <string name="bt_tr_classic">Classic</string>
+    <string name="bt_tr_ble">LE (experimental)</string>
+    <string name="set_bt_transport_sub">LE makes the phone appear as a Bluetooth LE HID device that the TV pairs with. Experimental: not proven to be accepted by TVs, and it asks for the Bluetooth advertise permission when enabled. Pair again after changing</string>
+    <string name="msg_ble_advertising">The phone is advertising as a Bluetooth LE device. On the TV open Settings, Remotes and Accessories, add an accessory, then pick this phone</string>
     <string name="set_voice">Voice</string>
     <string name="set_voice_phone">Voice through the phone (speech to text)</string>
     <string name="set_voice_phone_sub">The phone turns speech into text and types it into the field on the TV. Use it when the TV assistant opens but produces no text</string>

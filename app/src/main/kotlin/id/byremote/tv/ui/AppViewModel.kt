@@ -223,9 +223,9 @@ class AppViewModel(application: Application) : AndroidViewModel(application), Re
     fun updateSettings(s: Settings) {
         val changed = s.changedFrom(mutableSettings.value)
         if (changed.isNotEmpty()) container.log.log("settings_changed", mapOf("names" to changed.joinToString(",")))
-        if ("btCompat" in changed || "btSubclass" in changed) { container.hidAdapter.compat = s.btCompat; container.hidAdapter.subclass = s.btSubclass
+        if ("btCompat" in changed || "btSubclass" in changed || "btTransport" in changed) { container.hidAdapter.compat = s.btCompat; container.hidAdapter.subclass = s.btSubclass
             // Daftar ulang hanya bila Bluetooth HID sedang dipakai; jangan menyalakan HID (atau memutus TV) bila pengguna tidak memakainya.
-            if (container.hidManager.state.value != HidState.Idle) { container.hidManager.stop(); container.hidManager.start(); container.hidManager.onBluetoothStateChanged(container.hidAdapter.isBluetoothEnabled()) } } // daftar ulang dengan konfigurasi baru
+            if (container.hidManager.state.value != HidState.Idle) { container.hidManager.stop(); container.hidSwitch.useBle = s.btTransport == "BLE"; container.hidManager.start(); container.hidManager.onBluetoothStateChanged(container.hidAdapter.isBluetoothEnabled()) } } // daftar ulang dengan konfigurasi baru
         container.log.minLevel = if (s.verboseLog) LogLevel.DEBUG else LogLevel.INFO
         mutableSettings.value = s; store.save(s)
         if (s.defaultNav != mutableNav.value) mutableNav.value = s.defaultNav
@@ -926,12 +926,22 @@ class AppViewModel(application: Application) : AndroidViewModel(application), Re
         mutableEvents.tryEmit(UiEvent.Launch(Intent(BluetoothAdapter.ACTION_REQUEST_DISCOVERABLE)))
     }
 
+    /** Izin Bluetooth runtime yang masih kurang (API 31+): CONNECT selalu, ADVERTISE hanya untuk percobaan transport LE. Null bila lengkap. */
+    private fun missingBluetoothPermission(): String? {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return null
+        if (!hasPermission(Manifest.permission.BLUETOOTH_CONNECT)) return Manifest.permission.BLUETOOTH_CONNECT
+        if (mutableSettings.value.btTransport == "BLE" && !hasPermission(Manifest.permission.BLUETOOTH_ADVERTISE)) return Manifest.permission.BLUETOOTH_ADVERTISE
+        return null
+    }
+
     fun grantBluetooth() {
         // Izin Bluetooth runtime baru ada di API 31; di bawahnya izin manifest sudah cukup.
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) mutableHidProblem.value = null
-        else mutableEvents.tryEmit(UiEvent.RequestPermission(Manifest.permission.BLUETOOTH_CONNECT))
+        val missing = missingBluetoothPermission()
+        if (missing == null) mutableHidProblem.value = null else mutableEvents.tryEmit(UiEvent.RequestPermission(missing))
     }
     fun onBluetoothPermissionResult(granted: Boolean) {
+        val next = if (granted) missingBluetoothPermission() else null
+        if (next != null) { mutableEvents.tryEmit(UiEvent.RequestPermission(next)); return } // izin berikutnya (ADVERTISE) setelah CONNECT
         mutableHidProblem.value = if (granted) null else HidProblem.PERMISSION_MISSING
         if (granted && btPairingJob != null) { btPairingJob?.cancel(); btPairingJob = null; startBluetoothPairing() }
     }
@@ -945,13 +955,14 @@ class AppViewModel(application: Application) : AndroidViewModel(application), Re
      */
     fun startBluetoothPairing() {
         if (btPairingJob?.isActive == true) return
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && !hasPermission(Manifest.permission.BLUETOOTH_CONNECT)) {
+        if (missingBluetoothPermission() != null) {
             btPairingJob = Job() // penanda: lanjutkan otomatis setelah izin diberikan
             mutableHidProblem.value = HidProblem.PERMISSION_MISSING
             return
         }
         mutableHidProblem.value = null
         container.log.log("bt_pairing_start")
+        if (mutableSettings.value.btTransport == "BLE") message(R.string.msg_ble_advertising)
         container.hidManager.start()
         container.hidManager.onBluetoothStateChanged(container.hidAdapter.isBluetoothEnabled())
         btPairingJob = viewModelScope.launch {
@@ -1266,7 +1277,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application), Re
             wifiConnected = wifiConnected(), bluetoothOn = bt, hasIrEmitter = container.irTransmitter.hasEmitter,
             channels = container.sessions.controller.value?.statuses().orEmpty(),
             settings = mapOf("theme" to s.theme.name, "buttonSize" to s.buttonSize.name, "defaultNav" to s.defaultNav.name, "physicalVolumeKeys" to "${s.physicalVolumeKeys}",
-                "notificationActions" to "${s.notificationActions}", "verboseLog" to "${s.verboseLog}", "btCompat" to "${s.btCompat}", "btSubclass" to s.btSubclass, "btHostConnect" to "${s.btHostConnect}", "voicePhone" to "${s.voicePhone}",
+                "notificationActions" to "${s.notificationActions}", "verboseLog" to "${s.verboseLog}", "btCompat" to "${s.btCompat}", "btSubclass" to s.btSubclass, "btHostConnect" to "${s.btHostConnect}", "btTransport" to s.btTransport, "voicePhone" to "${s.voicePhone}",
                 "touchpadSensitivity" to "${s.touchpadSensitivity}", "swipeThresholdDp" to "${s.swipeThresholdDp}", "highContrast" to "${s.highContrast}"),
             flags = mutableFlags.value.toString(),
             environment = EnvSnapshot.flat(container.context),

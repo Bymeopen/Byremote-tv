@@ -383,7 +383,7 @@ Setiap transisi membawa token generasi; callback dengan token lama diabaikan.
 | `ACCESS_NETWORK_STATE`, `ACCESS_WIFI_STATE`, `CHANGE_WIFI_MULTICAST_STATE` | mDNS, cek subnet | Install (normal) | Rendah |
 | `BLUETOOTH_CONNECT` (API 31+) | HID | Saat memilih HID | Sedang |
 | `BLUETOOTH_SCAN` (`neverForLocation`, API 31+) | Mencari TV untuk dipasangkan dari HP (ADR 0012) | Saat mengetuk Cari | Sedang |
-| `BLUETOOTH_ADVERTISE` | Tidak dipakai (HP dijadikan terlihat lewat dialog sistem) | - | - |
+| `BLUETOOTH_ADVERTISE` | Hanya transport Bluetooth LE (percobaan, ADR 0017); diminta saat dinyalakan | Percobaan | Belum terbukti diterima TV |
 | `BLUETOOTH`/`BLUETOOTH_ADMIN` (`maxSdkVersion=30`) | HID di API 28–30 | Install | Rendah |
 | `TRANSMIT_IR` | IR | Install (normal) | Rendah |
 | `RECORD_AUDIO` | Voice push-to-talk | Saat pertama menekan mic | Tinggi, jadi hanya foreground |

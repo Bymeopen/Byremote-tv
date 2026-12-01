@@ -35,6 +35,7 @@ class SettingsStore(context: Context) {
             btCompat = prefs.getBoolean("btCompat", d.btCompat),
             voicePhone = prefs.getBoolean("voicePhone", d.voicePhone),
             btHostConnect = prefs.getBoolean("btHostConnect", d.btHostConnect),
+            btTransport = prefs.getString("btTransport", d.btTransport)?.takeIf { it == "CLASSIC" || it == "BLE" } ?: d.btTransport,
             btSubclass = prefs.getString("btSubclass", d.btSubclass)?.takeIf { it in setOf("REMOTE", "COMBO", "KEYBOARD", "UNCATEGORIZED") } ?: d.btSubclass,
         )
     }
@@ -44,7 +45,7 @@ class SettingsStore(context: Context) {
             .putString("theme", s.theme.name).putString("buttonSize", s.buttonSize.name).putString("defaultNav", s.defaultNav.name)
             .putBoolean("haptics", s.haptics).putBoolean("holdToRepeat", s.holdToRepeat).putBoolean("enterAsOk", s.enterAsOk)
             .putBoolean("physicalVolumeKeys", s.physicalVolumeKeys).putBoolean("notificationActions", s.notificationActions)
-            .putInt("touchpadSensitivity", s.touchpadSensitivity).putFloat("swipeThresholdDp", s.swipeThresholdDp).putBoolean("highContrast", s.highContrast).putBoolean("verboseLog", s.verboseLog).putBoolean("btCompat", s.btCompat).putBoolean("voicePhone", s.voicePhone).putString("btSubclass", s.btSubclass).putBoolean("btHostConnect", s.btHostConnect)
+            .putInt("touchpadSensitivity", s.touchpadSensitivity).putFloat("swipeThresholdDp", s.swipeThresholdDp).putBoolean("highContrast", s.highContrast).putBoolean("verboseLog", s.verboseLog).putBoolean("btCompat", s.btCompat).putBoolean("voicePhone", s.voicePhone).putString("btSubclass", s.btSubclass).putBoolean("btHostConnect", s.btHostConnect).putString("btTransport", s.btTransport)
             .apply()
     }
 
