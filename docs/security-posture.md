@@ -37,3 +37,7 @@ Yang dapat dipertanggungjawabkan untuk Byremote TV:
 - **Tidak diketahui:** aturan deteksi internal Google tidak dipublikasikan. Aplikasi perbankan juga memakai pemeriksa buatan sendiri atau vendor (RASP) yang kriterianya tertutup. Tidak ada sumber publik yang menyatakan bahwa Byremote TV, atau fitur Bluetooth HID perangkat-ke-TV yang ia pakai, ditandai atau tidak ditandai oleh aplikasi perbankan tertentu. Saya tidak bisa memverifikasi itu dari sini.
 - Pengujian yang bisa dilakukan pemilik: pasang build uji, buka aplikasi bank yang dipakai (jangan lakukan transaksi bila ragu) sambil Byremote TV berjalan dan tidak berjalan; bila bank memblokir, catat pesannya dan kirim log. Bila perbedaan hanya muncul saat Byremote TV terpasang, itu data nyata untuk ditindaklanjuti.
 - Status dari Play (dipasang lewat Play) hanya mengubah label `UNKNOWN_` menjadi dikenal bila aplikasi punya kemampuan yang diperiksa; ia tidak mengubah hasil untuk aplikasi tanpa kemampuan itu. Jalur Play tetap disiapkan: `docs/store/`.
+
+## Kunci klien TLS (ADR 0013)
+
+Kunci klien Remote v2 adalah kunci perangkat lunak yang disimpan terenkripsi (AES-GCM, kunci pembungkus di Android Keystore) di penyimpanan privat tanpa cadangan. Kunci Keystore langsung gagal pada jabat tangan TLS ke TV nyata (lihat ADR 0013). Konsekuensi keamanan dan batasnya dicatat di sana.

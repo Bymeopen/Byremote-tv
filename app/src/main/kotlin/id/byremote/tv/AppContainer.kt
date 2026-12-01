@@ -33,7 +33,7 @@ class AppContainer(val context: Context, private val appLog: AppLog) {
             CoroutineExceptionHandler { _, e -> log.log("uncaught_in_background", CrashFormat.fields(e), LogLevel.ERROR) },
     )
     val database: AppDatabase = Room.databaseBuilder(context, AppDatabase::class.java, "byremote.db").build()
-    val credentials = AndroidCredentialStore()
+    val credentials = AndroidCredentialStore(context)
     val discovery = NsdDiscovery(context, log)
 
     val hidAdapter = HidPlatformAdapter(context, context.mainExecutor, log)

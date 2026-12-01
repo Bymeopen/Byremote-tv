@@ -1,62 +1,87 @@
 package id.byremote.tv.android
 
+import android.content.Context
 import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties
 import id.byremote.tv.controller.CredentialStore
 import id.byremote.tv.driver.atv.ClientIdentity
-import java.security.KeyPairGenerator
+import id.byremote.tv.driver.atv.SoftwareIdentity
+import java.io.File
 import java.security.KeyStore
 import java.security.PrivateKey
 import java.security.cert.X509Certificate
-import java.util.Date
-import javax.security.auth.x500.X500Principal
+import javax.crypto.Cipher
+import javax.crypto.KeyGenerator
+import javax.crypto.SecretKey
+import javax.crypto.spec.GCMParameterSpec
 
 /**
- * Identitas klien TLS per TV di Android Keystore (kunci RSA 2048 non-exportable, sertifikat self-signed dibuat Keystore).
- * Apakah JSSE/Conscrypt dapat memakai kunci Keystore untuk client auth ke TV nyata = [Belum diverifikasi] (Q-16, S-01).
- * TODO(Q-16): bila ternyata tidak bisa, siapkan kunci perangkat lunak terenkripsi dengan kunci Keystore (ADR 0005).
+ * Identitas klien TLS per TV. IDENTITAS BARU berupa kunci RSA 2048 perangkat lunak + sertifikat self-signed, disimpan terenkripsi
+ * AES-256-GCM dengan kunci pembungkus di Android Keystore (ADR 0013). Alasan: uji nyata (Xiaomi 17 dan POCO F4 GT ke TV Polytron
+ * Android 14) menunjukkan tanda tangan RSA memakai kunci Keystore gagal di jabat tangan TLS (galat BoringSSL kelompok RSA);
+ * klien Remote v2 lain yang berfungsi memakai kunci biasa. Identitas lama di Keystore (alias per TV) tetap dipakai bila ada.
  */
-class AndroidCredentialStore : CredentialStore {
+class AndroidCredentialStore(private val context: Context) : CredentialStore {
     private val keyStore: KeyStore = KeyStore.getInstance(PROVIDER).apply { load(null) }
+    private val dir: File get() = File(context.noBackupFilesDir, "identities").apply { mkdirs() }
+    private fun file(tvId: Long) = File(dir, "tv-$tvId.bin")
+
+    private fun wrapKey(): SecretKey {
+        (keyStore.getKey(WRAP_ALIAS, null) as? SecretKey)?.let { return it }
+        val spec = KeyGenParameterSpec.Builder(WRAP_ALIAS, KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT)
+            .setKeySize(256).setBlockModes(KeyProperties.BLOCK_MODE_GCM).setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE).build()
+        return KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, PROVIDER).apply { init(spec) }.generateKey()
+    }
+
+    private fun saveSoftware(tvId: Long, identity: ClientIdentity) {
+        val cipher = Cipher.getInstance(AES_GCM).apply { init(Cipher.ENCRYPT_MODE, wrapKey()) }
+        val sealed = cipher.iv + cipher.doFinal(SoftwareIdentity.encode(identity))
+        val tmp = File(dir, "tv-$tvId.tmp")
+        tmp.writeBytes(sealed)
+        if (!tmp.renameTo(file(tvId))) { tmp.delete(); throw java.security.KeyStoreException("identitas tidak dapat disimpan") }
+    }
+
+    private fun loadSoftware(tvId: Long): ClientIdentity? {
+        val f = file(tvId)
+        if (!f.exists()) return null
+        return try {
+            val bytes = f.readBytes()
+            val cipher = Cipher.getInstance(AES_GCM).apply { init(Cipher.DECRYPT_MODE, wrapKey(), GCMParameterSpec(128, bytes, 0, IV_BYTES)) }
+            SoftwareIdentity.decode(cipher.doFinal(bytes, IV_BYTES, bytes.size - IV_BYTES))
+        } catch (e: java.security.GeneralSecurityException) {
+            f.delete(); null // rusak atau kunci pembungkus hilang: buat ulang (TV harus dipasangkan ulang)
+        } catch (e: IllegalArgumentException) {
+            f.delete(); null
+        }
+    }
 
     private fun alias(tvId: Long) = "$ALIAS_PREFIX$tvId"
 
     /** @throws java.security.GeneralSecurityException bila Keystore bermasalah; pemanggil memetakannya ke kegagalan koneksi. */
     @Synchronized
     fun identityFor(tvId: Long): ClientIdentity {
+        loadSoftware(tvId)?.let { return it }
         val alias = alias(tvId)
-        if (!keyStore.containsAlias(alias)) generate(alias)
+        if (!keyStore.containsAlias(alias)) return SoftwareIdentity.generate().also { saveSoftware(tvId, it) }
         val key = keyStore.getKey(alias, null) as? PrivateKey ?: throw java.security.KeyStoreException("kunci hilang: $alias")
         val cert = keyStore.getCertificate(alias) as? X509Certificate ?: throw java.security.KeyStoreException("sertifikat hilang: $alias")
         return ClientIdentity(key, cert)
     }
 
-    private fun generate(alias: String) {
-        val now = System.currentTimeMillis()
-        val spec = KeyGenParameterSpec.Builder(alias, KeyProperties.PURPOSE_SIGN or KeyProperties.PURPOSE_VERIFY)
-            .setKeySize(KEY_BITS)
-            .setDigests(KeyProperties.DIGEST_NONE, KeyProperties.DIGEST_SHA1, KeyProperties.DIGEST_SHA256, KeyProperties.DIGEST_SHA384, KeyProperties.DIGEST_SHA512)
-            .setSignaturePaddings(KeyProperties.SIGNATURE_PADDING_RSA_PKCS1, KeyProperties.SIGNATURE_PADDING_RSA_PSS)
-            .setCertificateSubject(X500Principal("CN=Byremote TV"))
-            .setCertificateNotBefore(Date(now - CLOCK_SKEW_MS))
-            .setCertificateNotAfter(Date(now + VALIDITY_MS))
-            .build()
-        KeyPairGenerator.getInstance(KeyProperties.KEY_ALGORITHM_RSA, PROVIDER).apply { initialize(spec) }.generateKeyPair()
-    }
-
     @Synchronized
     override fun deleteAll(tvId: Long) {
+        file(tvId).delete()
         if (keyStore.containsAlias(alias(tvId))) keyStore.deleteEntry(alias(tvId))
     }
 
     @Synchronized
-    override fun hasAny(tvId: Long): Boolean = keyStore.containsAlias(alias(tvId))
+    override fun hasAny(tvId: Long): Boolean = file(tvId).exists() || keyStore.containsAlias(alias(tvId))
 
     private companion object {
         const val PROVIDER = "AndroidKeyStore"
         const val ALIAS_PREFIX = "byremote-client-"
-        const val KEY_BITS = 2048
-        const val CLOCK_SKEW_MS = 24L * 60 * 60 * 1000
-        const val VALIDITY_MS = 20L * 365 * 24 * 60 * 60 * 1000
+        const val WRAP_ALIAS = "byremote-identity-wrap"
+        const val AES_GCM = "AES/GCM/NoPadding"
+        const val IV_BYTES = 12
     }
 }
