@@ -182,7 +182,7 @@ enum class ProbeUi { REACHABLE, SLEEPING, NO_REMOTE_SERVICE, UNREACHABLE, NOT_LA
 fun DiscoveryScreen(
     found: List<FoundTv>, scanning: Boolean, ssid: String?, noWifi: Boolean, permissionMissing: Boolean, timedOut: Boolean, probe: ProbeUi?,
     onPick: (FoundTv) -> Unit, onGrant: () -> Unit, onRetry: () -> Unit, onProbeIp: (String) -> Unit, onBluetooth: () -> Unit, onBack: () -> Unit,
-    irAvailable: Boolean = false, onIr: () -> Unit = {}, step: Pair<Int, Int> = 2 to 3,
+    irAvailable: Boolean = false, onIr: () -> Unit = {}, step: Pair<Int, Int> = 2 to 3, probePorts: String? = null,
 ) {
     var ipDialog by rememberSaveable { mutableStateOf(false) }
     ScreenScaffold(stringResource(R.string.disc_title), onBack) {
@@ -213,6 +213,8 @@ fun DiscoveryScreen(
         probe?.let {
             Hint(stringResource(when (it) { ProbeUi.REACHABLE -> R.string.disc_probe_reachable; ProbeUi.SLEEPING -> R.string.disc_probe_sleeping; ProbeUi.NO_REMOTE_SERVICE -> R.string.disc_probe_adb; ProbeUi.UNREACHABLE -> R.string.disc_probe_unreachable; ProbeUi.NOT_LAN -> R.string.disc_probe_not_lan }), error = it != ProbeUi.REACHABLE)
         }
+        // Port yang benar-benar terbuka di TV: dasar diagnosis ("-" = tidak ada satu pun).
+        probePorts?.let { Hint(stringResource(R.string.disc_ports_open, if (it == "-") stringResource(R.string.disc_ports_none) else it)) }
         SecondaryAction(stringResource(R.string.disc_manual_ip), { ipDialog = true }, Modifier.fillMaxWidth())
         SecondaryAction(stringResource(R.string.disc_use_bluetooth), onBluetooth, Modifier.fillMaxWidth())
     }

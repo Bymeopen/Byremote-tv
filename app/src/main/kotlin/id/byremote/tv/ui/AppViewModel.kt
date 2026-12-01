@@ -102,6 +102,8 @@ import id.byremote.tv.ui.screens.RemoteActions
 import id.byremote.tv.ui.screens.reasonRes
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.awaitCancellation
@@ -555,6 +557,9 @@ class AppViewModel(application: Application) : AndroidViewModel(application), Re
     val scanning: StateFlow<Boolean> = mutableScanning.asStateFlow()
     private val mutableTimedOut = MutableStateFlow(false)
     val timedOut: StateFlow<Boolean> = mutableTimedOut.asStateFlow()
+    private val mutablePorts = MutableStateFlow<String?>(null)
+    /** Ringkasan port yang terbuka di TV yang baru diperiksa (alamat IP manual), untuk diagnosis; null bila belum diperiksa. */
+    val probePorts: StateFlow<String?> = mutablePorts.asStateFlow()
     private val mutableProbe = MutableStateFlow<ProbeUi?>(null)
     val probe: StateFlow<ProbeUi?> = mutableProbe.asStateFlow()
     private var discoveryJob: Job? = null
@@ -609,6 +614,11 @@ class AppViewModel(application: Application) : AndroidViewModel(application), Re
 
     fun probeIp(ip: String) = viewModelScope.launch {
         if (!id.byremote.tv.protocol.LanAddress.isLan(ip)) { mutableProbe.value = ProbeUi.NOT_LAN; return@launch } // izin INTERNET hanya untuk LAN
+        mutablePorts.value = null
+        // Satu alamat LAN yang diketik pengguna, beberapa port terkenal: untuk melihat layanan apa yang benar-benar ada di TV.
+        val open = DIAG_PORTS.map { (port, _) -> async { port to TcpProbe.isOpen(ip, port) } }.awaitAll().filter { it.second }.map { it.first }
+        mutablePorts.value = if (open.isEmpty()) "-" else DIAG_PORTS.filter { it.first in open }.joinToString(", ") { "${it.first} (${it.second})" }
+        container.log.log("ip_probe_ports", mapOf("open" to open.joinToString(",").ifEmpty { "none" }), LogLevel.INFO)
         val r = RemoteServiceProbe.probe { TcpProbe.isOpen(ip, it) }
         mutableProbe.value = when (r) { ProbeResult.Reachable -> ProbeUi.REACHABLE; ProbeResult.SleepingViaWakePort -> ProbeUi.SLEEPING; ProbeResult.NoRemoteService -> ProbeUi.NO_REMOTE_SERVICE; ProbeResult.Unreachable -> ProbeUi.UNREACHABLE }
         if (r == ProbeResult.Reachable) { discoveredByName["manual:$ip"] = DiscoveredTv("manual:$ip", ip, ip, TvPorts.CONTROL, null); pickFound(FoundTv("manual:$ip", ip, maskHost(ip), false)) }
@@ -1113,6 +1123,8 @@ class AppViewModel(application: Application) : AndroidViewModel(application), Re
         const val BT_SCAN_MS = 15_000L
         const val BT_CONNECT_MS = 20_000L
         const val BT_STABLE_MS = 3_000L
+        /** Port yang diperiksa pada alamat IP manual: kontrol dan pairing Remote v2, wake, ADB, Cast, protokol Remote lama. */
+        val DIAG_PORTS = listOf(6466 to "kontrol v2", 6467 to "pairing v2", 6465 to "wake", 5555 to "ADB", 8009 to "Cast", 9551 to "Remote lama")
         const val HOLD_REPEAT_MS = 120L
         const val DISCOVERY_TIMEOUT_MS = 15_000L
         const val VOICE_RATE = 8_000

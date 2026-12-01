@@ -447,6 +447,12 @@ class SecondaryScreensTest {
         rule.onNodeWithText(str(R.string.bt_pair_failed)).assertExists()
     }
 
+    // Hasil pemeriksaan port TV tampil di layar Pencarian TV (dasar diagnosis).
+    @Test fun discoveryShowsWhichPortsAreOpenOnTheTv() {
+        rule.setContent { Themed { DiscoveryScreen(emptyList(), false, "Rumah", false, false, false, null, {}, {}, {}, {}, {}, {}, probePorts = "6467 (pairing v2), 5555 (ADB)") } }
+        rule.onNodeWithText(str(R.string.disc_ports_open, "6467 (pairing v2), 5555 (ADB)")).assertExists()
+    }
+
     @Test fun irWizardOffersTryingAllCodesWhenTheBrandIsNotListed() {
         var all = 0
         rule.setContent { Themed { IrWizardScreen(IrWizardUi.PickBrand(listOf("LG", "Samsung")), {}, {}, {}, {}, {}, {}, onAllBrands = { all++ }) } }

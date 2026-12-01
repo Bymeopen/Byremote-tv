@@ -139,8 +139,8 @@ private fun Routes(vm: AppViewModel, screen: Screen, canGoBack: Boolean) {
             onSettings = { vm.go(Screen.Settings) }, onLog = { vm.go(Screen.Log) }, onAbout = { vm.go(Screen.About) },
             onDemo = if (vm.demoEnabled) ({ vm.startDemo() }) else null)
         Screen.Discovery -> {
-            val found by vm.found.collectAsState(); val scanning by vm.scanning.collectAsState(); val timedOut by vm.timedOut.collectAsState(); val probe by vm.probe.collectAsState()
-            DiscoveryScreen(found, scanning, vm.ssid(), noWifi = !vm.wifiConnected(), permissionMissing = vm.discoveryPermissionMissing.collectAsState().value, timedOut = timedOut, probe = probe,
+            val found by vm.found.collectAsState(); val scanning by vm.scanning.collectAsState(); val timedOut by vm.timedOut.collectAsState(); val probe by vm.probe.collectAsState(); val probePorts by vm.probePorts.collectAsState()
+            DiscoveryScreen(found, scanning, vm.ssid(), noWifi = !vm.wifiConnected(), permissionMissing = vm.discoveryPermissionMissing.collectAsState().value, timedOut = timedOut, probe = probe, probePorts = probePorts,
                 onPick = vm::pickFound, onGrant = vm::grantDiscoveryPermission, onRetry = vm::startDiscovery, onProbeIp = vm::probeIp, onBluetooth = { vm.go(Screen.BluetoothGuide) }, onBack = { vm.goBack() },
                 irAvailable = vm.hasIrEmitter(), onIr = vm::useIrInstead, step = vm.stepOf(OnboardingStep.DISCOVERY))
         }
