@@ -439,6 +439,14 @@ class AppShortcutsMigrationTest {
         assertTrue(AppShortcuts.DEFAULTS.none { it.link.startsWith("market://") })
     }
 
+    // Tautan tempelan tidak boleh memicu aktivitas sembarang atau membaca berkas di TV.
+    @Test fun dangerousSchemesAreRejected() {
+        for (bad in listOf("javascript://%0aalert(1)", "intent://x#Intent;end", "file:///sdcard/a", "content://x/y", "data://x", "JavaScript://x")) {
+            assertEquals(ShortcutError.LINK_INVALID, AppShortcuts.validate(emptyList(), null, "A", bad), bad)
+        }
+        assertEquals(null, AppShortcuts.validate(emptyList(), null, "A", "netflix://"))
+    }
+
     @Test fun alternativesCycleAndUnknownLinksHaveNone() {
         assertEquals("vnd.youtube.launch://", AppShortcuts.nextAlternative("vnd.youtube://"))
         assertEquals("vnd.youtube://", AppShortcuts.nextAlternative("https://www.youtube.com")) // melingkar

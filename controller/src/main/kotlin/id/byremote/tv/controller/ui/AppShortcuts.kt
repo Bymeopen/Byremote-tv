@@ -51,6 +51,9 @@ object AppShortcuts {
     )
 
     /** `skema://sesuatu` tanpa spasi/karakter kontrol. Tidak memeriksa apakah TV menanganinya (tidak ada balasan di protokol). */
+    /** Skema yang tidak pernah dikirim ke TV: tautan tempelan pihak ketiga bisa memicu aktivitas sembarang atau membaca berkas di TV. */
+    private val BLOCKED_SCHEMES = setOf("javascript", "intent", "file", "content", "data", "vbscript")
+
     // http(s) wajib punya alamat; skema khusus aplikasi (netflix://, vnd.youtube://) sah tanpa isi setelah "://".
     private val LINK = Regex("""^(?:https?://\S+|(?!https?:)[A-Za-z][A-Za-z0-9+.\-]*://\S*)$""")
 
@@ -64,7 +67,7 @@ object AppShortcuts {
             n.isEmpty() -> ShortcutError.NAME_EMPTY
             n.length > MAX_NAME -> ShortcutError.NAME_TOO_LONG
             l.isEmpty() -> ShortcutError.LINK_EMPTY
-            l.length > MAX_LINK || !LINK.matches(l) -> ShortcutError.LINK_INVALID
+            l.length > MAX_LINK || !LINK.matches(l) || l.substringBefore(':').lowercase() in BLOCKED_SCHEMES -> ShortcutError.LINK_INVALID
             list.withIndex().any { (i, s) -> i != editing && s.name.equals(n, ignoreCase = true) } -> ShortcutError.DUPLICATE_NAME
             editing == null && list.size >= MAX_ITEMS -> ShortcutError.TOO_MANY
             else -> null

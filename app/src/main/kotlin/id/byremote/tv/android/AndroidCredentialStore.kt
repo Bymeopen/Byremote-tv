@@ -52,6 +52,8 @@ class AndroidCredentialStore(private val context: Context) : CredentialStore {
             f.delete(); null // rusak atau kunci pembungkus hilang: buat ulang (TV harus dipasangkan ulang)
         } catch (e: IllegalArgumentException) {
             f.delete(); null
+        } catch (e: java.io.IOException) {
+            f.delete(); null // berkas terpotong/rusak: buat ulang
         }
     }
 
