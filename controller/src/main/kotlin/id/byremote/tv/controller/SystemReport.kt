@@ -42,8 +42,9 @@ object SystemReport {
         appendLine("ringkasan: baris=${sum.total} " + LogLevel.entries.joinToString(" ") { "${it.name}=${sum.byLevel[it] ?: 0}" })
         if (sum.topEvents.isNotEmpty()) appendLine("peristiwa_teratas: " + sum.topEvents.joinToString(" ") { "${it.first}=${it.second}" })
         sum.latencyByChannel.forEach { (ch, l) -> appendLine("latensi_perintah[$ch]: n=${l.count} p50=${l.p50}ms p95=${l.p95}ms max=${l.max}ms") }
-        appendLine("--- log (${logLines.size} baris) ---")
-        logLines.forEach { appendLine(it) }
+        // TERBARU DI ATAS: bila laporan terpotong (batas tempel chat/papan klip), yang hilang adalah baris tertua, bukan kejadian terakhir yang paling dibutuhkan.
+        appendLine("--- log (${logLines.size} baris, terbaru di atas) ---")
+        logLines.asReversed().forEach { appendLine(it) }
     }
 }
 

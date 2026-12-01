@@ -949,8 +949,8 @@ class AppViewModel(application: Application) : AndroidViewModel(application), Re
 
     private fun report(): String = SystemReport.render(systemInfo(), System.currentTimeMillis(), container.log.lines())
 
-    /** Papan klip dibatasi (transaksi Binder ±1 MB): hanya ekor laporan; berkas bagikan memuat semuanya. */
-    fun copyReport() { mutableEvents.tryEmit(UiEvent.CopyToClipboard(report().takeLast(CLIPBOARD_MAX_CHARS))); message(R.string.log_copied) }
+    /** Papan klip dibatasi (transaksi Binder ±1 MB): hanya awal laporan (header + log terbaru); berkas bagikan memuat semuanya. */
+    fun copyReport() { mutableEvents.tryEmit(UiEvent.CopyToClipboard(report().take(CLIPBOARD_MAX_CHARS))); message(R.string.log_copied) }
 
     fun shareLog() {
         viewModelScope.launch(kotlinx.coroutines.Dispatchers.IO) {

@@ -118,8 +118,10 @@ class SystemReportTest {
 
     @Test fun headerListsSystemStateAndLogBelow() {
         val r = SystemReport.render(info(), 123L, listOf("1 INFO a", "2 WARN b"))
-        for (x in listOf("build=abc1234-dirty (debug)", "android_sdk=34", "Google Pixel 7", "wifi=true", "bluetooth=tidak diketahui", "emitter_ir=false", "RECORD_AUDIO=tidak", "BLUETOOTH_CONNECT=ya", "REMOTE_V2 health=OK terhubung=true", "(2 baris)")) assertTrue(r.contains(x), x)
-        assertTrue(r.endsWith("2 WARN b\n"))
+        for (x in listOf("build=abc1234-dirty (debug)", "android_sdk=34", "Google Pixel 7", "wifi=true", "bluetooth=tidak diketahui", "emitter_ir=false", "RECORD_AUDIO=tidak", "BLUETOOTH_CONNECT=ya", "REMOTE_V2 health=OK terhubung=true", "(2 baris, terbaru di atas)")) assertTrue(r.contains(x), x)
+        // Terbaru di atas: baris terakhir muncul lebih dulu dari yang tertua, supaya pemotongan membuang yang lama.
+        assertTrue(r.indexOf("2 WARN b") < r.indexOf("1 INFO a"))
+        assertTrue(r.endsWith("1 INFO a\n"))
     }
 
     @Test fun identifiersLikeIpAndMacAreMaskedAndControlCharsStripped() {
