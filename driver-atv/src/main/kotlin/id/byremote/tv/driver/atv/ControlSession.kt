@@ -322,7 +322,8 @@ class ControlSession(
             log?.log("atv_voice_start", mapOf("result" to "Cancelled"), LogLevel.INFO)
             throw e
         }
-        if (began == null || !send(RemoteCommands.voiceBegin(began.sessionId))) {
+        val sent = try { began != null && send(RemoteCommands.voiceBegin(began.sessionId)) } catch (e: kotlinx.coroutines.CancellationException) { voiceActive.set(false); throw e }
+        if (began == null || !sent) {
             voiceActive.set(false)
             log?.log("atv_voice_start", mapOf("result" to if (link.value == LinkState.Ready) "NoAssistant" else "NotConnected", "reason" to "no_voice_begin", "timeout_ms" to timeoutMs), LogLevel.WARN)
             return if (link.value == LinkState.Ready) VoiceStart.NoAssistant else VoiceStart.NotConnected

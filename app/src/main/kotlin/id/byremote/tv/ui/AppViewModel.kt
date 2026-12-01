@@ -220,7 +220,9 @@ class AppViewModel(application: Application) : AndroidViewModel(application), Re
     fun updateSettings(s: Settings) {
         val changed = s.changedFrom(mutableSettings.value)
         if (changed.isNotEmpty()) container.log.log("settings_changed", mapOf("names" to changed.joinToString(",")))
-        if ("btCompat" in changed) { container.hidAdapter.compat = s.btCompat; container.hidManager.stop(); container.hidManager.start() } // daftar ulang dengan konfigurasi baru
+        if ("btCompat" in changed) { container.hidAdapter.compat = s.btCompat
+            // Daftar ulang hanya bila Bluetooth HID sedang dipakai; jangan menyalakan HID (atau memutus TV) bila pengguna tidak memakainya.
+            if (container.hidManager.state.value != HidState.Idle) { container.hidManager.stop(); container.hidManager.start(); container.hidManager.onBluetoothStateChanged(container.hidAdapter.isBluetoothEnabled()) } } // daftar ulang dengan konfigurasi baru
         container.log.minLevel = if (s.verboseLog) LogLevel.DEBUG else LogLevel.INFO
         mutableSettings.value = s; store.save(s)
         if (s.defaultNav != mutableNav.value) mutableNav.value = s.defaultNav

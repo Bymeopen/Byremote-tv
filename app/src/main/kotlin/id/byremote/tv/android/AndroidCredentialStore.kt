@@ -48,8 +48,8 @@ class AndroidCredentialStore(private val context: Context) : CredentialStore {
             val bytes = f.readBytes()
             val cipher = Cipher.getInstance(AES_GCM).apply { init(Cipher.DECRYPT_MODE, wrapKey(), GCMParameterSpec(128, bytes, 0, IV_BYTES)) }
             SoftwareIdentity.decode(cipher.doFinal(bytes, IV_BYTES, bytes.size - IV_BYTES))
-        } catch (e: java.security.GeneralSecurityException) {
-            f.delete(); null // rusak atau kunci pembungkus hilang: buat ulang (TV harus dipasangkan ulang)
+        } catch (e: javax.crypto.AEADBadTagException) {
+            f.delete(); null // data rusak: buat ulang (TV harus dipasangkan ulang). Kegagalan Keystore sementara dilempar agar identitas tidak terhapus.
         } catch (e: IllegalArgumentException) {
             f.delete(); null
         } catch (e: java.io.IOException) {
