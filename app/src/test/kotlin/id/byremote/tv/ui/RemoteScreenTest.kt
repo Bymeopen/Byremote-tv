@@ -360,7 +360,7 @@ class RemoteScreenTest {
         assertTrue(RemoteKey.REWIND in actions.pressed)
         rule.onNodeWithContentDescription(str(R.string.tab_apps)).performClick()
         rule.onNodeWithText("YouTube").performClick()
-        assertEquals(listOf("https://www.youtube.com"), actions.apps)
+        assertEquals(listOf("market://launch?id=com.google.android.youtube.tv"), actions.apps)
     }
 
     @Test fun channelKeysOverBluetoothAreDisabledWithTheirReason() {

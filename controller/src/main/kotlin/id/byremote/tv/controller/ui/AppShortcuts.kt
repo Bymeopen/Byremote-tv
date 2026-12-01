@@ -10,13 +10,28 @@ object AppShortcuts {
     const val MAX_NAME = 24
     const val MAX_LINK = 512
 
+    /**
+     * Tautan peluncur Play Store (`market://launch?id=<paket>`): TV membuka APLIKASI yang sudah terpasang, bukan halaman web.
+     * Alamat web biasa (versi lama) dibuka di browser pada uji nyata di TV Polytron Android 14. Nama paket Android TV:
+     * YouTube, Netflix, Prime Video, Spotify terverifikasi dari sumber umum; Disney+ Hotstar dari listing APKMirror;
+     * Vidio TV belum terverifikasi sehingga tetap tautan web (dapat disunting pengguna).
+     */
     val DEFAULTS = listOf(
-        AppShortcut("YouTube", "https://www.youtube.com"),
-        AppShortcut("Netflix", "https://www.netflix.com"),
-        AppShortcut("Prime Video", "https://app.primevideo.com"),
-        AppShortcut("Disney+ Hotstar", "https://www.hotstar.com"),
+        AppShortcut("YouTube", "market://launch?id=com.google.android.youtube.tv"),
+        AppShortcut("Netflix", "market://launch?id=com.netflix.ninja"),
+        AppShortcut("Prime Video", "market://launch?id=com.amazon.amazonvideo.livingroom"),
+        AppShortcut("Disney+ Hotstar", "market://launch?id=in.startv.hotstar.dplus.tv"),
         AppShortcut("Vidio", "https://www.vidio.com"),
-        AppShortcut("Spotify", "https://open.spotify.com"),
+        AppShortcut("Spotify", "market://launch?id=com.spotify.tv.android"),
+    )
+
+    /** Tautan bawaan versi lama; pintasan yang masih persis begini dipindah ke tautan baru (yang sudah disunting pengguna tidak disentuh). */
+    private val LEGACY = mapOf(
+        "YouTube" to "https://www.youtube.com",
+        "Netflix" to "https://www.netflix.com",
+        "Prime Video" to "https://app.primevideo.com",
+        "Disney+ Hotstar" to "https://www.hotstar.com",
+        "Spotify" to "https://open.spotify.com",
     )
 
     /** `skema://sesuatu` tanpa spasi/karakter kontrol. Tidak memeriksa apakah TV menanganinya (tidak ada balasan di protokol). */
@@ -61,6 +76,6 @@ object AppShortcuts {
             val (n, l) = parts
             if (validate(out, null, n, l) == null && out.size < MAX_ITEMS) out += AppShortcut(n.trim(), l.trim())
         }
-        return out
+        return out.map { s -> if (LEGACY[s.name] == s.link) DEFAULTS.first { it.name == s.name } else s }
     }
 }

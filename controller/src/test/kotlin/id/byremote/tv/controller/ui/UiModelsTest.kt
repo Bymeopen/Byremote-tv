@@ -417,3 +417,23 @@ class ForgetFlowTest {
         assertTrue(e is kotlinx.coroutines.CancellationException, e.toString())
     }
 }
+
+class AppShortcutsMigrationTest {
+    // Bawaan lama (alamat web) dibuka di browser TV; tersimpan di HP pengguna lama harus pindah ke tautan peluncur aplikasi.
+    @Test fun legacyDefaultsAreMigratedAndCustomOnesAreKept() {
+        val stored = AppShortcuts.encode(listOf(
+            AppShortcut("Netflix", "https://www.netflix.com"),
+            AppShortcut("YouTube", "https://www.youtube.com/tv"), // disunting pengguna: tidak diubah
+            AppShortcut("Saya", "https://contoh.id"),
+        ))
+        val out = AppShortcuts.decode(stored)
+        assertEquals("market://launch?id=com.netflix.ninja", out.first { it.name == "Netflix" }.link)
+        assertEquals("https://www.youtube.com/tv", out.first { it.name == "YouTube" }.link)
+        assertEquals("https://contoh.id", out.first { it.name == "Saya" }.link)
+    }
+
+    @Test fun newDefaultsAreAppLaunchLinksAndAllValid() {
+        assertTrue(AppShortcuts.DEFAULTS.all { AppShortcuts.validate(emptyList(), null, it.name, it.link) == null })
+        assertTrue(AppShortcuts.DEFAULTS.filter { it.name != "Vidio" }.all { it.link.startsWith("market://launch?id=") })
+    }
+}
