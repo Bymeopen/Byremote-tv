@@ -84,6 +84,13 @@ object AppShortcuts {
         return (if (editing != null && editing in list.indices) list.toMutableList().also { it[editing] = item } else list + item) to null
     }
 
+    /** Menggeser pintasan di [index] sebanyak [delta] posisi (negatif = naik); di luar batas atau tanpa perubahan mengembalikan daftar yang sama. */
+    fun move(list: List<AppShortcut>, index: Int, delta: Int): List<AppShortcut> {
+        val to = index + delta
+        if (index !in list.indices || to !in list.indices || delta == 0) return list
+        return list.toMutableList().also { val item = it.removeAt(index); it.add(to, item) }
+    }
+
     fun remove(list: List<AppShortcut>, index: Int): List<AppShortcut> = if (index in list.indices) list.filterIndexed { i, _ -> i != index } else list
 
     /** Satu pintasan per baris: `nama<TAB>tautan`. Nama/tautan tidak boleh memuat TAB/baris baru (divalidasi oleh regex dan trim; nama dibersihkan di sini). */

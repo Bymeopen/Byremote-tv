@@ -157,7 +157,7 @@ s("set_forget_all", "Hapus semua pasangan", "Remove all pairings")
 s("set_forget_all_body", "Data sambungan semua TV dihapus. TV perlu dipasangkan lagi.", "Keys and certificate pins of all TVs are deleted. Pairing must be repeated.")
 # --- tentang
 # --- pintasan aplikasi (FR-NET-004)
-s("shortcuts_title", "Pintasan aplikasi", "App shortcuts"); s("shortcuts_edit", "Sunting pintasan", "Edit shortcuts")
+s("shortcuts_move_up", "Naikkan %1$s", "Move %1$s up"); s("shortcuts_move_down", "Turunkan %1$s", "Move %1$s down"); s("shortcuts_title", "Pintasan aplikasi", "App shortcuts"); s("shortcuts_edit", "Sunting pintasan", "Edit shortcuts")
 s("shortcuts_empty", "Belum ada pintasan. Tambahkan lewat Sunting pintasan.", "No shortcuts yet. Add one with Edit shortcuts.")
 s("shortcuts_sent_hint", "Tautan dikirim ke TV. Bila aplikasi tidak terpasang atau tidak menangani tautan, galat tampil di TV.", "The link is sent to the TV. If the app is not installed or does not handle the link, the TV shows the error.")
 s("shortcuts_name", "Nama", "Name"); s("shortcuts_link", "Tautan", "Link"); s("shortcuts_link_example", "Contoh: https://www.youtube.com", "Example: https://www.youtube.com")

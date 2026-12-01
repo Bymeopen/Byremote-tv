@@ -248,6 +248,8 @@
     <string name="set_high_contrast">Kontras tinggi</string>
     <string name="set_forget_all">Hapus semua pasangan</string>
     <string name="set_forget_all_body">Data sambungan semua TV dihapus. TV perlu dipasangkan lagi.</string>
+    <string name="shortcuts_move_up">Naikkan %1$s</string>
+    <string name="shortcuts_move_down">Turunkan %1$s</string>
     <string name="shortcuts_title">Pintasan aplikasi</string>
     <string name="shortcuts_edit">Sunting pintasan</string>
     <string name="shortcuts_empty">Belum ada pintasan. Tambahkan lewat Sunting pintasan.</string>

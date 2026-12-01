@@ -248,6 +248,8 @@
     <string name="set_high_contrast">High contrast</string>
     <string name="set_forget_all">Remove all pairings</string>
     <string name="set_forget_all_body">Keys and certificate pins of all TVs are deleted. Pairing must be repeated.</string>
+    <string name="shortcuts_move_up">Move %1$s up</string>
+    <string name="shortcuts_move_down">Move %1$s down</string>
     <string name="shortcuts_title">App shortcuts</string>
     <string name="shortcuts_edit">Edit shortcuts</string>
     <string name="shortcuts_empty">No shortcuts yet. Add one with Edit shortcuts.</string>

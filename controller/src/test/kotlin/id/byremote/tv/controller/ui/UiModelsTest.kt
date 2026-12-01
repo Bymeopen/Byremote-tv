@@ -242,6 +242,17 @@ class HealthChecksTest {
     @Test fun oneRowPerItem() = assertEquals(HealthItem.entries.size, HealthChecks.evaluate(ok()).size)
 }
 
+class ShortcutMoveTest {
+    private val l = listOf(AppShortcut("A", "a://"), AppShortcut("B", "b://"), AppShortcut("C", "c://"))
+    @Test fun movesUpAndDownByOne() {
+        assertEquals(listOf("B", "A", "C"), AppShortcuts.move(l, 1, -1).map { it.name })
+        assertEquals(listOf("A", "C", "B"), AppShortcuts.move(l, 1, 1).map { it.name })
+    }
+    @Test fun movesAtTheEdgesOrOutOfRangeChangeNothing() {
+        assertEquals(l, AppShortcuts.move(l, 0, -1)); assertEquals(l, AppShortcuts.move(l, 2, 1)); assertEquals(l, AppShortcuts.move(l, 5, 1)); assertEquals(l, AppShortcuts.move(l, 1, 0))
+    }
+}
+
 class RemoteUiStateTest {
     private val all = Cap.entries.toSet()
     private fun v2(h: Health = Health.OK) = ChannelStatus(ChannelType.REMOTE_V2, all - Cap.MOUSE - Cap.VOICE, RemoteKey.entries.toSet(), h, true)

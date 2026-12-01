@@ -484,6 +484,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application), Re
         return error
     }
     fun deleteShortcut(index: Int) { val next = AppShortcuts.remove(mutableShortcuts.value, index); mutableShortcuts.value = next; store.saveShortcuts(next) }
+    fun moveShortcut(index: Int, delta: Int) { val next = AppShortcuts.move(mutableShortcuts.value, index, delta); if (next !== mutableShortcuts.value) { mutableShortcuts.value = next; store.saveShortcuts(next) } }
     fun resetShortcuts() { store.resetShortcuts(); mutableShortcuts.value = AppShortcuts.DEFAULTS }
     override fun openTvPicker() = go(Screen.Picker)
     override fun openHealth() = go(Screen.Health)

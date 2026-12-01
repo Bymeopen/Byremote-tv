@@ -43,7 +43,7 @@ private fun errorText(e: ShortcutError) = stringResource(when (e) {
 
 /** Sunting pintasan aplikasi: tambah, ubah (ketuk baris), hapus, kembalikan bawaan. [onSave] mengembalikan alasan penolakan atau null bila tersimpan. */
 @Composable
-fun ShortcutsScreen(shortcuts: List<AppShortcut>, onSave: (Int?, String, String) -> ShortcutError?, onDelete: (Int) -> Unit, onReset: () -> Unit, onBack: () -> Unit) {
+fun ShortcutsScreen(shortcuts: List<AppShortcut>, onSave: (Int?, String, String) -> ShortcutError?, onDelete: (Int) -> Unit, onReset: () -> Unit, onBack: () -> Unit, onMove: (Int, Int) -> Unit = { _, _ -> }) {
     var editing by rememberSaveable { mutableStateOf<Int?>(null) }
     var name by rememberSaveable { mutableStateOf("") }
     var link by rememberSaveable { mutableStateOf("") }
@@ -61,7 +61,11 @@ fun ShortcutsScreen(shortcuts: List<AppShortcut>, onSave: (Int?, String, String)
             val rowShape = androidx.compose.foundation.shape.RoundedCornerShape(id.byremote.tv.controller.ui.Radius.MEDIUM.dp)
             val mark = if (editing == i) Modifier.clip(rowShape).background(MaterialTheme.colorScheme.surfaceContainerHigh).padding(horizontal = Spacing.S.dp) else Modifier
             ListRow(s.name, modifier = mark, subtitle = s.link, onClick = { editing = i; name = s.name; link = s.link; error = null }, stackOnLargeFont = true, trailing = {
-                SecondaryAction(stringResource(R.string.action_delete), { confirmDelete = i })
+                androidx.compose.foundation.layout.Row(horizontalArrangement = Arrangement.spacedBy(Spacing.XS.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                    androidx.compose.material3.IconButton({ onMove(i, -1) }, enabled = i > 0) { androidx.compose.material3.Icon(id.byremote.tv.ui.components.ArrowUpIcon, stringResource(R.string.shortcuts_move_up, s.name)) }
+                    androidx.compose.material3.IconButton({ onMove(i, 1) }, enabled = i < shortcuts.lastIndex) { androidx.compose.material3.Icon(id.byremote.tv.ui.components.ArrowDownIcon, stringResource(R.string.shortcuts_move_down, s.name)) }
+                    SecondaryAction(stringResource(R.string.action_delete), { confirmDelete = i })
+                }
             })
         }
         Column(Modifier.fillMaxWidth().bringIntoViewRequester(formBring), verticalArrangement = Arrangement.spacedBy(Spacing.S.dp)) {
