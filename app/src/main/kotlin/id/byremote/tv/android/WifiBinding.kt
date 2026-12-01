@@ -56,6 +56,14 @@ class WifiBinding(context: Context, private val log: DiagLog) {
         }
     }
 
+    /** Kekuatan dan kecepatan tautan Wi-Fi saat ini (tanpa SSID/BSSID): untuk mencocokkan putus dengan sinyal. Kosong bila tidak tersedia (API < 29). */
+    fun signal(): Map<String, Any?> {
+        if (android.os.Build.VERSION.SDK_INT < 29) return emptyMap()
+        val net = wifi() ?: return emptyMap()
+        val info = cm?.getNetworkCapabilities(net)?.transportInfo as? android.net.wifi.WifiInfo ?: return emptyMap()
+        return mapOf("rssi_dbm" to info.rssi, "link_mbps" to info.linkSpeed, "freq_mhz" to info.frequency)
+    }
+
     /** true/false bila [host] (IPv4) berada di subnet IPv4 Wi-Fi HP; null bila tidak bisa ditentukan. */
     fun sameSubnet(host: String): Boolean? {
         val net = wifi() ?: return null

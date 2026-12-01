@@ -144,7 +144,7 @@ class TvSessionManager(private val c: AppContainer) {
             currentCoroutineContext().ensureActive() // deactivate() di tengah jalan: jangan pasang sesi baru
             session = s
             driver.attach(s); currentSession = s
-            c.log.log("atv_target", mapOf("source" to (if (host == tv.lastIp) "stored" else "mdns"), "family" to (if (host.contains(':')) "v6" else "v4"), "same_subnet" to c.wifiBinding.sameSubnet(host)), LogLevel.INFO)
+            c.log.log("atv_target", mapOf("source" to (if (host == tv.lastIp) "stored" else "mdns"), "family" to (if (host.contains(':')) "v6" else "v4"), "same_subnet" to c.wifiBinding.sameSubnet(host)) + c.wifiBinding.signal(), LogLevel.INFO)
             state = s.open(host, identity, pin, port)
         }
         val knownIp = freshIp[tv.id] ?: tv.lastIp // IP terbaru dari mDNS dipakai siklus berikutnya, bukan yang basi dari saat aktivasi
