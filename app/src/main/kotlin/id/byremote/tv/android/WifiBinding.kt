@@ -64,6 +64,13 @@ class WifiBinding(context: Context, private val log: DiagLog) {
         return mapOf("rssi_dbm" to info.rssi, "link_mbps" to info.linkSpeed, "freq_mhz" to info.frequency)
     }
 
+    /** Alamat IPv4 HP dan panjang prefiks di Wi-Fi saat ini (untuk menyusun daftar alamat yang dipindai); null bila tidak ada. */
+    fun localSubnet(): Pair<ByteArray, Int>? {
+        val net = wifi() ?: return null
+        val a = cm?.getLinkProperties(net)?.linkAddresses?.firstOrNull { it.address is Inet4Address } ?: return null
+        return a.address.address to a.prefixLength
+    }
+
     /** true/false bila [host] (IPv4) berada di subnet IPv4 Wi-Fi HP; null bila tidak bisa ditentukan. */
     fun sameSubnet(host: String): Boolean? {
         val net = wifi() ?: return null

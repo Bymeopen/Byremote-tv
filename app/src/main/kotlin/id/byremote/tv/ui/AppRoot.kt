@@ -157,8 +157,8 @@ private fun Routes(vm: AppViewModel, screen: Screen, canGoBack: Boolean) {
             PairingScreen(p.tvName, p.code, p.error, p.connectionLost, p.busy, vm::pairingKey, vm::pairingBackspace, vm::pairingSubmit, onCancel = { vm.goBack() }, retryable = p.retryable, onRetry = vm::retryPairing, lostCause = p.lostCause)
         }
         Screen.VendorPair -> {
-            val ui by vm.vendorPair.collectAsState()
-            VendorPairScreen(ui, vm::vendorPair, onBack = { vm.vendorPairCancel(); vm.goBack() }, onUseIr = { vm.vendorPairCancel(); vm.useIrInstead() }, onUseBluetooth = { vm.vendorPairCancel(); vm.btAttachTvId = null; vm.go(Screen.BluetoothGuide) }, step = vm.stepOf(OnboardingStep.VENDOR_PAIR))
+            val ui by vm.vendorPair.collectAsState(); val scan by vm.scan.collectAsState()
+            VendorPairScreen(ui, vm::vendorPair, scan = scan, onScan = vm::scanNetwork, onUseGoogleTv = { vm.vendorPairCancel(); vm.kindCards().firstOrNull { it.kind == id.byremote.tv.controller.ui.TvKind.GOOGLE_TV }?.let(vm::chooseKind) }, onBack = { vm.vendorPairCancel(); vm.goBack() }, onUseIr = { vm.vendorPairCancel(); vm.useIrInstead() }, onUseBluetooth = { vm.vendorPairCancel(); vm.btAttachTvId = null; vm.go(Screen.BluetoothGuide) }, step = vm.stepOf(OnboardingStep.VENDOR_PAIR))
         }
         Screen.BluetoothGuide -> {
             val problem by vm.hidProblem.collectAsState()

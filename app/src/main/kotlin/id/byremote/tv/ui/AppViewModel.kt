@@ -279,7 +279,29 @@ class AppViewModel(application: Application) : AndroidViewModel(application), Re
         }
     }
 
-    fun vendorPairCancel() { vendorPairJob?.cancel(); mutableVendorPair.value = id.byremote.tv.controller.ui.VendorPairUi() }
+    // ---- pindai jaringan: mengenali TV (Android/Samsung/LG, dan merek yang belum didukung) tanpa mengetik IP
+    private val mutableScan = MutableStateFlow(id.byremote.tv.controller.ui.ScanUi())
+    val scan: StateFlow<id.byremote.tv.controller.ui.ScanUi> = mutableScan.asStateFlow()
+    private var scanJob: Job? = null
+
+    fun scanNetwork() {
+        if (scanJob?.isActive == true) return
+        val sub = container.wifiBinding.localSubnet()
+        val hosts = sub?.let { id.byremote.tv.driver.vendor.LanScanner.hostsIn(it.first, it.second) }.orEmpty()
+        if (hosts.isEmpty()) { mutableScan.value = id.byremote.tv.controller.ui.ScanUi(done = true, noNetwork = true); return }
+        mutableScan.value = id.byremote.tv.controller.ui.ScanUi(running = true)
+        container.log.log("lan_scan_start", mapOf("hosts" to hosts.size))
+        scanJob = viewModelScope.launch {
+            val bind: (java.net.Socket) -> Unit = { s -> id.byremote.tv.driver.atv.TlsConnector.socketBinder?.invoke(s) }
+            val scanner = id.byremote.tv.driver.vendor.LanScanner(id.byremote.tv.driver.vendor.LanScanner.tcpProbe(prepare = bind), id.byremote.tv.driver.vendor.LanScanner.httpGet(prepare = bind))
+            val found = scanner.scan(hosts) { d, t -> mutableScan.value = id.byremote.tv.controller.ui.ScanUi(running = true, progress = d, total = t) }
+            container.log.log("lan_scan_done", mapOf("hosts" to hosts.size, "found" to found.size, "android" to found.count { it.platform == id.byremote.tv.driver.vendor.TvPlatform.ANDROID_TV },
+                "samsung" to found.count { it.platform == id.byremote.tv.driver.vendor.TvPlatform.SAMSUNG_TIZEN }, "lg" to found.count { it.platform == id.byremote.tv.driver.vendor.TvPlatform.LG_WEBOS }, "other" to found.count { !it.supported }))
+            mutableScan.value = id.byremote.tv.controller.ui.ScanUi(done = true, results = found.map { id.byremote.tv.controller.ui.ScanResult(it.host, it.platform.name, it.certain, it.supported) })
+        }
+    }
+
+    fun vendorPairCancel() { scanJob?.cancel(); mutableScan.value = id.byremote.tv.controller.ui.ScanUi(); vendorPairJob?.cancel(); mutableVendorPair.value = id.byremote.tv.controller.ui.VendorPairUi() }
 
     private suspend fun activate(tv: TvEntity) {
         activeTv = tv

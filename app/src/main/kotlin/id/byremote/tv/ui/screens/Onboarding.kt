@@ -380,6 +380,7 @@ fun MicDisclosureDialog(onContinue: () -> Unit, onDismiss: () -> Unit) {
 fun VendorPairScreen(
     ui: id.byremote.tv.controller.ui.VendorPairUi, onConnect: (brand: String, host: String) -> Unit, onBack: () -> Unit,
     onUseIr: () -> Unit, onUseBluetooth: () -> Unit, step: Pair<Int, Int>? = null,
+    scan: id.byremote.tv.controller.ui.ScanUi = id.byremote.tv.controller.ui.ScanUi(), onScan: () -> Unit = {}, onUseGoogleTv: () -> Unit = {},
 ) {
     var brand by rememberSaveable { mutableStateOf("samsung") }
     var host by rememberSaveable { mutableStateOf("") }
@@ -389,6 +390,27 @@ fun VendorPairScreen(
         GroupCard {
             ListRow(stringResource(R.string.vendor_name_samsung), onClick = { brand = "samsung" }, trailing = { RadioButton(selected = brand == "samsung", onClick = null) })
             ListRow(stringResource(R.string.vendor_name_lg), onClick = { brand = "lg" }, trailing = { RadioButton(selected = brand == "lg", onClick = null) })
+        }
+        // Pindai jaringan: mengenali TV (Android/Samsung/LG, dan merek yang belum didukung) tanpa menebak merek atau mengetik alamat.
+        SecondaryAction(stringResource(if (scan.running) R.string.scan_running else R.string.scan_button), onScan, Modifier.fillMaxWidth(), enabled = !scan.running && !ui.busy)
+        if (scan.running && scan.total > 0) androidx.compose.material3.LinearProgressIndicator(progress = { scan.progress.toFloat() / scan.total }, modifier = Modifier.fillMaxWidth())
+        if (scan.noNetwork) Hint(stringResource(R.string.scan_no_network), error = true)
+        if (scan.done && !scan.noNetwork && scan.results.isEmpty()) Hint(stringResource(R.string.scan_none))
+        for (r in scan.results) {
+            val name = stringResource(when (r.platform) {
+                "ANDROID_TV" -> R.string.scan_android; "SAMSUNG_TIZEN" -> R.string.vendor_name_samsung; "LG_WEBOS" -> R.string.vendor_name_lg
+                "ROKU" -> R.string.scan_roku; "VIZIO" -> R.string.scan_vizio; "PHILIPS" -> R.string.scan_philips; else -> R.string.scan_unknown })
+            val sub = stringResource(when {
+                r.platform == "ANDROID_TV" -> R.string.scan_use_google
+                !r.supported -> R.string.scan_unsupported
+                !r.certain -> R.string.scan_maybe
+                else -> R.string.scan_tap_to_use
+            }, r.host)
+            ListRow(name, subtitle = sub, onClick = when {
+                r.platform == "ANDROID_TV" -> onUseGoogleTv
+                r.supported -> ({ brand = if (r.platform == "LG_WEBOS") "lg" else "samsung"; host = r.host })
+                else -> null
+            })
         }
         OutlinedTextField(host, { host = it.trim() }, singleLine = true, modifier = Modifier.fillMaxWidth(), enabled = !ui.busy,
             label = { Text(stringResource(R.string.vendor_ip_label)) }, supportingText = { Text(stringResource(R.string.vendor_ip_hint)) },

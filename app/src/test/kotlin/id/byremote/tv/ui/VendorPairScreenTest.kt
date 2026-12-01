@@ -44,6 +44,18 @@ class VendorPairScreenTest {
         assertEquals(1 to 1, ir to bt)
     }
 
+    @Test fun tappingASupportedScanResultFillsTheBrandAndAddressWhileUnsupportedOnesAreOnlyInformative() {
+        var got: Pair<String, String>? = null
+        val scan = id.byremote.tv.controller.ui.ScanUi(done = true, results = listOf(
+            id.byremote.tv.controller.ui.ScanResult("192.168.1.30", "LG_WEBOS", certain = false, supported = true),
+            id.byremote.tv.controller.ui.ScanResult("192.168.1.40", "ROKU", certain = false, supported = false)))
+        rule.setContent { Themed { VendorPairScreen(VendorPairUi(), { b, h -> got = b to h }, {}, {}, {}, scan = scan) } }
+        rule.onNodeWithText(str(R.string.scan_unsupported, "192.168.1.40")).assertExists()
+        rule.onNodeWithText(str(R.string.scan_maybe, "192.168.1.30")).performClick()
+        rule.onNodeWithText(str(R.string.vendor_connect)).assertIsEnabled().performClick()
+        assertEquals("lg" to "192.168.1.30", got)
+    }
+
     @Test fun whileBusyTheButtonShowsWaitingAndIsDisabled() {
         rule.setContent { Themed { VendorPairScreen(VendorPairUi(busy = true), { _, _ -> }, {}, {}, {}) } }
         rule.onNodeWithText(str(R.string.vendor_waiting)).assertIsNotEnabled()
