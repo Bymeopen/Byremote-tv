@@ -94,6 +94,20 @@ class DiagLoggingTest {
         assertTrue(lines("atv_closed").single().let { it.contains(" INFO ") }) // penutupan lokal bukan peringatan
     }
 
+    // Log dua arah: apa yang TV umumkan (konfigurasi, jenis pesan masuk) dan tombol yang kita kirim; digit tidak pernah tercatat.
+    @Test fun inboundTvMessagesAndOutboundKeysAreLoggedWithoutDigits() = run {
+        val s = ControlSession(scope, log = log)
+        s.open("127.0.0.1", clientId, pin, tv.controlPort)
+        s.pressKey(RemoteKeyCode.KEYCODE_VOLUME_UP); s.pressKey(RemoteKeyCode.KEYCODE_5)
+        s.close()
+        assertTrue(lines("atv_rx").any { it.contains("kind=configure") }, log.export())
+        assertTrue(lines("atv_tv_config").single().let { it.contains("vendor=") && it.contains("tv_features=") && it.contains("active=") })
+        val tx = lines("atv_tx")
+        assertTrue(tx.any { it.contains("button=KEYCODE_VOLUME_UP") && it.contains("ok=true") })
+        assertTrue(tx.any { it.contains("button=DIGIT") })
+        assertFalse(log.export().contains("KEYCODE_5"))
+    }
+
     @Test fun unexpectedCloseIsAWarningAndIdentityChangeIsAnError() = run {
         val s = ControlSession(scope, log = log)
         s.open("127.0.0.1", clientId, pin, tv.controlPort)

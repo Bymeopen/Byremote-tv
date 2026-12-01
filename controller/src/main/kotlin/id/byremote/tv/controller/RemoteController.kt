@@ -148,7 +148,7 @@ class RemoteController(
             }
         }
         // Satu baris per perintah (DEBUG): saluran, hasil, dan latensi. Isi perintah (teks, tautan, tombol) tidak dicatat di sini.
-        log.log("ctl_cmd", mapOf("cap" to command.cap, "channel" to channel, "result" to result::class.simpleName, "fallback" to fallback, "ms" to (clock() - t0)),
+        log.log("ctl_cmd", mapOf("cap" to command.cap, "cmd" to (if (command.name.startsWith("DIGIT")) "DIGIT" else command.name), "channel" to channel, "result" to result::class.simpleName, "fallback" to fallback, "ms" to (clock() - t0)),
             if (result == CommandResult.Ok) LogLevel.DEBUG else LogLevel.INFO)
         return Dispatch(command, channel, result, fallback)
     }

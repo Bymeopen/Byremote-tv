@@ -31,7 +31,7 @@ class SettingsStore(context: Context) {
             notificationActions = prefs.getBoolean("notificationActions", d.notificationActions),
             touchpadSensitivity = prefs.getInt("touchpadSensitivity", d.touchpadSensitivity).coerceIn(1, 3),
             swipeThresholdDp = prefs.getFloat("swipeThresholdDp", d.swipeThresholdDp), highContrast = prefs.getBoolean("highContrast", d.highContrast),
-            verboseLog = prefs.getBoolean("verboseLog", d.verboseLog),
+            verboseLog = prefs.getBoolean("verboseLog", d.verboseLog || id.byremote.tv.BuildConfig.DEBUG), // build debug: log lengkap bawaan (ctl_cmd, atv_rx/tx)
         )
     }
 

@@ -66,6 +66,8 @@ enum class RemoteKey(val cap: Cap) {
     UP(Cap.NAV), DOWN(Cap.NAV), LEFT(Cap.NAV), RIGHT(Cap.NAV), OK(Cap.NAV), BACK(Cap.NAV), HOME(Cap.NAV), MENU(Cap.NAV),
     PLAY_PAUSE(Cap.NAV), NEXT(Cap.NAV), PREVIOUS(Cap.NAV), CHANNEL_UP(Cap.NAV), CHANNEL_DOWN(Cap.NAV),
     REWIND(Cap.NAV), FAST_FORWARD(Cap.NAV), GUIDE(Cap.NAV), INPUT(Cap.NAV), INFO(Cap.NAV),
+    // Tombol warna (TV siaran/teletext), pengaturan, dan stop; keycode Android: PROG_RED/GREEN/YELLOW/BLUE, SETTINGS, MEDIA_STOP.
+    RED(Cap.NAV), GREEN(Cap.NAV), YELLOW(Cap.NAV), BLUE(Cap.NAV), SETTINGS(Cap.NAV), STOP(Cap.NAV),
     DIGIT_0(Cap.NAV), DIGIT_1(Cap.NAV), DIGIT_2(Cap.NAV), DIGIT_3(Cap.NAV), DIGIT_4(Cap.NAV),
     DIGIT_5(Cap.NAV), DIGIT_6(Cap.NAV), DIGIT_7(Cap.NAV), DIGIT_8(Cap.NAV), DIGIT_9(Cap.NAV);
 

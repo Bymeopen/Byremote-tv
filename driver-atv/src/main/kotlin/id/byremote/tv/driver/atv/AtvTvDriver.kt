@@ -41,6 +41,12 @@ object AtvKeyMap {
         RemoteKey.GUIDE -> RemoteKeyCode.KEYCODE_GUIDE
         RemoteKey.INPUT -> RemoteKeyCode.KEYCODE_TV_INPUT
         RemoteKey.INFO -> RemoteKeyCode.KEYCODE_INFO
+        RemoteKey.RED -> RemoteKeyCode.KEYCODE_PROG_RED
+        RemoteKey.GREEN -> RemoteKeyCode.KEYCODE_PROG_GREEN
+        RemoteKey.YELLOW -> RemoteKeyCode.KEYCODE_PROG_YELLOW
+        RemoteKey.BLUE -> RemoteKeyCode.KEYCODE_PROG_BLUE
+        RemoteKey.SETTINGS -> RemoteKeyCode.KEYCODE_SETTINGS
+        RemoteKey.STOP -> RemoteKeyCode.KEYCODE_MEDIA_STOP
         RemoteKey.DIGIT_0 -> RemoteKeyCode.KEYCODE_0
         RemoteKey.DIGIT_1 -> RemoteKeyCode.KEYCODE_1
         RemoteKey.DIGIT_2 -> RemoteKeyCode.KEYCODE_2

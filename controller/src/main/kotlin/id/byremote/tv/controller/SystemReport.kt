@@ -19,6 +19,8 @@ data class SystemInfo(
     val flags: String,
     /** Keadaan lingkungan bebas-skema (jaringan, baterai, fitur perangkat, layar, ...); nilai disamarkan saat dirender. Tanpa SSID/IP/pengenal perangkat. */
     val environment: Map<String, String> = emptyMap(),
+    /** Ringkasan TV yang sedang aktif (identitas yang TV umumkan, fitur aktif, volume, saluran aktif). Tanpa nama aplikasi yang diputar. */
+    val tv: Map<String, String> = emptyMap(),
 )
 
 object SystemReport {
@@ -37,6 +39,10 @@ object SystemReport {
         if (info.environment.isNotEmpty()) {
             appendLine("lingkungan:")
             info.environment.entries.sortedBy { it.key }.forEach { appendLine("  ${v(it.key)}=${v(it.value)}") }
+        }
+        if (info.tv.isNotEmpty()) {
+            appendLine("tv_aktif:")
+            info.tv.entries.sortedBy { it.key }.forEach { appendLine("  ${v(it.key)}=${v(it.value)}") }
         }
         val sum = LogStats.summarize(logLines)
         appendLine("ringkasan: baris=${sum.total} " + LogLevel.entries.joinToString(" ") { "${it.name}=${sum.byLevel[it] ?: 0}" })

@@ -246,6 +246,19 @@ private fun DigitKey(key: RemoteKey, state: RemoteUiState, actions: RemoteAction
 private fun MediaPanel(state: RemoteUiState, actions: RemoteActions, haptics: Boolean) {
     KeyRow(state, actions, haptics, listOf(Triple(RemoteKey.PREVIOUS, PrevIcon, R.string.cd_prev), Triple(RemoteKey.REWIND, RewindIcon, R.string.cd_rewind), Triple(RemoteKey.PLAY_PAUSE, PlayIcon, R.string.cd_play_pause), Triple(RemoteKey.FAST_FORWARD, FastForwardIcon, R.string.cd_ff), Triple(RemoteKey.NEXT, NextIcon, R.string.cd_next)))
     KeyRow(state, actions, haptics, listOf(Triple(RemoteKey.INPUT, InputIcon, R.string.cd_input), Triple(RemoteKey.INFO, InfoIcon, R.string.cd_info), Triple(RemoteKey.GUIDE, GuideIcon, R.string.cd_guide)))
+    // Tombol warna dan pengaturan/stop: teks, karena tombol di remote bawaan berupa titik warna dan label.
+    Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S.dp), modifier = Modifier.fillMaxWidth()) {
+        for ((k, res) in listOf(RemoteKey.RED to R.string.key_red, RemoteKey.GREEN to R.string.key_green, RemoteKey.YELLOW to R.string.key_yellow, RemoteKey.BLUE to R.string.key_blue)) {
+            val s = state.key(k); val label = stringResource(res)
+            KeyButton(label, label, null, s.enabled, { actions.press(k) }, { s.reason?.let(actions::showReason) }, Modifier.weight(1f), monoCaps = false, haptics = haptics)
+        }
+    }
+    Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S.dp), modifier = Modifier.fillMaxWidth()) {
+        for ((k, res) in listOf(RemoteKey.SETTINGS to R.string.key_settings, RemoteKey.STOP to R.string.key_stop)) {
+            val s = state.key(k); val label = stringResource(res)
+            KeyButton(label, label, null, s.enabled, { actions.press(k) }, { s.reason?.let(actions::showReason) }, Modifier.weight(1f), monoCaps = false, haptics = haptics)
+        }
+    }
 }
 
 @Composable

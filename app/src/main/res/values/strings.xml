@@ -304,6 +304,12 @@
     <string name="bt_open_settings">Buka Pengaturan Bluetooth</string>
     <string name="disc_ports_open">Port terbuka di TV: %1$s</string>
     <string name="disc_ports_none">tidak ada</string>
+    <string name="key_red">Merah</string>
+    <string name="key_green">Hijau</string>
+    <string name="key_yellow">Kuning</string>
+    <string name="key_blue">Biru</string>
+    <string name="key_settings">Pengaturan</string>
+    <string name="key_stop">Stop</string>
     <string name="log_cleared">Log dihapus</string>
     <string name="log_save">Simpan ke berkas</string>
     <string name="log_saved">Log disimpan ke berkas</string>

@@ -24,8 +24,10 @@ class SettingsStoreTest {
         s.resetShortcuts(); assertEquals(AppShortcuts.DEFAULTS, store().loadShortcuts())
     }
 
-    @Test fun verboseLogPersistsAndDefaultsOff() {
-        val s = store(); assertEquals(false, s.load().verboseLog)
+    // Build debug: log lengkap bawaan (perintah dan pesan TV terlihat); rilis: mati. Pilihan pengguna yang sudah disimpan menang.
+    @Test fun verboseLogDefaultsToTheBuildTypeAndPersists() {
+        val s = store(); assertEquals(id.byremote.tv.BuildConfig.DEBUG, s.load().verboseLog)
+        s.save(Settings(verboseLog = false)); assertEquals(false, store().load().verboseLog)
         s.save(Settings(verboseLog = true)); assertEquals(true, store().load().verboseLog)
     }
 

@@ -1065,7 +1065,27 @@ class AppViewModel(application: Application) : AndroidViewModel(application), Re
                 "notificationActions" to "${s.notificationActions}", "verboseLog" to "${s.verboseLog}"),
             flags = mutableFlags.value.toString(),
             environment = EnvSnapshot.flat(container.context),
+            tv = activeTvSummary(),
         )
+    }
+
+    /** Ringkasan sesi TV aktif untuk laporan: dari status mesin Remote v2 dan orkestrator; tidak memuat aplikasi yang sedang diputar. */
+    private fun activeTvSummary(): Map<String, String> {
+        val out = LinkedHashMap<String, String>()
+        val tvId = container.sessions.activeTvId ?: return out
+        out["tv_id"] = tvId.toString()
+        val session = container.sessions.session
+        out["remote_v2_link"] = session?.link?.value?.let { it::class.simpleName ?: "?" } ?: "none"
+        session?.remote?.value?.let { r ->
+            r.deviceInfo?.let { out["tv_vendor"] = it.vendor; out["tv_model"] = it.model; out["remote_service_version"] = it.appVersion }
+            out["features_active"] = r.activeFeatures.toString()
+            out["tv_started"] = r.started.toString(); out["tv_on"] = r.isOn.toString()
+            r.volume?.let { out["tv_volume"] = "${it.level}/${it.max} muted=${it.muted}" }
+        }
+        container.sessions.controller.value?.let { c ->
+            for (cap in Cap.entries) c.activeChannel(cap)?.let { out["channel_${cap.name.lowercase()}"] = it.name }
+        }
+        return out
     }
 
     private fun report(): String = SystemReport.render(systemInfo(), System.currentTimeMillis(), container.log.lines())

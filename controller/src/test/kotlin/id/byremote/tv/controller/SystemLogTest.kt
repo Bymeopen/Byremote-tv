@@ -197,6 +197,15 @@ class LogCategoryAndStatsTest {
         assertEquals(9L, LogStats.percentile(listOf(9), 50)); assertEquals(9L, LogStats.percentile(listOf(9), 95))
     }
 
+    // Bagian tv_aktif: tampil bila ada, nilai disamarkan, dan tidak muncul bila kosong.
+    @Test fun reportListsTheActiveTvSummaryWhenPresent() {
+        val base = SystemInfo("1.0", "abc", 1, 34, "G", "P", "id", emptyMap(), true, true, true, emptyList(), emptyMap(), "x")
+        assertFalse(SystemReport.render(base, 1L, emptyList()).contains("tv_aktif:"))
+        val r = SystemReport.render(base.copy(tv = mapOf("tv_model" to "2K PA Smart TV", "tv_ip" to "192.168.10.188", "features_active" to "623")), 1L, emptyList())
+        assertTrue(r.contains("tv_aktif:") && r.contains("tv_model=2K PA Smart TV") && r.contains("features_active=623"))
+        assertFalse(r.contains("192.168.10.188"))
+    }
+
     @Test fun reportShowsSummaryEnvironmentAndMasksEnvironmentValues() {
         val info = SystemInfo("1.0", "abc", 1, 34, "G", "P", "id", emptyMap(), true, true, true, emptyList(), emptyMap(), "x", mapOf("jaringan" to "WIFI validated=true dns=192.168.1.1", "abi" to "arm64-v8a"))
         val r = SystemReport.render(info, 1L, listOf("1 INFO app_start", "2 WARN nsd_resolve_none"))

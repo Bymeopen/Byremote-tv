@@ -109,4 +109,14 @@ class AtvTvDriverTest {
         withTimeout(5_000) { d.health.first { it == Health.FAILED } }
         assertTrue(d.send(RemoteKey.HOME.command()) is CommandResult.Failed)
     }
+
+    // Tombol warna, pengaturan, stop: keycode Android yang dipakai remote TV siaran.
+    @Test fun colorSettingsAndStopKeysMapToTheirAndroidKeycodes() {
+        assertEquals(remote.Remotemessage.RemoteKeyCode.KEYCODE_PROG_RED, AtvKeyMap.codeFor(id.byremote.tv.controller.RemoteKey.RED))
+        assertEquals(remote.Remotemessage.RemoteKeyCode.KEYCODE_PROG_GREEN, AtvKeyMap.codeFor(id.byremote.tv.controller.RemoteKey.GREEN))
+        assertEquals(remote.Remotemessage.RemoteKeyCode.KEYCODE_PROG_YELLOW, AtvKeyMap.codeFor(id.byremote.tv.controller.RemoteKey.YELLOW))
+        assertEquals(remote.Remotemessage.RemoteKeyCode.KEYCODE_PROG_BLUE, AtvKeyMap.codeFor(id.byremote.tv.controller.RemoteKey.BLUE))
+        assertEquals(remote.Remotemessage.RemoteKeyCode.KEYCODE_SETTINGS, AtvKeyMap.codeFor(id.byremote.tv.controller.RemoteKey.SETTINGS))
+        assertEquals(remote.Remotemessage.RemoteKeyCode.KEYCODE_MEDIA_STOP, AtvKeyMap.codeFor(id.byremote.tv.controller.RemoteKey.STOP))
+    }
 }

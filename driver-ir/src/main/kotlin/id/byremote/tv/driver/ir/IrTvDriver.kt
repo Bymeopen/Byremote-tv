@@ -32,6 +32,9 @@ object IrKeyNames {
         put("guide", RemoteKey.GUIDE)
         for (n in listOf("input", "source", "tv_input")) put(n, RemoteKey.INPUT)
         for (n in listOf("info", "display")) put(n, RemoteKey.INFO)
+        put("red", RemoteKey.RED); put("green", RemoteKey.GREEN); put("yellow", RemoteKey.YELLOW); put("blue", RemoteKey.BLUE)
+        for (n in listOf("settings", "setup")) put(n, RemoteKey.SETTINGS)
+        put("stop", RemoteKey.STOP)
         RemoteKey.entries.filter { it.name.startsWith("DIGIT_") }.forEach { put(it.name.removePrefix("DIGIT_"), it) }
     }
 

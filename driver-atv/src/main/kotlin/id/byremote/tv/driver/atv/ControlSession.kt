@@ -196,6 +196,13 @@ class ControlSession(
             log?.log("atv_proto_error", mapOf("bytes" to frame.size), LogLevel.WARN) // isi frame tidak dicatat
             return // pesan tak dikenal diabaikan, aliran tetap sinkron karena panjang frame sudah benar
         }
+        log?.log("atv_rx", mapOf("kind" to rxKind(msg), "bytes" to frame.size), LogLevel.DEBUG)
+        if (msg.hasRemoteConfigure()) {
+            // Identitas dan kemampuan yang TV umumkan (vendor, model, versi layanan, bitmask fitur): bukan data pengguna.
+            val cfg = msg.remoteConfigure
+            log?.log("atv_tv_config", mapOf("vendor" to cfg.deviceInfo.vendor, "model" to cfg.deviceInfo.model, "service_version" to cfg.deviceInfo.appVersion,
+                "tv_features" to cfg.code1, "requested" to requestedFeatures, "active" to (requestedFeatures and cfg.code1)))
+        }
         val out = engine.onMessage(msg)
         mutableRemote.value = engine.state
         for (reply in out.replies) { conn.write(Framing.encode(reply.toByteArray())); txFrames.incrementAndGet() }
@@ -204,7 +211,8 @@ class ControlSession(
             // Hanya jenis peristiwa (dan boolean daya). Nama aplikasi yang sedang diputar dan teks tidak pernah dicatat: itu data pemakaian pengguna.
             when (event) {
                 RemoteEvent.Started -> log?.log("atv_ready", mapOf("ms" to (System.nanoTime() - openedAtNanos) / 1_000_000, "features_active" to engine.state.activeFeatures))
-                is RemoteEvent.PowerChanged -> log?.log("atv_event", mapOf("type" to "PowerChanged", "on" to event.isOn), LogLevel.DEBUG)
+                is RemoteEvent.PowerChanged -> log?.log("atv_tv_power", mapOf("on" to event.isOn))
+                is RemoteEvent.VolumeChanged -> log?.log("atv_tv_volume", mapOf("level" to event.volume.level, "max" to event.volume.max, "muted" to event.volume.muted))
                 RemoteEvent.TvError -> log?.log("atv_tv_error", level = LogLevel.WARN)
                 else -> log?.log("atv_event", mapOf("type" to event::class.simpleName), LogLevel.DEBUG)
             }
@@ -229,7 +237,11 @@ class ControlSession(
         }
     }
 
-    suspend fun pressKey(code: RemoteKeyCode): Boolean = send(RemoteCommands.key(code))
+    suspend fun pressKey(code: RemoteKeyCode): Boolean {
+        val ok = send(RemoteCommands.key(code))
+        log?.log("atv_tx", mapOf("kind" to "key", "button" to loggableKey(code), "ok" to ok), LogLevel.DEBUG) // digit disamarkan (bisa PIN)
+        return ok
+    }
 
     /**
      * Tekan-tahan (FR-NET-002): START_LONG, lalu [whileHeld] sampai tombol dilepas, lalu END_LONG.
@@ -307,6 +319,14 @@ class ControlSession(
         fun forApp(scope: CoroutineScope, log: DiagLog? = null): ControlSession = ControlSession(scope, enableVoice = true, enableIme = true, log = log)
 
         /** Nama tombol untuk log: digit disamarkan (urutan angka bisa berupa PIN kunci anak/pembelian). */
+        internal fun rxKind(m: RemoteMessage): String = when {
+            m.hasRemoteConfigure() -> "configure"; m.hasRemoteSetActive() -> "set_active"; m.hasRemotePingRequest() -> "ping"
+            m.hasRemoteImeKeyInject() -> "ime_inject"; m.hasRemoteImeBatchEdit() -> "ime_batch"; m.hasRemoteImeShowRequest() -> "ime_show"
+            m.hasRemoteSetVolumeLevel() -> "volume"; m.hasRemoteStart() -> "start"; m.hasRemoteVoiceBegin() -> "voice_begin"
+            m.hasRemoteVoicePayload() -> "voice_payload"; m.hasRemoteVoiceEnd() -> "voice_end"; m.hasRemoteError() -> "error"
+            else -> "other"
+        }
+
         internal fun loggableKey(code: RemoteKeyCode): String = if (code.name.matches(Regex("KEYCODE_[0-9]"))) "DIGIT" else code.name
 
         /** TV mengirim ping tiap ±5 detik; tanpa pesan 16 detik dianggap putus [Komunitas, library rujukan]. */
