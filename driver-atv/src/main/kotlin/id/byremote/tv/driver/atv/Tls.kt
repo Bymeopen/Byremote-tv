@@ -180,12 +180,14 @@ object TlsConnector {
         writeTimeoutMs: Long,
         log: DiagLog?,
         protocols: List<String>,
+        cipherSuites: List<String>? = null,
+        clientCert: Boolean = true,
     ): TvConnection = withContext(Dispatchers.IO) {
         val t0 = System.nanoTime()
         var phase = "connect"
         log?.log("tls_connect_start", mapOf("host" to address.hostAddress, "port" to port, "trust" to if (trust.isPinned) "pinned" else "first_use"), LogLevel.DEBUG)
         val ctx = SSLContext.getInstance("TLS")
-        ctx.init(arrayOf<KeyManager>(SingleIdentityKeyManager(identity)), arrayOf<TrustManager>(trust), null)
+        ctx.init(if (clientCert) arrayOf<KeyManager>(SingleIdentityKeyManager(identity)) else null, arrayOf<TrustManager>(trust), null)
         val raw = Socket()
         var socket: SSLSocket? = null
         try {
@@ -194,6 +196,7 @@ object TlsConnector {
             socket = ssl
             // Hanya TLS 1.2/1.3: jangan menegosiasi protokol lama pada koneksi yang membawa kunci klien.
             ssl.enabledProtocols = ssl.supportedProtocols.filter { it in protocols }.toTypedArray()
+            if (cipherSuites != null) ssl.enabledCipherSuites = ssl.supportedCipherSuites.filter { it in cipherSuites }.toTypedArray()
             ssl.soTimeout = CONNECT_TIMEOUT_MS
             phase = "handshake"
             val tHandshake = System.nanoTime()
@@ -209,6 +212,36 @@ object TlsConnector {
             val shown = unwrapIdentityChange(e)
             if (e !is kotlinx.coroutines.CancellationException) log?.log("tls_failed", mapOf("phase" to phase, "type" to shown::class.simpleName, "cause" to shown.cause?.let { it::class.simpleName }, "reason" to sslReason(shown), "msg" to sslMessage(shown), "protocols" to protocols.joinToString("+"), "ms" to (System.nanoTime() - t0) / 1_000_000), LogLevel.WARN)
             throw shown
+        }
+    }
+
+    /**
+     * Diagnosis jabat tangan: mencoba beberapa variasi klien terhadap satu TV dan mencatat hasil TIAP variasi (`tls_probe`),
+     * supaya penyebab penolakan terlihat dari satu kali uji: bawaan, hanya TLS 1.2, TLS 1.2 dengan daftar cipher sempit, dan
+     * tanpa sertifikat klien (membedakan penolakan ClientHello dari penolakan sertifikat). Sambungan langsung ditutup.
+     */
+    suspend fun diagnose(host: String, port: Int, identity: ClientIdentity, log: DiagLog) {
+        val address = LanAddress.parse(host) ?: return
+        val narrow = listOf("TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256", "TLS_ECDHE_RSA_WITH_AES_256_GCM_SHA384", "TLS_ECDHE_ECDSA_WITH_AES_128_GCM_SHA256", "TLS_RSA_WITH_AES_128_GCM_SHA256", "TLS_RSA_WITH_AES_128_CBC_SHA", "TLS_ECDHE_RSA_WITH_AES_128_CBC_SHA")
+        val variants = listOf(
+            Triple("default", ALLOWED_PROTOCOLS, true) to null,
+            Triple("tls12", listOf("TLSv1.2"), true) to null,
+            Triple("tls12_narrow_ciphers", listOf("TLSv1.2"), true) to narrow,
+            Triple("tls12_no_client_cert", listOf("TLSv1.2"), false) to null,
+            Triple("default_no_client_cert", ALLOWED_PROTOCOLS, false) to null,
+        )
+        for ((v, ciphers) in variants) {
+            val (name, protos, cert) = v
+            val t0 = System.nanoTime()
+            try {
+                open(address, port, identity, PinningTrustManager(null, allowFirstUse = true), 3_000, WRITE_TIMEOUT_MS, null, protos, ciphers, cert).use { c ->
+                    log.log("tls_probe", mapOf("variant" to name, "result" to "ok", "ms" to (System.nanoTime() - t0) / 1_000_000), LogLevel.INFO)
+                }
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (e: Throwable) {
+                log.log("tls_probe", mapOf("variant" to name, "result" to "fail", "type" to e::class.simpleName, "reason" to sslReason(e), "msg" to sslMessage(e), "ms" to (System.nanoTime() - t0) / 1_000_000), LogLevel.WARN)
+            }
         }
     }
 

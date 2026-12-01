@@ -32,6 +32,18 @@ class DiagLoggingTest {
     private fun run(block: suspend () -> Unit) = runBlocking(Dispatchers.Default) { withTimeout(30_000) { block() } }
     private fun lines(event: String) = log.lines().filter { it.split(' ').getOrNull(2) == event }
 
+    // Diagnosis jabat tangan: tiap variasi tercatat; varian dengan sertifikat klien berhasil, tanpa sertifikat ditolak (TV menuntutnya).
+    @Test fun handshakeDiagnosisLogsEveryVariant() {
+        run { TlsConnector.diagnose("127.0.0.1", tv.pairingPort, clientId, log) }
+        val probes = lines("tls_probe")
+        assertEquals(5, probes.size)
+        for (v in listOf("default", "tls12", "tls12_narrow_ciphers")) assertTrue(probes.any { it.contains("variant=$v") && it.contains("result=ok") }, v)
+        assertTrue(probes.any { it.contains("variant=tls12_no_client_cert") && it.contains("result=fail") })
+        // TLS 1.3 tanpa sertifikat: klien selesai lebih dulu dan penolakan server datang sesudahnya, jadi hasilnya boleh ok atau fail.
+        assertTrue(probes.any { it.contains("variant=default_no_client_cert") })
+        assertFalse(log.export().contains("127.0.0.1"))
+    }
+
     @Test fun pairingLogsPhasesAndOutcomeButNeverTheCode() {
         val outcome = run2 { PairingSession("Byremote TV", log).pair("127.0.0.1", clientId, tv.pairingPort) { tv.displayedCode } }
         assertTrue(outcome is PairingOutcome.Paired)

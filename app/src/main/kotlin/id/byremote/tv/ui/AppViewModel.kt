@@ -619,6 +619,14 @@ class AppViewModel(application: Application) : AndroidViewModel(application), Re
         val open = DIAG_PORTS.map { (port, _) -> async { port to TcpProbe.isOpen(ip, port) } }.awaitAll().filter { it.second }.map { it.first }
         mutablePorts.value = if (open.isEmpty()) "-" else DIAG_PORTS.filter { it.first in open }.joinToString(", ") { "${it.first} (${it.second})" }
         container.log.log("ip_probe_ports", mapOf("open" to open.joinToString(",").ifEmpty { "none" }), LogLevel.INFO)
+        if (TvPorts.PAIRING in open) {
+            // Beberapa variasi jabat tangan TLS ke TV ini, hasil tiap variasi masuk log (tls_probe). Kunci sementara dihapus lagi.
+            try {
+                val identity = withContext(Dispatchers.IO) { container.credentials.identityFor(DIAG_TV_ID) }
+                try { id.byremote.tv.driver.atv.TlsConnector.diagnose(ip, TvPorts.PAIRING, identity, container.log) }
+                finally { withContext(NonCancellable + Dispatchers.IO) { container.credentials.deleteAll(DIAG_TV_ID) } }
+            } catch (e: java.security.GeneralSecurityException) { container.log.log("tls_probe_keystore_failed", mapOf("type" to e::class.simpleName), LogLevel.WARN) }
+        }
         val r = RemoteServiceProbe.probe { TcpProbe.isOpen(ip, it) }
         mutableProbe.value = when (r) { ProbeResult.Reachable -> ProbeUi.REACHABLE; ProbeResult.SleepingViaWakePort -> ProbeUi.SLEEPING; ProbeResult.NoRemoteService -> ProbeUi.NO_REMOTE_SERVICE; ProbeResult.Unreachable -> ProbeUi.UNREACHABLE }
         if (r == ProbeResult.Reachable) { discoveredByName["manual:$ip"] = DiscoveredTv("manual:$ip", ip, ip, TvPorts.CONTROL, null); pickFound(FoundTv("manual:$ip", ip, maskHost(ip), false)) }
@@ -1123,6 +1131,8 @@ class AppViewModel(application: Application) : AndroidViewModel(application), Re
         const val BT_SCAN_MS = 15_000L
         const val BT_CONNECT_MS = 20_000L
         const val BT_STABLE_MS = 3_000L
+        /** ID TV sintetis untuk kunci sementara diagnosis TLS; tidak pernah dipakai TV sungguhan (ID Room positif). */
+        const val DIAG_TV_ID = -1L
         /** Port yang diperiksa pada alamat IP manual: kontrol dan pairing Remote v2, wake, ADB, Cast, protokol Remote lama. */
         val DIAG_PORTS = listOf(6466 to "kontrol v2", 6467 to "pairing v2", 6465 to "wake", 5555 to "ADB", 8009 to "Cast", 9551 to "Remote lama")
         const val HOLD_REPEAT_MS = 120L
