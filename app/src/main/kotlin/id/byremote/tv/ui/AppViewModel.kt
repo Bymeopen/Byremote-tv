@@ -296,7 +296,9 @@ class AppViewModel(application: Application) : AndroidViewModel(application), Re
 
     private suspend fun forget(id: Long) {
         val db = container.database
+        withContext(Dispatchers.IO) { // Keystore menyentuh disk: jangan di main thread (StrictMode)
         ForgetTv(container.credentials, object : TvStore { override suspend fun delete(tvId: Long) = db.tvs().delete(tvId) }, container.log).forget(id)
+        }
     }
 
     val pickerRooms: StateFlow<List<PickerRoom>> = flow {
@@ -648,7 +650,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application), Re
             val roomId = defaultRoomId()
             val tvId = container.database.tvs().insert(TvEntity(roomId = roomId, name = d.displayName, brand = "", os = "Android TV", lastIp = d.host, macWifi = null, macLan = null, mdnsId = d.instanceName.takeUnless { it.startsWith("manual:") }, certFingerprint = null))
             pendingTvId = tvId
-            val identity = try { container.credentials.identityFor(tvId) } catch (e: java.security.GeneralSecurityException) { container.log.log("keystore_failed"); abortPairing(tvId); return@launch }
+            val identity = try { withContext(Dispatchers.IO) { container.credentials.identityFor(tvId) } } catch (e: java.security.GeneralSecurityException) { container.log.log("keystore_failed"); abortPairing(tvId); return@launch }
             val outcome = PairingSession("Byremote TV", container.log).pair(d.host, identity) { rejection ->
                 rejection?.let { pairingModel.onRejected(it); publishPairing() }
                 val deferred = CompletableDeferred<String?>().also { codeRequest = it }

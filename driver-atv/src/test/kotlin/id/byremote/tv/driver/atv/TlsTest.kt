@@ -89,4 +89,23 @@ class TlsTest {
         assertTrue((System.nanoTime() - t0) / 1_000_000 < 1_000)
         ServerSocket(0, 1, java.net.InetAddress.getByName("127.0.0.1")).use { assertEquals(true, TcpProbe.isOpen("127.0.0.1", it.localPort)) } // kontrol positif
     }
+
+    // Jabat tangan ditolak TV: diulang SEKALI dengan TLS 1.2 saja (dua sambungan masuk), lalu gagal dengan jelas.
+    @Test fun handshakeRejectionIsRetriedOnceWithTls12() {
+        val accepts = java.util.concurrent.atomic.AtomicInteger()
+        val server = ServerSocket(0, 5, java.net.InetAddress.getByName("127.0.0.1"))
+        val t = Thread { while (!server.isClosed) { try { server.accept().close(); accepts.incrementAndGet() } catch (_: IOException) { return@Thread } } }.apply { isDaemon = true; start() }
+        try {
+            assertFailsWith<IOException> {
+                runBlocking { TlsConnector.connect("127.0.0.1", server.localPort, TestPki.identity("c"), PinningTrustManager(null, allowFirstUse = true), 2_000) }
+            }
+            assertEquals(2, accepts.get())
+        } finally { server.close(); t.join(1_000) }
+    }
+
+    @Test fun sslReasonKeepsOnlyTheUppercaseToken() {
+        val e = javax.net.ssl.SSLHandshakeException("x").apply { initCause(javax.net.ssl.SSLProtocolException("ssl=0x7f: error:100000f0:SSL routines:OPENSSL_internal:SSLV3_ALERT_HANDSHAKE_FAILURE (external/boringssl:1)")) }
+        assertEquals("SSLV3_ALERT_HANDSHAKE_FAILURE", TlsConnector.sslReason(e))
+        assertEquals("unknown", TlsConnector.sslReason(IOException("192.168.1.5 gagal")))
+    }
 }

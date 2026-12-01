@@ -159,7 +159,16 @@ object TlsConnector {
     ): TvConnection {
         // Izin INTERNET hanya untuk soket ke TV di LAN: alamat publik/nama host tidak pernah disambung (pemeriksaan di satu pintu keluar).
         val address = LanAddress.parse(host) ?: run { log?.log("tls_rejected_non_lan", mapOf("port" to port), LogLevel.WARN); throw java.io.IOException("alamat bukan jaringan lokal") }
-        return open(address, port, identity, trust, readTimeoutMs, writeTimeoutMs, log)
+        return try {
+            open(address, port, identity, trust, readTimeoutMs, writeTimeoutMs, log, ALLOWED_PROTOCOLS)
+        } catch (e: javax.net.ssl.SSLHandshakeException) {
+            // Jabat tangan ditolak TV (TLS 1.3 gagal pada sebagian firmware): ulangi SEKALI hanya dengan TLS 1.2, yang lebih
+            // luas diterima dan tidak memakai tanda tangan RSA-PSS untuk sertifikat klien.
+            val inner = unwrapIdentityChange(e)
+            if (inner is TvIdentityChangedException) throw inner
+            log?.log("tls_retry_tls12", mapOf("reason" to sslReason(e)), LogLevel.WARN)
+            open(address, port, identity, trust, readTimeoutMs, writeTimeoutMs, log, listOf("TLSv1.2"))
+        }
     }
 
     private suspend fun open(
@@ -170,6 +179,7 @@ object TlsConnector {
         readTimeoutMs: Int,
         writeTimeoutMs: Long,
         log: DiagLog?,
+        protocols: List<String>,
     ): TvConnection = withContext(Dispatchers.IO) {
         val t0 = System.nanoTime()
         var phase = "connect"
@@ -183,7 +193,7 @@ object TlsConnector {
             val ssl = ctx.socketFactory.createSocket(raw, address.hostAddress?.substringBefore('%'), port, true) as SSLSocket
             socket = ssl
             // Hanya TLS 1.2/1.3: jangan menegosiasi protokol lama pada koneksi yang membawa kunci klien.
-            ssl.enabledProtocols = ssl.supportedProtocols.filter { it in ALLOWED_PROTOCOLS }.toTypedArray()
+            ssl.enabledProtocols = ssl.supportedProtocols.filter { it in protocols }.toTypedArray()
             ssl.soTimeout = CONNECT_TIMEOUT_MS
             phase = "handshake"
             val tHandshake = System.nanoTime()
@@ -197,10 +207,26 @@ object TlsConnector {
             try { socket?.close() } catch (_: IOException) { /* sudah rusak */ }
             try { raw.close() } catch (_: IOException) { /* sudah rusak */ }
             val shown = unwrapIdentityChange(e)
-            if (e !is kotlinx.coroutines.CancellationException) log?.log("tls_failed", mapOf("phase" to phase, "type" to shown::class.simpleName, "cause" to shown.cause?.let { it::class.simpleName }, "ms" to (System.nanoTime() - t0) / 1_000_000), LogLevel.WARN)
+            if (e !is kotlinx.coroutines.CancellationException) log?.log("tls_failed", mapOf("phase" to phase, "type" to shown::class.simpleName, "cause" to shown.cause?.let { it::class.simpleName }, "reason" to sslReason(shown), "protocols" to protocols.joinToString("+"), "ms" to (System.nanoTime() - t0) / 1_000_000), LogLevel.WARN)
             throw shown
         }
     }
+
+    /**
+     * Alasan penolakan dari BoringSSL/Conscrypt (mis. SSLV3_ALERT_HANDSHAKE_FAILURE, TLSV1_ALERT_PROTOCOL_VERSION): hanya token
+     * huruf besar; pesan mentah bisa memuat alamat atau pointer dan tidak dicatat.
+     */
+    internal fun sslReason(e: Throwable): String {
+        var c: Throwable? = e
+        while (c != null) {
+            val m = c.message
+            if (m != null) SSL_REASON.find(m)?.let { return it.groupValues[1] }
+            c = c.cause
+        }
+        return "unknown"
+    }
+
+    private val SSL_REASON = Regex("SSL routines:(?:OPENSSL_internal:)?([A-Z0-9_]{4,60})")
 
     private fun unwrapIdentityChange(e: Throwable): Throwable {
         var cause: Throwable? = e
