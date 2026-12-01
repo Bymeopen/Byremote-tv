@@ -3,6 +3,13 @@ Format mengikuti Keep a Changelog; versi mengikuti SemVer.
 
 ## [Belum dirilis]
 ### Ditambahkan
+- Jaringan: soket TV diikat ke Wi-Fi, `TCP_NODELAY`, keepalive 4/2/3 dtk, log `net_bind`/`net_tune`/`atv_target`, errno pada `tls_failed` (ADR 0014; efek di TV nyata belum terbukti).
+- Sambung ulang dengan batas jeda 4 dtk saat layar terlihat dan `nudge` saat Wi-Fi aktif atau aplikasi dibuka; deteksi TV diam 10 dtk, sebelumnya 16 (ADR 0016).
+- Uji koneksi dengan kesimpulan (sehat, lambat, putus-putus, TV diam, layanan mati, TV tidak ditemukan, subnet beda) dan log `conn_diag`.
+- Pengaturan Bluetooth `btCompat`, `btSubclass`, `btHostConnect` dan pengaturan suara `voicePhone` (ADR 0015; belum terbukti memperbaiki di TV nyata).
+- Suara: pesan 20 KiB, ekor hening, berhenti otomatis saat TV selesai, kunci mikrofon untuk ketukan singkat, statistik audio di `atv_voice_end`.
+- Antrean tombol serial (umur maks. 1,5 dtk), kisi PIN (`PinGrid`), panel Angka tidak loncat ke tab Ketik.
+- Skema tautan berbahaya pada pintasan aplikasi diblokir; log `hid_cb_*`, `stt_event`, `voice_chunk`, `key_stale`, `queued_ms`/`total_ms`.
 - Verifikasi checksum dependensi Gradle (`gradle/verification-metadata.xml`), Dependabot, dan token CI read-only (riset standar global R06/R07).
 - Log alasan proses sebelumnya berakhir (`process_exit`, ApplicationExitInfo) untuk mendiagnosis penghemat baterai OEM dan crash tanpa SDK pihak ketiga.
 - Penjelasan mikrofon sebelum dialog izin sistem pada perintah suara.

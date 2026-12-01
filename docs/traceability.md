@@ -85,3 +85,16 @@ Status: `JVM` = lulus tes unit JVM · `MOCK` = lulus tes terhadap mock · `DEV` 
 |---|---|---|---|
 | UXR-101..114 | `controller/.../ui/DesignTokens.kt`, `app/.../ui/theme/Theme.kt`, `ui/components/{Components,Tactile,Dpad}.kt` | `TactileTokensTest`, `DesignTokensTest`, `RemoteScreenTest`, `UxPolishTest` | JVM/Robolectric; perangkat: DEV |
 | UXR-120..136 | `DiscoveryPermissions`, `HealthChecks`, `OnboardingModel.stepOf`, `EnvDedup`, layar Onboarding/Secondary/Log/Shortcuts | `DiscoveryPermissionsTest`, `HealthVisibleTest`, `OnboardingStepTest`, `EnvDedupTest`, `UxPolishTest`, `SecondaryScreensTest` | JVM/Robolectric; 127 sebagian (ADR 0010) |
+
+## Pembaruan jaringan, suara, dan HID (ADR 0014-0016)
+
+| ID | Modul/berkas | Tes | Status |
+|---|---|---|---|
+| FR-NET-007 (ikat Wi-Fi, keepalive) | app `WifiBinding`; driver-atv `TlsConnector.socketBinder` | `WifiBindingTest` (hanya `sameSubnetV4`), `TlsTest` (errno) | JVM; `bindSocket` dan opsi soket DEV |
+| FR-NET-007 (deteksi diam 10 dtk) | driver-atv `ControlSession.IDLE_TIMEOUT_MS` | tidak ada tes khusus yang ditemukan untuk nilai 10 dtk | konstanta saja; putus palsu di TV nyata DEV |
+| FR-NET-006/007 (`maxWaitMs`, `nudge`) | driver-atv `Reconnector`; app `TvSessionManager`, `AppContainer` | `ReconnectTest.maxWaitCapsTheBackoffWhileTheScreenIsVisible`, `nudgeCutsTheCurrentWaitShort` | JVM (waktu virtual); pemicu `nudgeReconnect` tanpa tes (glue), DEV |
+| Uji koneksi (kesimpulan) | controller `ConnectionDiagnosis`; app `AppViewModel.testConnection` | `ConnectionDiagnosisTest` | JVM; pengukuran di jaringan nyata DEV |
+| FR-VOI-004 (suara) | app `AppViewModel.streamToTv`, `startSpeechToText` | tidak ada tes khusus yang dicatat di sini | DEV; audio, ekor hening, kunci mikrofon belum terbukti di TV |
+| FR-KBD-004 (antrean tombol, kisi PIN) | controller `PinGrid`; app `AppViewModel.pressQueue`, `pressGrid`, `KeyboardSheet` | `PinGridTest` | JVM untuk perencana; antrean dan panel Angka tanpa tes yang diverifikasi, DEV |
+| FR-BT-009 (opsi HID) | controller `SettingsModel`; app `HidPlatformAdapter`, `SettingsStore` | `SettingsStoreTest` (simpan/muat `btSubclass`, `voicePhone`) | JVM; efek di TV DEV |
+| Skema tautan berbahaya diblokir | controller `AppShortcuts.BLOCKED_SCHEMES` | `UiModelsTest` (kasus javascript, intent, file, content, data) | JVM |

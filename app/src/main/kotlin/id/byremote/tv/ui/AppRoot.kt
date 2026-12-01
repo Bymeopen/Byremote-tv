@@ -158,7 +158,9 @@ private fun Routes(vm: AppViewModel, screen: Screen, canGoBack: Boolean) {
         Screen.BluetoothGuide -> {
             val problem by vm.hidProblem.collectAsState()
             // HP didaftarkan sebagai remote HID selama panduan terbuka, supaya TV yang memasangkan langsung terhubung.
-            androidx.compose.runtime.DisposableEffect(Unit) { vm.startBluetoothPairing(); vm.btRefresh(); onDispose { vm.stopBluetoothPairing() } }
+            val activity = androidx.compose.ui.platform.LocalContext.current.findActivity()
+            // Rotasi layar membongkar komposisi tanpa mengakhiri panduan: jangan membatalkan pemilihan/pairing yang sedang berjalan.
+            androidx.compose.runtime.DisposableEffect(Unit) { vm.startBluetoothPairing(); vm.btRefresh(); onDispose { if (activity?.isChangingConfigurations != true) vm.stopBluetoothPairing() } }
             val picker by vm.btPicker.collectAsState()
             BluetoothGuideScreen(problem, vm::requestDiscoverable, vm::grantBluetooth, vm::connectBluetooth, onBack = { vm.goBack() }, step = vm.stepOf(OnboardingStep.BLUETOOTH_GUIDE), onPickOther = vm::backToKind, picker = picker, onScan = vm::btScan, onPick = vm::btPick, onBtSettings = vm::btOpenSettings)
         }
@@ -202,3 +204,10 @@ private fun Routes(vm: AppViewModel, screen: Screen, canGoBack: Boolean) {
 
 /** Kunci transisi: layar + kedalaman tumpukan (kedalaman menentukan arah geser). */
 private data class ScreenKey(val depth: Int, val screen: Screen)
+
+/** Activity di balik konteks Compose (konteks bisa dibungkus ContextWrapper); null bila tidak ada. */
+private tailrec fun android.content.Context.findActivity(): android.app.Activity? = when (this) {
+    is android.app.Activity -> this
+    is android.content.ContextWrapper -> baseContext.findActivity()
+    else -> null
+}

@@ -986,7 +986,10 @@ class AppViewModel(application: Application) : AndroidViewModel(application), Re
 
     /** Dipanggil saat panduan terbuka: perangkat yang sudah dipasangkan langsung tampil; pencarian menyusul bila diizinkan. */
     fun btRefresh() {
-        mutableBtPicker.value = BtPickerUi(devices = BtPicker.arrange(container.btDevices.bonded()), needsScanPermission = container.btDevices.scanSupported() && !container.btDevices.canScan(), scanAvailable = container.btDevices.scanSupported())
+        val old = mutableBtPicker.value
+        val busy = btPickJob?.isActive == true // pemilihan yang berjalan (mis. setelah rotasi layar) tidak boleh kehilangan statusnya
+        mutableBtPicker.value = BtPickerUi(devices = BtPicker.arrange(container.btDevices.bonded()), needsScanPermission = container.btDevices.scanSupported() && !container.btDevices.canScan(), scanAvailable = container.btDevices.scanSupported(),
+            busyAddress = if (busy) old.busyAddress else null, waitingForTv = busy && old.waitingForTv, error = if (busy) old.error else null)
     }
 
     /** Membuka Pengaturan Bluetooth sistem: tempat "Lepas pemasangan" untuk pairing lama yang rusak. */

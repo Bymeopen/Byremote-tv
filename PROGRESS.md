@@ -89,3 +89,7 @@ Build **debug**: `versionName = "0.0.1"` tetap; `versionCode` dibaca dari `app/d
 
 ## Penerapan riset standar global (28 November 2026)
 Sumber: `reports/Standar global aplikasi remote TV.md`. Diterapkan di sini: R22 (tidak ada `security-crypto`, terverifikasi), keputusan tertulis targetSdk 36 (ADR 0011, bagian R01), `permissions: contents: read` di CI dan Dependabot (R07/R06 sebagian), `SHA256SUMS` pada `dist-debug.sh` (R17 sebagian). Ditunda karena butuh pemilik/perangkat/akun: R02 (keystore rilis dan pendaftaran developer), R03 (Play Console), R10 (tes perangkat nyata), R16 (baseline profile di perangkat nyata), R21 (F-Droid). Keputusan pemilik tetap berlaku: pop up 1 detik (bertentangan dengan WCAG 2.2.1 untuk pesan galat/aksi; sudah diperpanjang oleh pengaturan waktu aksesibilitas sistem).
+
+## Pembaruan jaringan, suara, dan HID (Desember 2026)
+- Kode: lihat ADR 0014 (soket diikat Wi-Fi, keepalive), 0015 (opsi HID A/B), 0016 (deteksi diam 10 dtk). Dasarnya log dari uji TV Polytron yang dibawa pemilik; berkas log tidak ada di repositori.
+- BELUM TERBUKTI di TV nyata: pengikatan Wi-Fi mengurangi `EHOSTUNREACH`; keepalive memperpendek putus; salah satu opsi HID menahan sambungan; suara menghasilkan teks di TV; kisi PIN cocok dengan aplikasi TV selain foto Polytron. Pengujian di sini hanya JVM/Robolectric; tidak ada gradle yang dijalankan saat dokumen ini diperbarui.

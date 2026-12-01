@@ -144,7 +144,8 @@ class TvConnection internal constructor(
 
 object TlsConnector {
     const val CONNECT_TIMEOUT_MS: Int = 5_000
-    const val WRITE_TIMEOUT_MS: Long = 5_000
+    /** Sama dengan batas waktu perintah (3 dtk): tulis macet lebih lama dari itu menahan kunci tulis sehingga tombol berikutnya ikut kena batas waktu dan saluran ditandai gagal. */
+    const val WRITE_TIMEOUT_MS: Long = 3_000
     private val ALLOWED_PROTOCOLS = listOf("TLSv1.3", "TLSv1.2")
 
     /** @throws TvIdentityChangedException bila sertifikat tidak cocok dengan pin. */

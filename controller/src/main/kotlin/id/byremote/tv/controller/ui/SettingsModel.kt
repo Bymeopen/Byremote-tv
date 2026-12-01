@@ -22,7 +22,7 @@ data class Settings(
     val highContrast: Boolean = false,
     /** Merekam peristiwa tingkat DEBUG (tiap tombol, tiap perintah) di log lokal; MATI default. */
     val verboseLog: Boolean = false,
-    /** Bluetooth: true = konfigurasi seperti aplikasi remote Bluetooth yang terbukti jalan (subclass tak terkategori, QoS, tanpa balasan GET/SET report); false = lengkap (COMBO + balasan). */
+    /** Bluetooth: true = QoS best-effort, deskripsi SDP umum, dan tidak membalas GET/SET report (seperti aplikasi remote Bluetooth pembanding); false = lengkap dengan balasan. Subclass HID diatur terpisah oleh [btSubclass]. */
     val btCompat: Boolean = true,
     /** Suara: true = ucapan diubah jadi teks di HP lalu dikirim sebagai ketikan; false = audio dialirkan ke asisten TV (di TV uji, asisten terbuka tetapi tidak menghasilkan teks). */
     val voicePhone: Boolean = false,
