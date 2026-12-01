@@ -323,7 +323,7 @@ class AppShortcutsTest {
         assertEquals(ShortcutError.LINK_INVALID, v("A", "https://" + "a".repeat(AppShortcuts.MAX_LINK)))
         assertEquals(ShortcutError.DUPLICATE_NAME, v("youtube", "https://a.b"))
         assertNull(v("YouTube", "https://a.b", e = 0)) // menyunting dirinya sendiri bukan duplikat
-        assertNull(v("App", "market://details?id=x")); assertNull(v("App", "intent://x"))
+        assertNull(v("App", "market://details?id=x")); assertEquals(ShortcutError.LINK_INVALID, v("App", "intent://x")) // sengaja ditolak: bisa memulai aktivitas sembarang di TV
     }
 
     @Test fun tooManyOnlyBlocksAdditionsNotEdits() {
