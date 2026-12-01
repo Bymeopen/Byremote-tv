@@ -192,7 +192,7 @@ class ControlSession(
             throw e
         } catch (e: SocketTimeoutException) {
             log?.log("atv_idle_timeout", mapOf("after_ms" to IDLE_TIMEOUT_MS), LogLevel.WARN)
-            close(CloseCause.IDLE_TIMEOUT) // TV mengirim ping tiap ±5 detik; diam 16 detik berarti mati
+            close(CloseCause.IDLE_TIMEOUT) // TV mengirim ping tiap ±5 detik (p90 5,2 dtk di log nyata); diam 10 detik = satu ping terlewat + jeda, anggap mati
         } catch (e: IOException) {
             log?.log("atv_read_failed", mapOf("type" to e::class.simpleName), LogLevel.WARN)
             close(CloseCause.IO_ERROR)
@@ -373,8 +373,12 @@ class ControlSession(
 
         internal fun loggableKey(code: RemoteKeyCode): String = if (code.name.matches(Regex("KEYCODE_[0-9]"))) "DIGIT" else code.name
 
-        /** TV mengirim ping tiap ±5 detik; tanpa pesan 16 detik dianggap putus [Komunitas, library rujukan]. */
-        const val IDLE_TIMEOUT_MS: Int = 16_000
+        /**
+         * TV mengirim ping tiap ±5 detik. Dulu 16 detik [Komunitas, library rujukan]; log nyata (73 menit, 10 putus) menunjukkan tiap putus
+         * didahului 16 detik sunyi saat tombol terkirim ke sambungan mati. 10 detik = satu ping terlewat dengan sisa jeda; salah deteksi hanya
+         * memicu sambung ulang ±1-3 detik.
+         */
+        const val IDLE_TIMEOUT_MS: Int = 10_000
         const val START_TIMEOUT_MS: Long = 5_000
         const val VOICE_BEGIN_TIMEOUT_MS: Long = 2_000
         private const val READ_BUFFER_BYTES = 16 * 1024
