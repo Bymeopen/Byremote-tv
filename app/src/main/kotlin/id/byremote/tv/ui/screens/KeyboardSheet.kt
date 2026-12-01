@@ -108,7 +108,8 @@ fun KeyboardSheet(
     // TV meminta papan ketik (FR-KBD-003): buka tab Keyboard, fokuskan kolom, lalu tampilkan keyboard HP. Kolom baru terpasang setelah panel naik, jadi tunggu sebentar.
     val firstTick = remember { positionTick } // nilai lama saat layar dibuka bukan permintaan baru: jangan memunculkan keyboard tiap kembali ke Remote
     androidx.compose.runtime.LaunchedEffect(positionTick) {
-        if (positionTick != firstTick) {
+        // Saat mengisi angka (PIN/kata sandi) TV mengirim permintaan papan ketik setelah SETIAP angka: tetap di tab Angka dan jangan memunculkan keyboard HP.
+        if (positionTick != firstTick && tab != SheetTab.NUMBERS.ordinal) {
             tab = SheetTab.KEYBOARD.ordinal
             kotlinx.coroutines.delay(FOCUS_DELAY_MS)
             try { focus.requestFocus(); keyboard?.show() } catch (_: IllegalStateException) { /* kolom nonaktif atau belum terpasang: tidak ada yang difokuskan */ }

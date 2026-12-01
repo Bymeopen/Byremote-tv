@@ -213,6 +213,17 @@ class RemoteScreenTest {
         rule.onNodeWithContentDescription(str(R.string.cd_digit, "5")).assertExists()
     }
 
+    // Regresi (log nyata): TV mengirim ime_show setelah tiap angka PIN; panel loncat ke tab Ketik di tengah pengisian.
+    @Test fun anImeRequestWhileOnTheNumbersTabDoesNotJumpToTheKeyboardTab() {
+        val tick = androidx.compose.runtime.mutableIntStateOf(0)
+        val sheet = KeyboardSheetModel(SheetPosition.EXPANDED)
+        rule.setContent { Themed(Settings()) { RemoteScreen("Ruang Tamu", allUp, Settings(), NavMode.DPAD, false, tick.intValue, actions, sheetModel = sheet) } }
+        rule.onNodeWithContentDescription(str(R.string.tab_numbers)).performClick()
+        rule.waitForIdle()
+        repeat(3) { tick.intValue++; rule.waitForIdle() }
+        rule.onNodeWithContentDescription(str(R.string.cd_digit, "5")).assertExists()
+    }
+
     // UXR-105 (kriteria disesuaikan dengan hasil ukur): cincin 300-320 dp, tombol remote punya area sentuh >= 48 dp walau gambarnya 44 dp.
     @Test fun remoteGeometryKeepsTheRingWithin320dpAndKeysAtLeast48dpTall() {
         show(allUp)
