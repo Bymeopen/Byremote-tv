@@ -69,10 +69,19 @@ class VoiceSession internal constructor(private val owner: ControlSession, val i
     private val ended = AtomicBoolean(false)
 
     /** false setelah [end] atau bila sesi putus; tidak mengirim apa pun pada sesi yang sudah berakhir. */
-    suspend fun sendPcm(pcm: ByteArray): Boolean = !ended.get() && RemoteCommands.voiceChunks(pcm, id).all { owner.send(it) }
+    suspend fun sendPcm(pcm: ByteArray): Boolean {
+        if (ended.get()) return false
+        // Statistik untuk log: bukti audio benar-benar terkirim dan tidak senyap (puncak 0 = mikrofon HP memberi nol).
+        var i = 0
+        while (i + 1 < pcm.size) { val v = Math.abs(((pcm[i + 1].toInt() shl 8) or (pcm[i].toInt() and 0xFF)).toShort().toInt()); if (v > peak) peak = v; i += 2 }
+        val ok = RemoteCommands.voiceChunks(pcm, id).all { owner.send(it) }
+        bytes += pcm.size; if (ok) chunks++ else failed++
+        return ok
+    }
+    private var bytes = 0L; private var chunks = 0; private var failed = 0; private var peak = 0
 
     /** Idempoten: `voice_end` terkirim sekali dan slot suara hanya dilepas bila sesi ini yang aktif. */
-    suspend fun end() { if (ended.compareAndSet(false, true)) owner.endVoice(id) }
+    suspend fun end() { if (ended.compareAndSet(false, true)) owner.endVoice(id, bytes, chunks, failed, peak) }
 }
 
 /**
@@ -334,9 +343,9 @@ class ControlSession(
         return VoiceStart.Started(VoiceSession(this, began.sessionId))
     }
 
-    internal suspend fun endVoice(id: Int) {
+    internal suspend fun endVoice(id: Int, bytes: Long = 0, chunks: Int = 0, failed: Int = 0, peak: Int = 0) {
         send(RemoteCommands.voiceEnd(id))
-        log?.log("atv_voice_end", mapOf("id" to id))
+        log?.log("atv_voice_end", mapOf("id" to id, "bytes" to bytes, "chunks" to chunks, "failed" to failed, "peak" to peak))
         if (activeVoiceId == id) { activeVoiceId = null; voiceActive.set(false) }
     }
 

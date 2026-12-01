@@ -23,6 +23,7 @@ object AppShortcuts {
         AppShortcut("Disney+ Hotstar", "https://www.disneyplus.com"),
         AppShortcut("Vidio", "https://www.vidio.com"),
         AppShortcut("Spotify", "spotify://"),
+        AppShortcut("Play Store", "https://play.google.com/store/apps"),
     )
 
     /** Tautan cadangan per aplikasi (urut dicoba bila TV menolak yang pertama). Hanya format yang disebut sumber. */
@@ -32,6 +33,8 @@ object AppShortcuts {
         "Prime Video" to listOf("https://app.primevideo.com"),
         "Disney+ Hotstar" to listOf("https://www.disneyplus.com", "hotstar://"),
         "Spotify" to listOf("spotify://"),
+        // Belum terbukti di TV mana pun: https dulu (layanan TV bisa menyerahkannya ke Play Store), lalu skema market (market://launch?id= untuk aplikasi lain ditolak TV).
+        "Play Store" to listOf("https://play.google.com/store/apps", "market://details?id=com.android.vending", "market://launch?id=com.android.vending"),
     )
 
     /** Tautan berikutnya setelah [link] ditolak (melingkar), atau null bila tidak ada alternatif lain. */
@@ -96,6 +99,9 @@ object AppShortcuts {
             val (n, l) = parts
             if (validate(out, null, n, l) == null && out.size < MAX_ITEMS) out += AppShortcut(n.trim(), l.trim())
         }
-        return out.map { s -> if (LEGACY[s.name]?.contains(s.link) == true) DEFAULTS.first { it.name == s.name } else s }
+        val migrated = out.map { s -> if (LEGACY[s.name]?.contains(s.link) == true) DEFAULTS.first { it.name == s.name } else s }
+        // Daftar bawaan lama (6 aplikasi, tak diubah pengguna) mendapat Play Store; daftar yang sudah disunting dibiarkan.
+        val store = DEFAULTS.last()
+        return if (migrated == DEFAULTS.dropLast(1) && migrated.none { it.name == store.name }) migrated + store else migrated
     }
 }

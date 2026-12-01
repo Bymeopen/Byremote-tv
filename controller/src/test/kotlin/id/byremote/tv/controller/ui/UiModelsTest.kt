@@ -419,6 +419,13 @@ class ForgetFlowTest {
 }
 
 class AppShortcutsMigrationTest {
+    @Test fun untouchedOldDefaultsGainPlayStoreButCustomListsDoNot() {
+        val old = AppShortcuts.DEFAULTS.dropLast(1)
+        assertEquals(AppShortcuts.DEFAULTS, AppShortcuts.decode(AppShortcuts.encode(old)))
+        val custom = listOf(AppShortcut("A", "https://a.example"))
+        assertEquals(custom, AppShortcuts.decode(AppShortcuts.encode(custom)))
+    }
+
     // Bawaan lama (alamat web v21 dan market:// v22-23) tidak dibuka sebagai aplikasi; tersimpan di HP pengguna lama harus pindah.
     @Test fun legacyDefaultsFromBothOldVersionsAreMigratedAndCustomOnesAreKept() {
         val stored = AppShortcuts.encode(listOf(
