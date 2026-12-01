@@ -797,7 +797,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application), Re
 
     /** Dipanggil saat panduan terbuka: perangkat yang sudah dipasangkan langsung tampil; pencarian menyusul bila diizinkan. */
     fun btRefresh() {
-        mutableBtPicker.value = BtPickerUi(devices = BtPicker.arrange(container.btDevices.bonded()), needsScanPermission = container.btDevices.scanSupported() && !container.btDevices.canScan())
+        mutableBtPicker.value = BtPickerUi(devices = BtPicker.arrange(container.btDevices.bonded()), needsScanPermission = container.btDevices.scanSupported() && !container.btDevices.canScan(), scanAvailable = container.btDevices.scanSupported())
     }
 
     fun btScan() {

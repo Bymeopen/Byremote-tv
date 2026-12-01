@@ -299,6 +299,7 @@
     <string name="bt_pair_failed">Pairing gagal. Pastikan TV dalam mode tambah aksesori, lalu coba lagi</string>
     <string name="bt_connect_failed">Sudah dipasangkan, tetapi TV tidak menerima HP sebagai remote. Coba lagi, atau pakai Wi-Fi</string>
     <string name="bt_scan_permission">Pencarian butuh izin Bluetooth (perangkat sekitar). Ketuk Cari untuk memberi izin</string>
+    <string name="bt_scan_unavailable">Pencarian perangkat butuh Android 12 atau lebih baru. Pasangkan TV lewat Pengaturan Bluetooth HP, lalu pilih di daftar ini</string>
     <string name="log_cleared">Log dihapus</string>
     <string name="log_save">Simpan ke berkas</string>
     <string name="log_saved">Log disimpan ke berkas</string>

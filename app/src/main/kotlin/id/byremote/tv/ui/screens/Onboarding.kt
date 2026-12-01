@@ -338,9 +338,10 @@ private fun BtDevicePicker(ui: id.byremote.tv.controller.ui.BtPickerUi, onScan: 
     Hint(stringResource(R.string.bt_pick_hint))
     ui.error?.let { Hint(stringResource(if (it == id.byremote.tv.controller.ui.BtPickError.PAIR_FAILED) R.string.bt_pair_failed else R.string.bt_connect_failed), error = true) }
     if (ui.needsScanPermission) Hint(stringResource(R.string.bt_scan_permission))
-    PrimaryAction(stringResource(if (ui.scanning) R.string.bt_scanning else R.string.bt_scan), onScan, Modifier.fillMaxWidth(), enabled = !ui.scanning && ui.busyAddress == null)
+    if (ui.scanAvailable) PrimaryAction(stringResource(if (ui.scanning) R.string.bt_scanning else R.string.bt_scan), onScan, Modifier.fillMaxWidth(), enabled = !ui.scanning && ui.busyAddress == null)
+    else Hint(stringResource(R.string.bt_scan_unavailable))
     if (ui.busyAddress != null) Hint(stringResource(R.string.bt_pairing_busy))
-    if (ui.devices.isEmpty()) Hint(stringResource(R.string.bt_no_devices))
+    if (ui.devices.isEmpty() && ui.scanAvailable) Hint(stringResource(R.string.bt_no_devices))
     GroupCard {
         for (d in ui.devices) {
             val title = d.name ?: stringResource(R.string.bt_unnamed, id.byremote.tv.controller.ui.BtPicker.shortAddress(d.address))

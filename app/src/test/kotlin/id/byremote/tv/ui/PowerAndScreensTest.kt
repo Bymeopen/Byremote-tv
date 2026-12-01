@@ -423,6 +423,14 @@ class SecondaryScreensTest {
         rule.onNodeWithText(str(R.string.bt_pairing_busy)).assertExists()
     }
 
+    // Android 11 ke bawah: tombol Cari tidak ditawarkan (tidak ada tombol mati tanpa umpan balik); diganti petunjuk.
+    @Test fun bluetoothGuideHidesSearchWhereItIsUnavailable() {
+        val ui = id.byremote.tv.controller.ui.BtPickerUi(scanAvailable = false)
+        rule.setContent { Themed { BluetoothGuideScreen(null, {}, {}, {}, {}, picker = ui) } }
+        rule.onNodeWithText(str(R.string.bt_scan)).assertDoesNotExist()
+        rule.onNodeWithText(str(R.string.bt_scan_unavailable)).assertExists()
+    }
+
     @Test fun bluetoothGuideShowsAPairingFailure() {
         val ui = id.byremote.tv.controller.ui.BtPickerUi(error = id.byremote.tv.controller.ui.BtPickError.PAIR_FAILED)
         rule.setContent { Themed { BluetoothGuideScreen(null, {}, {}, {}, {}, picker = ui) } }

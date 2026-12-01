@@ -299,6 +299,7 @@
     <string name="bt_pair_failed">Pairing failed. Make sure the TV is in add-accessory mode, then try again</string>
     <string name="bt_connect_failed">Paired, but the TV did not accept the phone as a remote. Try again, or use Wi-Fi</string>
     <string name="bt_scan_permission">Searching needs the Bluetooth (nearby devices) permission. Tap Search to allow it</string>
+    <string name="bt_scan_unavailable">Device search needs Android 12 or newer. Pair the TV in the phone Bluetooth settings, then pick it from this list</string>
     <string name="log_cleared">Log cleared</string>
     <string name="log_save">Save to file</string>
     <string name="log_saved">Log saved to file</string>

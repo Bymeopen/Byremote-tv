@@ -15,6 +15,8 @@ data class BtPickerUi(
     /** Alamat perangkat yang sedang dipasangkan/disambung (daftar dikunci), null bila diam. */
     val busyAddress: String? = null,
     val needsScanPermission: Boolean = false,
+    /** false di Android 11 ke bawah: pencarian butuh izin lokasi dan tidak ditawarkan (ADR 0012). */
+    val scanAvailable: Boolean = true,
     val error: BtPickError? = null,
 )
 
