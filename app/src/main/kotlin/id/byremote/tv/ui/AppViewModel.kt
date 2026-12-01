@@ -349,8 +349,9 @@ class AppViewModel(application: Application) : AndroidViewModel(application), Re
     private suspend fun deliverPress(key: RemoteKey, queuedAt: Long) {
         if (android.os.SystemClock.elapsedRealtime() - queuedAt > PRESS_STALE_MS) { container.log.log("key_stale", level = LogLevel.INFO); return }
         run {
+            val waitedMs = android.os.SystemClock.elapsedRealtime() - queuedAt
             val d = container.sessions.press(key)
-            container.log.log("key_press", mapOf("button" to (if (key.name.startsWith("DIGIT")) "DIGIT" else key.name), "channel" to d?.channel, "result" to (d?.result?.let { it::class.simpleName } ?: "NoController")), LogLevel.DEBUG)
+            container.log.log("key_press", mapOf("button" to (if (key.name.startsWith("DIGIT")) "DIGIT" else key.name), "channel" to d?.channel, "queued_ms" to waitedMs, "total_ms" to (android.os.SystemClock.elapsedRealtime() - queuedAt), "result" to (d?.result?.let { it::class.simpleName } ?: "NoController")), LogLevel.DEBUG)
             if (d != null && d.result is CommandResult.Failed) message(R.string.msg_send_failed)
         }
     }
@@ -527,7 +528,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application), Re
                 voice = start.session
                 val startedAt = android.os.SystemClock.elapsedRealtime()
                 var rec: AudioRecord? = null
-                val acc = ByteArray(VOICE_SEND_CHUNK); var fill = 0; var failed = false
+                val acc = ByteArray(VOICE_SEND_CHUNK); var fill = 0; var failed = false; var seq = 0
                 // Pembuatan dan start AudioRecord berada di dalam try: mikrofon yang sedang dipakai aplikasi lain melempar IllegalStateException,
                 // dan sesi suara yang sudah Started di TV harus tetap diakhiri (sebelumnya yatim dan proses crash).
                 try {
@@ -537,6 +538,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application), Re
                     rec = created
                     check(created.state == AudioRecord.STATE_INITIALIZED) { "mikrofon tidak siap" }
                     created.startRecording()
+                    container.log.log("voice_mic_open", mapOf("rate" to VOICE_RATE, "buffer" to bufSize, "state" to created.state, "recording" to created.recordingState, "source" to "MIC"), LogLevel.DEBUG)
                     withContext(Dispatchers.IO) {
                         // Kumpulkan sampai 20 KiB per pesan: pada kasus terlaporkan (androidtvremote2 #49, TV Sharp) pesan 8 KiB membuat TV mendeteksi akhir ucapan tetapi hasilnya kosong, 20 KiB dikenali.
                         val buf = ByteArray(VOICE_CHUNK)
@@ -547,7 +549,10 @@ class AppViewModel(application: Application) : AndroidViewModel(application), Re
                             while (off < n) {
                                 val take = minOf(n - off, acc.size - fill)
                                 System.arraycopy(buf, off, acc, fill, take); fill += take; off += take
-                                if (fill == acc.size) { start.session.sendPcm(acc.copyOf()); fill = 0 }
+                                if (fill == acc.size) {
+                                    val ok = start.session.sendPcm(acc.copyOf()); fill = 0
+                                    container.log.log("voice_chunk", mapOf("seq" to ++seq, "bytes" to acc.size, "ok" to ok, "since_ms" to (android.os.SystemClock.elapsedRealtime() - startedAt)), LogLevel.DEBUG)
+                                }
                             }
                         }
                     }
@@ -586,6 +591,9 @@ class AppViewModel(application: Application) : AndroidViewModel(application), Re
         if (!SpeechRecognizer.isRecognitionAvailable(ctx)) { message(R.string.msg_voice_stt_unavailable); return }
         val gen = ++sttGen
         sttPending = true
+        val t0 = android.os.SystemClock.elapsedRealtime()
+        var rmsMax = -100f
+        fun ev(type: String, extra: Map<String, Any?> = emptyMap()) = container.log.log("stt_event", mapOf("type" to type, "since_ms" to (android.os.SystemClock.elapsedRealtime() - t0)) + extra, LogLevel.DEBUG)
         Handler(Looper.getMainLooper()).post {
             sttPending = false
             if (gen != sttGen) return@post // dibatalkan sebelum sempat dibuat: jangan mendengarkan tanpa ada yang bisa menghentikan
@@ -594,6 +602,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application), Re
             r.setRecognitionListener(object : RecognitionListener {
                 override fun onResults(results: android.os.Bundle?) {
                     val text = results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull()
+                    ev("results", mapOf("count" to (results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.size ?: 0), "chars" to (text?.length ?: 0), "rms_max_db" to rmsMax))
                     if (gen == sttGen && text != null) { message(R.string.msg_voice_heard, text); sendText(text) }
                     destroyRecognizer()
                 }
@@ -603,14 +612,14 @@ class AppViewModel(application: Application) : AndroidViewModel(application), Re
                         SpeechRecognizer.ERROR_NO_MATCH, SpeechRecognizer.ERROR_SPEECH_TIMEOUT -> R.string.msg_voice_stt_failed
                         else -> R.string.msg_voice_stt_unavailable
                     })
-                    container.log.log("voice_stt_error", mapOf("stt_error" to error), LogLevel.INFO)
+                    container.log.log("voice_stt_error", mapOf("stt_error" to error, "since_ms" to (android.os.SystemClock.elapsedRealtime() - t0), "rms_max_db" to rmsMax), LogLevel.INFO)
                     destroyRecognizer()
                 }
-                override fun onReadyForSpeech(params: android.os.Bundle?) { message(R.string.msg_voice_listening) }
-                override fun onBeginningOfSpeech() = Unit
-                override fun onRmsChanged(rmsdB: Float) = Unit
+                override fun onReadyForSpeech(params: android.os.Bundle?) { ev("ready"); message(R.string.msg_voice_listening) }
+                override fun onBeginningOfSpeech() { ev("speech_begin") }
+                override fun onRmsChanged(rmsdB: Float) { if (rmsdB > rmsMax) rmsMax = rmsdB }
                 override fun onBufferReceived(buffer: ByteArray?) = Unit
-                override fun onEndOfSpeech() = Unit
+                override fun onEndOfSpeech() { ev("speech_end") }
                 override fun onPartialResults(partialResults: android.os.Bundle?) = Unit
                 override fun onEvent(eventType: Int, params: android.os.Bundle?) = Unit
             })
@@ -1223,7 +1232,8 @@ class AppViewModel(application: Application) : AndroidViewModel(application), Re
             wifiConnected = wifiConnected(), bluetoothOn = bt, hasIrEmitter = container.irTransmitter.hasEmitter,
             channels = container.sessions.controller.value?.statuses().orEmpty(),
             settings = mapOf("theme" to s.theme.name, "buttonSize" to s.buttonSize.name, "defaultNav" to s.defaultNav.name, "physicalVolumeKeys" to "${s.physicalVolumeKeys}",
-                "notificationActions" to "${s.notificationActions}", "verboseLog" to "${s.verboseLog}"),
+                "notificationActions" to "${s.notificationActions}", "verboseLog" to "${s.verboseLog}", "btCompat" to "${s.btCompat}", "voicePhone" to "${s.voicePhone}",
+                "touchpadSensitivity" to "${s.touchpadSensitivity}", "swipeThresholdDp" to "${s.swipeThresholdDp}", "highContrast" to "${s.highContrast}"),
             flags = mutableFlags.value.toString(),
             environment = EnvSnapshot.flat(container.context),
             tv = activeTvSummary(),

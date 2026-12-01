@@ -110,6 +110,7 @@ class ControlSession(
     private val mutableRemote = MutableStateFlow(engine.state)
     private val mutableEvents = MutableSharedFlow<RemoteEvent>(extraBufferCapacity = EVENT_BUFFER, onBufferOverflow = BufferOverflow.DROP_OLDEST)
     private val voiceActive = AtomicBoolean(false)
+    @Volatile private var voiceStartedMs = 0L
     @Volatile private var activeVoiceId: Int? = null
     private val closeLock = Any()
     private var connection: TvConnection? = null
@@ -209,7 +210,9 @@ class ControlSession(
             return // pesan tak dikenal diabaikan, aliran tetap sinkron karena panjang frame sudah benar
         }
         val rejected = if (msg.hasRemoteError()) rxKind(msg.remoteError.getMessage()) else null // permintaan yang ditolak TV
-        log?.log("atv_rx", mapOf("kind" to rxKind(msg), "bytes" to frame.size, "rejected" to rejected), LogLevel.DEBUG)
+        val kind = rxKind(msg)
+        val sinceVoice = if (kind.startsWith("voice") && voiceStartedMs > 0) System.currentTimeMillis() - voiceStartedMs else null // jeda dari sesi suara kita mulai
+        log?.log("atv_rx", mapOf("kind" to kind, "bytes" to frame.size, "rejected" to rejected, "since_voice_ms" to sinceVoice), LogLevel.DEBUG)
         if (msg.hasRemoteConfigure()) {
             // Identitas dan kemampuan yang TV umumkan (vendor, model, versi layanan, bitmask fitur): bukan data pengguna.
             val cfg = msg.remoteConfigure
@@ -342,6 +345,7 @@ class ControlSession(
             return if (link.value == LinkState.Ready) VoiceStart.NoAssistant else VoiceStart.NotConnected
         }
         activeVoiceId = began.sessionId
+        voiceStartedMs = System.currentTimeMillis()
         log?.log("atv_voice_start", mapOf("result" to "Started", "id" to began.sessionId))
         return VoiceStart.Started(VoiceSession(this, began.sessionId))
     }
@@ -349,7 +353,7 @@ class ControlSession(
     internal suspend fun endVoice(id: Int, bytes: Long = 0, chunks: Int = 0, failed: Int = 0, peak: Int = 0) {
         send(RemoteCommands.voiceEnd(id))
         log?.log("atv_voice_end", mapOf("id" to id, "bytes" to bytes, "chunks" to chunks, "failed" to failed, "peak" to peak))
-        if (activeVoiceId == id) { activeVoiceId = null; voiceActive.set(false) }
+        if (activeVoiceId == id) { activeVoiceId = null; voiceActive.set(false); voiceStartedMs = 0 }
     }
 
     companion object {
