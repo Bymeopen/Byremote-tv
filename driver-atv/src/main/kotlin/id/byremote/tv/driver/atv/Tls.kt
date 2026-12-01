@@ -189,6 +189,7 @@ object TlsConnector {
         val ctx = SSLContext.getInstance("TLS")
         ctx.init(if (clientCert) arrayOf<KeyManager>(SingleIdentityKeyManager(identity)) else null, arrayOf<TrustManager>(trust), null)
         val raw = Socket()
+        socketBinder?.invoke(raw)
         var socket: SSLSocket? = null
         try {
             raw.connect(InetSocketAddress(address, port), CONNECT_TIMEOUT_MS) // alamat hasil parse: tidak pernah lewat resolver
@@ -272,6 +273,9 @@ object TlsConnector {
         }
         return DiagLog.mask(parts.joinToString(" | ").replace(HEX_POINTER, "0x").replace(Regex("\\s+"), " ")).take(MSG_MAX)
     }
+
+    /** Dipasang aplikasi: mengikat soket ke jaringan Wi-Fi sebelum connect (lihat WifiBinding). Null di JVM murni/tes. */
+    @Volatile var socketBinder: ((Socket) -> Unit)? = null
 
     /** Nama errno jaringan (ECONNREFUSED, EHOSTUNREACH, ...) dari rantai penyebab; pesan log dipotong sehingga nama ini sering hilang. */
     internal fun errnoName(e: Throwable): String {

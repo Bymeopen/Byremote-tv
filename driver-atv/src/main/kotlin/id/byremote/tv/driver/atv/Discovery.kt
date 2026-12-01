@@ -40,7 +40,7 @@ object TcpProbe {
         val address = LanAddress.parse(host) ?: return false
         return withContext(Dispatchers.IO) {
             try {
-                Socket().use { it.connect(InetSocketAddress(address, port), timeoutMs) }
+                Socket().use { TlsConnector.socketBinder?.invoke(it); it.connect(InetSocketAddress(address, port), timeoutMs) }
                 true
             } catch (_: IOException) {
                 false

@@ -36,6 +36,7 @@ class AppContainer(val context: Context, private val appLog: AppLog) {
     val credentials = AndroidCredentialStore(context)
     val discovery = NsdDiscovery(context, log)
 
+    val wifiBinding = id.byremote.tv.android.WifiBinding(context, log).also { b -> id.byremote.tv.driver.atv.TlsConnector.socketBinder = { b.bind(it) } }
     val hidAdapter = HidPlatformAdapter(context, context.mainExecutor, log)
     val btDevices = id.byremote.tv.android.BtDevices(context, log)
     init { val st = SettingsStore(context).load(); hidAdapter.compat = st.btCompat; hidAdapter.subclass = st.btSubclass }
