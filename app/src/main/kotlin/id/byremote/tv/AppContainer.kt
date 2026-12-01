@@ -95,7 +95,7 @@ class AppContainer(val context: Context, private val appLog: AppLog) {
                         caps.hasTransport(android.net.NetworkCapabilities.TRANSPORT_ETHERNET) -> "ETHERNET"
                         else -> "OTHER"
                     }
-                    if (t != lastTransport) { lastTransport = t; log.log("net_changed", mapOf("transport" to t)) }
+                    if (t != lastTransport) { lastTransport = t; log.log("net_changed", mapOf("transport" to t)); if (t == "WIFI") sessions.nudgeReconnect() }
                     val sig = "${caps.hasCapability(android.net.NetworkCapabilities.NET_CAPABILITY_VALIDATED)}/${caps.hasTransport(android.net.NetworkCapabilities.TRANSPORT_VPN)}/${!caps.hasCapability(android.net.NetworkCapabilities.NET_CAPABILITY_NOT_METERED)}"
                     if (sig != lastCaps) {
                         lastCaps = sig

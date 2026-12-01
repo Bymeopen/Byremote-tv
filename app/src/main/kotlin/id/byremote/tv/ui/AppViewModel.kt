@@ -415,6 +415,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application), Re
 
     /** Dipanggil MainActivity.onStart: layanan latar bisa menonaktifkan sesi saat UI tidak terlihat; aktifkan lagi bila ada TV dikenal. */
     fun onAppStarted() {
+        container.sessions.nudgeReconnect() // aplikasi dibuka lagi: jangan menunggu sisa jeda sambung ulang
         if (!SessionRecovery.shouldReactivate(container.sessions.activeTvId, hasKnownTv = activeTv != null)) return
         activeTv?.let { tv -> container.log.log("session_reactivated"); viewModelScope.launch { activate(tv) } }
     }

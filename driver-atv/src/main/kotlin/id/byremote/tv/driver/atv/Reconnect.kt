@@ -33,7 +33,14 @@ class Reconnector(
     /** Koneksi yang putus sebelum ini dianggap tidak stabil: backoff tidak direset (hindari loop 1 detik pada TV yang menutup terus). */
     private val stableAfterMs: Long = STABLE_AFTER_MS,
     private val log: DiagLog? = null,
+    /** Batas atas jeda antar percobaan saat ini (mis. lebih pendek selama layar remote terlihat). */
+    private val maxWaitMs: () -> Long = { Long.MAX_VALUE },
 ) {
+    private val nudges = kotlinx.coroutines.channels.Channel<Unit>(kotlinx.coroutines.channels.Channel.CONFLATED)
+
+    /** Memotong jeda yang sedang berjalan (Wi-Fi HP aktif lagi, aplikasi dibuka): percobaan berikutnya langsung dilakukan. */
+    fun nudge() { nudges.trySend(Unit) }
+
     suspend fun run(attempt: suspend () -> Attempt): CloseCause {
         var failures = 0
         var attempts = 0
@@ -56,9 +63,9 @@ class Reconnector(
                     if (result.cause.isTerminal) return result.cause
                 }
             }
-            val wait = policy.delayMs(failures)
+            val wait = minOf(policy.delayMs(failures), maxWaitMs())
             log?.log("reconnect_wait", mapOf("ms" to wait, "failures" to failures))
-            delay(wait)
+            if (kotlinx.coroutines.withTimeoutOrNull(wait) { nudges.receive() } != null) log?.log("reconnect_nudged", mapOf("failures" to failures))
             failures++
         }
     }

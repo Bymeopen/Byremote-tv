@@ -72,8 +72,17 @@ class TvSessionManager(private val c: AppContainer) {
             c.hidManager.onBluetoothStateChanged(c.hidAdapter.isBluetoothEnabled()) // tanpa ini, Bluetooth yang sudah mati dilaporkan sebagai "profil tidak tersedia"
             c.hidManager.connect(hidAddress)
         }
-        if (tv.certFingerprint != null) loop = c.scope.launch { Reconnector(now = SystemClock::elapsedRealtime, log = c.log).run { attempt(tv, atv) } }
+        if (tv.certFingerprint != null) {
+            val r = Reconnector(now = SystemClock::elapsedRealtime, log = c.log, maxWaitMs = { if (c.uiVisible) UI_MAX_WAIT_MS else Long.MAX_VALUE })
+            reconnector = r
+            loop = c.scope.launch { r.run { attempt(tv, atv) } }
+        }
     }
+
+    @Volatile private var reconnector: Reconnector? = null
+
+    /** Percobaan sambung berikutnya sekarang juga (jeda dipotong). Aman dipanggil kapan saja. */
+    fun nudgeReconnect() { reconnector?.nudge() }
 
     private val freshIp = java.util.concurrent.ConcurrentHashMap<Long, String>()
     private val mutableConnecting = kotlinx.coroutines.flow.MutableStateFlow(false)
@@ -160,5 +169,7 @@ class TvSessionManager(private val c: AppContainer) {
 
     private companion object {
         const val DISCOVERY_WAIT_MS = 5_000L
+        /** Selama layar remote terlihat, jeda sambung ulang tidak lebih dari ini (bawaan sampai 30 dtk membuat pemulihan terasa lama). */
+        const val UI_MAX_WAIT_MS = 8_000L
     }
 }

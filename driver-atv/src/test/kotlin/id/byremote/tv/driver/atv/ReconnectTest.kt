@@ -2,6 +2,7 @@ package id.byremote.tv.driver.atv
 
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.currentTime
 import kotlinx.coroutines.test.runTest
 import kotlin.random.Random
@@ -54,6 +55,24 @@ class ReconnectTest {
         val expected = listOf(1_000L, 2_000, 31_000 + 1_000, 2_000)
         assertEquals(expected.size, gaps.size)
         gaps.zip(expected).forEachIndexed { i, (gap, base) -> assertTrue(within(base, gap), "jeda $i = $gap, harapan ≈ $base") }
+    }
+
+    @Test fun maxWaitCapsTheBackoffWhileTheScreenIsVisible() = runTest {
+        val times = mutableListOf<Long>()
+        val script = ArrayDeque<Attempt>(List(7) { Attempt.Failed(CloseCause.IO_ERROR) } + Attempt.Connected { CloseCause.LOCAL_CLOSE })
+        Reconnector(BackoffPolicy(Random(4)), now = { currentTime }, maxWaitMs = { 5_000 }).run { times += currentTime; script.removeFirst() }
+        assertTrue(times.zipWithNext { a, b -> b - a }.all { it <= 5_000 }, "jeda ${times.zipWithNext { a, b -> b - a }}")
+    }
+
+    @Test fun nudgeCutsTheCurrentWaitShort() = runTest {
+        val times = mutableListOf<Long>()
+        val script = ArrayDeque<Attempt>(listOf(Attempt.Failed(CloseCause.IO_ERROR), Attempt.Failed(CloseCause.IO_ERROR), Attempt.Connected { CloseCause.LOCAL_CLOSE }))
+        lateinit var r: Reconnector
+        r = Reconnector(BackoffPolicy(Random(5)), now = { currentTime })
+        val job = launch { r.run { times += currentTime; script.removeFirst() } }
+        kotlinx.coroutines.delay(500); r.nudge() // jeda pertama (≈1 dtk) dipotong di 500 ms
+        job.join()
+        assertTrue(times[1] - times[0] <= 600, "jeda pertama ${times[1] - times[0]}")
     }
 
     @Test fun identityChangeStopsImmediatelyWithoutRetry() = runTest {
