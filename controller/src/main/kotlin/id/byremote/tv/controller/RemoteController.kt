@@ -53,6 +53,8 @@ class RemoteController(
         var successStreak = 0
         var failedAt = 0L
         var lastDriverHealth: Health? = null
+        /** Kapan perintah terakhir sukses (0 = belum pernah); dasar antrean singkat. */
+        var lastOkAt = 0L
     }
 
     // Semua status di bawah dilindungi [lock]; kunci hanya dipegang sebentar dan tidak pernah selama driver.send().
@@ -109,7 +111,23 @@ class RemoteController(
         return chosen
     }
 
+    /**
+     * Antrean singkat: saat sambungan sedang pulih (beberapa detik; terlihat 2-3 s di log nyata) tombol navigasi/volume ditahan
+     * sampai saluran sehat lagi, bukan dibuang dengan "gagal dikirim". Hanya bila saluran itu baru saja sehat atau sedang menyambung:
+     * TV yang memang mati tidak membuat setiap ketukan menunggu.
+     */
+    private suspend fun awaitHealthy(cap: Cap) {
+        val candidates = priorities[cap].orEmpty().mapNotNull(::driver).filter { flags().isEnabled(it.channel) && cap in it.capabilities }
+        if (candidates.isEmpty() || candidates.any { it.health.value == Health.OK }) return
+        val recent = synchronized(lock) { candidates.any { d -> val s = stats.getValue(d.channel); d.health.value == Health.DEGRADED || (s.lastOkAt > 0 && clock() - s.lastOkAt < RECENT_OK_MS) } }
+        if (!recent) return
+        val t0 = clock()
+        kotlinx.coroutines.withTimeoutOrNull(QUEUE_WAIT_MS) { while (candidates.none { it.health.value == Health.OK }) kotlinx.coroutines.delay(QUEUE_POLL_MS) }
+        log.log("ctl_queued", mapOf("cap" to cap, "waited_ms" to (clock() - t0), "ok" to candidates.any { it.health.value == Health.OK }), LogLevel.INFO)
+    }
+
     suspend fun send(command: Command): Dispatch {
+        if (command.cap in QUEUEABLE) awaitHealthy(command.cap)
         val t0 = clock()
         val first = priorities[command.cap]?.firstOrNull()
         val channel = synchronized(lock) { choose(command.cap) }
@@ -158,6 +176,7 @@ class RemoteController(
         val now = clock()
         when (result) {
             CommandResult.Ok -> {
+                s.lastOkAt = now
                 s.successStreak++
                 if (s.markedFailed && s.successStreak >= hysteresis.successesToRecover) {
                     s.markedFailed = false; s.timeoutAt.clear()
@@ -180,5 +199,11 @@ class RemoteController(
             CommandResult.Unsupported -> Unit
         }
     }
-    private companion object { val RETRYABLE = setOf(Cap.NAV, Cap.VOLUME) }
+    private companion object {
+        val RETRYABLE = setOf(Cap.NAV, Cap.VOLUME)
+        val QUEUEABLE = setOf(Cap.NAV, Cap.VOLUME)
+        const val QUEUE_WAIT_MS = 3_000L
+        const val QUEUE_POLL_MS = 100L
+        const val RECENT_OK_MS = 10_000L
+    }
 }

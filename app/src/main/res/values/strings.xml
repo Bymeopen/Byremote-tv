@@ -74,7 +74,8 @@
     <string name="tab_apps">Aplikasi</string>
     <string name="kb_hint">Ketik untuk dikirim ke TV</string>
     <string name="kb_send">Kirim</string>
-    <string name="kb_net_no_field">TV belum meminta teks. Pilih kolom pencarian di TV dulu</string>
+    <string name="kb_net_no_field">Pilih kolom ketik di TV, lalu kirim. Bila teks tidak muncul, pakai Ketik huruf demi huruf</string>
+    <string name="kb_type_keys">Ketik huruf demi huruf</string>
     <string name="kb_hid_unconfirmed">Terkirim lewat Bluetooth (tidak terkonfirmasi). Hanya karakter ASCII yang didukung</string>
     <string name="step_of">Langkah %1$d dari %2$d</string>
     <string name="label_ok">OK</string>
@@ -310,6 +311,8 @@
     <string name="key_blue">Biru</string>
     <string name="key_settings">Pengaturan</string>
     <string name="key_stop">Stop</string>
+    <string name="msg_app_launch_rejected">TV menolak tautan aplikasi ini</string>
+    <string name="action_try_other_link">Coba tautan lain</string>
     <string name="log_cleared">Log dihapus</string>
     <string name="log_save">Simpan ke berkas</string>
     <string name="log_saved">Log disimpan ke berkas</string>

@@ -23,7 +23,8 @@ sealed interface Screen {
 
 /** Efek sekali jalan yang hanya bisa dilakukan Activity. */
 sealed interface UiEvent {
-    data class Message(@StringRes val res: Int, val args: List<Any> = emptyList()) : UiEvent
+    /** [actionRes]/[action]: tombol aksi di pesan (mis. "Coba lagi"); pesan beraksi tampil lebih lama supaya sempat diketuk. */
+    data class Message(@StringRes val res: Int, val args: List<Any> = emptyList(), @StringRes val actionRes: Int? = null, val action: (() -> Unit)? = null) : UiEvent
     data class RequestPermission(val permission: String) : UiEvent
     data class Launch(val intent: Intent) : UiEvent
     data class CopyToClipboard(val text: String) : UiEvent

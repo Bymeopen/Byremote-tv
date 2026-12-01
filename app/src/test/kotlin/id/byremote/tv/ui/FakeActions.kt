@@ -31,6 +31,8 @@ class FakeActions : RemoteActions {
     override fun useIr() { calls += "useIr" }
     override fun showReason(reason: DisabledReason) { reasons += reason }
     override fun sendText(text: String) { texts += text }
+    val typed = ArrayList<String>()
+    override fun typeKeys(text: String) { typed += text }
     override fun launchApp(link: String) { apps += link }
     override fun openTvPicker() { calls += "picker" }
     override fun openHealth() { calls += "health" }

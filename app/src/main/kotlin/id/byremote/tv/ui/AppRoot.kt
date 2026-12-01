@@ -59,6 +59,8 @@ import id.byremote.tv.ui.screens.TouchpadFullScreen
 import id.byremote.tv.ui.screens.TvPickerScreen
 import id.byremote.tv.ui.theme.ByremoteTheme
 
+private const val ACTION_MESSAGE_MS = 5_000L
+
 /** Akar UI: tema, navigasi (back stack di ViewModel), snackbar alasan/galat, dan dialog identitas TV berubah. */
 @Composable
 fun AppRoot(vm: AppViewModel, onEvent: (UiEvent) -> Unit) {
@@ -78,8 +80,13 @@ fun AppRoot(vm: AppViewModel, onEvent: (UiEvent) -> Unit) {
                 // Short bawaan M3 = 4 dtk, jadi durasi diatur sendiri: 1 dtk, diperpanjang bila pengguna memakai pengaturan waktu aksesibilitas (TalkBack).
                 val ms = accessibility?.calculateRecommendedTimeoutMillis(Motion.MESSAGE_MS, containsIcons = false, containsText = true, containsControls = false) ?: Motion.MESSAGE_MS
                 shown?.cancel()
+                val actionLabel = e.actionRes?.let { resources.getString(it) }
+                val showMs = if (actionLabel != null) maxOf(ms, ACTION_MESSAGE_MS) else ms
                 shown = launch {
-                    kotlinx.coroutines.withTimeoutOrNull(ms) { snackbar.showSnackbar(text, duration = androidx.compose.material3.SnackbarDuration.Indefinite) }
+                    kotlinx.coroutines.withTimeoutOrNull(showMs) {
+                        val r = snackbar.showSnackbar(text, actionLabel = actionLabel, duration = androidx.compose.material3.SnackbarDuration.Indefinite)
+                        if (r == androidx.compose.material3.SnackbarResult.ActionPerformed) e.action?.invoke()
+                    }
                 }
             } else onEvent(e)
         }

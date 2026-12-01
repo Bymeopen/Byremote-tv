@@ -3,6 +3,7 @@ package id.byremote.tv.controller
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.currentTime
@@ -74,6 +75,30 @@ class RemoteControllerTest {
         val d = rig(a, b).c.send(Command(Cap.TEXT, "type"))
         assertTrue(d.result is CommandResult.Failed)
         assertTrue(b.sent.isEmpty())
+    }
+
+    // Sambungan sedang pulih (DEGRADED): tombol ditahan sampai sehat lagi, bukan dibuang.
+    @Test fun navKeyIsHeldWhileTheChannelRecoversInsteadOfBeingDropped() = runTest {
+        val a = v2()
+        val r = rig(a)
+        assertEquals(CommandResult.Ok, r.c.send(volUp).result) // tercatat sehat
+        a.health.value = Health.DEGRADED
+        val job = launch { delay(1_000); a.health.value = Health.OK }
+        val t0 = currentTime
+        val d = r.c.send(volUp)
+        assertEquals(CommandResult.Ok, d.result)
+        assertTrue(currentTime - t0 in 900..1_300, "menunggu ±1 dtk, bukan segera: ${currentTime - t0}")
+        job.join()
+    }
+
+    // TV yang memang mati (tidak pernah sehat): ketukan tidak menunggu 3 dtk setiap kali.
+    @Test fun neverHealthyChannelDoesNotMakeEveryTapWait() = runTest {
+        val a = v2()
+        a.health.value = Health.FAILED
+        val r = rig(a)
+        val t0 = currentTime
+        r.c.send(volUp)
+        assertTrue(currentTime - t0 < 500, "tanpa menunggu: ${currentTime - t0}")
     }
 
     @Test fun powerOnFallsBackToIr() = runTest {

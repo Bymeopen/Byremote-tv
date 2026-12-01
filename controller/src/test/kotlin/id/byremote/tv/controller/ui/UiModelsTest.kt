@@ -419,21 +419,30 @@ class ForgetFlowTest {
 }
 
 class AppShortcutsMigrationTest {
-    // Bawaan lama (alamat web) dibuka di browser TV; tersimpan di HP pengguna lama harus pindah ke tautan peluncur aplikasi.
-    @Test fun legacyDefaultsAreMigratedAndCustomOnesAreKept() {
+    // Bawaan lama (alamat web v21 dan market:// v22-23) tidak dibuka sebagai aplikasi; tersimpan di HP pengguna lama harus pindah.
+    @Test fun legacyDefaultsFromBothOldVersionsAreMigratedAndCustomOnesAreKept() {
         val stored = AppShortcuts.encode(listOf(
             AppShortcut("Netflix", "https://www.netflix.com"),
-            AppShortcut("YouTube", "https://www.youtube.com/tv"), // disunting pengguna: tidak diubah
+            AppShortcut("YouTube", "market://launch?id=com.google.android.youtube.tv"),
+            AppShortcut("Spotify", "https://www.spotify.example/saya"), // disunting pengguna: tidak diubah
             AppShortcut("Saya", "https://contoh.id"),
         ))
         val out = AppShortcuts.decode(stored)
-        assertEquals("market://launch?id=com.netflix.ninja", out.first { it.name == "Netflix" }.link)
-        assertEquals("https://www.youtube.com/tv", out.first { it.name == "YouTube" }.link)
+        assertEquals("netflix://", out.first { it.name == "Netflix" }.link)
+        assertEquals("vnd.youtube://", out.first { it.name == "YouTube" }.link)
+        assertEquals("https://www.spotify.example/saya", out.first { it.name == "Spotify" }.link)
         assertEquals("https://contoh.id", out.first { it.name == "Saya" }.link)
     }
 
-    @Test fun newDefaultsAreAppLaunchLinksAndAllValid() {
+    @Test fun defaultsAreValidAppLinksAndNoneIsAMarketLinkWhichTheTvRejects() {
         assertTrue(AppShortcuts.DEFAULTS.all { AppShortcuts.validate(emptyList(), null, it.name, it.link) == null })
-        assertTrue(AppShortcuts.DEFAULTS.filter { it.name != "Vidio" }.all { it.link.startsWith("market://launch?id=") })
+        assertTrue(AppShortcuts.DEFAULTS.none { it.link.startsWith("market://") })
+    }
+
+    @Test fun alternativesCycleAndUnknownLinksHaveNone() {
+        assertEquals("vnd.youtube.launch://", AppShortcuts.nextAlternative("vnd.youtube://"))
+        assertEquals("vnd.youtube://", AppShortcuts.nextAlternative("https://www.youtube.com")) // melingkar
+        assertEquals(null, AppShortcuts.nextAlternative("spotify://")) // satu tautan saja
+        assertEquals(null, AppShortcuts.nextAlternative("https://contoh.id"))
     }
 }

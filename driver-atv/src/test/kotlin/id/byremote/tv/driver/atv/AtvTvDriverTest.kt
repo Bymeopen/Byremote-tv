@@ -119,4 +119,17 @@ class AtvTvDriverTest {
         assertEquals(remote.Remotemessage.RemoteKeyCode.KEYCODE_SETTINGS, AtvKeyMap.codeFor(id.byremote.tv.controller.RemoteKey.SETTINGS))
         assertEquals(remote.Remotemessage.RemoteKeyCode.KEYCODE_MEDIA_STOP, AtvKeyMap.codeFor(id.byremote.tv.controller.RemoteKey.STOP))
     }
+
+    // Ketik huruf demi huruf: peta karakter ke tombol; besar jadi kecil, di luar peta dibuang.
+    @Test fun typingKeysMapLettersDigitsAndPunctuationAndRejectTheRest() {
+        assertEquals(remote.Remotemessage.RemoteKeyCode.KEYCODE_A, TypingKeys.codeFor('a'))
+        assertEquals(remote.Remotemessage.RemoteKeyCode.KEYCODE_Z, TypingKeys.codeFor('Z'))
+        assertEquals(remote.Remotemessage.RemoteKeyCode.KEYCODE_0, TypingKeys.codeFor('0'))
+        assertEquals(remote.Remotemessage.RemoteKeyCode.KEYCODE_9, TypingKeys.codeFor('9'))
+        assertEquals(remote.Remotemessage.RemoteKeyCode.KEYCODE_SPACE, TypingKeys.codeFor(' '))
+        assertEquals(remote.Remotemessage.RemoteKeyCode.KEYCODE_ENTER, TypingKeys.codeFor('\n'))
+        assertEquals(null, TypingKeys.codeFor('é'))
+        assertEquals(null, TypingKeys.codeFor('#'))
+        assertEquals(remote.Remotemessage.RemoteKeyCode.KEYCODE_DEL, AtvKeyMap.codeFor(id.byremote.tv.controller.RemoteKey.BACKSPACE))
+    }
 }

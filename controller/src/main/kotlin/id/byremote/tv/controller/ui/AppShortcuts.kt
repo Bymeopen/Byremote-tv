@@ -11,31 +11,48 @@ object AppShortcuts {
     const val MAX_LINK = 512
 
     /**
-     * Tautan peluncur Play Store (`market://launch?id=<paket>`): TV membuka APLIKASI yang sudah terpasang, bukan halaman web.
-     * Alamat web biasa (versi lama) dibuka di browser pada uji nyata di TV Polytron Android 14. Nama paket Android TV:
-     * YouTube, Netflix, Prime Video, Spotify terverifikasi dari sumber umum; Disney+ Hotstar dari listing APKMirror;
-     * Vidio TV belum terverifikasi sehingga tetap tautan web (dapat disunting pengguna).
+     * Deep link khusus aplikasi: TV membuka APLIKASI yang mengklaimnya. Alamat web biasa (`https://www.netflix.com`) dibuka di browser
+     * dan `market://launch?id=` dibalas RemoteError lalu sambungan DIPUTUS oleh TV (uji nyata di TV HKC/Polytron Android 14, Remote Service
+     * 7.00). Sumber: panduan deep link komunitas Home Assistant (netflix://, vnd.youtube://, spotify://, https://app.primevideo.com,
+     * https://www.disneyplus.com). Vidio TV: tautan belum terverifikasi, tetap web (dapat disunting).
      */
     val DEFAULTS = listOf(
-        AppShortcut("YouTube", "market://launch?id=com.google.android.youtube.tv"),
-        AppShortcut("Netflix", "market://launch?id=com.netflix.ninja"),
-        AppShortcut("Prime Video", "market://launch?id=com.amazon.amazonvideo.livingroom"),
-        AppShortcut("Disney+ Hotstar", "market://launch?id=in.startv.hotstar.dplus.tv"),
+        AppShortcut("YouTube", "vnd.youtube://"),
+        AppShortcut("Netflix", "netflix://"),
+        AppShortcut("Prime Video", "https://app.primevideo.com"),
+        AppShortcut("Disney+ Hotstar", "https://www.disneyplus.com"),
         AppShortcut("Vidio", "https://www.vidio.com"),
-        AppShortcut("Spotify", "market://launch?id=com.spotify.tv.android"),
+        AppShortcut("Spotify", "spotify://"),
     )
 
-    /** Tautan bawaan versi lama; pintasan yang masih persis begini dipindah ke tautan baru (yang sudah disunting pengguna tidak disentuh). */
-    private val LEGACY = mapOf(
-        "YouTube" to "https://www.youtube.com",
-        "Netflix" to "https://www.netflix.com",
-        "Prime Video" to "https://app.primevideo.com",
-        "Disney+ Hotstar" to "https://www.hotstar.com",
-        "Spotify" to "https://open.spotify.com",
+    /** Tautan cadangan per aplikasi (urut dicoba bila TV menolak yang pertama). Hanya format yang disebut sumber. */
+    val ALTERNATIVES: Map<String, List<String>> = mapOf(
+        "YouTube" to listOf("vnd.youtube://", "vnd.youtube.launch://", "https://www.youtube.com"),
+        "Netflix" to listOf("netflix://", "nflx://www.netflix.com/browse"),
+        "Prime Video" to listOf("https://app.primevideo.com"),
+        "Disney+ Hotstar" to listOf("https://www.disneyplus.com", "hotstar://"),
+        "Spotify" to listOf("spotify://"),
+    )
+
+    /** Tautan berikutnya setelah [link] ditolak (melingkar), atau null bila tidak ada alternatif lain. */
+    fun nextAlternative(link: String): String? {
+        val list = ALTERNATIVES.values.firstOrNull { link in it } ?: return null
+        if (list.size < 2) return null
+        return list[(list.indexOf(link) + 1) % list.size]
+    }
+
+    /** Tautan bawaan versi lama (web, lalu `market://launch`); pintasan yang masih persis begini dipindah ke tautan baru. */
+    private val LEGACY: Map<String, Set<String>> = mapOf(
+        "YouTube" to setOf("https://www.youtube.com", "market://launch?id=com.google.android.youtube.tv"),
+        "Netflix" to setOf("https://www.netflix.com", "market://launch?id=com.netflix.ninja"),
+        "Prime Video" to setOf("market://launch?id=com.amazon.amazonvideo.livingroom"),
+        "Disney+ Hotstar" to setOf("https://www.hotstar.com", "market://launch?id=in.startv.hotstar.dplus.tv"),
+        "Spotify" to setOf("https://open.spotify.com", "market://launch?id=com.spotify.tv.android"),
     )
 
     /** `skema://sesuatu` tanpa spasi/karakter kontrol. Tidak memeriksa apakah TV menanganinya (tidak ada balasan di protokol). */
-    private val LINK = Regex("""^[A-Za-z][A-Za-z0-9+.\-]*://\S+$""")
+    // http(s) wajib punya alamat; skema khusus aplikasi (netflix://, vnd.youtube://) sah tanpa isi setelah "://".
+    private val LINK = Regex("""^(?:https?://\S+|(?!https?:)[A-Za-z][A-Za-z0-9+.\-]*://\S*)$""")
 
     /**
      * @param editing indeks yang sedang disunting (dikecualikan dari cek nama kembar), atau null untuk tambah baru.
@@ -76,6 +93,6 @@ object AppShortcuts {
             val (n, l) = parts
             if (validate(out, null, n, l) == null && out.size < MAX_ITEMS) out += AppShortcut(n.trim(), l.trim())
         }
-        return out.map { s -> if (LEGACY[s.name] == s.link) DEFAULTS.first { it.name == s.name } else s }
+        return out.map { s -> if (LEGACY[s.name]?.contains(s.link) == true) DEFAULTS.first { it.name == s.name } else s }
     }
 }

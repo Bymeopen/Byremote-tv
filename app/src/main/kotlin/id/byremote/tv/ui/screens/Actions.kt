@@ -19,6 +19,8 @@ interface RemoteActions {
     fun useIr()
     fun showReason(reason: DisabledReason)
     fun sendText(text: String)
+    /** Cadangan: ketik huruf demi huruf sebagai tombol (IME TV tidak menerima teks). */
+    fun typeKeys(text: String)
     fun launchApp(link: String)
     fun openTvPicker()
     fun openHealth()

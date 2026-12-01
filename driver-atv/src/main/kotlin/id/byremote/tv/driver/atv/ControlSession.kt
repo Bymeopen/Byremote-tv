@@ -206,6 +206,7 @@ class ControlSession(
         val out = engine.onMessage(msg)
         mutableRemote.value = engine.state
         for (reply in out.replies) { conn.write(Framing.encode(reply.toByteArray())); txFrames.incrementAndGet() }
+        if (msg.hasRemotePingRequest()) log?.log("atv_tx", mapOf("kind" to "pong", "ok" to true), LogLevel.DEBUG)
         for (event in out.events) {
             eventCount.incrementAndGet()
             // Hanya jenis peristiwa (dan boolean daya). Nama aplikasi yang sedang diputar dan teks tidak pernah dicatat: itu data pemakaian pengguna.
@@ -275,6 +276,22 @@ class ControlSession(
         return send(RemoteCommands.text(text, s.imeCounter, s.imeFieldCounter))
     }
 
+    /**
+     * Cadangan bila IME TV tidak menerima teks: setiap karakter dikirim sebagai tombol (a-z, 0-9, spasi, enter, titik, minus).
+     * Huruf besar dikirim sebagai huruf kecil; karakter lain dibuang. @return jumlah karakter yang dibuang.
+     */
+    suspend fun typeByKeys(text: String, gapMs: Long = KEY_TYPING_GAP_MS): Int {
+        var dropped = 0
+        for (ch in text) {
+            val code = TypingKeys.codeFor(ch)
+            if (code == null) { dropped++; continue }
+            if (!send(RemoteCommands.key(code))) { dropped += text.length; break }
+            if (gapMs > 0) kotlinx.coroutines.delay(gapMs)
+        }
+        log?.log("atv_text_send", mapOf("mode" to "keys", "chars" to text.length, "dropped" to dropped), LogLevel.DEBUG) // hanya jumlah
+        return dropped
+    }
+
     suspend fun launchApp(appLink: String): Boolean { log?.log("atv_app_launch", level = LogLevel.DEBUG); return send(RemoteCommands.launchApp(appLink)) } // tautan tidak dicatat
 
     /** FR-PWR-001: POWER hanya dikirim bila TV tidur. */
@@ -290,13 +307,20 @@ class ControlSession(
         // Fitur suara tidak aktif atau tidak didukung TV: jangan menekan KEYCODE_SEARCH di TV lalu menunggu sia-sia.
         if (remote.value.activeFeatures and RemoteFeature.VOICE == 0) { log?.log("atv_voice_start", mapOf("result" to "NoAssistant", "reason" to "feature_not_active", "features_active" to remote.value.activeFeatures), LogLevel.WARN); return VoiceStart.NoAssistant }
         if (!voiceActive.compareAndSet(false, true)) { log?.log("atv_voice_start", mapOf("result" to "Busy"), LogLevel.WARN); return VoiceStart.Busy }
-        val began = coroutineScope {
-            // Berlangganan sebelum KEYCODE_SEARCH dikirim agar `voice_begin` tidak terlewat.
-            val waiter = async(start = CoroutineStart.UNDISPATCHED) {
-                withTimeoutOrNull(timeoutMs) { events.filterIsInstance<RemoteEvent.VoiceBegan>().first() }
+        val began = try {
+            coroutineScope {
+                // Berlangganan sebelum KEYCODE_SEARCH dikirim agar `voice_begin` tidak terlewat.
+                val waiter = async(start = CoroutineStart.UNDISPATCHED) {
+                    withTimeoutOrNull(timeoutMs) { events.filterIsInstance<RemoteEvent.VoiceBegan>().first() }
+                }
+                if (!pressKey(RemoteKeyCode.KEYCODE_SEARCH)) waiter.cancel()
+                if (waiter.isCancelled) null else waiter.await()
             }
-            if (!pressKey(RemoteKeyCode.KEYCODE_SEARCH)) waiter.cancel()
-            if (waiter.isCancelled) null else waiter.await()
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            // Tombol dilepas/ketuk cepat saat menunggu TV: tanpa ini flag tertinggal true dan SEMUA tekan berikutnya "Busy" (terlihat di log nyata).
+            voiceActive.set(false)
+            log?.log("atv_voice_start", mapOf("result" to "Cancelled"), LogLevel.INFO)
+            throw e
         }
         if (began == null || !send(RemoteCommands.voiceBegin(began.sessionId))) {
             voiceActive.set(false)
@@ -315,6 +339,8 @@ class ControlSession(
     }
 
     companion object {
+        const val KEY_TYPING_GAP_MS = 35L
+
         /** Konfigurasi yang dipakai aplikasi: IME dan SUARA aktif (tanpa VOICE, fitur suara tidak pernah dinegosiasikan dan startVoice selalu NoAssistant). */
         fun forApp(scope: CoroutineScope, log: DiagLog? = null): ControlSession = ControlSession(scope, enableVoice = true, enableIme = true, log = log)
 

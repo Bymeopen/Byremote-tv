@@ -41,6 +41,7 @@ object AtvKeyMap {
         RemoteKey.GUIDE -> RemoteKeyCode.KEYCODE_GUIDE
         RemoteKey.INPUT -> RemoteKeyCode.KEYCODE_TV_INPUT
         RemoteKey.INFO -> RemoteKeyCode.KEYCODE_INFO
+        RemoteKey.BACKSPACE -> RemoteKeyCode.KEYCODE_DEL
         RemoteKey.RED -> RemoteKeyCode.KEYCODE_PROG_RED
         RemoteKey.GREEN -> RemoteKeyCode.KEYCODE_PROG_GREEN
         RemoteKey.YELLOW -> RemoteKeyCode.KEYCODE_PROG_YELLOW
@@ -100,7 +101,10 @@ class AtvTvDriver(private val scope: CoroutineScope, private val log: DiagLog? =
                 PowerResult.Sent, PowerResult.AlreadyOn -> CommandResult.Ok
                 PowerResult.NotConnected -> CommandResult.Failed("tidak terhubung")
             }
-            Cap.TEXT -> s.sendText(command.payload as? String ?: return CommandResult.Unsupported)
+            Cap.TEXT -> {
+                val text = command.payload as? String ?: return CommandResult.Unsupported
+                if (command.name == "keys") { s.typeByKeys(text); true } else s.sendText(text)
+            }
             Cap.APP_LAUNCH -> s.launchApp(command.payload as? String ?: return CommandResult.Unsupported)
             Cap.STATUS -> s.link.value == LinkState.Ready
             Cap.NAV, Cap.VOLUME, Cap.POWER_OFF -> s.pressKey(AtvKeyMap.codeFor(command.payload as? RemoteKey ?: return CommandResult.Unsupported))

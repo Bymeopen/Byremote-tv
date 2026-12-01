@@ -514,7 +514,7 @@ class SecondaryScreensTest {
         rule.setContent { Themed { ShortcutsScreen(AppShortcuts.DEFAULTS, { i, n, l -> calls += SavedCall(i, n, l); null }, { deleted += it }, { reset++ }, {}) } }
         rule.onNodeWithText("Netflix").performClick()
         rule.onNodeWithText(str(R.string.shortcuts_save)).performClick()
-        assertEquals(1, calls[0].index); assertEquals("Netflix", calls[0].name); assertEquals("market://launch?id=com.netflix.ninja", calls[0].link)
+        assertEquals(1, calls[0].index); assertEquals("Netflix", calls[0].name); assertEquals("netflix://", calls[0].link)
         rule.onAllNodesWithText(str(R.string.action_delete))[2].performClick(); assertEquals(emptyList<Int>(), deleted, "hapus perlu konfirmasi")
         rule.onNode(hasText(str(R.string.action_delete)) and hasAnyAncestor(isDialog())).performClick(); assertEquals(listOf(2), deleted)
         rule.onNodeWithText(str(R.string.shortcuts_reset)).performScrollTo().performClick(); assertEquals(0, reset, "reset perlu konfirmasi")

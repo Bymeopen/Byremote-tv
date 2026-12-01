@@ -189,7 +189,7 @@ private fun TextEntry(draft: String, onDraft: (String) -> Unit, state: RemoteUiS
         val textReason = text.reason
         when {
             !text.enabled && textReason != null -> Hint(reasonText(textReason))
-            text.via == ChannelType.REMOTE_V2 && !networkFieldRequested -> Hint(stringResource(R.string.kb_net_no_field))
+            text.via == ChannelType.REMOTE_V2 -> Hint(stringResource(R.string.kb_net_no_field)) // netral: protokol tidak mewajibkan menunggu TV meminta teks
             text.via == ChannelType.BT_HID -> Hint(stringResource(R.string.kb_hid_unconfirmed))
         }
         if (text.enabled && text.via == ChannelType.BT_HID) {
@@ -198,11 +198,15 @@ private fun TextEntry(draft: String, onDraft: (String) -> Unit, state: RemoteUiS
         }
         if (!compact) {
             Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S.dp), modifier = Modifier.fillMaxWidth()) {
-                KeyButton(null, stringResource(R.string.cd_backspace), BackspaceIcon, draft.isNotEmpty(), { onDraft(draft.dropLast(1)) }, {}, Modifier.weight(1f))
+                // Draf kosong: hapus karakter di TV (tombol DEL); ada draf: hapus di draf.
+                val bs = state.key(RemoteKey.BACKSPACE)
+                KeyButton(null, stringResource(R.string.cd_backspace), BackspaceIcon, draft.isNotEmpty() || bs.enabled, { if (draft.isNotEmpty()) onDraft(draft.dropLast(1)) else actions.press(RemoteKey.BACKSPACE) }, {}, Modifier.weight(1f))
                 val ok = state.key(RemoteKey.OK)
                 KeyButton(null, stringResource(R.string.cd_enter), EnterIcon, ok.enabled, { actions.press(RemoteKey.OK) }, { ok.reason?.let(actions::showReason) }, Modifier.weight(1f))
             }
             PrimaryAction(stringResource(R.string.kb_send), onClick = { send() }, enabled = text.enabled && draft.isNotEmpty())
+            // Cadangan bila teks tidak muncul di TV: ketik huruf demi huruf (hanya Wi-Fi; huruf, angka, spasi, enter, titik, minus).
+            if (text.via == ChannelType.REMOTE_V2) SecondaryAction(stringResource(R.string.kb_type_keys), { if (text.enabled && draft.isNotEmpty()) { actions.typeKeys(draft); onDraft("") } }, Modifier.fillMaxWidth(), enabled = text.enabled && draft.isNotEmpty())
         }
     }
 }

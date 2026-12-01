@@ -108,6 +108,19 @@ class DiagLoggingTest {
         assertFalse(log.export().contains("KEYCODE_5"))
     }
 
+    // Regresi nyata: tombol suara dilepas saat menunggu TV membatalkan startVoice; flag tertinggal dan semua tekan berikutnya "Busy".
+    @Test fun cancelledVoiceStartDoesNotLeaveTheSessionBusy() = run {
+        val s = ControlSession.forApp(scope, log)
+        s.open("127.0.0.1", clientId, pin, tv.controlPort)
+        val first = scope.launch { s.startVoice(timeoutMs = 10_000) }
+        kotlinx.coroutines.delay(150)
+        first.cancelAndJoin()
+        val second = s.startVoice(timeoutMs = 400)
+        assertFalse(second is VoiceStart.Busy, "masih Busy: $second")
+        assertTrue(lines("atv_voice_start").any { it.contains("result=Cancelled") })
+        s.close()
+    }
+
     @Test fun unexpectedCloseIsAWarningAndIdentityChangeIsAnError() = run {
         val s = ControlSession(scope, log = log)
         s.open("127.0.0.1", clientId, pin, tv.controlPort)

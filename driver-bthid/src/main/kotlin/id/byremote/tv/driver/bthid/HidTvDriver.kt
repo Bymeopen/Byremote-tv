@@ -55,7 +55,7 @@ object HidKeyMap {
         RemoteKey.DIGIT_9 -> HidKeyboardText.strokeFor('9')?.let { Target.Keyboard(it.keyCode) }
         // Tidak ada usage consumer yang dipakai v1 untuk tombol berikut; UI menampilkannya nonaktif dengan alasan.
         RemoteKey.CHANNEL_UP, RemoteKey.CHANNEL_DOWN, RemoteKey.REWIND, RemoteKey.FAST_FORWARD,
-        RemoteKey.GUIDE, RemoteKey.INPUT, RemoteKey.INFO, RemoteKey.RED, RemoteKey.GREEN, RemoteKey.YELLOW, RemoteKey.BLUE, RemoteKey.SETTINGS, RemoteKey.STOP -> null
+        RemoteKey.GUIDE, RemoteKey.INPUT, RemoteKey.INFO, RemoteKey.RED, RemoteKey.GREEN, RemoteKey.YELLOW, RemoteKey.BLUE, RemoteKey.SETTINGS, RemoteKey.STOP, RemoteKey.BACKSPACE -> null
     }
 }
 

@@ -114,6 +114,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.filterIsInstance
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flow
@@ -203,6 +204,12 @@ class AppViewModel(application: Application) : AndroidViewModel(application), Re
         return true
     }
     private fun resetTo(s: Screen) { mutableStack.value = listOf(s) }
+    /** Pesan dengan tombol aksi (mis. "Coba lagi"). */
+    private fun messageWithAction(@androidx.annotation.StringRes res: Int, @androidx.annotation.StringRes actionRes: Int, action: () -> Unit) {
+        container.log.log("ui_message", mapOf("res" to (try { container.context.resources.getResourceEntryName(res) } catch (_: android.content.res.Resources.NotFoundException) { "?" }), "action" to true), LogLevel.DEBUG)
+        mutableEvents.tryEmit(UiEvent.Message(res, emptyList(), actionRes, action))
+    }
+
     private fun message(@androidx.annotation.StringRes res: Int, vararg args: Any) {
         // Hanya nama sumber daya (mis. msg_send_failed), bukan teks tampilan yang bisa memuat nama TV atau karakter ketikan.
         container.log.log("ui_message", mapOf("res" to (try { container.context.resources.getResourceEntryName(res) } catch (_: android.content.res.Resources.NotFoundException) { "?" })), LogLevel.DEBUG)
@@ -395,12 +402,30 @@ class AppViewModel(application: Application) : AndroidViewModel(application), Re
         }
     }
 
+    override fun typeKeys(text: String) {
+        container.log.log("ui_text_keys", mapOf("chars" to text.length), LogLevel.INFO) // isi tidak dicatat
+        viewModelScope.launch {
+            val d = container.sessions.send(Command(Cap.TEXT, "keys", text))
+            if (d == null || d.result is CommandResult.Failed || d.result is CommandResult.Timeout) message(R.string.msg_send_failed)
+        }
+    }
+
     override fun launchApp(link: String) {
         viewModelScope.launch {
+            // TV tidak membalas "sukses", tetapi menolak dengan RemoteError (lalu memutus). Berlangganan SEBELUM kirim agar tidak terlewat.
+            val rejected = container.sessions.session?.let { s ->
+                async(start = kotlinx.coroutines.CoroutineStart.UNDISPATCHED) {
+                    withTimeoutOrNull(LAUNCH_REJECT_MS) { s.events.filterIsInstance<id.byremote.tv.protocol.RemoteEvent.TvError>().first(); true } == true
+                }
+            }
             val d = container.sessions.send(Command(Cap.APP_LAUNCH, "launch", link))
             container.log.log("app_launch", mapOf("result" to (d?.result?.let { it::class.simpleName } ?: "NoController")), LogLevel.DEBUG)
-            // Protokol tidak membalas peluncuran tautan: yang bisa dilaporkan hanya kegagalan mengirim.
-            if (d == null || d.result is CommandResult.Failed) message(R.string.msg_app_launch_failed)
+            if (d == null || d.result is CommandResult.Failed) { message(R.string.msg_app_launch_failed); rejected?.cancel(); return@launch }
+            if (rejected?.await() == true) {
+                val next = AppShortcuts.nextAlternative(link)
+                container.log.log("app_launch_rejected", mapOf("has_alternative" to (next != null)), LogLevel.WARN)
+                if (next != null) messageWithAction(R.string.msg_app_launch_rejected, R.string.action_try_other_link) { launchApp(next) } else message(R.string.msg_app_launch_rejected)
+            }
         }
     }
 
@@ -1151,6 +1176,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application), Re
         const val BT_SCAN_MS = 15_000L
         const val BT_CONNECT_MS = 20_000L
         const val BT_STABLE_MS = 3_000L
+        const val LAUNCH_REJECT_MS = 2_500L
         /** ID TV sintetis untuk kunci sementara diagnosis TLS; tidak pernah dipakai TV sungguhan (ID Room positif). */
         const val DIAG_TV_ID = -1L
         /** Port yang diperiksa pada alamat IP manual: kontrol dan pairing Remote v2, wake, ADB, Cast, protokol Remote lama. */
