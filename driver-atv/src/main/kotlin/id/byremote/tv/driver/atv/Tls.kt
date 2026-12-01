@@ -207,7 +207,7 @@ object TlsConnector {
             try { socket?.close() } catch (_: IOException) { /* sudah rusak */ }
             try { raw.close() } catch (_: IOException) { /* sudah rusak */ }
             val shown = unwrapIdentityChange(e)
-            if (e !is kotlinx.coroutines.CancellationException) log?.log("tls_failed", mapOf("phase" to phase, "type" to shown::class.simpleName, "cause" to shown.cause?.let { it::class.simpleName }, "reason" to sslReason(shown), "protocols" to protocols.joinToString("+"), "ms" to (System.nanoTime() - t0) / 1_000_000), LogLevel.WARN)
+            if (e !is kotlinx.coroutines.CancellationException) log?.log("tls_failed", mapOf("phase" to phase, "type" to shown::class.simpleName, "cause" to shown.cause?.let { it::class.simpleName }, "reason" to sslReason(shown), "msg" to sslMessage(shown), "protocols" to protocols.joinToString("+"), "ms" to (System.nanoTime() - t0) / 1_000_000), LogLevel.WARN)
             throw shown
         }
     }
@@ -226,6 +226,22 @@ object TlsConnector {
         return "unknown"
     }
 
+    /**
+     * Ringkasan pesan galat TLS untuk diagnosis ("reset by peer", "handshake failure", "certificate unknown", ...): rantai
+     * penyebab digabung, pointer/angka heksa dibuang, alamat disamarkan, dipotong. Tidak memuat data pengguna.
+     */
+    internal fun sslMessage(e: Throwable): String {
+        val parts = ArrayList<String>()
+        var c: Throwable? = e
+        while (c != null && parts.size < 4) {
+            c.message?.let { parts += it }
+            c = c.cause
+        }
+        return DiagLog.mask(parts.joinToString(" | ").replace(HEX_POINTER, "0x").replace(Regex("\\s+"), " ")).take(MSG_MAX)
+    }
+
+    private val HEX_POINTER = Regex("0x[0-9a-fA-F]+")
+    private const val MSG_MAX = 220
     private val SSL_REASON = Regex("SSL routines:(?:OPENSSL_internal:)?([A-Z0-9_]{4,60})")
 
     private fun unwrapIdentityChange(e: Throwable): Throwable {

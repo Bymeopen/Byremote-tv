@@ -103,6 +103,14 @@ class TlsTest {
         } finally { server.close(); t.join(1_000) }
     }
 
+    // Pesan diagnosis TLS: tanpa pointer heksa dan alamat; rantai penyebab terbaca.
+    @Test fun sslMessageDropsPointersAndMasksAddresses() {
+        val e = javax.net.ssl.SSLHandshakeException("Handshake failed").apply { initCause(javax.net.ssl.SSLProtocolException("SSL handshake aborted: ssl=0x7f12ab34: I/O error during system call, Connection reset by peer 192.168.10.188")) }
+        val m = TlsConnector.sslMessage(e)
+        assertTrue(m.contains("Handshake failed") && m.contains("Connection reset by peer"), m)
+        assertTrue(!m.contains("0x7f12ab34") && !m.contains("192.168.10.188"), m)
+    }
+
     @Test fun sslReasonKeepsOnlyTheUppercaseToken() {
         val e = javax.net.ssl.SSLHandshakeException("x").apply { initCause(javax.net.ssl.SSLProtocolException("ssl=0x7f: error:100000f0:SSL routines:OPENSSL_internal:SSLV3_ALERT_HANDSHAKE_FAILURE (external/boringssl:1)")) }
         assertEquals("SSLV3_ALERT_HANDSHAKE_FAILURE", TlsConnector.sslReason(e))
