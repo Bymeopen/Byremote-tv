@@ -1,6 +1,12 @@
 package id.byremote.tv
 
 import id.byremote.tv.controller.LogLevel
+import id.byremote.tv.driver.atv.TlsConnector
+import id.byremote.tv.driver.vendor.LgLink
+import id.byremote.tv.driver.vendor.SamsungLink
+import id.byremote.tv.driver.vendor.VendorLink
+import id.byremote.tv.driver.vendor.VendorOpen
+import id.byremote.tv.driver.vendor.VendorTvDriver
 import id.byremote.tv.controller.Command
 import id.byremote.tv.controller.Dispatch
 import id.byremote.tv.controller.DriverFlags
@@ -51,7 +57,10 @@ class TvSessionManager(private val c: AppContainer) {
      * @param hidAddress alamat Bluetooth TV untuk saluran HID (null = tidak dipakai).
      * @param irAssetPath berkas `.ir` di aset (null = tanpa IR).
      */
-    fun activate(tv: TvEntity, irAssetPath: String?, hidAddress: String?) {
+    /** Parameter TV non-Android yang dikontrol lewat jaringan: merek ("samsung"/"lg"), alamat, dan token/client-key tersimpan (null = belum pernah dipasangkan). */
+    data class VendorParams(val brand: String, val host: String, val secret: String?, val pin: String? = null)
+
+    fun activate(tv: TvEntity, irAssetPath: String?, hidAddress: String?, vendor: VendorParams? = null) {
         deactivate(releaseHid = false) // HID diputus/dipindah di bawah sesuai alamat baru, supaya koneksi yang sama tidak putus-sambung
         activeTvId = tv.id
         c.log.log("tv_activate", mapOf("tv" to tv.id, "paired" to (tv.certFingerprint != null), "ir" to (irAssetPath != null), "hid" to (hidAddress != null)))
@@ -65,14 +74,20 @@ class TvSessionManager(private val c: AppContainer) {
         val ir = irAssetPath?.let(::loadIr)
         hidDriver = hid
         mutableAtv.value = atv
-        mutableController.value = RemoteController(listOfNotNull(atv, hid, ir), c.log, { flags }, clock = SystemClock::elapsedRealtime)
+        val vendorDriver = vendor?.let { VendorTvDriver(if (it.brand == "lg") LgLink.BUTTONS.keys + RemoteKey.POWER else SamsungLink.KEYS.keys) }
+        mutableController.value = RemoteController(listOfNotNull(if (vendorDriver == null) atv else null, vendorDriver, hid, ir), c.log, { flags }, clock = SystemClock::elapsedRealtime)
         if (hidAddress == null) c.hidManager.disconnect()
         if (hidAddress != null) {
             c.hidManager.start()
             c.hidManager.onBluetoothStateChanged(c.hidAdapter.isBluetoothEnabled()) // tanpa ini, Bluetooth yang sudah mati dilaporkan sebagai "profil tidak tersedia"
             c.hidManager.connect(hidAddress)
         }
-        if (tv.certFingerprint != null) {
+        if (vendor != null && vendorDriver != null) {
+            val r = Reconnector(now = SystemClock::elapsedRealtime, log = c.log, maxWaitMs = { if (c.uiVisible) UI_MAX_WAIT_MS else Long.MAX_VALUE },
+                onWait = { n, ms -> mutableReconnect.value = ReconnectInfo(n, SystemClock.elapsedRealtime() + ms) })
+            reconnector = r
+            loop = c.scope.launch { var secret = vendor.secret; var pin = vendor.pin; r.run { attemptVendor(tv, vendorDriver, vendor.copy(secret = secret, pin = pin)) { s2, p2 -> if (s2 != null) secret = s2; if (p2 != null) pin = p2 } } }
+        } else if (tv.certFingerprint != null) {
             val r = Reconnector(now = SystemClock::elapsedRealtime, log = c.log, maxWaitMs = { if (c.uiVisible) UI_MAX_WAIT_MS else Long.MAX_VALUE },
                 onWait = { n, ms -> mutableReconnect.value = ReconnectInfo(n, SystemClock.elapsedRealtime() + ms) })
             reconnector = r
@@ -89,6 +104,34 @@ class TvSessionManager(private val c: AppContainer) {
     data class ReconnectInfo(val attempt: Int, val nextAtMs: Long)
     private val mutableReconnect = kotlinx.coroutines.flow.MutableStateFlow<ReconnectInfo?>(null)
     val reconnectInfo: kotlinx.coroutines.flow.StateFlow<ReconnectInfo?> get() = mutableReconnect
+
+    /** Satu percobaan sambung ke TV merek lain: buka, simpan rahasia baru, lalu tunggu putus. Penolakan izin di TV dihentikan (tidak mengulang popup). */
+    private suspend fun attemptVendor(tv: TvEntity, driver: VendorTvDriver, p: VendorParams, onSaved: (secret: String?, pin: String?) -> Unit): Attempt {
+        mutableConnecting.value = true
+        try {
+            val bind: (java.net.Socket) -> Unit = { s -> TlsConnector.socketBinder?.invoke(s) }
+            val link: VendorLink = when (p.brand) {
+                "samsung" -> SamsungLink(p.host, p.secret, p.pin, prepareSocket = bind)
+                "lg" -> LgLink(p.host, p.secret, p.pin, prepareSocket = bind)
+                else -> return Attempt.Failed(CloseCause.PROTOCOL_ERROR)
+            }
+            driver.attach(link)
+            c.log.log("vendor_open_start", mapOf("brand" to p.brand, "same_subnet" to c.wifiBinding.sameSubnet(p.host), "returning" to (p.secret != null)) + c.wifiBinding.signal(), LogLevel.INFO)
+            return when (val r = link.open()) {
+                is VendorOpen.Ready -> {
+                    val s = r.secret?.takeIf { it != p.secret }
+                    val pinNew = r.fingerprint?.takeIf { p.pin == null }
+                    try { s?.let { c.credentials.saveSecret(tv.id, it) }; pinNew?.let { c.credentials.saveSecret(tv.id, it, "pin") }; onSaved(s, pinNew) }
+                    catch (e: java.security.GeneralSecurityException) { c.log.log("keystore_failed", mapOf("type" to e::class.simpleName)) }
+                    driver.markReady(); mutableReconnect.value = null
+                    c.log.log("vendor_ready", mapOf("brand" to p.brand), LogLevel.INFO)
+                    Attempt.Connected { link.awaitClose(); driver.markDown(); CloseCause.PEER_CLOSED }
+                }
+                VendorOpen.Rejected -> { driver.markDown(); c.log.log("vendor_rejected", mapOf("brand" to p.brand), LogLevel.WARN); Attempt.Failed(CloseCause.LOCAL_CLOSE) } // terminal: tidak memunculkan popup berulang
+                is VendorOpen.Failed -> { driver.markDown(); c.log.log("vendor_open_failed", mapOf("brand" to p.brand), LogLevel.WARN); Attempt.Failed(CloseCause.IO_ERROR) }
+            }
+        } finally { mutableConnecting.value = false }
+    }
 
     private val freshIp = java.util.concurrent.ConcurrentHashMap<Long, String>()
     private val mutableConnecting = kotlinx.coroutines.flow.MutableStateFlow(false)

@@ -25,7 +25,7 @@ jobs:
       - name: Cek ikon sinkron dengan skrip pembangkit
         run: python3 scripts/gen-icons.py --check
       - name: Tes JVM
-        run: ./gradlew :core-protocol:test :driver-atv:test :driver-ir:test :driver-bthid:test :controller:test :data:testDebugUnitTest :app:testDebugUnitTest --no-daemon
+        run: ./gradlew :core-protocol:test :driver-atv:test :driver-vendor:test :driver-ir:test :driver-bthid:test :controller:test :data:testDebugUnitTest :app:testDebugUnitTest --no-daemon
       - name: Semua @Test benar-benar berjalan
         run: scripts/check-test-counts.py
       - name: Build APK debug dan rilis (R8) + lint

@@ -174,14 +174,14 @@ class OnboardingModelTest {
         assertEquals(listOf(ChannelType.REMOTE_V2, ChannelType.BT_HID), c.channels)
         assertEquals(OnboardingStep.DISCOVERY, OnboardingModel.nextAfterKind(c))
     }
-    @Test fun samsungLgOffersIrAndBluetoothWithTheWifiNote() {
+    @Test fun samsungLgOffersWifiAsAnExperimentThenIrAndBluetooth() {
         val c = card(TvKind.SAMSUNG_LG, ir = true)
-        assertEquals(listOf(ChannelType.IR, ChannelType.BT_HID), c.channels); assertEquals(CardNote.WIFI_NOT_SUPPORTED_YET, c.note)
-        assertEquals(OnboardingStep.IR_WIZARD, OnboardingModel.nextAfterKind(c))
+        assertEquals(listOf(ChannelType.VENDOR_LAN, ChannelType.IR, ChannelType.BT_HID), c.channels); assertEquals(CardNote.EXPERIMENTAL, c.note)
+        assertEquals(OnboardingStep.VENDOR_PAIR, OnboardingModel.nextAfterKind(c))
     }
     @Test fun withoutIrEmitterSamsungFallsBackToBluetoothAndNonSmartHasNoChannel() {
         val s = card(TvKind.SAMSUNG_LG, ir = false)
-        assertEquals(listOf(ChannelType.BT_HID), s.channels); assertEquals(OnboardingStep.BLUETOOTH_GUIDE, OnboardingModel.nextAfterKind(s))
+        assertEquals(listOf(ChannelType.VENDOR_LAN, ChannelType.BT_HID), s.channels); assertEquals(OnboardingStep.VENDOR_PAIR, OnboardingModel.nextAfterKind(s))
         val n = card(TvKind.NON_SMART, ir = false)
         assertTrue(n.channels.isEmpty()); assertEquals(CardNote.NO_USABLE_CHANNEL, n.note); assertEquals(OnboardingStep.KIND, OnboardingModel.nextAfterKind(n))
     }

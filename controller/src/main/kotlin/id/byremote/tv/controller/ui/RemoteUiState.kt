@@ -46,7 +46,7 @@ data class RemoteUiState(
                 connected.isEmpty() && connecting -> ChipKind.CONNECTING
                 connected.isEmpty() -> ChipKind.DISCONNECTED
                 else -> when (activeNav?.takeIf { t -> connected.any { it.type == t } } ?: connected.first().type) {
-                    ChannelType.REMOTE_V2 -> ChipKind.WIFI
+                    ChannelType.REMOTE_V2, ChannelType.VENDOR_LAN -> ChipKind.WIFI
                     ChannelType.BT_HID -> ChipKind.BLUETOOTH
                     ChannelType.IR -> ChipKind.IR
                 }

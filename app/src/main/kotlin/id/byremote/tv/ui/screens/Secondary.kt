@@ -318,7 +318,7 @@ fun SettingsScreen(settings: Settings, channels: List<ChannelSwitch>, onChange: 
     )
 }
 
-fun channelName(t: ChannelType): Int = when (t) { ChannelType.REMOTE_V2 -> R.string.chip_wifi; ChannelType.BT_HID -> R.string.chip_bluetooth; ChannelType.IR -> R.string.chip_ir }
+fun channelName(t: ChannelType): Int = when (t) { ChannelType.REMOTE_V2, ChannelType.VENDOR_LAN -> R.string.chip_wifi; ChannelType.BT_HID -> R.string.chip_bluetooth; ChannelType.IR -> R.string.chip_ir }
 
 // ---------- Tentang / Lisensi (FR-ONB-003) ----------
 

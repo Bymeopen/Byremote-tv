@@ -42,6 +42,7 @@ import id.byremote.tv.controller.ui.OnboardingModel
 import id.byremote.tv.controller.ui.SessionRecovery
 import id.byremote.tv.ui.screens.AboutScreen
 import id.byremote.tv.ui.screens.BluetoothGuideScreen
+import id.byremote.tv.ui.screens.VendorPairScreen
 import id.byremote.tv.ui.screens.ChannelSwitch
 import id.byremote.tv.ui.screens.DiscoveryScreen
 import id.byremote.tv.ui.screens.HealthScreen
@@ -155,6 +156,10 @@ private fun Routes(vm: AppViewModel, screen: Screen, canGoBack: Boolean) {
             val p by vm.pairing.collectAsState()
             PairingScreen(p.tvName, p.code, p.error, p.connectionLost, p.busy, vm::pairingKey, vm::pairingBackspace, vm::pairingSubmit, onCancel = { vm.goBack() }, retryable = p.retryable, onRetry = vm::retryPairing, lostCause = p.lostCause)
         }
+        Screen.VendorPair -> {
+            val ui by vm.vendorPair.collectAsState()
+            VendorPairScreen(ui, vm::vendorPair, onBack = { vm.vendorPairCancel(); vm.goBack() }, onUseIr = { vm.vendorPairCancel(); vm.useIrInstead() }, onUseBluetooth = { vm.vendorPairCancel(); vm.btAttachTvId = null; vm.go(Screen.BluetoothGuide) }, step = vm.stepOf(OnboardingStep.VENDOR_PAIR))
+        }
         Screen.BluetoothGuide -> {
             val problem by vm.hidProblem.collectAsState()
             // HP didaftarkan sebagai remote HID selama panduan terbuka, supaya TV yang memasangkan langsung terhubung.
@@ -179,7 +184,7 @@ private fun Routes(vm: AppViewModel, screen: Screen, canGoBack: Boolean) {
         }
         Screen.Settings -> {
             val flags by vm.flags.collectAsState()
-            SettingsScreen(settings, ChannelType.entries.map { ChannelSwitch(it, flags.isEnabled(it)) },
+            SettingsScreen(settings, ChannelType.entries.filter { it != ChannelType.VENDOR_LAN || vm.activeChannelTypes()?.contains(ChannelType.VENDOR_LAN) == true }.map { ChannelSwitch(it, flags.isEnabled(it)) },
                 vm::updateSettings, vm::setChannelEnabled, vm::forgetAll, onAbout = { vm.go(Screen.About) }, onLog = { vm.go(Screen.Log) }, onBack = { vm.goBack() },
                 onDemo = if (vm.demoEnabled) ({ vm.go(Screen.Demo) }) else null, onBluetoothSetup = vm::startBluetoothForActiveTv)
         }

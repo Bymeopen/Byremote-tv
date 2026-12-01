@@ -89,7 +89,7 @@ private fun kindSub(k: TvKind) = stringResource(when (k) { TvKind.GOOGLE_TV -> R
 @Composable
 private fun noteText(n: CardNote): String? = when (n) {
     CardNote.NONE -> null
-    CardNote.WIFI_NOT_SUPPORTED_YET -> stringResource(R.string.note_wifi_later)
+    CardNote.EXPERIMENTAL -> stringResource(R.string.note_experimental)
     CardNote.NO_IR_EMITTER -> stringResource(R.string.note_no_ir)
     CardNote.NO_USABLE_CHANNEL -> stringResource(R.string.note_no_channel)
 }
@@ -153,20 +153,11 @@ private fun KindCard(c: TvKindCard, selected: Boolean, onSelect: () -> Unit) {
             Text(kindTitle(c.kind), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
             Text(kindSub(c.kind), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
             noteText(c.note)?.let {
-                if (c.note == CardNote.WIFI_NOT_SUPPORTED_YET) SoonBadge(it) else Hint(it, error = c.note == CardNote.NO_USABLE_CHANNEL)
+                Hint(it, error = c.note == CardNote.NO_USABLE_CHANNEL)
             }
         }
         RadioButton(selected = selected, onClick = null)
     }
-}
-
-/** Lencana kecil "segera hadir": menggantikan kalimat catatan tiga baris (UXR-124). */
-@Composable
-private fun SoonBadge(text: String) {
-    Text(
-        text, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onPrimaryContainer,
-        modifier = Modifier.padding(top = Spacing.XS.dp).clip(RoundedCornerShape(Radius.CHIP.dp)).background(MaterialTheme.colorScheme.primaryContainer).padding(horizontal = Spacing.M.dp, vertical = Spacing.XS.dp),
-    )
 }
 
 @Composable
@@ -382,4 +373,37 @@ fun MicDisclosureDialog(onContinue: () -> Unit, onDismiss: () -> Unit) {
         confirmButton = { TextButton(onContinue) { Text(stringResource(R.string.action_continue)) } },
         dismissButton = { TextButton(onDismiss) { Text(stringResource(R.string.action_cancel)) } },
     )
+}
+
+/** Pemasangan TV Samsung/LG lewat jaringan (percobaan): pilih merek, isi alamat IP, terima izin di layar TV. */
+@Composable
+fun VendorPairScreen(
+    ui: id.byremote.tv.controller.ui.VendorPairUi, onConnect: (brand: String, host: String) -> Unit, onBack: () -> Unit,
+    onUseIr: () -> Unit, onUseBluetooth: () -> Unit, step: Pair<Int, Int>? = null,
+) {
+    var brand by rememberSaveable { mutableStateOf("samsung") }
+    var host by rememberSaveable { mutableStateOf("") }
+    ScreenScaffold(stringResource(R.string.vendor_title), onBack) {
+        step?.let { Text(stringResource(R.string.step_of, it.first, it.second), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+        Hint(stringResource(R.string.vendor_experimental))
+        GroupCard {
+            ListRow(stringResource(R.string.vendor_name_samsung), onClick = { brand = "samsung" }, trailing = { RadioButton(selected = brand == "samsung", onClick = null) })
+            ListRow(stringResource(R.string.vendor_name_lg), onClick = { brand = "lg" }, trailing = { RadioButton(selected = brand == "lg", onClick = null) })
+        }
+        OutlinedTextField(host, { host = it.trim() }, singleLine = true, modifier = Modifier.fillMaxWidth(), enabled = !ui.busy,
+            label = { Text(stringResource(R.string.vendor_ip_label)) }, supportingText = { Text(stringResource(R.string.vendor_ip_hint)) },
+            keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Uri, imeAction = androidx.compose.ui.text.input.ImeAction.Done),
+            isError = ui.error == id.byremote.tv.controller.ui.VendorPairError.BAD_ADDRESS)
+        Hint(stringResource(if (brand == "lg") R.string.vendor_steps_lg else R.string.vendor_steps_samsung))
+        when (ui.error) {
+            id.byremote.tv.controller.ui.VendorPairError.BAD_ADDRESS -> Hint(stringResource(R.string.vendor_err_address), error = true)
+            id.byremote.tv.controller.ui.VendorPairError.REJECTED -> Hint(stringResource(R.string.vendor_err_rejected), error = true)
+            id.byremote.tv.controller.ui.VendorPairError.FAILED -> Hint(stringResource(R.string.vendor_err_failed), error = true)
+            null -> Unit
+        }
+        PrimaryAction(stringResource(if (ui.busy) R.string.vendor_waiting else R.string.vendor_connect), { onConnect(brand, host) }, Modifier.fillMaxWidth(), enabled = !ui.busy && host.isNotEmpty())
+        if (ui.busy) androidx.compose.material3.LinearProgressIndicator(Modifier.fillMaxWidth())
+        SecondaryAction(stringResource(R.string.vendor_use_ir), onUseIr, Modifier.fillMaxWidth())
+        SecondaryAction(stringResource(R.string.vendor_use_bt), onUseBluetooth, Modifier.fillMaxWidth())
+    }
 }

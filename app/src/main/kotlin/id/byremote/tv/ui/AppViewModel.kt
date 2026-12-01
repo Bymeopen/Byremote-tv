@@ -243,13 +243,56 @@ class AppViewModel(application: Application) : AndroidViewModel(application), Re
     }
 
     // ---------------- TV aktif ----------------
+    // ---- TV Samsung/LG (kontrol jaringan, percobaan)
+    private val mutableVendorPair = MutableStateFlow(id.byremote.tv.controller.ui.VendorPairUi())
+    val vendorPair: StateFlow<id.byremote.tv.controller.ui.VendorPairUi> = mutableVendorPair.asStateFlow()
+    private var vendorPairJob: Job? = null
+
+    /** Membuka sambungan ke TV di [hostRaw], menunggu izin di layar TV, lalu menyimpan TV dan membuka Remote. [brand]: "samsung" atau "lg". */
+    fun vendorPair(brand: String, hostRaw: String) {
+        val host = hostRaw.trim()
+        if (!id.byremote.tv.protocol.LanAddress.isLan(host)) { mutableVendorPair.value = id.byremote.tv.controller.ui.VendorPairUi(error = id.byremote.tv.controller.ui.VendorPairError.BAD_ADDRESS); return }
+        vendorPairJob?.cancel()
+        mutableVendorPair.value = id.byremote.tv.controller.ui.VendorPairUi(busy = true)
+        container.log.log("vendor_pair_start", mapOf("brand" to brand))
+        vendorPairJob = viewModelScope.launch {
+            val bind: (java.net.Socket) -> Unit = { s -> id.byremote.tv.driver.atv.TlsConnector.socketBinder?.invoke(s) }
+            val link = if (brand == "lg") id.byremote.tv.driver.vendor.LgLink(host, null, prepareSocket = bind) else id.byremote.tv.driver.vendor.SamsungLink(host, null, prepareSocket = bind)
+            try {
+                when (val r = link.open()) {
+                    is id.byremote.tv.driver.vendor.VendorOpen.Ready -> {
+                        val label = ctx.getString(if (brand == "lg") R.string.vendor_name_lg else R.string.vendor_name_samsung)
+                        val db = container.database
+                        val tvId = db.tvs().insert(TvEntity(roomId = defaultRoomId(), name = label, brand = label, os = if (brand == "lg") "webOS" else "Tizen", lastIp = host, macWifi = null, macLan = null, mdnsId = null, certFingerprint = null))
+                        db.channels().upsert(ChannelEntity(tvId, ChannelType.VENDOR_LAN.name, 0, true, null, 0, "brand=$brand;host=$host"))
+                        r.fingerprint?.let { try { container.credentials.saveSecret(tvId, it, "pin") } catch (e: java.security.GeneralSecurityException) { container.log.log("keystore_failed", mapOf("type" to e::class.simpleName)) } }
+                        r.secret?.let { try { container.credentials.saveSecret(tvId, it) } catch (e: java.security.GeneralSecurityException) { container.log.log("keystore_failed", mapOf("type" to e::class.simpleName)) } }
+                        container.log.log("vendor_pair_done", mapOf("brand" to brand, "returning" to (r.secret != null)))
+                        pendingTvId = tvId
+                        mutableVendorPair.value = id.byremote.tv.controller.ui.VendorPairUi()
+                        finishOnboarding()
+                    }
+                    id.byremote.tv.driver.vendor.VendorOpen.Rejected -> mutableVendorPair.value = id.byremote.tv.controller.ui.VendorPairUi(error = id.byremote.tv.controller.ui.VendorPairError.REJECTED)
+                    is id.byremote.tv.driver.vendor.VendorOpen.Failed -> { container.log.log("vendor_pair_failed", mapOf("brand" to brand), LogLevel.WARN); mutableVendorPair.value = id.byremote.tv.controller.ui.VendorPairUi(error = id.byremote.tv.controller.ui.VendorPairError.FAILED) }
+                }
+            } finally { link.close() }
+        }
+    }
+
+    fun vendorPairCancel() { vendorPairJob?.cancel(); mutableVendorPair.value = id.byremote.tv.controller.ui.VendorPairUi() }
+
     private suspend fun activate(tv: TvEntity) {
         activeTv = tv
         mutableTvName.value = tv.name
         val channels = container.database.channels().forTv(tv.id)
         val ir = channels.firstOrNull { it.type == ChannelType.IR.name }?.config?.removePrefix("ir=")
         val hid = channels.firstOrNull { it.type == ChannelType.BT_HID.name }?.config?.removePrefix("mac=")
-        container.sessions.activate(tv, ir, hid)
+        val vendor = channels.firstOrNull { it.type == ChannelType.VENDOR_LAN.name }?.config?.let { cfg ->
+            val parts = cfg.split(';').mapNotNull { it.split('=', limit = 2).takeIf { p -> p.size == 2 }?.let { p -> p[0] to p[1] } }.toMap()
+            val brand = parts["brand"]; val host = parts["host"]
+            if (brand != null && host != null) id.byremote.tv.TvSessionManager.VendorParams(brand, host, container.credentials.loadSecret(tv.id), container.credentials.loadSecret(tv.id, "pin")) else null
+        }
+        container.sessions.activate(tv, ir, hid, vendor)
         container.database.tvs().touch(tv.id, System.currentTimeMillis())
         observeTvEvents()
         // Izin tepat waktu (FR-ONB-002): notifikasi diminta saat sesi pertama dimulai.
@@ -708,6 +751,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application), Re
             OnboardingStep.DISCOVERY -> { go(Screen.Discovery); startDiscovery() }
             OnboardingStep.IR_WIZARD -> { loadBrands(); go(Screen.IrWizard) }
             OnboardingStep.BLUETOOTH_GUIDE -> { btAttachTvId = null; go(Screen.BluetoothGuide) }
+            OnboardingStep.VENDOR_PAIR -> { mutableVendorPair.value = id.byremote.tv.controller.ui.VendorPairUi(); go(Screen.VendorPair) }
             else -> Unit
         }
     }

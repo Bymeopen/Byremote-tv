@@ -7,9 +7,9 @@ import kotlinx.coroutines.withTimeout
 /** Prioritas saluran per kemampuan (FR-FB-001, §9.2). */
 object DefaultPriorities {
     val ALL: Map<Cap, List<ChannelType>> = mapOf(
-        Cap.NAV to listOf(ChannelType.REMOTE_V2, ChannelType.BT_HID, ChannelType.IR),
-        Cap.VOLUME to listOf(ChannelType.REMOTE_V2, ChannelType.BT_HID, ChannelType.IR),
-        Cap.POWER_OFF to listOf(ChannelType.REMOTE_V2, ChannelType.BT_HID, ChannelType.IR),
+        Cap.NAV to listOf(ChannelType.REMOTE_V2, ChannelType.VENDOR_LAN, ChannelType.BT_HID, ChannelType.IR),
+        Cap.VOLUME to listOf(ChannelType.REMOTE_V2, ChannelType.VENDOR_LAN, ChannelType.BT_HID, ChannelType.IR),
+        Cap.POWER_OFF to listOf(ChannelType.REMOTE_V2, ChannelType.VENDOR_LAN, ChannelType.BT_HID, ChannelType.IR),
         Cap.POWER_ON to listOf(ChannelType.REMOTE_V2, ChannelType.IR),
         Cap.TEXT to listOf(ChannelType.REMOTE_V2, ChannelType.BT_HID),
         Cap.VOICE to listOf(ChannelType.REMOTE_V2),

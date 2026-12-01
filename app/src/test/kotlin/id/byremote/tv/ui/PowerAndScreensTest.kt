@@ -136,7 +136,7 @@ class SecondaryScreensTest {
     @Test fun kindScreenShowsNotesAndChoosingAKindThenContinueReportsIt() {
         var chosen: TvKind? = null
         rule.setContent { Themed { KindScreen(OnboardingModel.cards(hasIrEmitter = false, hasBluetoothHid = true), irEmitter = false, onChoose = { chosen = it.kind }, onBack = null) } }
-        rule.onNodeWithText(str(R.string.note_wifi_later)).assertExists()
+        rule.onNodeWithText(str(R.string.note_experimental)).assertExists()
         rule.onNodeWithText(str(R.string.note_no_channel)).assertExists() // TV biasa tanpa IR
         rule.onNodeWithText(str(R.string.card_samsung_lg)).performClick()
         assertEquals(null, chosen) // memilih kartu belum melanjutkan

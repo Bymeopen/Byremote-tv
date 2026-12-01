@@ -28,8 +28,8 @@ fun DemoScreen(
     ScreenScaffold(stringResource(R.string.demo_panel), onBack) {
         Hint(stringResource(R.string.demo_hint))
         SectionLabel(stringResource(R.string.demo_channels))
-        for (type in ChannelType.entries) {
-            val label = stringResource(when (type) { ChannelType.REMOTE_V2 -> R.string.chip_wifi; ChannelType.BT_HID -> R.string.chip_bluetooth; ChannelType.IR -> R.string.chip_ir })
+        for (type in ChannelType.entries.filter { it != ChannelType.VENDOR_LAN }) { // mode uji tidak menyimulasikan merek lain
+            val label = stringResource(when (type) { ChannelType.REMOTE_V2, ChannelType.VENDOR_LAN -> R.string.chip_wifi; ChannelType.BT_HID -> R.string.chip_bluetooth; ChannelType.IR -> R.string.chip_ir })
             Row(Modifier.fillMaxWidth().padding(vertical = Spacing.XS.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
                 Text(label, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurface)
                 Switch(channelsUp[type] != false, { onChannel(type, it) })

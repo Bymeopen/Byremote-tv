@@ -57,6 +57,31 @@ class AndroidCredentialStore(private val context: Context) : CredentialStore {
         }
     }
 
+    private fun secretFile(tvId: Long, name: String = "secret") = File(dir, "$name-$tvId.bin")
+
+    /** Rahasia sesi merek lain (token Samsung, client-key LG): AES-GCM dengan kunci pembungkus Keystore, di folder tanpa cadangan. */
+    @Synchronized
+    fun saveSecret(tvId: Long, value: String, name: String = "secret") {
+        val cipher = Cipher.getInstance(AES_GCM).apply { init(Cipher.ENCRYPT_MODE, wrapKey()) }
+        val sealed = cipher.iv + cipher.doFinal(value.toByteArray(Charsets.UTF_8))
+        val tmp = File(dir, "$name-$tvId.tmp")
+        tmp.writeBytes(sealed)
+        if (!tmp.renameTo(secretFile(tvId, name))) { tmp.delete(); throw java.security.KeyStoreException("rahasia tidak dapat disimpan") }
+    }
+
+    @Synchronized
+    fun loadSecret(tvId: Long, name: String = "secret"): String? {
+        val f = secretFile(tvId, name)
+        if (!f.exists()) return null
+        return try {
+            val bytes = f.readBytes()
+            val cipher = Cipher.getInstance(AES_GCM).apply { init(Cipher.DECRYPT_MODE, wrapKey(), GCMParameterSpec(128, bytes, 0, IV_BYTES)) }
+            String(cipher.doFinal(bytes, IV_BYTES, bytes.size - IV_BYTES), Charsets.UTF_8)
+        } catch (e: javax.crypto.AEADBadTagException) { f.delete(); null
+        } catch (e: IllegalArgumentException) { f.delete(); null
+        } catch (e: java.io.IOException) { f.delete(); null }
+    }
+
     private fun alias(tvId: Long) = "$ALIAS_PREFIX$tvId"
 
     /** @throws java.security.GeneralSecurityException bila Keystore bermasalah; pemanggil memetakannya ke kegagalan koneksi. */
@@ -73,6 +98,7 @@ class AndroidCredentialStore(private val context: Context) : CredentialStore {
     @Synchronized
     override fun deleteAll(tvId: Long) {
         file(tvId).delete()
+        secretFile(tvId).delete(); secretFile(tvId, "pin").delete()
         if (keyStore.containsAlias(alias(tvId))) keyStore.deleteEntry(alias(tvId))
     }
 

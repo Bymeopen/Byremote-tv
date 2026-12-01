@@ -1,0 +1,41 @@
+package id.byremote.tv.driver.vendor
+
+import id.byremote.tv.controller.RemoteKey
+
+/** Hasil membuka sambungan ke TV merek tertentu. */
+sealed interface VendorOpen {
+    /** [secret]: token/client-key yang harus disimpan dan dipakai pada sambungan berikutnya (null bila merek tidak memakainya). */
+    data class Ready(val secret: String?, val fingerprint: String? = null) : VendorOpen
+    /** TV menolak atau pengguna menolak/mengabaikan izin di layar TV. */
+    data object Rejected : VendorOpen
+    data class Failed(val reason: String) : VendorOpen
+}
+
+/** Satu sambungan kontrol ke TV non-Android: dibuka sekali, dipakai mengirim tombol, ditutup. Implementasi menolak dipakai ulang setelah ditutup. */
+interface VendorLink : AutoCloseable {
+    val brand: String
+    val supportedKeys: Set<RemoteKey>
+    suspend fun open(): VendorOpen
+    /** true bila perintah terkirim ke soket (TV tidak membalas penerimaan tombol). */
+    suspend fun press(key: RemoteKey): Boolean
+    /** Menunggu sampai sambungan putus; kembali segera bila sudah tertutup. */
+    suspend fun awaitClose()
+}
+
+/** JSON sangat kecil: hanya yang dibutuhkan protokol merek (membangun string aman dan membaca beberapa field bernama). Bukan parser umum. */
+internal object MiniJson {
+    fun quote(s: String): String = buildString {
+        append('"')
+        for (c in s) when {
+            c == '"' -> append("\\\""); c == '\\' -> append("\\\\"); c == '\n' -> append("\\n"); c == '\r' -> append("\\r"); c == '\t' -> append("\\t")
+            c < ' ' -> append(String.format("\\u%04x", c.code)); else -> append(c)
+        }
+        append('"')
+    }
+
+    /** Nilai string/angka pertama dari field [name] di mana pun dalam [json] (cukup untuk field protokol yang unik). null bila tidak ada. */
+    fun field(json: String, name: String): String? {
+        val m = Regex("\"" + Regex.escape(name) + "\"\\s*:\\s*(?:\"((?:[^\"\\\\]|\\\\.)*)\"|(-?\\d+(?:\\.\\d+)?|true|false|null))").find(json) ?: return null
+        return m.groupValues[1].ifEmpty { m.groupValues[2] }.takeIf { it.isNotEmpty() }?.replace("\\\"", "\"")?.replace("\\\\", "\\")
+    }
+}

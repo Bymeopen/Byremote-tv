@@ -6,8 +6,8 @@ enum class TvKind { GOOGLE_TV, SAMSUNG_LG, NON_SMART, UNKNOWN }
 
 enum class CardNote {
     NONE,
-    /** Samsung/LG: kontrol Wi-Fi belum didukung (v1.1). */
-    WIFI_NOT_SUPPORTED_YET,
+    /** Samsung/LG: kontrol Wi-Fi tersedia sebagai percobaan (belum teruji di TV nyata). */
+    EXPERIMENTAL,
     /** Ponsel tanpa pemancar IR. */
     NO_IR_EMITTER,
     /** Tidak ada saluran yang bisa dipakai untuk jenis ini di ponsel ini. */
@@ -16,7 +16,7 @@ enum class CardNote {
 
 data class TvKindCard(val kind: TvKind, val channels: List<ChannelType>, val note: CardNote)
 
-enum class OnboardingStep { KIND, DISCOVERY, PAIRING, ROOM_NAME, IR_WIZARD, BLUETOOTH_GUIDE, DONE }
+enum class OnboardingStep { KIND, DISCOVERY, PAIRING, ROOM_NAME, IR_WIZARD, BLUETOOTH_GUIDE, VENDOR_PAIR, DONE }
 
 /**
  * Pemilih jenis TV dan alur onboarding (FR-ONB-001): ≤3 layar sampai remote pertama pada jalur Google TV.
@@ -36,7 +36,7 @@ object OnboardingModel {
         }
         return listOf(
             card(TvKind.GOOGLE_TV, listOf(ChannelType.REMOTE_V2, ChannelType.BT_HID)),
-            card(TvKind.SAMSUNG_LG, listOf(ChannelType.IR, ChannelType.BT_HID), CardNote.WIFI_NOT_SUPPORTED_YET),
+            card(TvKind.SAMSUNG_LG, listOf(ChannelType.VENDOR_LAN, ChannelType.IR, ChannelType.BT_HID), CardNote.EXPERIMENTAL),
             card(TvKind.NON_SMART, listOf(ChannelType.IR)),
             card(TvKind.UNKNOWN, listOf(ChannelType.REMOTE_V2, ChannelType.IR, ChannelType.BT_HID)),
         )
@@ -45,6 +45,7 @@ object OnboardingModel {
     /** Langkah berikutnya setelah memilih jenis; saluran pertama pada kartu menentukan jalur. */
     fun nextAfterKind(card: TvKindCard): OnboardingStep = when (card.channels.firstOrNull()) {
         ChannelType.REMOTE_V2 -> OnboardingStep.DISCOVERY
+        ChannelType.VENDOR_LAN -> OnboardingStep.VENDOR_PAIR
         ChannelType.IR -> OnboardingStep.IR_WIZARD
         ChannelType.BT_HID -> OnboardingStep.BLUETOOTH_GUIDE
         null -> OnboardingStep.KIND

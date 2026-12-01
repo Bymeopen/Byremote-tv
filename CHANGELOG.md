@@ -15,3 +15,7 @@ Format mengikuti Keep a Changelog; versi mengikuti SemVer.
 - Penjelasan mikrofon sebelum dialog izin sistem pada perintah suara.
 - Lima tema warna (Biru terang, Biru gelap, Krem, Zamrud, Senja) dengan pemilih tema berpratinjau di Pengaturan; ikon status bar mengikuti tema yang dipilih.
 - Fondasi repo dan modul `core-protocol` (framing, pairing, mesin Remote v2, parser TXT mDNS).
+
+## Percobaan: Samsung dan LG lewat Wi-Fi
+
+- Modul `driver-vendor` (ADR 0018): klien WebSocket RFC 6455, driver Samsung Tizen dan LG webOS, saluran `VENDOR_LAN`, layar pemasangan, pin sidik jari sertifikat. Belum teruji di TV nyata.

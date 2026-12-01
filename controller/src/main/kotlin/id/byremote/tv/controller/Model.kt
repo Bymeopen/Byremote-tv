@@ -3,7 +3,8 @@ package id.byremote.tv.controller
 /** Kemampuan yang dapat diminta pengguna; satu perintah = satu [Cap]. */
 enum class Cap { NAV, VOLUME, POWER_OFF, POWER_ON, TEXT, VOICE, APP_LAUNCH, MOUSE, STATUS }
 
-enum class ChannelType { REMOTE_V2, BT_HID, IR }
+/** VENDOR_LAN = kontrol jaringan merek non-Android TV (Samsung Tizen, LG webOS, ...); merek dicatat pada parameter saluran. */
+enum class ChannelType { REMOTE_V2, BT_HID, IR, VENDOR_LAN }
 
 enum class Health { OK, DEGRADED, FAILED }
 

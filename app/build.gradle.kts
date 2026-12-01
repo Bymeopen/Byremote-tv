@@ -82,6 +82,7 @@ androidComponents {
 dependencies {
     implementation(project(":core-protocol"))
     implementation(project(":driver-atv"))
+    implementation(project(":driver-vendor"))
     implementation(project(":driver-ir"))
     implementation(project(":driver-bthid"))
     implementation(project(":controller"))
