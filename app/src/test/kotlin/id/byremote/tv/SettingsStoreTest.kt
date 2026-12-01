@@ -29,6 +29,7 @@ class SettingsStoreTest {
         assertEquals("REMOTE", s.load().btSubclass)
         s.save(Settings(btSubclass = "COMBO", voicePhone = true)); val back = store().load()
         assertEquals("COMBO", back.btSubclass); assertEquals(true, back.voicePhone)
+        s.save(Settings(btHostConnect = true)); assertEquals(true, store().load().btHostConnect)
         s.save(Settings(btSubclass = "BOGUS")); assertEquals("REMOTE", store().load().btSubclass)
     }
 

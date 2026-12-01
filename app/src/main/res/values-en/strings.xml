@@ -364,6 +364,9 @@
     <string name="bt_sub_keyboard">Keyboard</string>
     <string name="bt_sub_none">Uncategorized</string>
     <string name="set_bt_subclass_sub">Changes the device-type record sent to the TV when pairing. The icon in the TV Bluetooth list (watch, car) does not change because the phone device class cannot be set without system access. If the TV drops the connection, try another type and reconnect</string>
+    <string name="set_bt_host">TV starts the connection</string>
+    <string name="set_bt_host_sub">After pairing, the phone waits for the TV to connect instead of connecting itself. Use it when the TV always drops a connection started by the phone</string>
+    <string name="bt_wait_tv">Waiting for the TV. On the TV open Settings, Remotes and Accessories, pick this phone in the paired list, then connect</string>
     <string name="set_voice">Voice</string>
     <string name="set_voice_phone">Voice through the phone (speech to text)</string>
     <string name="set_voice_phone_sub">The phone turns speech into text and types it into the field on the TV. Use it when the TV assistant opens but produces no text</string>

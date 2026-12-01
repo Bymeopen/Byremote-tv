@@ -1029,13 +1029,19 @@ class AppViewModel(application: Application) : AndroidViewModel(application), Re
                 mutableBtPicker.value = mutableBtPicker.value.copy(busyAddress = null, error = BtPickError.PAIR_FAILED)
                 return@launch
             }
-            container.log.log("bt_pick_connect")
-            container.hidManager.connect(address)
+            val hostConnect = mutableSettings.value.btHostConnect
+            if (hostConnect) {
+                container.log.log("bt_pick_wait_tv")
+                mutableBtPicker.value = mutableBtPicker.value.copy(waitingForTv = true)
+            } else {
+                container.log.log("bt_pick_connect")
+                container.hidManager.connect(address)
+            }
             // Berhasil = collector startBluetoothPairing melihat Connected dan membuka layar Remote; di sini hanya batas waktu.
-            val connected = withTimeoutOrNull(BT_CONNECT_MS) { container.hidManager.state.first { it is HidState.Connected && it.address.equals(address, ignoreCase = true) } }
+            val connected = withTimeoutOrNull(if (hostConnect) BT_WAIT_TV_MS else BT_CONNECT_MS) { container.hidManager.state.first { it is HidState.Connected && it.address.equals(address, ignoreCase = true) } }
             if (connected == null) {
                 container.log.log("bt_pick_connect_failed", mapOf("state" to container.hidManager.state.value::class.simpleName), LogLevel.WARN)
-                mutableBtPicker.value = mutableBtPicker.value.copy(busyAddress = null, error = BtPickError.CONNECT_FAILED)
+                mutableBtPicker.value = mutableBtPicker.value.copy(busyAddress = null, waitingForTv = false, error = BtPickError.CONNECT_FAILED)
             }
         }
     }
@@ -1240,7 +1246,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application), Re
             wifiConnected = wifiConnected(), bluetoothOn = bt, hasIrEmitter = container.irTransmitter.hasEmitter,
             channels = container.sessions.controller.value?.statuses().orEmpty(),
             settings = mapOf("theme" to s.theme.name, "buttonSize" to s.buttonSize.name, "defaultNav" to s.defaultNav.name, "physicalVolumeKeys" to "${s.physicalVolumeKeys}",
-                "notificationActions" to "${s.notificationActions}", "verboseLog" to "${s.verboseLog}", "btCompat" to "${s.btCompat}", "btSubclass" to s.btSubclass, "voicePhone" to "${s.voicePhone}",
+                "notificationActions" to "${s.notificationActions}", "verboseLog" to "${s.verboseLog}", "btCompat" to "${s.btCompat}", "btSubclass" to s.btSubclass, "btHostConnect" to "${s.btHostConnect}", "voicePhone" to "${s.voicePhone}",
                 "touchpadSensitivity" to "${s.touchpadSensitivity}", "swipeThresholdDp" to "${s.swipeThresholdDp}", "highContrast" to "${s.highContrast}"),
             flags = mutableFlags.value.toString(),
             environment = EnvSnapshot.flat(container.context),
@@ -1326,6 +1332,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application), Re
         const val UI_POLL_MS = 500L
         const val CLIPBOARD_MAX_CHARS = 200_000
         const val HOLD_START_MS = 400L
+        const val BT_WAIT_TV_MS = 120_000L
         const val PRESS_STALE_MS = 1_500L
         const val PRESS_QUEUE_DEPTH = 16
         const val MIC_LATCH_MS = 1500L

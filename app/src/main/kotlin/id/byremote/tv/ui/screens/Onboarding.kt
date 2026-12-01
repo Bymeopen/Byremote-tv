@@ -350,7 +350,7 @@ private fun BtDevicePicker(ui: id.byremote.tv.controller.ui.BtPickerUi, onScan: 
     if (ui.needsScanPermission) Hint(stringResource(R.string.bt_scan_permission))
     if (ui.scanAvailable) PrimaryAction(stringResource(if (ui.scanning) R.string.bt_scanning else R.string.bt_scan), onScan, Modifier.fillMaxWidth(), enabled = !ui.scanning && ui.busyAddress == null)
     else Hint(stringResource(R.string.bt_scan_unavailable))
-    if (ui.busyAddress != null) Hint(stringResource(R.string.bt_pairing_busy))
+    if (ui.busyAddress != null) Hint(stringResource(if (ui.waitingForTv) R.string.bt_wait_tv else R.string.bt_pairing_busy))
     if (ui.devices.isEmpty() && ui.scanAvailable) Hint(stringResource(R.string.bt_no_devices))
     GroupCard {
         for (d in ui.devices) {

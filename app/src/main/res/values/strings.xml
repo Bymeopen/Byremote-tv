@@ -364,6 +364,9 @@
     <string name="bt_sub_keyboard">Keyboard</string>
     <string name="bt_sub_none">Tak terkategori</string>
     <string name="set_bt_subclass_sub">Mengubah catatan jenis perangkat yang dikirim ke TV saat memasangkan. Ikon di daftar Bluetooth TV (jam, mobil) tidak berubah karena kelas perangkat HP tidak bisa diatur tanpa akses sistem. Bila TV memutus sambungan, coba jenis lain lalu sambungkan ulang</string>
+    <string name="set_bt_host">TV yang memulai sambungan</string>
+    <string name="set_bt_host_sub">Setelah memasangkan, HP menunggu TV menyambung dan tidak menyambung sendiri. Pakai bila TV selalu memutus sambungan yang dimulai HP</string>
+    <string name="bt_wait_tv">Menunggu TV. Di TV buka Pengaturan, Remote dan Aksesori, pilih HP ini di daftar perangkat terpasang, lalu sambungkan</string>
     <string name="set_voice">Suara</string>
     <string name="set_voice_phone">Suara lewat HP (ucapan jadi teks)</string>
     <string name="set_voice_phone_sub">HP mengubah ucapan jadi teks lalu mengetiknya ke kolom di TV. Pakai bila asisten TV terbuka tetapi tidak menghasilkan teks</string>

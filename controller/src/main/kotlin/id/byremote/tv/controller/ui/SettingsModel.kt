@@ -28,6 +28,8 @@ data class Settings(
     val voicePhone: Boolean = false,
     /** Subclass HID di catatan SDP: REMOTE, COMBO, KEYBOARD, UNCATEGORIZED. Tidak mengubah kelas perangkat (CoD) HP, yang tidak bisa diubah tanpa akses sistem. */
     val btSubclass: String = "REMOTE",
+    /** true = setelah memasangkan, HP menunggu TV yang menyambung (dari daftar perangkat terpasang di TV) alih-alih HP yang memulai; uji nyata: sambungan yang dimulai HP diputus TV dalam 28-311 ms. */
+    val btHostConnect: Boolean = false,
 ) {
     init { require(touchpadSensitivity in 1..3) { "sensitivitas 1..3" } }
 
@@ -40,6 +42,6 @@ data class Settings(
         if (haptics != old.haptics) add("haptics"); if (holdToRepeat != old.holdToRepeat) add("holdToRepeat"); if (enterAsOk != old.enterAsOk) add("enterAsOk")
         if (physicalVolumeKeys != old.physicalVolumeKeys) add("physicalVolumeKeys"); if (notificationActions != old.notificationActions) add("notificationActions")
         if (touchpadSensitivity != old.touchpadSensitivity) add("touchpadSensitivity"); if (swipeThresholdDp != old.swipeThresholdDp) add("swipeThresholdDp")
-        if (highContrast != old.highContrast) add("highContrast"); if (verboseLog != old.verboseLog) add("verboseLog"); if (btCompat != old.btCompat) add("btCompat"); if (voicePhone != old.voicePhone) add("voicePhone"); if (btSubclass != old.btSubclass) add("btSubclass")
+        if (highContrast != old.highContrast) add("highContrast"); if (verboseLog != old.verboseLog) add("verboseLog"); if (btCompat != old.btCompat) add("btCompat"); if (voicePhone != old.voicePhone) add("voicePhone"); if (btSubclass != old.btSubclass) add("btSubclass"); if (btHostConnect != old.btHostConnect) add("btHostConnect")
     }
 }

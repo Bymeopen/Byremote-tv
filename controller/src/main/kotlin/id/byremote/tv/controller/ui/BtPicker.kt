@@ -18,6 +18,8 @@ data class BtPickerUi(
     /** false di Android 11 ke bawah: pencarian butuh izin lokasi dan tidak ditawarkan (ADR 0012). */
     val scanAvailable: Boolean = true,
     val error: BtPickError? = null,
+    /** Menunggu TV menyambung ke HP (mode TV yang memulai). */
+    val waitingForTv: Boolean = false,
 )
 
 object BtPicker {
