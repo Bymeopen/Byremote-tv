@@ -75,6 +75,8 @@ class BtHidManager(
     private var consecutiveFailures = 0
     private var started = false
     private var proxyHeld = false
+    /** Pengikatan profil dicoba ulang SEKALI sebelum dinyatakan tidak tersedia: layanan Bluetooth bisa lambat menjawab saat pertama dipanggil. */
+    private var bindRetried = false
 
     init {
         scope.launch {
@@ -111,7 +113,7 @@ class BtHidManager(
     private fun process(input: Input) {
         log?.log("hid_input", mapOf("type" to input::class.simpleName, "state" to state.value::class.simpleName), LogLevel.DEBUG)
         when (input) {
-            Input.Start -> if (!started) { started = true; beginBinding() } else if (isStuck()) beginBinding() // start() ulang = coba lagi
+            Input.Start -> if (!started) { started = true; bindRetried = false; beginBinding() } else if (isStuck()) { bindRetried = false; beginBinding() } // start() ulang = coba lagi
             is Input.ProxyLost -> if (input.gen == bindGen && started && state.value != HidState.BluetoothOff) beginBinding()
             Input.Stop -> shutdown()
             is Input.BluetoothEnabled -> onBluetooth(input.enabled)
@@ -154,6 +156,7 @@ class BtHidManager(
     }
 
     private fun onProxyReady() {
+        bindRetried = false
         if (state.value == HidState.ProxyBinding || state.value == HidState.ProfileUnavailable) beginRegistering()
     }
 
@@ -259,8 +262,15 @@ class BtHidManager(
         log?.log("hid_timeout", mapOf("state" to state.value::class.simpleName), LogLevel.WARN)
         when (state.value) {
             HidState.ProxyBinding -> {
-                transition(HidState.ProfileUnavailable)
-                emitNotice(HidNotice.ProfileUnavailable)
+                if (!bindRetried) {
+                    bindRetried = true
+                    log?.log("hid_bind_retry", level = LogLevel.WARN)
+                    beginBinding() // melepas proxy lama dulu, lalu mengikat ulang
+                } else {
+                    bindRetried = false
+                    transition(HidState.ProfileUnavailable)
+                    emitNotice(HidNotice.ProfileUnavailable)
+                }
             }
             HidState.Registering -> conflict()
             is HidState.Connecting -> onConnectFailed()
@@ -278,7 +288,7 @@ class BtHidManager(
             platform.release()
             proxyHeld = false
             transition(HidState.BluetoothOff)
-        } else if (started && (state.value == HidState.BluetoothOff || isStuck())) beginBinding()
+        } else if (started && (state.value == HidState.BluetoothOff || isStuck())) { bindRetried = false; beginBinding() }
     }
 
     private fun shutdown() {

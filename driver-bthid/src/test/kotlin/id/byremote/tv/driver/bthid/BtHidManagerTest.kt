@@ -45,13 +45,28 @@ class BtHidManagerTest {
         assertEquals(HidState.Connected(tv), r.m.state.value)
     }
 
+    // Bluetooth lambat: proxy baru datang setelah percobaan pertama habis; harus tetap berhasil, bukan "tidak tersedia".
+    @Test fun slowBluetoothThatAnswersOnTheRetryStillRegisters() = runTest {
+        val r = rig()
+        r.m.start(); r.settle()
+        r.advance(5_000)                                         // percobaan pertama habis tanpa jawaban
+        r.advance(2_000); r.m.onProxyReady(r.p.bindGeneration); r.settle()
+        assertEquals(HidState.Registering, r.m.state.value)
+        assertEquals(emptyList<HidNotice>(), r.notices)
+    }
+
     // FR-BT-005
-    @Test fun noProxyCallbackWithinFiveSecondsMeansProfileUnavailable() = runTest {
+    @Test fun noProxyCallbackAfterOneRetryMeansProfileUnavailable() = runTest {
         val r = rig()
         r.m.start(); r.settle()
         r.advance(4_999)
         assertEquals(HidState.ProxyBinding, r.m.state.value)
-        r.advance(1)
+        r.advance(1)                                             // 5 dtk: dicoba ulang sekali, belum dinyatakan tidak tersedia
+        assertEquals(HidState.ProxyBinding, r.m.state.value)
+        assertEquals(2, r.p.count("bind"))
+        r.advance(4_999)
+        assertEquals(HidState.ProxyBinding, r.m.state.value)
+        r.advance(1)                                             // 10 dtk: baru tidak tersedia
         assertEquals(HidState.ProfileUnavailable, r.m.state.value)
         assertEquals(listOf<HidNotice>(HidNotice.ProfileUnavailable), r.notices)
     }
@@ -241,11 +256,11 @@ class BtHidManagerTest {
     // Regresi (review): start() ulang dan BT-on tidak memulihkan ProfileUnavailable/RegisterConflict.
     @Test fun startAgainRetriesFromProfileUnavailableAndConflict() = runTest {
         val r = rig()
-        r.m.start(); r.settle(); r.advance(5_000)
+        r.m.start(); r.settle(); r.advance(10_000)
         assertEquals(HidState.ProfileUnavailable, r.m.state.value)
         r.m.start(); r.settle()
         assertEquals(HidState.ProxyBinding, r.m.state.value)
-        assertEquals(2, r.p.count("bind"))
+        assertEquals(3, r.p.count("bind")) // awal + satu percobaan ulang + start() ulang
         r.m.onProxyReady(r.p.bindGeneration); r.settle(); r.advance(5_000)
         assertEquals(HidState.RegisterConflict, r.m.state.value)
         r.m.start(); r.settle()
@@ -254,7 +269,7 @@ class BtHidManagerTest {
 
     @Test fun bluetoothTurningOnRebindsWhenProfileWasUnavailable() = runTest {
         val r = rig()
-        r.m.start(); r.settle(); r.advance(5_000)
+        r.m.start(); r.settle(); r.advance(10_000)
         assertEquals(HidState.ProfileUnavailable, r.m.state.value)
         r.m.onBluetoothStateChanged(true); r.settle()
         assertEquals(HidState.ProxyBinding, r.m.state.value)
