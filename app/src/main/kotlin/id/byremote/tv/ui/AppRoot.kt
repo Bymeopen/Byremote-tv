@@ -153,7 +153,7 @@ private fun Routes(vm: AppViewModel, screen: Screen, canGoBack: Boolean) {
             // HP didaftarkan sebagai remote HID selama panduan terbuka, supaya TV yang memasangkan langsung terhubung.
             androidx.compose.runtime.DisposableEffect(Unit) { vm.startBluetoothPairing(); vm.btRefresh(); onDispose { vm.stopBluetoothPairing() } }
             val picker by vm.btPicker.collectAsState()
-            BluetoothGuideScreen(problem, vm::requestDiscoverable, vm::grantBluetooth, vm::connectBluetooth, onBack = { vm.goBack() }, step = vm.stepOf(OnboardingStep.BLUETOOTH_GUIDE), onPickOther = vm::backToKind, picker = picker, onScan = vm::btScan, onPick = vm::btPick)
+            BluetoothGuideScreen(problem, vm::requestDiscoverable, vm::grantBluetooth, vm::connectBluetooth, onBack = { vm.goBack() }, step = vm.stepOf(OnboardingStep.BLUETOOTH_GUIDE), onPickOther = vm::backToKind, picker = picker, onScan = vm::btScan, onPick = vm::btPick, onBtSettings = vm::btOpenSettings)
         }
         Screen.Demo -> {
             val up by vm.demoChannels.collectAsState(); val fail by vm.demoFailSends.collectAsState()

@@ -777,7 +777,18 @@ class AppViewModel(application: Application) : AndroidViewModel(application), Re
         btPairingJob = viewModelScope.launch {
             container.hidManager.state.collect { s ->
                 when (s) {
-                    is HidState.Connected -> { container.log.log("bt_pairing_connected"); val job = btPairingJob; btPairingJob = null; connectBluetooth(s.address); job?.cancel() }
+                    is HidState.Connected -> {
+                        // Tersambung BELUM berarti berhasil: TV bisa menerima lalu langsung memutus (terlihat di uji nyata: 8-46 ms).
+                        // Hanya sambungan yang bertahan [BT_STABLE_MS] dianggap berhasil dan membuka layar Remote.
+                        val dropped = withTimeoutOrNull(BT_STABLE_MS) { container.hidManager.state.first { it !is HidState.Connected } }
+                        if (dropped != null) {
+                            container.log.log("bt_pairing_unstable", mapOf("to" to dropped::class.simpleName), LogLevel.WARN)
+                            container.hidManager.disconnect() // hentikan sambung-ulang tanpa akhir
+                            mutableBtPicker.value = mutableBtPicker.value.copy(busyAddress = null, error = BtPickError.PEER_DROPPED)
+                        } else {
+                            container.log.log("bt_pairing_connected"); val job = btPairingJob; btPairingJob = null; connectBluetooth(s.address); job?.cancel()
+                        }
+                    }
                     HidState.ProfileUnavailable -> mutableHidProblem.value = HidProblem.PROFILE_UNAVAILABLE
                     HidState.RegisterConflict -> mutableHidProblem.value = HidProblem.REGISTER_CONFLICT
                     HidState.Registered, HidState.Registering -> if (mutableHidProblem.value != HidProblem.PERMISSION_MISSING) mutableHidProblem.value = null
@@ -799,6 +810,9 @@ class AppViewModel(application: Application) : AndroidViewModel(application), Re
     fun btRefresh() {
         mutableBtPicker.value = BtPickerUi(devices = BtPicker.arrange(container.btDevices.bonded()), needsScanPermission = container.btDevices.scanSupported() && !container.btDevices.canScan(), scanAvailable = container.btDevices.scanSupported())
     }
+
+    /** Membuka Pengaturan Bluetooth sistem: tempat "Lepas pemasangan" untuk pairing lama yang rusak. */
+    fun btOpenSettings() { mutableEvents.tryEmit(UiEvent.Launch(Intent(android.provider.Settings.ACTION_BLUETOOTH_SETTINGS))) }
 
     fun btScan() {
         if (!container.btDevices.scanSupported()) return
@@ -1098,6 +1112,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application), Re
         const val SUPPRESS_WINDOW_MS = 250L
         const val BT_SCAN_MS = 15_000L
         const val BT_CONNECT_MS = 20_000L
+        const val BT_STABLE_MS = 3_000L
         const val HOLD_REPEAT_MS = 120L
         const val DISCOVERY_TIMEOUT_MS = 15_000L
         const val VOICE_RATE = 8_000

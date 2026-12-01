@@ -431,6 +431,16 @@ class SecondaryScreensTest {
         rule.onNodeWithText(str(R.string.bt_scan_unavailable)).assertExists()
     }
 
+    // TV menerima lalu langsung memutus: pesan spesifik + jalan ke Pengaturan Bluetooth untuk melepas pairing lama.
+    @Test fun bluetoothGuideExplainsAnImmediateDropAndOffersBluetoothSettings() {
+        var opened = 0
+        val ui = id.byremote.tv.controller.ui.BtPickerUi(error = id.byremote.tv.controller.ui.BtPickError.PEER_DROPPED)
+        rule.setContent { Themed { BluetoothGuideScreen(null, {}, {}, {}, {}, picker = ui, onBtSettings = { opened++ }) } }
+        rule.onNodeWithText(str(R.string.bt_peer_dropped)).assertExists()
+        rule.onNodeWithText(str(R.string.bt_open_settings)).performClick()
+        assertEquals(1, opened)
+    }
+
     @Test fun bluetoothGuideShowsAPairingFailure() {
         val ui = id.byremote.tv.controller.ui.BtPickerUi(error = id.byremote.tv.controller.ui.BtPickError.PAIR_FAILED)
         rule.setContent { Themed { BluetoothGuideScreen(null, {}, {}, {}, {}, picker = ui) } }

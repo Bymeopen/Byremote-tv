@@ -6,7 +6,7 @@ package id.byremote.tv.controller.ui
  */
 data class BtDeviceItem(val address: String, val name: String?, val bonded: Boolean, val majorClass: Int? = null)
 
-enum class BtPickError { PAIR_FAILED, CONNECT_FAILED }
+enum class BtPickError { PAIR_FAILED, CONNECT_FAILED, PEER_DROPPED }
 
 /** Keadaan layar pemilih TV Bluetooth. */
 data class BtPickerUi(

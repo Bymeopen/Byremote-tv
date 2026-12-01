@@ -300,7 +300,7 @@ enum class HidProblem { PROFILE_UNAVAILABLE, REGISTER_CONFLICT, PERMISSION_MISSI
 fun BluetoothGuideScreen(
     problem: HidProblem?, onDiscoverable: () -> Unit, onGrant: () -> Unit, onConnect: (String) -> Unit, onBack: () -> Unit, step: Pair<Int, Int>? = null,
     onPickOther: () -> Unit = {},
-    picker: id.byremote.tv.controller.ui.BtPickerUi = id.byremote.tv.controller.ui.BtPickerUi(), onScan: () -> Unit = {}, onPick: (String) -> Unit = {},
+    picker: id.byremote.tv.controller.ui.BtPickerUi = id.byremote.tv.controller.ui.BtPickerUi(), onScan: () -> Unit = {}, onPick: (String) -> Unit = {}, onBtSettings: () -> Unit = {},
 ) {
     var mac by rememberSaveable { mutableStateOf("") }
     var advanced by rememberSaveable { mutableStateOf(false) }
@@ -314,7 +314,7 @@ fun BluetoothGuideScreen(
             null -> Unit
         }
         // Jalur utama: HP yang mencari dan memasangkan TV (seperti aplikasi remote Bluetooth lain); tiga langkah di bawah = cara lain dari sisi TV.
-        if (problem != HidProblem.PROFILE_UNAVAILABLE && problem != HidProblem.PERMISSION_MISSING) BtDevicePicker(picker, onScan, onPick)
+        if (problem != HidProblem.PROFILE_UNAVAILABLE && problem != HidProblem.PERMISSION_MISSING) BtDevicePicker(picker, onScan, onPick, onBtSettings)
         // Tiga langkah berurutan dalam satu kartu; tombol "Jadikan HP terlihat" tepat di bawah langkah 2.
         GroupCard {
             ListRow(stringResource(R.string.bt_step1))
@@ -333,10 +333,18 @@ fun BluetoothGuideScreen(
 
 /** Daftar perangkat Bluetooth untuk dipilih sebagai TV: yang sudah dipasangkan langsung, lainnya lewat pencarian. */
 @Composable
-private fun BtDevicePicker(ui: id.byremote.tv.controller.ui.BtPickerUi, onScan: () -> Unit, onPick: (String) -> Unit) {
+private fun BtDevicePicker(ui: id.byremote.tv.controller.ui.BtPickerUi, onScan: () -> Unit, onPick: (String) -> Unit, onBtSettings: () -> Unit) {
     Text(stringResource(R.string.bt_pick_title), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
     Hint(stringResource(R.string.bt_pick_hint))
-    ui.error?.let { Hint(stringResource(if (it == id.byremote.tv.controller.ui.BtPickError.PAIR_FAILED) R.string.bt_pair_failed else R.string.bt_connect_failed), error = true) }
+    ui.error?.let {
+        Hint(stringResource(when (it) {
+            id.byremote.tv.controller.ui.BtPickError.PAIR_FAILED -> R.string.bt_pair_failed
+            id.byremote.tv.controller.ui.BtPickError.CONNECT_FAILED -> R.string.bt_connect_failed
+            id.byremote.tv.controller.ui.BtPickError.PEER_DROPPED -> R.string.bt_peer_dropped
+        }), error = true)
+        // Pairing lama yang rusak hanya bisa dilepas di Pengaturan Bluetooth sistem: beri jalannya.
+        if (it == id.byremote.tv.controller.ui.BtPickError.PEER_DROPPED || it == id.byremote.tv.controller.ui.BtPickError.CONNECT_FAILED) SecondaryAction(stringResource(R.string.bt_open_settings), onBtSettings, Modifier.fillMaxWidth())
+    }
     if (ui.needsScanPermission) Hint(stringResource(R.string.bt_scan_permission))
     if (ui.scanAvailable) PrimaryAction(stringResource(if (ui.scanning) R.string.bt_scanning else R.string.bt_scan), onScan, Modifier.fillMaxWidth(), enabled = !ui.scanning && ui.busyAddress == null)
     else Hint(stringResource(R.string.bt_scan_unavailable))
