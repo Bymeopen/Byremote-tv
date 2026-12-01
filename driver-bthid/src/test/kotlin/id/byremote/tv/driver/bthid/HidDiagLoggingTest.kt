@@ -27,7 +27,7 @@ class HidDiagLoggingTest {
     private fun TestScope.rig(): Rig {
         val log = DiagLog(clock = { currentTime }).apply { minLevel = LogLevel.DEBUG }
         val p = FakeHidPlatform()
-        return Rig(BtHidManager(p, backgroundScope, log = log), p, log, this)
+        return Rig(BtHidManager(p, backgroundScope, log = log, clockMs = { currentTime }), p, log, this)
     }
 
     private fun Rig.stateTargets() = lines("hid_state").map { Regex("""to=(\w+)""").find(it)!!.groupValues[1] }
@@ -44,6 +44,7 @@ class HidDiagLoggingTest {
     @Test fun reconnectBackoffAndGiveUpAreVisibleInTheLog() = runTest {
         val r = rig()
         r.registered(); r.m.connect(tv); r.settle(); r.m.onConnectionStateChanged(r.p.registerGeneration, tv, LinkEvent.CONNECTED); r.settle()
+        r.advance(3_000)
         r.m.onConnectionStateChanged(r.p.registerGeneration, tv, LinkEvent.DISCONNECTED); r.settle()
         r.advance(2_000); r.advance(15_000); r.advance(4_000); r.advance(15_000); r.advance(8_000); r.advance(15_000)
         assertEquals(listOf("ms=2000", "ms=4000", "ms=8000"), r.lines("hid_reconnect_wait").map { Regex("""ms=\d+""").find(it)!!.value })

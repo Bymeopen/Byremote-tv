@@ -22,6 +22,8 @@ data class Settings(
     val highContrast: Boolean = false,
     /** Merekam peristiwa tingkat DEBUG (tiap tombol, tiap perintah) di log lokal; MATI default. */
     val verboseLog: Boolean = false,
+    /** Bluetooth: true = konfigurasi seperti aplikasi remote Bluetooth yang terbukti jalan (subclass tak terkategori, QoS, tanpa balasan GET/SET report); false = lengkap (COMBO + balasan). */
+    val btCompat: Boolean = true,
 ) {
     init { require(touchpadSensitivity in 1..3) { "sensitivitas 1..3" } }
 
@@ -34,6 +36,6 @@ data class Settings(
         if (haptics != old.haptics) add("haptics"); if (holdToRepeat != old.holdToRepeat) add("holdToRepeat"); if (enterAsOk != old.enterAsOk) add("enterAsOk")
         if (physicalVolumeKeys != old.physicalVolumeKeys) add("physicalVolumeKeys"); if (notificationActions != old.notificationActions) add("notificationActions")
         if (touchpadSensitivity != old.touchpadSensitivity) add("touchpadSensitivity"); if (swipeThresholdDp != old.swipeThresholdDp) add("swipeThresholdDp")
-        if (highContrast != old.highContrast) add("highContrast"); if (verboseLog != old.verboseLog) add("verboseLog")
+        if (highContrast != old.highContrast) add("highContrast"); if (verboseLog != old.verboseLog) add("verboseLog"); if (btCompat != old.btCompat) add("btCompat")
     }
 }

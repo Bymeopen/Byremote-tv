@@ -32,6 +32,7 @@ class SettingsStore(context: Context) {
             touchpadSensitivity = prefs.getInt("touchpadSensitivity", d.touchpadSensitivity).coerceIn(1, 3),
             swipeThresholdDp = prefs.getFloat("swipeThresholdDp", d.swipeThresholdDp), highContrast = prefs.getBoolean("highContrast", d.highContrast),
             verboseLog = prefs.getBoolean("verboseLog", d.verboseLog || id.byremote.tv.BuildConfig.DEBUG), // build debug: log lengkap bawaan (ctl_cmd, atv_rx/tx)
+            btCompat = prefs.getBoolean("btCompat", d.btCompat),
         )
     }
 
@@ -40,7 +41,7 @@ class SettingsStore(context: Context) {
             .putString("theme", s.theme.name).putString("buttonSize", s.buttonSize.name).putString("defaultNav", s.defaultNav.name)
             .putBoolean("haptics", s.haptics).putBoolean("holdToRepeat", s.holdToRepeat).putBoolean("enterAsOk", s.enterAsOk)
             .putBoolean("physicalVolumeKeys", s.physicalVolumeKeys).putBoolean("notificationActions", s.notificationActions)
-            .putInt("touchpadSensitivity", s.touchpadSensitivity).putFloat("swipeThresholdDp", s.swipeThresholdDp).putBoolean("highContrast", s.highContrast).putBoolean("verboseLog", s.verboseLog)
+            .putInt("touchpadSensitivity", s.touchpadSensitivity).putFloat("swipeThresholdDp", s.swipeThresholdDp).putBoolean("highContrast", s.highContrast).putBoolean("verboseLog", s.verboseLog).putBoolean("btCompat", s.btCompat)
             .apply()
     }
 

@@ -446,3 +446,32 @@ class AppShortcutsMigrationTest {
         assertEquals(null, AppShortcuts.nextAlternative("https://contoh.id"))
     }
 }
+
+class TouchpadContinuousSwipeTest {
+    private val th = 24f
+
+    @Test fun belowThresholdSendsNothingAndKeepsTheDistance() {
+        val s = TouchpadGestureModel.steps(10f, 5f, th)
+        assertEquals(emptyList<RemoteKey>(), s.keys); assertEquals(10f, s.remainderDx); assertEquals(5f, s.remainderDy)
+    }
+
+    @Test fun crossingTheThresholdSendsOneArrowNowAndCarriesTheRemainder() {
+        val s = TouchpadGestureModel.steps(30f, 4f, th)
+        assertEquals(listOf(RemoteKey.RIGHT), s.keys); assertEquals(6f, s.remainderDx); assertEquals(4f, s.remainderDy)
+    }
+
+    @Test fun longSwipesSendSeveralButNeverMoreThanTheCapPerEvent() {
+        val s = TouchpadGestureModel.steps(0f, -200f, th)
+        assertEquals(List(TouchpadGestureModel.MAX_STEPS_PER_EVENT) { RemoteKey.UP }, s.keys)
+        // sisa jarak tetap besar: kejadian berikutnya melanjutkan
+        assertEquals(-200f + 3 * th, s.remainderDy)
+    }
+
+    @Test fun dominantAxisDecidesAndAllFourDirectionsWork() {
+        assertEquals(RemoteKey.LEFT, TouchpadGestureModel.steps(-30f, 10f, th).keys.single())
+        assertEquals(RemoteKey.DOWN, TouchpadGestureModel.steps(5f, 40f, th).keys.single())
+        assertEquals(RemoteKey.UP, TouchpadGestureModel.steps(-5f, -40f, th).keys.single())
+        assertEquals(RemoteKey.RIGHT, TouchpadGestureModel.steps(40f, 5f, th).keys.single())
+    }
+}
+

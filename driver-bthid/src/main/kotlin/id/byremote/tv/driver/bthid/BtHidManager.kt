@@ -39,6 +39,8 @@ class BtHidManager(
     private val timings: HidTimings = HidTimings(),
     private val profile: HidProfile = HidProfile.FULL,
     private val log: DiagLog? = null,
+    /** Jam monoton (ms); disuntik agar tes memakai waktu virtual. */
+    private val clockMs: () -> Long = { System.nanoTime() / 1_000_000 },
 ) {
     private sealed interface Input {
         data class ProxyReady(val gen: Long) : Input
@@ -73,6 +75,7 @@ class BtHidManager(
     private var timer: Job? = null
     private var wantedAddress: String? = null
     private var consecutiveFailures = 0
+    private var connectedAtMs = 0L
     private var started = false
     private var proxyHeld = false
     /** Pengikatan profil dicoba ulang SEKALI sebelum dinyatakan tidak tersedia: layanan Bluetooth bisa lambat menjawab saat pertama dipanggil. */
@@ -211,15 +214,25 @@ class BtHidManager(
         val s = state.value
         when (event) {
             LinkEvent.CONNECTED -> if (s is HidState.Connecting || s == HidState.Registered) {
-                consecutiveFailures = 0 // juga menerima koneksi yang diinisiasi TV
+                // Kegagalan BELUM direset di sini: TV bisa menerima lalu langsung memutus (uji nyata: 8-46 ms, berulang tiap 2 dtk,
+                // 142 kali). Direset hanya bila sambungan bertahan [UNSTABLE_MS] (lihat DISCONNECTED).
+                connectedAtMs = clockMs()
                 retryIndex = 0
                 if (wantedAddress == null) wantedAddress = address // TV tersimpan: putus berikutnya memicu reconnect (FR-BT-003)
                 transition(HidState.Connected(address))
             }
             LinkEvent.DISCONNECTED -> when {
                 s is HidState.Connected && s.address == address -> {
-                    transition(HidState.Registered)
-                    if (wantedAddress != null) scheduleReconnect()
+                    val lived = clockMs() - connectedAtMs
+                    if (lived >= UNSTABLE_MS) {
+                        consecutiveFailures = 0
+                        transition(HidState.Registered)
+                        if (wantedAddress != null) scheduleReconnect()
+                    } else {
+                        // Putus segera setelah tersambung = TV menolak, bukan gangguan sesaat: hitung sebagai kegagalan supaya berhenti.
+                        log?.log("hid_dropped_immediately", mapOf("lived_ms" to lived), LogLevel.WARN)
+                        onConnectFailed()
+                    }
                 }
                 s is HidState.Connecting && s.address == address -> onConnectFailed()
                 s is HidState.Disconnecting && s.address == address -> {
@@ -303,6 +316,9 @@ class BtHidManager(
     }
 
     companion object {
+        /** Sambungan yang bertahan lebih singkat dari ini dihitung gagal. */
+        const val UNSTABLE_MS = 3_000L
+
         private const val NOTICE_BUFFER = 16
     }
 }

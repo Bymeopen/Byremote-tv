@@ -313,6 +313,10 @@
     <string name="key_stop">Stop</string>
     <string name="msg_app_launch_rejected">The TV rejected this app link</string>
     <string name="action_try_other_link">Try another link</string>
+    <string name="pad_dpad_mode_hint">D-pad mode over Wi-Fi: swipe = arrows, tap = OK. Pointer mode needs Bluetooth</string>
+    <string name="set_bluetooth">Bluetooth</string>
+    <string name="set_bt_compat">Compatible Bluetooth mode</string>
+    <string name="set_bt_compat_sub">Mimics the setup of Bluetooth remote apps that work on many TVs. Turn off if the TV refuses, then try again</string>
     <string name="log_cleared">Log cleared</string>
     <string name="log_save">Save to file</string>
     <string name="log_saved">Log saved to file</string>

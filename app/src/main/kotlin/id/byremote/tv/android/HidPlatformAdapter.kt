@@ -33,6 +33,9 @@ class HidPlatformAdapter(
 
     @Volatile private var bindGeneration = 0L
 
+    /** Mode kompatibel (Pengaturan > Bluetooth): meniru konfigurasi aplikasi remote Bluetooth yang terbukti jalan (Atharok BtRemote). */
+    @Volatile var compat: Boolean = true
+
     override fun bindProfile(generation: Long) {
         val bt = adapter ?: run { log.log("hid_no_adapter"); return }
         bindGeneration = generation
@@ -64,7 +67,12 @@ class HidPlatformAdapter(
 
     override fun register(generation: Long, descriptor: ByteArray) {
         val proxy = hid ?: return
-        val sdp = BluetoothHidDeviceAppSdpSettings(APP_NAME, APP_DESCRIPTION, APP_PROVIDER, BluetoothHidDevice.SUBCLASS1_COMBO, descriptor)
+        val compat = compat
+        // Kompatibel: subclass tak terkategori + QoS best-effort + tanpa membalas GET/SET report (TV memutus sambungan 8-46 ms setelah
+        // Connected pada konfigurasi COMBO; perbedaan ini dari pembacaan kode aplikasi pembanding yang berhasil, belum terbukti di TV ini).
+        val sdp = BluetoothHidDeviceAppSdpSettings(APP_NAME, if (compat) "Bluetooth HID Device" else APP_DESCRIPTION, APP_PROVIDER,
+            if (compat) BluetoothHidDevice.SUBCLASS2_UNCATEGORIZED else BluetoothHidDevice.SUBCLASS1_COMBO, descriptor)
+        val outQos = if (compat) android.bluetooth.BluetoothHidDeviceAppQosSettings(android.bluetooth.BluetoothHidDeviceAppQosSettings.SERVICE_BEST_EFFORT, 800, 9, 0, 10_000, android.bluetooth.BluetoothHidDeviceAppQosSettings.MAX) else null
         val callback = object : BluetoothHidDevice.Callback() {
             override fun onAppStatusChanged(pluggedDevice: BluetoothDevice?, registered: Boolean) =
                 manager.onAppStatusChanged(generation, registered)
@@ -81,12 +89,14 @@ class HidPlatformAdapter(
             // Dokumentasi BluetoothHidDevice: GET_REPORT/SET_REPORT dari host WAJIB dibalas, kalau tidak host bisa timeout atau
             // memutus. Kita hanya mengirim input, jadi GET_REPORT dijawab nol (keadaan "tidak ada tombol ditekan").
             override fun onGetReport(device: BluetoothDevice, type: Byte, id: Byte, bufferSize: Int) {
+                if (compat) return
                 val size = HidDescriptors.reportSize(id.toInt() and 0xFF)
                 if (size == null) { guarded("reportError") { proxy.reportError(device, BluetoothHidDevice.ERROR_RSP_INVALID_RPT_ID) }; return }
                 guarded("replyReport") { proxy.replyReport(device, type, id, ByteArray(maxOf(size, 0))) }
             }
 
             override fun onSetReport(device: BluetoothDevice, type: Byte, id: Byte, data: ByteArray) {
+                if (compat) return
                 // Mis. LED NumLock/CapsLock dari host: tidak dipakai, tapi dijawab sukses agar host tidak menganggap perangkat rusak.
                 guarded("reportError") { proxy.reportError(device, BluetoothHidDevice.ERROR_RSP_SUCCESS) }
             }
@@ -100,7 +110,8 @@ class HidPlatformAdapter(
                 manager.onConnectionStateChanged(generation, device.address, LinkEvent.DISCONNECTED)
             }
         }
-        guarded("registerApp") { proxy.registerApp(sdp, null, null, executor, callback) }
+        log.log("hid_register_profile", mapOf("compat" to compat))
+        guarded("registerApp") { proxy.registerApp(sdp, null, outQos, executor, callback) }
     }
 
     override fun unregister() { guarded("unregisterApp") { hid?.unregisterApp() } }

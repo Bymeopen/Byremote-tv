@@ -10,6 +10,7 @@ import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 import kotlin.test.assertNotEquals
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -27,7 +28,7 @@ class BtHidManagerTest {
 
     private fun TestScope.rig(timings: HidTimings = HidTimings()): Rig {
         val p = FakeHidPlatform()
-        return Rig(BtHidManager(p, backgroundScope, timings), p, this)
+        return Rig(BtHidManager(p, backgroundScope, timings, clockMs = { currentTime }), p, this)
     }
 
     @Test fun happyPathReachesConnected() = runTest {
@@ -303,6 +304,7 @@ class BtHidManagerTest {
     @Test fun afterADropRetriesWaitTwoFourEightSecondsThenGiveUp() = runTest {
         val r = rig()
         r.registered(); r.connected(tv)
+        r.advance(3_000) // sambungan stabil dulu; putus segera setelah tersambung dihitung gagal (lihat test di bawah)
         r.m.onConnectionStateChanged(r.p.registerGeneration, tv, LinkEvent.DISCONNECTED); r.settle()
         val base = r.p.count("connect")
         r.advance(1_999); assertEquals(base, r.p.count("connect")); r.advance(1); assertEquals(base + 1, r.p.count("connect")) // 2 s
@@ -318,10 +320,12 @@ class BtHidManagerTest {
     @Test fun aSuccessfulReconnectResetsTheBackoffSequence() = runTest {
         val r = rig()
         r.registered(); r.connected(tv)
+        r.advance(3_000)
         r.m.onConnectionStateChanged(r.p.registerGeneration, tv, LinkEvent.DISCONNECTED); r.settle()
         r.advance(2_000); r.advance(15_000)                                          // gagal #1 → berikutnya 4 s
         r.advance(4_000)
         r.m.onConnectionStateChanged(r.p.registerGeneration, tv, LinkEvent.CONNECTED); r.settle()
+        r.advance(3_000)                                                             // bertahan: kegagalan direset
         r.m.onConnectionStateChanged(r.p.registerGeneration, tv, LinkEvent.DISCONNECTED); r.settle()
         val c = r.p.count("connect")
         r.advance(2_000); assertEquals(c + 1, r.p.count("connect"))                  // kembali 2 s, bukan lanjutan 4/8
@@ -405,5 +409,21 @@ class BtHidManagerTest {
         m.onProxyReady(1); runCurrent()
         assertEquals(listOf(HidDescriptors.descriptor(HidProfile.CONSUMER_ONLY).size), sizes)
         assertEquals(true, sizes.single() < HidDescriptors.descriptor(HidProfile.FULL).size)
+    }
+
+    // Bukti dari log nyata: TV menerima lalu memutus dalam puluhan ms, berulang tiap 2 dtk (142 kali). Harus berhenti setelah 3 kali.
+    @Test fun immediateDropsAfterConnectingCountAsFailuresAndStopTheLoop() = runTest {
+        val r = rig()
+        r.registered(); r.m.connect(tv); r.settle()
+        repeat(5) {
+            r.m.onConnectionStateChanged(r.p.registerGeneration, tv, LinkEvent.CONNECTED); r.settle()
+            r.advance(40)
+            r.m.onConnectionStateChanged(r.p.registerGeneration, tv, LinkEvent.DISCONNECTED); r.settle()
+            r.advance(8_000)
+        }
+        assertTrue(r.notices.isNotEmpty() && r.notices.all { it == HidNotice.ReconnectGaveUp })
+        assertTrue(r.p.count("connect") <= 3, "percobaan sambung berhenti di batas: ${r.p.count("connect")}") // sebelumnya 142 kali tiap 2 dtk
+        val c = r.p.count("connect")
+        r.advance(10 * 60_000L); assertEquals(c, r.p.count("connect"))                // tidak ada percobaan lagi
     }
 }

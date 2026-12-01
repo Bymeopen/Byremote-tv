@@ -313,6 +313,10 @@
     <string name="key_stop">Stop</string>
     <string name="msg_app_launch_rejected">TV menolak tautan aplikasi ini</string>
     <string name="action_try_other_link">Coba tautan lain</string>
+    <string name="pad_dpad_mode_hint">Mode panah lewat Wi-Fi: geser = panah, ketuk = OK. Mode kursor butuh Bluetooth</string>
+    <string name="set_bluetooth">Bluetooth</string>
+    <string name="set_bt_compat">Mode Bluetooth kompatibel</string>
+    <string name="set_bt_compat_sub">Meniru konfigurasi aplikasi remote Bluetooth yang berhasil di banyak TV. Matikan bila TV menolak, lalu coba lagi</string>
     <string name="log_cleared">Log dihapus</string>
     <string name="log_save">Simpan ke berkas</string>
     <string name="log_saved">Log disimpan ke berkas</string>

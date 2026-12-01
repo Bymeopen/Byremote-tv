@@ -70,16 +70,18 @@ fun TouchpadSurface(settings: Settings, mouseMode: Boolean, actions: RemoteActio
                     onDrag = { change, drag ->
                         change.consume()
                         if (mouseMode) actions.mouseMove((drag.x * SENSITIVITY[settings.touchpadSensitivity - 1] / density).toInt(), (drag.y * SENSITIVITY[settings.touchpadSensitivity - 1] / density).toInt())
-                        else { dx += drag.x / density; dy += drag.y / density }
-                    },
-                    onDragEnd = {
-                        if (!mouseMode) model.swipe(dx, dy)?.let { key ->
-                            if (settings.haptics) haptic.performHapticFeedback(HapticFeedbackType.Confirm)
-                            doFlash(key)
-                            actions.press(key)
-                            if (settings.holdToRepeat) repeat(model.repeats(dx, dy)) { actions.press(key) }
+                        else {
+                            // Kontinu seperti remote touchpad Google TV: tiap melewati ambang saat jari MASIH bergerak satu panah terkirim
+                            // (dulu hanya satu panah setelah jari diangkat, jadi menggulir daftar panjang terasa lambat).
+                            val s = TouchpadGestureModel.steps(dx + drag.x / density, dy + drag.y / density, settings.swipeThresholdDp)
+                            dx = s.remainderDx; dy = s.remainderDy
+                            for (key in s.keys) {
+                                if (settings.haptics) haptic.performHapticFeedback(HapticFeedbackType.Confirm)
+                                doFlash(key); actions.press(key)
+                            }
                         }
                     },
+                    onDragEnd = {},
                 )
             }
             .pointerInput(mouseMode) {

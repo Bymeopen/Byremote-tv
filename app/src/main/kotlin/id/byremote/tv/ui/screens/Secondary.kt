@@ -288,6 +288,8 @@ fun SettingsScreen(settings: Settings, channels: List<ChannelSwitch>, onChange: 
         }
         SectionLabel(stringResource(R.string.set_channels))
         GroupCard { for (c in channels) SwitchRow(stringResource(channelName(c.type)), c.enabled, { onChannel(c.type, it) }) }
+        SectionLabel(stringResource(R.string.set_bluetooth))
+        GroupCard { SwitchRow(stringResource(R.string.set_bt_compat), settings.btCompat, { onChange(settings.copy(btCompat = it)) }, stringResource(R.string.set_bt_compat_sub)) }
         SectionLabel(stringResource(R.string.set_diagnostics))
         GroupCard {
             SwitchRow(stringResource(R.string.set_verbose_log), settings.verboseLog, { onChange(settings.copy(verboseLog = it)) }, stringResource(R.string.set_verbose_log_sub))
