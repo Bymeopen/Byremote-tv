@@ -48,6 +48,8 @@
     <string name="cd_sheet_toggle">Tampilkan atau sembunyikan panel</string>
     <string name="cd_backspace">Hapus karakter</string>
     <string name="cd_enter">Enter</string>
+    <string name="num_sent">Terkirim ke TV: %1$s</string>
+    <string name="num_sent_none">Angka yang dikirim muncul di sini. Kolom di TV harus sedang aktif</string>
     <string name="cd_digit">Angka %1$s</string>
     <string name="cd_ch_up">Kanal naik</string>
     <string name="cd_ch_down">Kanal turun</string>

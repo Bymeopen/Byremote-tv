@@ -48,6 +48,8 @@
     <string name="cd_sheet_toggle">Show or hide the panel</string>
     <string name="cd_backspace">Delete character</string>
     <string name="cd_enter">Enter</string>
+    <string name="num_sent">Sent to the TV: %1$s</string>
+    <string name="num_sent_none">Digits you send appear here. A field on the TV must be active</string>
     <string name="cd_digit">Digit %1$s</string>
     <string name="cd_ch_up">Channel up</string>
     <string name="cd_ch_down">Channel down</string>

@@ -223,27 +223,40 @@ private fun KeyRow(state: RemoteUiState, actions: RemoteActions, haptics: Boolea
 
 @Composable
 private fun NumbersPanel(state: RemoteUiState, actions: RemoteActions, haptics: Boolean) {
+    // Gema lokal: angka yang dikirim dari HP ini (bukan dibaca dari TV, yang tidak bisa dibaca aplikasi). Tidak disimpan dan tidak dicatat di log.
+    var sent by remember { mutableStateOf("") }
+    val press: (RemoteKey) -> Unit = { k ->
+        actions.press(k)
+        if (k == RemoteKey.BACKSPACE) sent = sent.dropLast(1)
+        else k.name.removePrefix("DIGIT_").takeIf { it.length == 1 && it[0].isDigit() }?.let { sent = (sent + it).takeLast(12) }
+    }
+    Text(if (sent.isEmpty()) stringResource(R.string.num_sent_none) else stringResource(R.string.num_sent, sent), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
     val digits = listOf(
         listOf(RemoteKey.DIGIT_1, RemoteKey.DIGIT_2, RemoteKey.DIGIT_3), listOf(RemoteKey.DIGIT_4, RemoteKey.DIGIT_5, RemoteKey.DIGIT_6),
         listOf(RemoteKey.DIGIT_7, RemoteKey.DIGIT_8, RemoteKey.DIGIT_9),
     )
     for (row in digits) Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S.dp), modifier = Modifier.fillMaxWidth()) {
-        for (k in row) DigitKey(k, state, actions, haptics, Modifier.weight(1f))
+        for (k in row) DigitKey(k, state, actions, press, haptics, Modifier.weight(1f))
     }
     Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S.dp), modifier = Modifier.fillMaxWidth()) {
         val chUp = state.key(RemoteKey.CHANNEL_UP); val chDown = state.key(RemoteKey.CHANNEL_DOWN)
         KeyButton(null, stringResource(R.string.cd_ch_down), ArrowDownIcon, chDown.enabled, { actions.press(RemoteKey.CHANNEL_DOWN) }, { chDown.reason?.let(actions::showReason) }, Modifier.weight(1f), haptics = haptics)
-        DigitKey(RemoteKey.DIGIT_0, state, actions, haptics, Modifier.weight(1f))
+        DigitKey(RemoteKey.DIGIT_0, state, actions, press, haptics, Modifier.weight(1f))
         KeyButton(null, stringResource(R.string.cd_ch_up), ArrowUpIcon, chUp.enabled, { actions.press(RemoteKey.CHANNEL_UP) }, { chUp.reason?.let(actions::showReason) }, Modifier.weight(1f), haptics = haptics)
     }
-    KeyRow(state, actions, haptics, listOf(Triple(RemoteKey.GUIDE, GuideIcon, R.string.cd_guide), Triple(RemoteKey.INFO, InfoIcon, R.string.cd_info)))
+    Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S.dp), modifier = Modifier.fillMaxWidth()) {
+        for ((k, icon, desc) in listOf(Triple(RemoteKey.GUIDE, GuideIcon, R.string.cd_guide), Triple(RemoteKey.INFO, InfoIcon, R.string.cd_info), Triple(RemoteKey.BACKSPACE, BackspaceIcon, R.string.cd_backspace))) {
+            val ks = state.key(k)
+            KeyButton(null, stringResource(desc), icon, ks.enabled, { press(k) }, { ks.reason?.let(actions::showReason) }, Modifier.weight(1f), haptics = haptics)
+        }
+    }
 }
 
 @Composable
-private fun DigitKey(key: RemoteKey, state: RemoteUiState, actions: RemoteActions, haptics: Boolean, modifier: Modifier) {
+private fun DigitKey(key: RemoteKey, state: RemoteUiState, actions: RemoteActions, onPress: (RemoteKey) -> Unit, haptics: Boolean, modifier: Modifier) {
     val s = state.key(key)
     val label = key.name.removePrefix("DIGIT_")
-    KeyButton(label, stringResource(R.string.cd_digit, label), null, s.enabled, { actions.press(key) }, { s.reason?.let(actions::showReason) }, modifier, haptics = haptics)
+    KeyButton(label, stringResource(R.string.cd_digit, label), null, s.enabled, { onPress(key) }, { s.reason?.let(actions::showReason) }, modifier, haptics = haptics)
 }
 
 @Composable
