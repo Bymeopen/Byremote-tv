@@ -38,7 +38,7 @@ class AppContainer(val context: Context, private val appLog: AppLog) {
 
     val hidAdapter = HidPlatformAdapter(context, context.mainExecutor, log)
     val btDevices = id.byremote.tv.android.BtDevices(context, log)
-    init { hidAdapter.compat = SettingsStore(context).load().btCompat }
+    init { val st = SettingsStore(context).load(); hidAdapter.compat = st.btCompat; hidAdapter.subclass = st.btSubclass }
     private val hidPlatform = LoggingHidPlatform(hidAdapter, log)
     val hidManager = BtHidManager(hidPlatform, scope, log = log).also { hidAdapter.manager = it }
     val hidInput = HidInput(hidPlatform, { (hidManager.state.value as? HidState.Connected)?.address }, log = log)

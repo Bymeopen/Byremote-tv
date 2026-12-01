@@ -222,7 +222,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application), Re
     fun updateSettings(s: Settings) {
         val changed = s.changedFrom(mutableSettings.value)
         if (changed.isNotEmpty()) container.log.log("settings_changed", mapOf("names" to changed.joinToString(",")))
-        if ("btCompat" in changed) { container.hidAdapter.compat = s.btCompat
+        if ("btCompat" in changed || "btSubclass" in changed) { container.hidAdapter.compat = s.btCompat; container.hidAdapter.subclass = s.btSubclass
             // Daftar ulang hanya bila Bluetooth HID sedang dipakai; jangan menyalakan HID (atau memutus TV) bila pengguna tidak memakainya.
             if (container.hidManager.state.value != HidState.Idle) { container.hidManager.stop(); container.hidManager.start(); container.hidManager.onBluetoothStateChanged(container.hidAdapter.isBluetoothEnabled()) } } // daftar ulang dengan konfigurasi baru
         container.log.minLevel = if (s.verboseLog) LogLevel.DEBUG else LogLevel.INFO
@@ -527,6 +527,13 @@ class AppViewModel(application: Application) : AndroidViewModel(application), Re
             is VoiceStart.Started -> {
                 voice = start.session
                 val startedAt = android.os.SystemClock.elapsedRealtime()
+                // TV selesai mendengarkan (sinyal akhir dari TV): berhenti merekam otomatis supaya tidak terus mengirim dan sesi ditutup rapi.
+                val tvDone = viewModelScope.launch {
+                    session.events.filterIsInstance<id.byremote.tv.protocol.RemoteEvent.VoiceTvSignal>().first { it.sessionId == start.session.id }
+                    container.log.log("voice_tv_done", mapOf("since_ms" to (android.os.SystemClock.elapsedRealtime() - startedAt)), LogLevel.INFO)
+                    kotlinx.coroutines.delay(VOICE_AFTER_TV_MS)
+                    micStop()
+                }
                 var rec: AudioRecord? = null
                 val acc = ByteArray(VOICE_SEND_CHUNK); var fill = 0; var failed = false; var seq = 0
                 // Pembuatan dan start AudioRecord berada di dalam try: mikrofon yang sedang dipakai aplikasi lain melempar IllegalStateException,
@@ -565,6 +572,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application), Re
                 } catch (e: SecurityException) {
                     container.log.log("voice_mic_denied", level = LogLevel.WARN); message(R.string.msg_mic_permission); failed = true
                 } finally {
+                    tvDone.cancel()
                     withContext(NonCancellable) {
                         rec?.let { r -> try { r.stop() } catch (_: IllegalStateException) { /* belum sempat start */ }; r.release() }
                         // Sisa ucapan (dilengkapi hening sampai 20 KiB) lalu satu pesan hening dan jeda: menutup sesi tepat setelah ucapan membatalkan pengenalan di TV (kasus yang sama).
@@ -1232,7 +1240,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application), Re
             wifiConnected = wifiConnected(), bluetoothOn = bt, hasIrEmitter = container.irTransmitter.hasEmitter,
             channels = container.sessions.controller.value?.statuses().orEmpty(),
             settings = mapOf("theme" to s.theme.name, "buttonSize" to s.buttonSize.name, "defaultNav" to s.defaultNav.name, "physicalVolumeKeys" to "${s.physicalVolumeKeys}",
-                "notificationActions" to "${s.notificationActions}", "verboseLog" to "${s.verboseLog}", "btCompat" to "${s.btCompat}", "voicePhone" to "${s.voicePhone}",
+                "notificationActions" to "${s.notificationActions}", "verboseLog" to "${s.verboseLog}", "btCompat" to "${s.btCompat}", "btSubclass" to s.btSubclass, "voicePhone" to "${s.voicePhone}",
                 "touchpadSensitivity" to "${s.touchpadSensitivity}", "swipeThresholdDp" to "${s.swipeThresholdDp}", "highContrast" to "${s.highContrast}"),
             flags = mutableFlags.value.toString(),
             environment = EnvSnapshot.flat(container.context),
@@ -1338,6 +1346,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application), Re
         const val VOICE_CHUNK = 4 * 1024
         const val VOICE_SEND_CHUNK = 20 * 1024
         const val VOICE_TAIL_MS = 1_500L
+        const val VOICE_AFTER_TV_MS = 600L
         const val LATENCY_SAMPLES = 20
     }
 }

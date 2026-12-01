@@ -34,6 +34,8 @@ class HidPlatformAdapter(
     @Volatile private var bindGeneration = 0L
 
     /** Mode kompatibel (Pengaturan > Bluetooth): meniru konfigurasi aplikasi remote Bluetooth yang terbukti jalan (Atharok BtRemote). */
+    /** REMOTE | COMBO | KEYBOARD | UNCATEGORIZED: subclass di catatan SDP (bukan kelas perangkat HP). */
+    @Volatile var subclass: String = "REMOTE"
     @Volatile var compat: Boolean = true
 
     override fun bindProfile(generation: Long) {
@@ -68,10 +70,16 @@ class HidPlatformAdapter(
     override fun register(generation: Long, descriptor: ByteArray) {
         val proxy = hid ?: return
         val compat = compat
+        val subclassByte = when (subclass) {
+            "COMBO" -> BluetoothHidDevice.SUBCLASS1_COMBO
+            "KEYBOARD" -> BluetoothHidDevice.SUBCLASS1_KEYBOARD
+            "UNCATEGORIZED" -> BluetoothHidDevice.SUBCLASS2_UNCATEGORIZED
+            else -> BluetoothHidDevice.SUBCLASS2_REMOTE_CONTROL
+        }
         // Kompatibel: subclass tak terkategori + QoS best-effort + tanpa membalas GET/SET report (TV memutus sambungan 8-46 ms setelah
         // Connected pada konfigurasi COMBO; perbedaan ini dari pembacaan kode aplikasi pembanding yang berhasil, belum terbukti di TV ini).
         val sdp = BluetoothHidDeviceAppSdpSettings(APP_NAME, if (compat) "Bluetooth HID Device" else APP_DESCRIPTION, APP_PROVIDER,
-            if (compat) BluetoothHidDevice.SUBCLASS2_UNCATEGORIZED else BluetoothHidDevice.SUBCLASS1_COMBO, descriptor)
+            subclassByte, descriptor)
         val outQos = if (compat) android.bluetooth.BluetoothHidDeviceAppQosSettings(android.bluetooth.BluetoothHidDeviceAppQosSettings.SERVICE_BEST_EFFORT, 800, 9, 0, 10_000, android.bluetooth.BluetoothHidDeviceAppQosSettings.MAX) else null
         val callback = object : BluetoothHidDevice.Callback() {
             override fun onAppStatusChanged(pluggedDevice: BluetoothDevice?, registered: Boolean) =
@@ -119,7 +127,7 @@ class HidPlatformAdapter(
                 manager.onConnectionStateChanged(generation, device.address, LinkEvent.DISCONNECTED)
             }
         }
-        log.log("hid_register_profile", mapOf("compat" to compat, "subclass" to (if (compat) "UNCATEGORIZED" else "COMBO"), "qos" to (if (compat) "best_effort" else "none"), "descriptor_bytes" to descriptor.size))
+        log.log("hid_register_profile", mapOf("compat" to compat, "subclass" to subclass, "qos" to (if (compat) "best_effort" else "none"), "descriptor_bytes" to descriptor.size))
         guarded("registerApp") { proxy.registerApp(sdp, null, outQos, executor, callback) }
     }
 

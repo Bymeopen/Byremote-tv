@@ -24,6 +24,14 @@ class SettingsStoreTest {
         s.resetShortcuts(); assertEquals(AppShortcuts.DEFAULTS, store().loadShortcuts())
     }
 
+    @Test fun hidSubclassAndVoiceModePersistAndAnUnknownStoredSubclassFallsBackToTheDefault() {
+        val s = store()
+        assertEquals("REMOTE", s.load().btSubclass)
+        s.save(Settings(btSubclass = "COMBO", voicePhone = true)); val back = store().load()
+        assertEquals("COMBO", back.btSubclass); assertEquals(true, back.voicePhone)
+        s.save(Settings(btSubclass = "BOGUS")); assertEquals("REMOTE", store().load().btSubclass)
+    }
+
     // Build debug: log lengkap bawaan (perintah dan pesan TV terlihat); rilis: mati. Pilihan pengguna yang sudah disimpan menang.
     @Test fun verboseLogDefaultsToTheBuildTypeAndPersists() {
         val s = store(); assertEquals(id.byremote.tv.BuildConfig.DEBUG, s.load().verboseLog)

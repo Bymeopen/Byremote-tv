@@ -292,6 +292,8 @@ fun SettingsScreen(settings: Settings, channels: List<ChannelSwitch>, onChange: 
         GroupCard { SwitchRow(stringResource(R.string.set_voice_phone), settings.voicePhone, { onChange(settings.copy(voicePhone = it)) }, stringResource(R.string.set_voice_phone_sub)) }
         SectionLabel(stringResource(R.string.set_bluetooth))
         if (onBluetoothSetup != null) id.byremote.tv.ui.components.SecondaryAction(stringResource(R.string.set_bt_setup), onBluetoothSetup, Modifier.fillMaxWidth())
+        GroupCard { ChoiceRow(stringResource(R.string.set_bt_subclass), listOf("REMOTE" to stringResource(R.string.bt_sub_remote), "COMBO" to stringResource(R.string.bt_sub_combo), "KEYBOARD" to stringResource(R.string.bt_sub_keyboard), "UNCATEGORIZED" to stringResource(R.string.bt_sub_none)), settings.btSubclass) { onChange(settings.copy(btSubclass = it)) } }
+        Hint(stringResource(R.string.set_bt_subclass_sub))
         GroupCard { SwitchRow(stringResource(R.string.set_bt_compat), settings.btCompat, { onChange(settings.copy(btCompat = it)) }, stringResource(R.string.set_bt_compat_sub)) }
         SectionLabel(stringResource(R.string.set_diagnostics))
         GroupCard {

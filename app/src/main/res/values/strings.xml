@@ -358,6 +358,12 @@
     <string name="msg_voice_unavailable">Asisten TV tidak merespons</string>
     <string name="msg_voice_stt_failed">Suara tidak dikenali. Coba lagi dengan lebih jelas</string>
     <string name="msg_voice_latched">Mendengarkan. Bicara lalu ketuk mikrofon lagi</string>
+    <string name="set_bt_subclass">Jenis perangkat HID</string>
+    <string name="bt_sub_remote">Remote</string>
+    <string name="bt_sub_combo">Kombo</string>
+    <string name="bt_sub_keyboard">Keyboard</string>
+    <string name="bt_sub_none">Tak terkategori</string>
+    <string name="set_bt_subclass_sub">Mengubah catatan jenis perangkat yang dikirim ke TV saat memasangkan. Ikon di daftar Bluetooth TV (jam, mobil) tidak berubah karena kelas perangkat HP tidak bisa diatur tanpa akses sistem. Bila TV memutus sambungan, coba jenis lain lalu sambungkan ulang</string>
     <string name="set_voice">Suara</string>
     <string name="set_voice_phone">Suara lewat HP (ucapan jadi teks)</string>
     <string name="set_voice_phone_sub">HP mengubah ucapan jadi teks lalu mengetiknya ke kolom di TV. Pakai bila asisten TV terbuka tetapi tidak menghasilkan teks</string>

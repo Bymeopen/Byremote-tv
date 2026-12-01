@@ -37,6 +37,8 @@ sealed interface RemoteEvent {
     /** TV meminta papan ketik (FR-KBD-003). */
     data object ImeShowRequested : RemoteEvent
     data class VoiceBegan(val sessionId: Int) : RemoteEvent
+    /** TV mengirim `voice_payload` (hanya id sesi) selama sesi suara: dalam log nyata datang ±8 dtk setelah mulai, saat TV selesai mendengarkan. Maknanya belum dipastikan dokumen resmi. */
+    data class VoiceTvSignal(val sessionId: Int) : RemoteEvent
     /** Pesan galat dari TV; isi sengaja tidak diteruskan ke log (bisa memuat data perangkat). */
     data object TvError : RemoteEvent
 }
@@ -109,6 +111,7 @@ class RemoteEngine(private val requestedFeatures: Int) {
             }
             msg.hasRemotePingRequest() -> replies += RemoteCommands.pingReply(msg.remotePingRequest.val1)
             msg.hasRemoteVoiceBegin() -> events += RemoteEvent.VoiceBegan(msg.remoteVoiceBegin.sessionId)
+            msg.hasRemoteVoicePayload() -> events += RemoteEvent.VoiceTvSignal(msg.remoteVoicePayload.sessionId)
             msg.hasRemoteError() -> events += RemoteEvent.TvError
         }
         return EngineOutput(replies, events)

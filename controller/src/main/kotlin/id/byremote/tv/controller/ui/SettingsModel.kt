@@ -26,6 +26,8 @@ data class Settings(
     val btCompat: Boolean = true,
     /** Suara: true = ucapan diubah jadi teks di HP lalu dikirim sebagai ketikan; false = audio dialirkan ke asisten TV (di TV uji, asisten terbuka tetapi tidak menghasilkan teks). */
     val voicePhone: Boolean = false,
+    /** Subclass HID di catatan SDP: REMOTE, COMBO, KEYBOARD, UNCATEGORIZED. Tidak mengubah kelas perangkat (CoD) HP, yang tidak bisa diubah tanpa akses sistem. */
+    val btSubclass: String = "REMOTE",
 ) {
     init { require(touchpadSensitivity in 1..3) { "sensitivitas 1..3" } }
 
@@ -38,6 +40,6 @@ data class Settings(
         if (haptics != old.haptics) add("haptics"); if (holdToRepeat != old.holdToRepeat) add("holdToRepeat"); if (enterAsOk != old.enterAsOk) add("enterAsOk")
         if (physicalVolumeKeys != old.physicalVolumeKeys) add("physicalVolumeKeys"); if (notificationActions != old.notificationActions) add("notificationActions")
         if (touchpadSensitivity != old.touchpadSensitivity) add("touchpadSensitivity"); if (swipeThresholdDp != old.swipeThresholdDp) add("swipeThresholdDp")
-        if (highContrast != old.highContrast) add("highContrast"); if (verboseLog != old.verboseLog) add("verboseLog"); if (btCompat != old.btCompat) add("btCompat"); if (voicePhone != old.voicePhone) add("voicePhone")
+        if (highContrast != old.highContrast) add("highContrast"); if (verboseLog != old.verboseLog) add("verboseLog"); if (btCompat != old.btCompat) add("btCompat"); if (voicePhone != old.voicePhone) add("voicePhone"); if (btSubclass != old.btSubclass) add("btSubclass")
     }
 }
