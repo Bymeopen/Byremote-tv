@@ -153,7 +153,7 @@
     <string name="bt_mac_hint">TV MAC address (AA:BB:CC:DD:EE:FF)</string>
     <string name="bt_connect">Connect</string>
     <string name="err_hid_profile">The HID profile is not available on this phone.</string>
-    <string name="bt_hid_unsupported_hint">This phone cannot be used as a Bluetooth remote. Use Wi-Fi or IR.</string>
+    <string name="bt_hid_unsupported_hint">Android on this phone does not provide the Bluetooth remote (HID) service, or Bluetooth was not ready. Turn Bluetooth off and on, then open this screen again. If it stays the same, use Wi-Fi or IR.</string>
     <string name="bt_other_kind">Choose another TV type</string>
     <string name="bt_advanced">Advanced: connect by MAC address</string>
     <string name="err_hid_conflict">Another app is using the Bluetooth HID feature. Close other Bluetooth remote apps and try again.</string>
