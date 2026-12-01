@@ -372,7 +372,8 @@ Setiap transisi membawa token generasi; callback dengan token lama diabaikan.
 | `INTERNET` | Socket TLS ke LAN | Install (normal) | Rendah; diaudit S-20 |
 | `ACCESS_NETWORK_STATE`, `ACCESS_WIFI_STATE`, `CHANGE_WIFI_MULTICAST_STATE` | mDNS, cek subnet | Install (normal) | Rendah |
 | `BLUETOOTH_CONNECT` (API 31+) | HID | Saat memilih HID | Sedang |
-| `BLUETOOTH_ADVERTISE`/`SCAN` | Hanya bila dibutuhkan alur discoverable [Belum diverifikasi] | Saat diperlukan | Sedang |
+| `BLUETOOTH_SCAN` (`neverForLocation`, API 31+) | Mencari TV untuk dipasangkan dari HP (ADR 0012) | Saat mengetuk Cari | Sedang |
+| `BLUETOOTH_ADVERTISE` | Tidak dipakai (HP dijadikan terlihat lewat dialog sistem) | - | - |
 | `BLUETOOTH`/`BLUETOOTH_ADMIN` (`maxSdkVersion=30`) | HID di API 28–30 | Install | Rendah |
 | `TRANSMIT_IR` | IR | Install (normal) | Rendah |
 | `RECORD_AUDIO` | Voice push-to-talk | Saat pertama menekan mic | Tinggi, jadi hanya foreground |
@@ -551,7 +552,7 @@ Estimasi ini [Perkiraan] dengan asumsi 1 pengembang paruh waktu (~15 jam/minggu)
 | Q-15 | HyperOS menghormati CDM | Belum diverifikasi | Dev | E-01 |
 | Q-16 | Kunci TLS klien non-exportable di Keystore | Belum diverifikasi | Dev | Spike |
 | Q-17 | Teks LICENSE amrakshay dan flipperdevices/IRDB | Belum diverifikasi | Dev | Buka berkas LICENSE |
-| Q-18 | Kebutuhan `BLUETOOTH_ADVERTISE/SCAN` untuk alur HID | Belum diverifikasi | Dev | Uji API 31+ |
+| Q-18 | Kebutuhan `BLUETOOTH_ADVERTISE/SCAN` untuk alur HID | `SCAN` terbukti perlu (pencarian TV dari HP; ADR 0012). `ADVERTISE` tidak dipakai | Dev | Uji API 31+ di Xiaomi 17 |
 | Q-19 | Konflik README Shizuku lama vs baru | Konflik | Dev | Baca README terbaru sebelum fase 2 |
 | Q-20 | Larangan ECP Roku vs praktik komunitas | Konflik | Pemilik/HKI | Tinjauan hukum |
 | Q-21 | Hukum reverse engineering di Indonesia | Tidak ditemukan | Konsultan HKI | Konsultasi |

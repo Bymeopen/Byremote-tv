@@ -44,6 +44,10 @@ import id.byremote.tv.controller.RemoteKey
 import id.byremote.tv.controller.TvStore
 import id.byremote.tv.controller.powerOnCommand
 import id.byremote.tv.controller.ui.AppShortcut
+import id.byremote.tv.controller.ui.BtDeviceItem
+import id.byremote.tv.controller.ui.BtPickError
+import id.byremote.tv.controller.ui.BtPicker
+import id.byremote.tv.controller.ui.BtPickerUi
 import id.byremote.tv.controller.ui.DiscoveryPermissions
 import id.byremote.tv.controller.ui.TvKind
 import id.byremote.tv.controller.ui.OnboardingStep
@@ -108,6 +112,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.launchIn
@@ -782,7 +787,67 @@ class AppViewModel(application: Application) : AndroidViewModel(application), Re
         }
     }
 
-    fun stopBluetoothPairing() { btPairingJob?.cancel(); btPairingJob = null }
+    fun stopBluetoothPairing() { btPairingJob?.cancel(); btPairingJob = null; btScanJob?.cancel(); btScanJob = null; btPickJob?.cancel(); btPickJob = null }
+
+    // ---- pemilih TV Bluetooth: cari, pasangkan, sambungkan (HP yang memulai, seperti aplikasi remote Bluetooth lain)
+    private val mutableBtPicker = MutableStateFlow(BtPickerUi())
+    val btPicker: StateFlow<BtPickerUi> = mutableBtPicker.asStateFlow()
+    private var btScanJob: Job? = null
+    private var btPickJob: Job? = null
+
+    /** Dipanggil saat panduan terbuka: perangkat yang sudah dipasangkan langsung tampil; pencarian menyusul bila diizinkan. */
+    fun btRefresh() {
+        mutableBtPicker.value = BtPickerUi(devices = BtPicker.arrange(container.btDevices.bonded()), needsScanPermission = container.btDevices.scanSupported() && !container.btDevices.canScan())
+    }
+
+    fun btScan() {
+        if (!container.btDevices.scanSupported()) return
+        if (!container.btDevices.canScan()) { mutableEvents.tryEmit(UiEvent.RequestPermission(Manifest.permission.BLUETOOTH_SCAN)); return }
+        btScanJob?.cancel()
+        mutableBtPicker.value = mutableBtPicker.value.copy(scanning = true, needsScanPermission = false, error = null)
+        btScanJob = viewModelScope.launch {
+            val found = ArrayList<BtDeviceItem>()
+            try {
+                withTimeoutOrNull(BT_SCAN_MS) {
+                    container.btDevices.scan().collect {
+                        found += it
+                        mutableBtPicker.value = mutableBtPicker.value.copy(devices = BtPicker.arrange(mutableBtPicker.value.devices + it))
+                    }
+                }
+            } finally {
+                container.log.log("bt_scan_done", mapOf("found" to found.size))
+                mutableBtPicker.value = mutableBtPicker.value.copy(scanning = false)
+            }
+        }
+    }
+
+    fun onBluetoothScanResult(granted: Boolean) {
+        mutableBtPicker.value = mutableBtPicker.value.copy(needsScanPermission = !granted)
+        if (granted) btScan()
+    }
+
+    /** Memasangkan (bila perlu) lalu menyambung sebagai remote HID ke perangkat yang dipilih; berhasil = layar Remote. */
+    fun btPick(address: String) {
+        if (mutableBtPicker.value.busyAddress != null) return
+        btScanJob?.cancel()
+        mutableBtPicker.value = mutableBtPicker.value.copy(busyAddress = address, scanning = false, error = null)
+        btPickJob = viewModelScope.launch {
+            val bonded = container.btDevices.pair(address).first()
+            if (bonded != id.byremote.tv.android.BondResult.BONDED) {
+                container.log.log("bt_pick_pair_failed", level = LogLevel.WARN)
+                mutableBtPicker.value = mutableBtPicker.value.copy(busyAddress = null, error = BtPickError.PAIR_FAILED)
+                return@launch
+            }
+            container.log.log("bt_pick_connect")
+            container.hidManager.connect(address)
+            // Berhasil = collector startBluetoothPairing melihat Connected dan membuka layar Remote; di sini hanya batas waktu.
+            val connected = withTimeoutOrNull(BT_CONNECT_MS) { container.hidManager.state.first { it is HidState.Connected && it.address.equals(address, ignoreCase = true) } }
+            if (connected == null) {
+                container.log.log("bt_pick_connect_failed", mapOf("state" to container.hidManager.state.value::class.simpleName), LogLevel.WARN)
+                mutableBtPicker.value = mutableBtPicker.value.copy(busyAddress = null, error = BtPickError.CONNECT_FAILED)
+            }
+        }
+    }
 
     fun connectBluetooth(mac: String) = viewModelScope.launch {
         val db = container.database
@@ -1031,6 +1096,8 @@ class AppViewModel(application: Application) : AndroidViewModel(application), Re
         const val CLIPBOARD_MAX_CHARS = 200_000
         const val HOLD_START_MS = 400L
         const val SUPPRESS_WINDOW_MS = 250L
+        const val BT_SCAN_MS = 15_000L
+        const val BT_CONNECT_MS = 20_000L
         const val HOLD_REPEAT_MS = 120L
         const val DISCOVERY_TIMEOUT_MS = 15_000L
         const val VOICE_RATE = 8_000

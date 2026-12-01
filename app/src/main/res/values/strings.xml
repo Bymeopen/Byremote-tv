@@ -288,6 +288,17 @@
     <string name="pair_lost_tls">Sambungan aman ke TV gagal. Matikan lalu nyalakan TV, lalu coba lagi</string>
     <string name="pair_lost_no_reply">TV tersambung tetapi tidak menampilkan kode. Perbarui Android TV Remote Service di TV, lalu coba lagi</string>
     <string name="pair_lost_closed">TV menutup sambungan pairing. Mulai ulang pairing di TV, lalu coba lagi</string>
+    <string name="bt_pick_title">Pilih TV dari daftar Bluetooth</string>
+    <string name="bt_pick_hint">Di TV buka Pengaturan &gt; Remote &amp; aksesori &gt; Tambah aksesori, lalu ketuk Cari perangkat Bluetooth. TV yang sudah dipasangkan langsung tampil.</string>
+    <string name="bt_scan">Cari perangkat Bluetooth</string>
+    <string name="bt_scanning">Mencari…</string>
+    <string name="bt_paired_badge">Sudah dipasangkan</string>
+    <string name="bt_unnamed">Perangkat tanpa nama (%1$s)</string>
+    <string name="bt_pairing_busy">Memasangkan dan menyambung ke TV. Setujui kode pairing di HP bila diminta</string>
+    <string name="bt_no_devices">Belum ada perangkat. Ketuk Cari perangkat Bluetooth.</string>
+    <string name="bt_pair_failed">Pairing gagal. Pastikan TV dalam mode tambah aksesori, lalu coba lagi</string>
+    <string name="bt_connect_failed">Sudah dipasangkan, tetapi TV tidak menerima HP sebagai remote. Coba lagi, atau pakai Wi-Fi</string>
+    <string name="bt_scan_permission">Pencarian butuh izin Bluetooth (perangkat sekitar). Ketuk Cari untuk memberi izin</string>
     <string name="log_cleared">Log dihapus</string>
     <string name="log_save">Simpan ke berkas</string>
     <string name="log_saved">Log disimpan ke berkas</string>

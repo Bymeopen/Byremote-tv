@@ -403,6 +403,32 @@ class SecondaryScreensTest {
 
     // Simpan ke berkas ada di menu lanjutan, aktif bila ada log, dan memanggil aksi simpan tepat satu kali.
     // Merek yang tidak ada di daftar (mis. Polytron) tidak buntu: ada jalur "coba semua kode".
+    // Pemilih TV Bluetooth: perangkat tampil, diketuk memanggil onPick, cari memanggil onScan; saat sibuk daftar terkunci.
+    @Test fun bluetoothGuideListsDevicesAndPicksOne() {
+        val picked = ArrayList<String>(); var scans = 0
+        val ui = id.byremote.tv.controller.ui.BtPickerUi(devices = listOf(id.byremote.tv.controller.ui.BtDeviceItem("90:E4:68:A2:37:A1", "310", true, 0x0400)))
+        rule.setContent { Themed { BluetoothGuideScreen(null, {}, {}, {}, {}, picker = ui, onScan = { scans++ }, onPick = { picked += it }) } }
+        rule.onNodeWithText("310").performClick()
+        assertEquals(listOf("90:E4:68:A2:37:A1"), picked)
+        rule.onNodeWithText(str(R.string.bt_scan)).performClick()
+        assertEquals(1, scans)
+    }
+
+    @Test fun bluetoothGuideLocksTheListWhilePairingAndShowsTheError() {
+        val picked = ArrayList<String>()
+        val busy = id.byremote.tv.controller.ui.BtPickerUi(devices = listOf(id.byremote.tv.controller.ui.BtDeviceItem("90:E4:68:A2:37:A1", "310", false)), busyAddress = "90:E4:68:A2:37:A1")
+        rule.setContent { Themed { BluetoothGuideScreen(null, {}, {}, {}, {}, picker = busy, onPick = { picked += it }) } }
+        rule.onNodeWithText("310").performClick()
+        assertEquals(emptyList<String>(), picked)
+        rule.onNodeWithText(str(R.string.bt_pairing_busy)).assertExists()
+    }
+
+    @Test fun bluetoothGuideShowsAPairingFailure() {
+        val ui = id.byremote.tv.controller.ui.BtPickerUi(error = id.byremote.tv.controller.ui.BtPickError.PAIR_FAILED)
+        rule.setContent { Themed { BluetoothGuideScreen(null, {}, {}, {}, {}, picker = ui) } }
+        rule.onNodeWithText(str(R.string.bt_pair_failed)).assertExists()
+    }
+
     @Test fun irWizardOffersTryingAllCodesWhenTheBrandIsNotListed() {
         var all = 0
         rule.setContent { Themed { IrWizardScreen(IrWizardUi.PickBrand(listOf("LG", "Samsung")), {}, {}, {}, {}, {}, {}, onAllBrands = { all++ }) } }

@@ -24,6 +24,7 @@ class MainActivity : ComponentActivity() {
     private val permissionLauncher = registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         pendingPermission?.let { vm.onPermissionResult(it, granted) }
         if (pendingPermission == android.Manifest.permission.BLUETOOTH_CONNECT) vm.onBluetoothPermissionResult(granted)
+        if (pendingPermission == android.Manifest.permission.BLUETOOTH_SCAN) vm.onBluetoothScanResult(granted)
         pendingPermission = null
         vm.refreshHealth()
     }

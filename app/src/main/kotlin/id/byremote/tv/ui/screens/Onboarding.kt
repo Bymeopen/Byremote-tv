@@ -300,6 +300,7 @@ enum class HidProblem { PROFILE_UNAVAILABLE, REGISTER_CONFLICT, PERMISSION_MISSI
 fun BluetoothGuideScreen(
     problem: HidProblem?, onDiscoverable: () -> Unit, onGrant: () -> Unit, onConnect: (String) -> Unit, onBack: () -> Unit, step: Pair<Int, Int>? = null,
     onPickOther: () -> Unit = {},
+    picker: id.byremote.tv.controller.ui.BtPickerUi = id.byremote.tv.controller.ui.BtPickerUi(), onScan: () -> Unit = {}, onPick: (String) -> Unit = {},
 ) {
     var mac by rememberSaveable { mutableStateOf("") }
     var advanced by rememberSaveable { mutableStateOf(false) }
@@ -312,6 +313,8 @@ fun BluetoothGuideScreen(
             HidProblem.PERMISSION_MISSING -> { Hint(stringResource(R.string.perm_bluetooth_rationale), error = true); PrimaryAction(stringResource(R.string.disc_grant), onGrant) }
             null -> Unit
         }
+        // Jalur utama: HP yang mencari dan memasangkan TV (seperti aplikasi remote Bluetooth lain); tiga langkah di bawah = cara lain dari sisi TV.
+        if (problem != HidProblem.PROFILE_UNAVAILABLE && problem != HidProblem.PERMISSION_MISSING) BtDevicePicker(picker, onScan, onPick)
         // Tiga langkah berurutan dalam satu kartu; tombol "Jadikan HP terlihat" tepat di bawah langkah 2.
         GroupCard {
             ListRow(stringResource(R.string.bt_step1))
@@ -324,6 +327,24 @@ fun BluetoothGuideScreen(
         if (advanced) {
             OutlinedTextField(mac, { mac = it.trim().uppercase() }, singleLine = true, modifier = Modifier.fillMaxWidth(), label = { Text(stringResource(R.string.bt_mac_hint)) }, isError = mac.isNotEmpty() && !MAC.matches(mac))
             SecondaryAction(stringResource(R.string.bt_connect), { onConnect(mac) }, Modifier.fillMaxWidth(), enabled = MAC.matches(mac))
+        }
+    }
+}
+
+/** Daftar perangkat Bluetooth untuk dipilih sebagai TV: yang sudah dipasangkan langsung, lainnya lewat pencarian. */
+@Composable
+private fun BtDevicePicker(ui: id.byremote.tv.controller.ui.BtPickerUi, onScan: () -> Unit, onPick: (String) -> Unit) {
+    Text(stringResource(R.string.bt_pick_title), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
+    Hint(stringResource(R.string.bt_pick_hint))
+    ui.error?.let { Hint(stringResource(if (it == id.byremote.tv.controller.ui.BtPickError.PAIR_FAILED) R.string.bt_pair_failed else R.string.bt_connect_failed), error = true) }
+    if (ui.needsScanPermission) Hint(stringResource(R.string.bt_scan_permission))
+    PrimaryAction(stringResource(if (ui.scanning) R.string.bt_scanning else R.string.bt_scan), onScan, Modifier.fillMaxWidth(), enabled = !ui.scanning && ui.busyAddress == null)
+    if (ui.busyAddress != null) Hint(stringResource(R.string.bt_pairing_busy))
+    if (ui.devices.isEmpty()) Hint(stringResource(R.string.bt_no_devices))
+    GroupCard {
+        for (d in ui.devices) {
+            val title = d.name ?: stringResource(R.string.bt_unnamed, id.byremote.tv.controller.ui.BtPicker.shortAddress(d.address))
+            ListRow(title, subtitle = if (d.bonded) stringResource(R.string.bt_paired_badge) else null, onClick = if (ui.busyAddress == null) ({ onPick(d.address) }) else null)
         }
     }
 }

@@ -288,6 +288,17 @@
     <string name="pair_lost_tls">The secure connection to the TV failed. Turn the TV off and on, then try again</string>
     <string name="pair_lost_no_reply">The TV connected but did not show a code. Update Android TV Remote Service on the TV, then try again</string>
     <string name="pair_lost_closed">The TV closed the pairing connection. Restart pairing on the TV, then try again</string>
+    <string name="bt_pick_title">Choose the TV from the Bluetooth list</string>
+    <string name="bt_pick_hint">On the TV open Settings &gt; Remote &amp; accessories &gt; Add accessory, then tap Search Bluetooth devices. TVs that are already paired are listed right away.</string>
+    <string name="bt_scan">Search Bluetooth devices</string>
+    <string name="bt_scanning">Searching…</string>
+    <string name="bt_paired_badge">Already paired</string>
+    <string name="bt_unnamed">Unnamed device (%1$s)</string>
+    <string name="bt_pairing_busy">Pairing and connecting to the TV. Approve the pairing code on the phone if asked</string>
+    <string name="bt_no_devices">No devices yet. Tap Search Bluetooth devices.</string>
+    <string name="bt_pair_failed">Pairing failed. Make sure the TV is in add-accessory mode, then try again</string>
+    <string name="bt_connect_failed">Paired, but the TV did not accept the phone as a remote. Try again, or use Wi-Fi</string>
+    <string name="bt_scan_permission">Searching needs the Bluetooth (nearby devices) permission. Tap Search to allow it</string>
     <string name="log_cleared">Log cleared</string>
     <string name="log_save">Save to file</string>
     <string name="log_saved">Log saved to file</string>

@@ -21,6 +21,7 @@
 | INTERNET, ACCESS_NETWORK_STATE, ACCESS_WIFI_STATE | Soket ke TV di jaringan lokal dan mengetahui apakah Wi-Fi tersedia |
 | CHANGE_WIFI_MULTICAST_STATE | Penemuan TV (mDNS) di jaringan lokal |
 | BLUETOOTH_CONNECT (BLUETOOTH, BLUETOOTH_ADMIN hanya Android 11 ke bawah) | Menyambung sebagai remote Bluetooth ke TV yang sudah dipasangkan |
+| BLUETOOTH_SCAN (tanpa lokasi, Android 12 ke atas) | Mencari TV di sekitar untuk dipasangkan saat Anda mengetuk Cari; hasil pencarian tidak disimpan dan tidak dikirim ke luar HP |
 | TRANSMIT_IR | Mengirim kode inframerah dari pemancar IR HP |
 | RECORD_AUDIO | Perintah suara, hanya saat tombol Suara ditahan |
 | FOREGROUND_SERVICE, FOREGROUND_SERVICE_CONNECTED_DEVICE | Menjaga koneksi ke TV selama remote dipakai (selalu ada notifikasi; tombol aksi cepat pada notifikasi bersifat opsional di Pengaturan) |

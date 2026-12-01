@@ -37,6 +37,7 @@ class AppContainer(val context: Context, private val appLog: AppLog) {
     val discovery = NsdDiscovery(context, log)
 
     val hidAdapter = HidPlatformAdapter(context, context.mainExecutor, log)
+    val btDevices = id.byremote.tv.android.BtDevices(context, log)
     private val hidPlatform = LoggingHidPlatform(hidAdapter, log)
     val hidManager = BtHidManager(hidPlatform, scope, log = log).also { hidAdapter.manager = it }
     val hidInput = HidInput(hidPlatform, { (hidManager.state.value as? HidState.Connected)?.address }, log = log)
