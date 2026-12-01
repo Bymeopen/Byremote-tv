@@ -11,7 +11,8 @@ import id.byremote.tv.controller.RemoteKey
 enum class ChipKind { WIFI, BLUETOOTH, IR, CONNECTING, DISCONNECTED }
 
 /** Banner satu baris saat terputus; [irAlternative] menawarkan "Pakai IR". */
-data class ConnectionBanner(val irAlternative: Boolean)
+/** [attempt] = percobaan sambung ulang yang baru gagal (0 = belum ada info); [retryAtElapsedMs] = kapan percobaan berikutnya (SystemClock.elapsedRealtime), null bila tidak diketahui. */
+data class ConnectionBanner(val irAlternative: Boolean, val attempt: Int = 0, val retryAtElapsedMs: Long? = null)
 
 data class ControlState(val enabled: Boolean, val reason: DisabledReason?, val via: ChannelType?)
 
@@ -33,7 +34,7 @@ data class RemoteUiState(
     fun cap(c: Cap): ControlState = capabilities.getValue(c)
 
     companion object {
-        fun from(statuses: List<ChannelStatus>, activeNav: ChannelType?, volume: VolumeLevel?, currentApp: String?, connecting: Boolean = false): RemoteUiState {
+        fun from(statuses: List<ChannelStatus>, activeNav: ChannelType?, volume: VolumeLevel?, currentApp: String?, connecting: Boolean = false, reconnectAttempt: Int = 0, retryAtElapsedMs: Long? = null): RemoteUiState {
             fun state(a: Availability) = when (a) {
                 is Availability.Enabled -> ControlState(true, null, a.channel)
                 is Availability.Disabled -> ControlState(false, a.reason, null)
@@ -50,7 +51,7 @@ data class RemoteUiState(
                     ChannelType.IR -> ChipKind.IR
                 }
             }
-            val banner = if (connected.isEmpty() && !connecting) ConnectionBanner(irAlternative = statuses.any { it.type == ChannelType.IR && it.enabled && it.capabilities.isNotEmpty() }) else null
+            val banner = if (connected.isEmpty() && !connecting) ConnectionBanner(attempt = reconnectAttempt, retryAtElapsedMs = retryAtElapsedMs, irAlternative = statuses.any { it.type == ChannelType.IR && it.enabled && it.capabilities.isNotEmpty() }) else null
             val v2Connected = connected.any { it.type == ChannelType.REMOTE_V2 }
             return RemoteUiState(chip, banner, keys, caps, volume.takeIf { v2Connected }, currentApp.takeIf { v2Connected })
         }

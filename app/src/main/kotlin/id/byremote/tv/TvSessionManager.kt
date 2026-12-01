@@ -73,7 +73,8 @@ class TvSessionManager(private val c: AppContainer) {
             c.hidManager.connect(hidAddress)
         }
         if (tv.certFingerprint != null) {
-            val r = Reconnector(now = SystemClock::elapsedRealtime, log = c.log, maxWaitMs = { if (c.uiVisible) UI_MAX_WAIT_MS else Long.MAX_VALUE })
+            val r = Reconnector(now = SystemClock::elapsedRealtime, log = c.log, maxWaitMs = { if (c.uiVisible) UI_MAX_WAIT_MS else Long.MAX_VALUE },
+                onWait = { n, ms -> mutableReconnect.value = ReconnectInfo(n, SystemClock.elapsedRealtime() + ms) })
             reconnector = r
             loop = c.scope.launch { r.run { attempt(tv, atv) } }
         }
@@ -84,6 +85,11 @@ class TvSessionManager(private val c: AppContainer) {
     /** Percobaan sambung berikutnya sekarang juga (jeda dipotong). Aman dipanggil kapan saja. */
     fun nudgeReconnect() { reconnector?.nudge() }
 
+    /** Percobaan sambung ulang yang sedang menunggu: nomor dan kapan (elapsedRealtime) percobaan berikutnya. Null bila tersambung. */
+    data class ReconnectInfo(val attempt: Int, val nextAtMs: Long)
+    private val mutableReconnect = kotlinx.coroutines.flow.MutableStateFlow<ReconnectInfo?>(null)
+    val reconnectInfo: kotlinx.coroutines.flow.StateFlow<ReconnectInfo?> get() = mutableReconnect
+
     private val freshIp = java.util.concurrent.ConcurrentHashMap<Long, String>()
     private val mutableConnecting = kotlinx.coroutines.flow.MutableStateFlow(false)
     /** true selama satu percobaan sambung berjalan (UI menampilkan "Menyambung…" alih-alih banner terputus). */
@@ -91,6 +97,7 @@ class TvSessionManager(private val c: AppContainer) {
 
     fun deactivate(releaseHid: Boolean = true) {
         mutableConnecting.value = false
+        mutableReconnect.value = null
         activeTvId?.let { c.log.log("tv_deactivate", mapOf("tv" to it)) }
         loop?.cancel(); loop = null
         hidDriver?.close(); hidDriver = null
@@ -161,7 +168,7 @@ class TvSessionManager(private val c: AppContainer) {
         val opened = session
         c.log.log("link_attempt", mapOf("state" to state::class.simpleName, "cause" to (state as? LinkState.Closed)?.cause), if (state is LinkState.Ready) LogLevel.INFO else LogLevel.WARN)
         return when (val st = state) {
-            LinkState.Ready -> Attempt.Connected { (checkNotNull(opened).link.first { it is LinkState.Closed } as LinkState.Closed).cause }
+            LinkState.Ready -> { mutableReconnect.value = null; Attempt.Connected { (checkNotNull(opened).link.first { it is LinkState.Closed } as LinkState.Closed).cause } }
             is LinkState.Closed -> { opened?.close(); Attempt.Failed(st.cause) }
             else -> Attempt.Failed(CloseCause.IO_ERROR)
         }

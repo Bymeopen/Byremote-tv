@@ -35,6 +35,8 @@ class Reconnector(
     private val log: DiagLog? = null,
     /** Batas atas jeda antar percobaan saat ini (mis. lebih pendek selama layar remote terlihat). */
     private val maxWaitMs: () -> Long = { Long.MAX_VALUE },
+    /** Dipanggil sebelum tiap jeda: nomor percobaan yang baru gagal dan lama jeda (untuk ditampilkan di UI). */
+    private val onWait: ((attempt: Int, waitMs: Long) -> Unit)? = null,
 ) {
     private val nudges = kotlinx.coroutines.channels.Channel<Unit>(kotlinx.coroutines.channels.Channel.CONFLATED)
 
@@ -65,6 +67,7 @@ class Reconnector(
             }
             val wait = minOf(policy.delayMs(failures), maxWaitMs())
             log?.log("reconnect_wait", mapOf("ms" to wait, "failures" to failures))
+            onWait?.invoke(attempts, wait)
             if (kotlinx.coroutines.withTimeoutOrNull(wait) { nudges.receive() } != null) log?.log("reconnect_nudged", mapOf("failures" to failures))
             failures++
         }

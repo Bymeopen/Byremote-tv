@@ -23,6 +23,7 @@
     <string name="chip_bluetooth">Bluetooth</string>
     <string name="chip_ir">IR</string>
     <string name="chip_disconnected">Disconnected</string>
+    <string name="banner_retrying">Not connected to the TV (attempt %1$d). Trying again in %2$d s</string>
     <string name="banner_disconnected">Not connected to the TV. It may be off or asleep</string>
     <string name="banner_reconnect">Connect</string>
     <string name="banner_use_ir">Use IR</string>

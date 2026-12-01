@@ -128,7 +128,13 @@ fun RemoteScreen(
                 if (banner != null) {
                     // Satu baris (UXR-134) bila muat; layar sempit (<360 dp) atau font >=1,3x: teks di atas, aksi di bawah, supaya teks tidak menyempit sampai nol.
                     val stack = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp < 360 || LocalDensity.current.fontScale >= 1.3f
-                    val message: @Composable (Modifier) -> Unit = { m -> Text(stringResource(R.string.banner_disconnected), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.error, maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, modifier = m) }
+                    // Penghitung mundur sambung ulang: berdetak tiap detik hanya selama banner tampil dan ada jadwal percobaan berikutnya.
+                    val retryAt = banner.retryAtElapsedMs
+                    val nowMs by androidx.compose.runtime.produceState(android.os.SystemClock.elapsedRealtime(), retryAt) {
+                        while (retryAt != null) { value = android.os.SystemClock.elapsedRealtime(); kotlinx.coroutines.delay(1_000) }
+                    }
+                    val bannerText = if (banner.attempt >= 2 && retryAt != null) stringResource(R.string.banner_retrying, banner.attempt, ((retryAt - nowMs).coerceAtLeast(0) + 999) / 1000) else stringResource(R.string.banner_disconnected)
+                    val message: @Composable (Modifier) -> Unit = { m -> Text(bannerText, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.error, maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, modifier = m) }
                     val actionsRow: @Composable () -> Unit = {
                         SecondaryAction(stringResource(R.string.banner_reconnect), actions::reconnect)
                         if (banner.irAlternative) androidx.compose.material3.TextButton(actions::useIr, Modifier.heightIn(min = Sizes.MIN_TOUCH.dp)) { Text(stringResource(R.string.banner_use_ir), style = MaterialTheme.typography.labelLarge) }

@@ -75,6 +75,14 @@ class ReconnectTest {
         assertTrue(times[1] - times[0] <= 600, "jeda pertama ${times[1] - times[0]}")
     }
 
+    @Test fun onWaitReportsTheAttemptNumberAndTheWaitBeforeEachDelay() = runTest {
+        val seen = mutableListOf<Pair<Int, Long>>()
+        val script = ArrayDeque<Attempt>(listOf(Attempt.Failed(CloseCause.IO_ERROR), Attempt.Failed(CloseCause.IO_ERROR), Attempt.Connected { CloseCause.LOCAL_CLOSE }))
+        Reconnector(BackoffPolicy(Random(6)), now = { currentTime }, onWait = { n, ms -> seen += n to ms }).run { script.removeFirst() }
+        assertEquals(listOf(1, 2), seen.map { it.first })
+        assertTrue(seen.all { it.second in 800..2_500 })
+    }
+
     @Test fun identityChangeStopsImmediatelyWithoutRetry() = runTest {
         var attempts = 0
         val end = Reconnector().run { attempts++; Attempt.Failed(CloseCause.IDENTITY_CHANGED) }

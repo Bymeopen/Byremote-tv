@@ -253,6 +253,12 @@ class RemoteUiStateTest {
         val ir = RemoteUiState.from(listOf(v2(Health.FAILED), ir()), ChannelType.IR, VolumeLevel(7, 15, false), "com.app")
         assertEquals(ChipKind.IR, ir.chip); assertNull(ir.volume); assertNull(ir.currentApp)
     }
+    @Test fun bannerCarriesTheReconnectAttemptAndRetryTimeOnlyWhileDisconnected() {
+        val off = RemoteUiState.from(listOf(v2(Health.FAILED)), null, null, null, reconnectAttempt = 4, retryAtElapsedMs = 9_000L)
+        assertEquals(4, off.banner?.attempt); assertEquals(9_000L, off.banner?.retryAtElapsedMs)
+        val up = RemoteUiState.from(listOf(v2()), ChannelType.REMOTE_V2, null, null, reconnectAttempt = 4, retryAtElapsedMs = 9_000L)
+        assertNull(up.banner)
+    }
     @Test fun disconnectedShowsBannerWithIrAlternativeWhenAvailable() {
         val s = RemoteUiState.from(listOf(v2(Health.FAILED), ir(Health.FAILED)), null, null, null)
         assertEquals(ChipKind.DISCONNECTED, s.chip); assertEquals(ConnectionBanner(irAlternative = true), s.banner)
