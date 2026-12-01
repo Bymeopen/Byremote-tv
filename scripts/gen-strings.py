@@ -25,7 +25,7 @@ s("action_play_pause", "Putar/Jeda", "Play/Pause"); s("action_disconnect", "Putu
 s("action_send_power", "Kirim Power", "Send Power")
 # --- layar Remote
 s("chip_wifi", "Wi-Fi", "Wi-Fi"); s("chip_bluetooth", "Bluetooth", "Bluetooth"); s("chip_ir", "IR", "IR"); s("chip_disconnected", "Terputus", "Disconnected")
-s("banner_disconnected", "Terputus dari TV", "Disconnected from the TV")
+s("banner_disconnected", "Tidak terhubung ke TV. TV mungkin mati atau tidur", "Not connected to the TV. It may be off or asleep")
 s("banner_reconnect", "Sambungkan", "Connect"); s("banner_use_ir", "Pakai IR", "Use IR")
 s("info_current_app", "Aplikasi aktif: %1$s", "Active app: %1$s")
 s("cd_up", "Atas", "Up"); s("cd_down", "Bawah", "Down"); s("cd_left", "Kiri", "Left"); s("cd_right", "Kanan", "Right"); s("cd_ok", "OK", "OK")

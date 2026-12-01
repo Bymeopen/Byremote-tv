@@ -210,7 +210,7 @@ object TlsConnector {
             try { socket?.close() } catch (_: IOException) { /* sudah rusak */ }
             try { raw.close() } catch (_: IOException) { /* sudah rusak */ }
             val shown = unwrapIdentityChange(e)
-            if (e !is kotlinx.coroutines.CancellationException) log?.log("tls_failed", mapOf("phase" to phase, "type" to shown::class.simpleName, "cause" to shown.cause?.let { it::class.simpleName }, "reason" to sslReason(shown), "msg" to sslMessage(shown), "protocols" to protocols.joinToString("+"), "ms" to (System.nanoTime() - t0) / 1_000_000), LogLevel.WARN)
+            if (e !is kotlinx.coroutines.CancellationException) log?.log("tls_failed", mapOf("phase" to phase, "type" to shown::class.simpleName, "cause" to shown.cause?.let { it::class.simpleName }, "reason" to sslReason(shown), "errno" to errnoName(shown), "msg" to sslMessage(shown), "protocols" to protocols.joinToString("+"), "ms" to (System.nanoTime() - t0) / 1_000_000), LogLevel.WARN)
             throw shown
         }
     }
@@ -273,6 +273,17 @@ object TlsConnector {
         return DiagLog.mask(parts.joinToString(" | ").replace(HEX_POINTER, "0x").replace(Regex("\\s+"), " ")).take(MSG_MAX)
     }
 
+    /** Nama errno jaringan (ECONNREFUSED, EHOSTUNREACH, ...) dari rantai penyebab; pesan log dipotong sehingga nama ini sering hilang. */
+    internal fun errnoName(e: Throwable): String {
+        var c: Throwable? = e
+        while (c != null) {
+            c.message?.let { m -> ERRNO.find(m)?.let { return it.value } }
+            c = c.cause
+        }
+        return if (e is java.net.SocketTimeoutException) "TIMEOUT" else "none"
+    }
+
+    private val ERRNO = Regex("\\bE(?:CONNREFUSED|HOSTUNREACH|NETUNREACH|NETDOWN|TIMEDOUT|CONNRESET|CONNABORTED|PIPE|ADDRNOTAVAIL|ACCES|PERM)\\b")
     private val HEX_POINTER = Regex("0x[0-9a-fA-F]+")
     private const val MSG_MAX = 220
     private val SSL_REASON = Regex("SSL routines:(?:OPENSSL_internal:)?([A-Z0-9_]{4,60})")

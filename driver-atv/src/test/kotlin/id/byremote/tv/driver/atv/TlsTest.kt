@@ -104,6 +104,14 @@ class TlsTest {
     }
 
     // Pesan diagnosis TLS: tanpa pointer heksa dan alamat; rantai penyebab terbaca.
+    @Test fun errnoNameIsFoundInTheCauseChainEvenWhenTheLoggedMessageGetsTruncated() {
+        val e = java.net.ConnectException("failed to connect to /10.0.0.2 (port 6466) after 2310ms: isConnected failed: EHOSTUNREACH (No route to host)")
+        assertEquals("EHOSTUNREACH", TlsConnector.errnoName(e))
+        assertEquals("ECONNREFUSED", TlsConnector.errnoName(RuntimeException("x", java.io.IOException("connect failed: ECONNREFUSED (Connection refused)"))))
+        assertEquals("TIMEOUT", TlsConnector.errnoName(java.net.SocketTimeoutException("connect timed out")))
+        assertEquals("none", TlsConnector.errnoName(RuntimeException("lain")))
+    }
+
     @Test fun sslMessageDropsPointersAndMasksAddresses() {
         val e = javax.net.ssl.SSLHandshakeException("Handshake failed").apply { initCause(javax.net.ssl.SSLProtocolException("SSL handshake aborted: ssl=0x7f12ab34: I/O error during system call, Connection reset by peer 192.168.10.188")) }
         val m = TlsConnector.sslMessage(e)
