@@ -64,8 +64,8 @@ class TvSessionManager(private val c: AppContainer) {
         deactivate(releaseHid = false) // HID diputus/dipindah di bawah sesuai alamat baru, supaya koneksi yang sama tidak putus-sambung
         activeTvId = tv.id
         c.log.log("tv_activate", mapOf("tv" to tv.id, "paired" to (tv.certFingerprint != null), "ir" to (irAssetPath != null), "hid" to (hidAddress != null)))
-        if (BuildConfig.DEBUG && tv.mdnsId == DemoTv.MDNS_ID) {
-            // Mode uji: tanpa jaringan/Bluetooth/IR sungguhan.
+        if (tv.mdnsId == DemoTv.MDNS_ID) {
+            // Mode demo (juga di rilis, untuk reviewer toko dan pengguna tanpa TV): tanpa jaringan/Bluetooth/IR sungguhan.
             mutableController.value = RemoteController(c.demo.drivers.values.toList(), c.log, { flags }, clock = SystemClock::elapsedRealtime)
             return
         }

@@ -18,6 +18,8 @@ BYREMOTE_KEY_PASSWORD=...
 ./gradlew :app:assembleRelease
 ```
 
+Untuk Play Console, bangun bundel: `./gradlew :app:bundleRelease` (dengan variabel di atas) menghasilkan `app/build/outputs/bundle/release/app-release.aab`. Tanpa variabel, bundel tidak bertanda tangan dan tidak bisa diunggah. Pakai Play App Signing; kunci ini adalah kunci unggahan.
+
 Tanpa variabel itu, `assembleRelease` menghasilkan `app-release-unsigned.apk` (tidak bisa dipasang; hanya untuk gerbang audit). Dengan variabel itu hasilnya `app-release.apk`; `scripts/audit-release.sh` memakai berkas itu bila ada dan menjalankan `verify-signing.sh --release` terhadapnya.
 Membuat kunci: `keytool -genkeypair -v -keystore kunci-rilis.jks -alias byremote -keyalg RSA -keysize 4096 -validity 36500`.
 Kunci hilang berarti pengguna tidak bisa memperbarui aplikasi; simpan cadangan terenkripsi di dua tempat.

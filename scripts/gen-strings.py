@@ -61,7 +61,7 @@ s("kb_hid_unconfirmed", "Terkirim lewat Bluetooth (tidak terkonfirmasi). Hanya k
 s("step_of", "Langkah %1$d dari %2$d", "Step %1$d of %2$d")
 s("label_ok", "OK", "OK")
 s("label_mic", "Suara", "Voice")
-s("demo_start", "Mode uji tanpa TV (debug)", "Test mode without a TV (debug)"); s("demo_panel", "Panel uji (debug)", "Test panel (debug)"); s("demo_tv_name", "TV Uji (demo)", "Test TV (demo)")
+s("demo_try", "Coba tanpa TV", "Try without a TV"); s("demo_start", "Mode uji tanpa TV (debug)", "Test mode without a TV (debug)"); s("demo_panel", "Panel uji (debug)", "Test panel (debug)"); s("demo_tv_name", "TV Uji (demo)", "Test TV (demo)")
 s("demo_hint", "TV palsu untuk memeriksa layar dan kontrol di HP. Tidak ada koneksi nyata; setiap perintah hanya tercatat di log.", "A fake TV to check screens and controls on the phone. No real connection; every command is only written to the log.")
 s("demo_channels", "Saluran aktif", "Active channels"); s("demo_faults", "Simulasi gangguan", "Fault simulation")
 s("demo_fail_sends", "Gagalkan semua pengiriman", "Fail every send"); s("demo_ime", "Simulasikan TV meminta keyboard", "Simulate the TV asking for the keyboard")

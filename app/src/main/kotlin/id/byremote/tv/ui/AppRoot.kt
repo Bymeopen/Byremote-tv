@@ -145,7 +145,7 @@ private fun Routes(vm: AppViewModel, screen: Screen, canGoBack: Boolean) {
         }
         Screen.Kind -> KindScreen(vm.kindCards(), vm.hasIrEmitter(), vm::chooseKind, onBack = if (canGoBack) ({ vm.goBack() }) else null,
             onSettings = { vm.go(Screen.Settings) }, onLog = { vm.go(Screen.Log) }, onAbout = { vm.go(Screen.About) },
-            onDemo = if (vm.demoEnabled) ({ vm.startDemo() }) else null)
+            onDemo = { vm.startDemo() })
         Screen.Discovery -> {
             val found by vm.found.collectAsState(); val scanning by vm.scanning.collectAsState(); val timedOut by vm.timedOut.collectAsState(); val probe by vm.probe.collectAsState(); val probePorts by vm.probePorts.collectAsState()
             DiscoveryScreen(found, scanning, vm.ssid(), noWifi = !vm.wifiConnected(), permissionMissing = vm.discoveryPermissionMissing.collectAsState().value, timedOut = timedOut, probe = probe, probePorts = probePorts,

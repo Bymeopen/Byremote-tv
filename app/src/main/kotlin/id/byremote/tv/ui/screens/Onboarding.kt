@@ -134,7 +134,7 @@ fun KindScreen(
             FooterLink(stringResource(R.string.log_title), onLog)
             FooterLink(stringResource(R.string.kind_about_short), onAbout)
         }
-        onDemo?.let { FooterLink(stringResource(R.string.demo_start), it) } // hanya build debug
+        onDemo?.let { FooterLink(stringResource(if (id.byremote.tv.BuildConfig.DEBUG) R.string.demo_start else R.string.demo_try), it) } // rilis: "Coba tanpa TV" (demo tanpa jaringan)
     }
     }
 }

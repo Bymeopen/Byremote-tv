@@ -998,7 +998,6 @@ class AppViewModel(application: Application) : AndroidViewModel(application), Re
     val demoFailSends: StateFlow<Boolean> get() = container.demo.failSends
 
     fun startDemo() = viewModelScope.launch {
-        if (!BuildConfig.DEBUG) return@launch
         val db = container.database; val room = defaultRoomId()
         val existing = db.tvs().byRoom(room).firstOrNull { it.mdnsId == DemoTv.MDNS_ID }
         val tv = existing ?: TvEntity(roomId = room, name = ctx.getString(R.string.demo_tv_name), brand = "", os = "", lastIp = null, macWifi = null, macLan = null, mdnsId = DemoTv.MDNS_ID, certFingerprint = null)
