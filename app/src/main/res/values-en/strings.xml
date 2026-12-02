@@ -80,6 +80,13 @@
     <string name="tab_apps">Apps</string>
     <string name="kb_hint">Type to send to the TV</string>
     <string name="kb_send">Send</string>
+    <string name="kb_key_char">Key %1$s</string>
+    <string name="kb_space">space</string>
+    <string name="kb_layer_symbols">\?123</string>
+    <string name="kb_layer_letters">ABC</string>
+    <string name="kb_inapp_hint">In-app keyboard: each tap is sent straight to the TV. Select a text field on the TV first. Lowercase letters, digits, and a few symbols only</string>
+    <string name="kb_use_phone">Use the phone keyboard (capitals, emoji, paste)</string>
+    <string name="kb_use_inapp">Use the in-app keyboard</string>
     <string name="kb_net_no_field">Select a text field on the TV, then send. If the text does not appear, use Type letter by letter</string>
     <string name="kb_type_keys">Type letter by letter</string>
     <string name="kb_hid_unconfirmed">Sent over Bluetooth (unconfirmed). Only ASCII characters are supported</string>

@@ -317,7 +317,7 @@ class RemoteScreenTest {
         rule.onNodeWithText(str(R.string.kb_hint)).assertExists()
         rule.onNodeWithContentDescription(str(R.string.cd_sheet_handle)).performClick()
         rule.waitForIdle(); assertEquals(SheetPosition.EXPANDED, sheet.position)
-        rule.onNodeWithText(str(R.string.kb_send)).assertExists()
+        rule.onNodeWithText(str(R.string.kb_inapp_hint)).assertExists() // papan ketik aplikasi adalah isi bawaan tab Ketik
         rule.onNodeWithContentDescription(str(R.string.cd_sheet_handle)).performClick()
         rule.waitForIdle(); assertEquals(SheetPosition.HIDDEN, sheet.position)
         rule.onNodeWithContentDescription(str(R.string.cd_sheet_toggle)).performClick()
@@ -391,6 +391,7 @@ class RemoteScreenTest {
     @Test fun bluetoothTextWarnsInlineWhichCharactersCannotBeTypedAndAsciiDoesNot() {
         val sheet = KeyboardSheetModel(SheetPosition.EXPANDED)
         show(States.ui(States.hid(), active = ChannelType.BT_HID), sheet = sheet)
+        rule.onNodeWithText(str(R.string.kb_use_phone)).performClick()
         rule.onNode(hasSetTextAction()).performTextInput("halo wörld 😀")
         rule.onNodeWithText(str(R.string.kb_hid_unsupported, "ö 😀")).assertExists()
     }
@@ -398,9 +399,33 @@ class RemoteScreenTest {
     @Test fun bluetoothAsciiTextShowsNoUnsupportedWarning() {
         val sheet = KeyboardSheetModel(SheetPosition.EXPANDED)
         show(States.ui(States.hid(), active = ChannelType.BT_HID), sheet = sheet)
+        rule.onNodeWithText(str(R.string.kb_use_phone)).performClick()
         rule.onNode(hasSetTextAction()).performTextInput("Halo, dunia! 123")
         rule.onNodeWithText(str(R.string.kb_hid_unsupported, "")).assertDoesNotExist()
         rule.onNodeWithText(str(R.string.kb_hid_unconfirmed)).assertExists()
+    }
+
+    @Test fun inAppKeyboardSendsEachTapAsTypedKeysWithoutTheSystemKeyboardAndSwitchesLayers() {
+        val sheet = KeyboardSheetModel(SheetPosition.EXPANDED)
+        show(allUp, sheet = sheet)
+        rule.onNode(hasSetTextAction()).assertDoesNotExist() // tidak ada kolom teks sistem
+        rule.onNodeWithContentDescription(str(R.string.kb_key_char, "q")).performClick()
+        rule.onNodeWithContentDescription(str(R.string.kb_space)).performClick()
+        rule.onNodeWithContentDescription(str(R.string.cd_enter)).performClick()
+        rule.onNodeWithContentDescription(str(R.string.cd_backspace)).performClick()
+        rule.onNodeWithText(str(R.string.kb_layer_symbols)).performClick()
+        rule.onNodeWithContentDescription(str(R.string.kb_key_char, "7")).performClick()
+        assertEquals(listOf("q", " ", "\n", "7"), actions.typed)
+        assertTrue(RemoteKey.BACKSPACE in actions.pressed)
+    }
+
+    @Test fun phoneKeyboardIsStillAvailableAsAnOptionAndCanGoBack() {
+        show(allUp, sheet = KeyboardSheetModel(SheetPosition.EXPANDED))
+        rule.onNodeWithText(str(R.string.kb_use_phone)).performClick()
+        rule.onNode(hasSetTextAction()).assertExists()
+        rule.onNodeWithText(str(R.string.kb_use_inapp)).performScrollTo().performClick()
+        rule.waitForIdle()
+        rule.onNodeWithText(str(R.string.kb_inapp_hint)).assertExists()
     }
 
     @Test fun appsPanelShowsTheSavedShortcutsNotTheDefaultsAndOffersEditing() {

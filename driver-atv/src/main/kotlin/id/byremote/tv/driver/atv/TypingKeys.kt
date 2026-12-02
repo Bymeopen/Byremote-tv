@@ -11,6 +11,16 @@ object TypingKeys {
         '\n' -> RemoteKeyCode.KEYCODE_ENTER
         '.' -> RemoteKeyCode.KEYCODE_PERIOD
         '-' -> RemoteKeyCode.KEYCODE_MINUS
+        ',' -> RemoteKeyCode.KEYCODE_COMMA
+        '/' -> RemoteKeyCode.KEYCODE_SLASH
+        '@' -> RemoteKeyCode.KEYCODE_AT
+        ';' -> RemoteKeyCode.KEYCODE_SEMICOLON
+        '\'' -> RemoteKeyCode.KEYCODE_APOSTROPHE
+        '=' -> RemoteKeyCode.KEYCODE_EQUALS
+        '+' -> RemoteKeyCode.KEYCODE_PLUS
+        '*' -> RemoteKeyCode.KEYCODE_STAR
+        '#' -> RemoteKeyCode.KEYCODE_POUND
+        '\\' -> RemoteKeyCode.KEYCODE_BACKSLASH
         else -> null
     }
 }

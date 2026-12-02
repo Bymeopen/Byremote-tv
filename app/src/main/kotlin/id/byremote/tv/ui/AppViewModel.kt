@@ -510,12 +510,24 @@ class AppViewModel(application: Application) : AndroidViewModel(application), Re
         }
     }
 
-    override fun typeKeys(text: String) {
-        container.log.log("ui_text_keys", mapOf("chars" to text.length), LogLevel.INFO) // isi tidak dicatat
+    /** Antrean ketikan: satu per satu sesuai urutan ketuk (papan ketik aplikasi mengirim tiap ketukan; tanpa antrean urutan huruf bisa tertukar). */
+    private val typeQueue = kotlinx.coroutines.channels.Channel<String>(TYPE_QUEUE_DEPTH, BufferOverflow.DROP_OLDEST)
+    private var lastTypeFailureAt = 0L
+    init {
         viewModelScope.launch {
-            val d = container.sessions.send(Command(Cap.TEXT, "keys", text))
-            if (d == null || d.result is CommandResult.Failed || d.result is CommandResult.Timeout) message(R.string.msg_send_failed)
+            for (chunk in typeQueue) {
+                val d = container.sessions.send(Command(Cap.TEXT, "keys", chunk))
+                if (d == null || d.result is CommandResult.Failed || d.result is CommandResult.Timeout) {
+                    val now = android.os.SystemClock.elapsedRealtime()
+                    if (now - lastTypeFailureAt > TYPE_FAILURE_MSG_GAP_MS) { lastTypeFailureAt = now; message(R.string.msg_send_failed) } // satu pesan, bukan satu per huruf
+                }
+            }
         }
+    }
+
+    override fun typeKeys(text: String) {
+        container.log.log("ui_text_keys", mapOf("chars" to text.length), LogLevel.DEBUG) // isi tidak dicatat
+        typeQueue.trySend(text)
     }
 
     override fun launchApp(link: String) {
@@ -1429,6 +1441,8 @@ class AppViewModel(application: Application) : AndroidViewModel(application), Re
         const val UI_POLL_MS = 500L
         const val CLIPBOARD_MAX_CHARS = 200_000
         const val HOLD_START_MS = 400L
+        const val TYPE_QUEUE_DEPTH = 64
+        const val TYPE_FAILURE_MSG_GAP_MS = 3_000L
         const val BT_WAIT_TV_MS = 120_000L
         const val PRESS_STALE_MS = 1_500L
         const val PRESS_QUEUE_DEPTH = 16

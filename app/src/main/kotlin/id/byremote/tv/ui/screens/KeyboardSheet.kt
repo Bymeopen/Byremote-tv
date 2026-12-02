@@ -98,6 +98,7 @@ fun KeyboardSheet(
 ) {
     var tab by rememberSaveable { mutableIntStateOf(SheetTab.KEYBOARD.ordinal) }
     var draft by rememberSaveable { mutableStateOf("") }
+    var phoneKeyboard by rememberSaveable { mutableStateOf(false) } // false = papan ketik aplikasi (bawaan)
     var drag by remember { mutableFloatStateOf(0f) }
     var recompose by remember { mutableIntStateOf(0) }
     val density = LocalDensity.current
@@ -154,7 +155,10 @@ fun KeyboardSheet(
             } else {
                 Column(Modifier.fillMaxWidth().heightIn(max = maxExpandedHeight).verticalScroll(rememberScrollState()).padding(Spacing.M.dp), verticalArrangement = Arrangement.spacedBy(Spacing.S.dp)) {
                     when (current) {
-                        SheetTab.KEYBOARD -> TextEntry(draft, { draft = it }, state, actions, networkFieldRequested, compact = false, focus = focus)
+                        SheetTab.KEYBOARD -> if (phoneKeyboard) {
+                            TextEntry(draft, { draft = it }, state, actions, networkFieldRequested, compact = false, focus = focus)
+                            SecondaryAction(stringResource(R.string.kb_use_inapp), { phoneKeyboard = false }, Modifier.fillMaxWidth())
+                        } else InAppKeyboard(state, actions, haptics) { phoneKeyboard = true }
                         SheetTab.NUMBERS -> NumbersPanel(state, actions, haptics)
                         SheetTab.MEDIA -> MediaPanel(state, actions, haptics)
                         SheetTab.APPS -> AppsPanel(state, actions, shortcuts)
