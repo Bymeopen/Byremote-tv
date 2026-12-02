@@ -95,6 +95,14 @@ class AtvTvDriver(private val scope: CoroutineScope, private val log: DiagLog? =
         }
     }
 
+    /** Melepas sesi dan menghentikan pengamat statusnya (tanpa ini tiap aktivasi meninggalkan satu coroutine yang menahan sesi). Sesi ditutup bila [closeSession]. */
+    fun detach(closeSession: Boolean = true) {
+        watcher?.cancel(); watcher = null
+        val s = session; session = null
+        if (closeSession) s?.close()
+        mutableHealth.value = Health.FAILED
+    }
+
     override suspend fun send(command: Command): CommandResult {
         val s = session ?: return CommandResult.Failed("tidak ada sesi")
         val ok = when (command.cap) {

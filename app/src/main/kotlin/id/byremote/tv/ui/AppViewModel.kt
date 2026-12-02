@@ -195,7 +195,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application), Re
     }
 
     // ---------------- navigasi ----------------
-    fun go(s: Screen) { if (s != Screen.BluetoothGuide) btAttachTvId = null; container.log.log("screen_open", mapOf("screen" to s::class.simpleName)); mutableStack.value = mutableStack.value + s }
+    fun go(s: Screen) { if (mutableStack.value.last() == s) return; if (s != Screen.BluetoothGuide) btAttachTvId = null; container.log.log("screen_open", mapOf("screen" to s::class.simpleName)); mutableStack.value = mutableStack.value + s }
     fun goBack(): Boolean {
         val st = mutableStack.value
         if (st.size <= 1) return false
@@ -226,11 +226,14 @@ class AppViewModel(application: Application) : AndroidViewModel(application), Re
         if ("btCompat" in changed || "btSubclass" in changed || "btTransport" in changed) { container.hidAdapter.compat = s.btCompat; container.hidAdapter.subclass = s.btSubclass; container.hidManager.profile = id.byremote.tv.hidProfileFor(s.btSubclass)
             // Daftar ulang hanya bila Bluetooth HID sedang dipakai; jangan menyalakan HID (atau memutus TV) bila pengguna tidak memakainya.
             container.hidSwitch.useBle = s.btTransport == "BLE" // juga saat manager Idle: berlaku pada bind berikutnya (Switchable mengunci pilihan saat bind)
-            if ("btTransport" in changed && s.btTransport == "BLE") missingBluetoothPermission()?.let { mutableEvents.tryEmit(UiEvent.RequestPermission(it)) }
-            if (container.hidManager.state.value != HidState.Idle) { container.hidManager.stop(); container.hidManager.start(); container.hidManager.onBluetoothStateChanged(container.hidAdapter.isBluetoothEnabled()) } } // daftar ulang dengan konfigurasi baru
+            // Pengaturan baru belum tersimpan di sini: periksa izin terhadap transport yang BARU, dan jangan mendaftar ulang tanpa izin.
+            val permissionNeeded = if ("btTransport" in changed && s.btTransport == "BLE") missingBluetoothPermission(s.btTransport) else null
+            permissionNeeded?.let { mutableEvents.tryEmit(UiEvent.RequestPermission(it)) }
+            if (permissionNeeded == null && container.hidManager.state.value != HidState.Idle) { container.hidManager.restart(); container.hidManager.onBluetoothStateChanged(container.hidAdapter.isBluetoothEnabled()) } } // daftar ulang dengan konfigurasi baru
         container.log.minLevel = if (s.verboseLog) LogLevel.DEBUG else LogLevel.INFO
+        val navDefaultChanged = s.defaultNav != mutableSettings.value.defaultNav // pilihan sementara di Remote hanya diganti bila default-nya diubah
         mutableSettings.value = s; store.save(s)
-        if (s.defaultNav != mutableNav.value) mutableNav.value = s.defaultNav
+        if (navDefaultChanged) mutableNav.value = s.defaultNav
     }
 
     fun setChannelEnabled(type: ChannelType, enabled: Boolean) = updateFlags(mutableFlags.value.withChannel(type, enabled))
@@ -309,6 +312,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application), Re
     fun vendorPairCancel() { scanJob?.cancel(); mutableScan.value = id.byremote.tv.controller.ui.ScanUi(); vendorPairJob?.cancel(); mutableVendorPair.value = id.byremote.tv.controller.ui.VendorPairUi() }
 
     private suspend fun activate(tv: TvEntity) {
+        mutableLatency.value = null // hasil uji koneksi milik TV sebelumnya
         activeTv = tv
         mutableTvName.value = tv.name
         val channels = container.database.channels().forTv(tv.id)
@@ -360,7 +364,11 @@ class AppViewModel(application: Application) : AndroidViewModel(application), Re
         val tv = mutableIdentityChanged.value ?: return
         mutableIdentityChanged.value = null
         viewModelScope.launch {
-            forgetSafely(tv.id)
+            if (forgetSafely(tv.id) && activeTv?.id == tv.id) {
+                // TV yang dihapus tidak boleh diaktifkan lagi oleh Sambungkan ulang atau kembalinya aplikasi ke depan.
+                activeTv = null; mutableTvName.value = ""
+                mutableHasTv.value = container.database.tvs().mostRecentlyUsed() != null
+            }
             startAddFlow()
         }
     }
@@ -376,7 +384,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application), Re
     fun renameTv(id: Long, name: String) = viewModelScope.launch {
         val tv = container.database.tvs().get(id) ?: return@launch
         container.database.tvs().update(tv.copy(name = name))
-        if (activeTv?.id == id) mutableTvName.value = name
+        if (activeTv?.id == id) { mutableTvName.value = name; activeTv = tv.copy(name = name) } // entitas aktif ikut diperbarui, kalau tidak activate() mengembalikan nama lama
     }
 
     fun forgetTv(id: Long) = viewModelScope.launch {
@@ -463,7 +471,6 @@ class AppViewModel(application: Application) : AndroidViewModel(application), Re
             delay(HOLD_START_MS)
             suppressNextPress = true // ketukan yang menyusul saat dilepas tidak boleh menambah satu kirim lagi
             val session = container.sessions.session
-            if (mutableSettings.value.voicePhone) { startSpeechToText(); return@launch }
             val v2 = session?.takeIf { it.link.value == LinkState.Ready && container.sessions.controller.value?.activeChannel(Cap.NAV) == ChannelType.REMOTE_V2 }
             if (v2 != null) v2.holdKey(AtvKeyMap.codeFor(key)) { awaitCancellation() } // START_LONG, END_LONG di finally (FR-NET-002)
             else while (isActive) { container.sessions.press(key); delay(HOLD_REPEAT_MS) }
@@ -609,7 +616,8 @@ class AppViewModel(application: Application) : AndroidViewModel(application), Re
             previous?.join()
             val session = container.sessions.session
             val v2 = session?.takeIf { s -> s.link.value == LinkState.Ready && container.sessions.controller.value?.statuses()?.any { it.type == ChannelType.REMOTE_V2 && it.connected } == true }
-            if (v2 != null) streamToTv(v2) else startSpeechToText()
+            // "Suara lewat HP": ucapan diubah jadi teks di HP walau TV tersambung lewat Wi-Fi.
+            if (v2 != null && !mutableSettings.value.voicePhone) streamToTv(v2) else startSpeechToText()
         }
     }
 
@@ -779,7 +787,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application), Re
 
     // ---------------- onboarding ----------------
     /** Kembali ke pilihan jenis TV (mis. dari panduan Bluetooth yang buntu): memangkas back stack sampai layar Kind. */
-    fun backToKind() { while (screen != Screen.Kind && goBack()) Unit }
+    fun backToKind() { if (Screen.Kind !in mutableStack.value) startAddFlow() else while (screen != Screen.Kind && goBack()) Unit }
 
     fun irRestart() { container.log.log("ir_wizard_restart"); loadBrands() }
 
@@ -928,7 +936,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application), Re
         codeWasSubmitted = false
         pairingJob = viewModelScope.launch {
             val roomId = defaultRoomId()
-            val tvId = container.database.tvs().insert(TvEntity(roomId = roomId, name = d.displayName, brand = "", os = "Android TV", lastIp = d.host, macWifi = null, macLan = null, mdnsId = d.instanceName.takeUnless { it.startsWith("manual:") }, certFingerprint = null))
+            val tvId = container.database.tvs().insert(TvEntity(roomId = roomId, name = d.displayName, brand = "", os = "Android TV", lastIp = d.host, macWifi = null, macLan = null, mdnsId = d.instanceName.takeUnless { it.startsWith("manual:") || it == DemoTv.MDNS_ID }, certFingerprint = null))
             pendingTvId = tvId
             val identity = try { withContext(Dispatchers.IO) { container.credentials.identityFor(tvId) } } catch (e: java.security.GeneralSecurityException) { container.log.log("keystore_failed"); abortPairing(tvId); return@launch }
             val outcome = PairingSession("Byremote TV", container.log).pair(d.host, identity) { rejection ->
@@ -1021,10 +1029,10 @@ class AppViewModel(application: Application) : AndroidViewModel(application), Re
     }
 
     /** Izin Bluetooth runtime yang masih kurang (API 31+): CONNECT selalu, ADVERTISE hanya untuk percobaan transport LE. Null bila lengkap. */
-    private fun missingBluetoothPermission(): String? {
+    private fun missingBluetoothPermission(transport: String = mutableSettings.value.btTransport): String? {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return null
         if (!hasPermission(Manifest.permission.BLUETOOTH_CONNECT)) return Manifest.permission.BLUETOOTH_CONNECT
-        if (mutableSettings.value.btTransport == "BLE" && !hasPermission(Manifest.permission.BLUETOOTH_ADVERTISE)) return Manifest.permission.BLUETOOTH_ADVERTISE
+        if (transport == "BLE" && !hasPermission(Manifest.permission.BLUETOOTH_ADVERTISE)) return Manifest.permission.BLUETOOTH_ADVERTISE
         return null
     }
 
@@ -1066,6 +1074,12 @@ class AppViewModel(application: Application) : AndroidViewModel(application), Re
             container.hidManager.state.collect { s ->
                 when (s) {
                     is HidState.Connected -> {
+                        // TV yang dipilih pengguna: sambungan dari perangkat lain tidak boleh disimpan sebagai TV ini.
+                        val expected = mutableBtPicker.value.busyAddress
+                        if (expected != null && !expected.equals(s.address, ignoreCase = true)) {
+                            container.log.log("bt_pairing_wrong_peer", level = LogLevel.WARN)
+                            return@collect
+                        }
                         // Tersambung BELUM berarti berhasil: TV bisa menerima lalu langsung memutus (terlihat di uji nyata: 8-46 ms).
                         // Hanya sambungan yang bertahan [BT_STABLE_MS] dianggap berhasil dan membuka layar Remote.
                         val dropped = withTimeoutOrNull(BT_STABLE_MS) { container.hidManager.state.first { it !is HidState.Connected } }
@@ -1115,17 +1129,33 @@ class AppViewModel(application: Application) : AndroidViewModel(application), Re
         if (hidSupportJob?.isActive == true) return
         mutableHidSupport.value = id.byremote.tv.controller.HidSupportUi.Running
         hidSupportJob = viewModelScope.launch {
-            val live: id.byremote.tv.controller.HidSupportVerdict? = when (container.hidManager.state.value) {
-                HidState.Registered, is HidState.Connecting, is HidState.Connected, is HidState.Disconnecting -> id.byremote.tv.controller.HidSupportVerdict.SUPPORTED
-                HidState.ProxyBinding, HidState.Registering -> id.byremote.tv.controller.HidSupportVerdict.SESSION_BUSY
-                HidState.ProfileUnavailable -> id.byremote.tv.controller.HidSupportVerdict.PROFILE_REFUSED
-                HidState.RegisterConflict -> id.byremote.tv.controller.HidSupportVerdict.REGISTER_REJECTED
-                else -> null
+            try {
+                val hid = container.hidManager
+                val live: id.byremote.tv.controller.HidSupportVerdict? = when (hid.state.value) {
+                    HidState.Registered, is HidState.Connecting, is HidState.Connected, is HidState.Disconnecting -> id.byremote.tv.controller.HidSupportVerdict.SUPPORTED
+                    HidState.ProxyBinding, HidState.Registering -> id.byremote.tv.controller.HidSupportVerdict.SESSION_BUSY
+                    // Kegagalan sesi lama bukan vonis dukungan HP (aplikasi lain bisa memegang profil, atau Bluetooth lambat): sesi dihentikan dan probe dijalankan.
+                    HidState.ProfileUnavailable, HidState.RegisterConflict -> { hid.stop(); null }
+                    else -> null
+                }
+                val verdict = live ?: probeWithSessionGuard()
+                container.log.log("hid_support_checked", mapOf("verdict" to verdict.name, "live" to (live != null)))
+                mutableHidSupport.value = id.byremote.tv.controller.HidSupportUi.Done(id.byremote.tv.controller.HidSupportReport(verdict, Build.VERSION.SDK_INT, "${Build.MANUFACTURER} ${Build.MODEL}", fromLiveSession = live != null))
+            } finally {
+                // Dibatalkan (layar ditutup/di-reset): jangan tertinggal di "Menguji" selamanya.
+                if (mutableHidSupport.value == id.byremote.tv.controller.HidSupportUi.Running) mutableHidSupport.value = id.byremote.tv.controller.HidSupportUi.Idle
             }
-            val verdict = live ?: container.hidSupportProbe.run()
-            container.log.log("hid_support_checked", mapOf("verdict" to verdict.name, "live" to (live != null)))
-            mutableHidSupport.value = id.byremote.tv.controller.HidSupportUi.Done(id.byremote.tv.controller.HidSupportReport(verdict, Build.VERSION.SDK_INT, "${Build.MANUFACTURER} ${Build.MODEL}", fromLiveSession = live != null))
         }
+    }
+
+    /** Probe dibatalkan bila sesi Bluetooth aplikasi mulai di tengah jalan, supaya keduanya tidak berebut profil HID. */
+    private suspend fun probeWithSessionGuard(): id.byremote.tv.controller.HidSupportVerdict = kotlinx.coroutines.coroutineScope {
+        val probe = async { container.hidSupportProbe.run() }
+        val guard = launch { container.hidManager.state.first { it != HidState.Idle && it != HidState.BluetoothOff }; probe.cancel() }
+        try { probe.await() } catch (e: kotlinx.coroutines.CancellationException) {
+            if (!isActive) throw e // pembatalan dari luar diteruskan; hanya pembatalan oleh guard yang menjadi SESSION_BUSY
+            id.byremote.tv.controller.HidSupportVerdict.SESSION_BUSY
+        } finally { guard.cancel() }
     }
     fun resetHidSupport() { hidSupportJob?.cancel(); mutableHidSupport.value = id.byremote.tv.controller.HidSupportUi.Idle }
     fun requestHidSupportPermission() { mutableEvents.tryEmit(UiEvent.RequestPermission(Manifest.permission.BLUETOOTH_CONNECT)) }
@@ -1279,8 +1309,15 @@ class AppViewModel(application: Application) : AndroidViewModel(application), Re
     fun irWorked() { wizard?.let { container.log.log("ir_wizard_answer", mapOf("worked" to true)); it.answer(true); publishWizard(it) } }
     fun irNext() { wizard?.let { container.log.log("ir_wizard_answer", mapOf("worked" to false)); it.answer(false); publishWizard(it) } }
 
+    private var irFinishing = false
     fun irFinish() = viewModelScope.launch {
-        val label = foundCandidateLabel ?: return@launch
+        if (irFinishing) return@launch // ketuk ganda tidak boleh menyimpan dua TV IR
+        irFinishing = true
+        try { irFinishInner() } finally { irFinishing = false }
+    }
+
+    private suspend fun irFinishInner() {
+        val label = foundCandidateLabel ?: return
         val db = container.database
         val tvId = db.tvs().insert(TvEntity(roomId = defaultRoomId(), name = ctx.getString(R.string.chip_ir), brand = label.split('/').getOrElse(1) { "" }, os = "", lastIp = null, macWifi = null, macLan = null, mdnsId = null, certFingerprint = null))
         db.channels().upsert(ChannelEntity(tvId, ChannelType.IR.name, 2, true, null, 0, "ir=$label"))

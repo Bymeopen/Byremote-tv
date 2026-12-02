@@ -183,7 +183,11 @@ object TlsConnector {
         protocols: List<String>,
         cipherSuites: List<String>? = null,
         clientCert: Boolean = true,
-    ): TvConnection = withContext(Dispatchers.IO) {
+    ): TvConnection {
+    // Sambungan yang sudah jadi tetapi hasilnya dibuang karena pembatalan tepat di akhir withContext harus tetap ditutup.
+    val created = java.util.concurrent.atomic.AtomicReference<TvConnection?>(null)
+    try {
+    return withContext(Dispatchers.IO) {
         val t0 = System.nanoTime()
         var phase = "connect"
         log?.log("tls_connect_start", mapOf("host" to address.hostAddress, "port" to port, "trust" to if (trust.isPinned) "pinned" else "first_use"), LogLevel.DEBUG)
@@ -206,7 +210,7 @@ object TlsConnector {
             ssl.soTimeout = readTimeoutMs
             log?.log("tls_connected", mapOf("protocol" to ssl.session.protocol, "cipher" to ssl.session.cipherSuite, "trust" to if (trust.isPinned) "pinned" else "first_use",
                 "tcp_ms" to (tHandshake - t0) / 1_000_000, "handshake_ms" to (System.nanoTime() - tHandshake) / 1_000_000))
-            TvConnection(ssl, raw, trust.observed ?: throw CertificateException("Sertifikat TV tidak teramati"), writeTimeoutMs)
+            TvConnection(ssl, raw, trust.observed ?: throw CertificateException("Sertifikat TV tidak teramati"), writeTimeoutMs).also { created.set(it) }
         } catch (e: Throwable) {
             // Throwable disengaja: soket harus ditutup pada kegagalan apa pun (termasuk pembatalan); selalu dilempar ulang.
             try { socket?.close() } catch (_: IOException) { /* sudah rusak */ }
@@ -215,6 +219,8 @@ object TlsConnector {
             if (e !is kotlinx.coroutines.CancellationException) log?.log("tls_failed", mapOf("phase" to phase, "type" to shown::class.simpleName, "cause" to shown.cause?.let { it::class.simpleName }, "reason" to sslReason(shown), "errno" to errnoName(shown), "msg" to sslMessage(shown), "protocols" to protocols.joinToString("+"), "ms" to (System.nanoTime() - t0) / 1_000_000), LogLevel.WARN)
             throw shown
         }
+    }
+    } catch (e: kotlinx.coroutines.CancellationException) { created.getAndSet(null)?.close(); throw e }
     }
 
     /**

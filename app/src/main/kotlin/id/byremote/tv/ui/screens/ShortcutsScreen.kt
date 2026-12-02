@@ -62,8 +62,8 @@ fun ShortcutsScreen(shortcuts: List<AppShortcut>, onSave: (Int?, String, String)
             val mark = if (editing == i) Modifier.clip(rowShape).background(MaterialTheme.colorScheme.surfaceContainerHigh).padding(horizontal = Spacing.S.dp) else Modifier
             ListRow(s.name, modifier = mark, subtitle = s.link, onClick = { editing = i; name = s.name; link = s.link; error = null }, stackOnLargeFont = true, trailing = {
                 androidx.compose.foundation.layout.Row(horizontalArrangement = Arrangement.spacedBy(Spacing.XS.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-                    androidx.compose.material3.IconButton({ onMove(i, -1) }, enabled = i > 0) { androidx.compose.material3.Icon(id.byremote.tv.ui.components.ArrowUpIcon, stringResource(R.string.shortcuts_move_up, s.name)) }
-                    androidx.compose.material3.IconButton({ onMove(i, 1) }, enabled = i < shortcuts.lastIndex) { androidx.compose.material3.Icon(id.byremote.tv.ui.components.ArrowDownIcon, stringResource(R.string.shortcuts_move_down, s.name)) }
+                    androidx.compose.material3.IconButton({ if (editing == i) editing = i - 1 else if (editing == i - 1) editing = i; onMove(i, -1) }, enabled = i > 0) { androidx.compose.material3.Icon(id.byremote.tv.ui.components.ArrowUpIcon, stringResource(R.string.shortcuts_move_up, s.name)) }
+                    androidx.compose.material3.IconButton({ if (editing == i) editing = i + 1 else if (editing == i + 1) editing = i; onMove(i, 1) }, enabled = i < shortcuts.lastIndex) { androidx.compose.material3.Icon(id.byremote.tv.ui.components.ArrowDownIcon, stringResource(R.string.shortcuts_move_down, s.name)) }
                     SecondaryAction(stringResource(R.string.action_delete), { confirmDelete = i })
                 }
             })
@@ -88,7 +88,7 @@ fun ShortcutsScreen(shortcuts: List<AppShortcut>, onSave: (Int?, String, String)
         else androidx.compose.material3.AlertDialog(
             onDismissRequest = { confirmDelete = null },
             title = { Text(stringResource(R.string.shortcuts_delete_title, target.name)) }, text = { Text(stringResource(R.string.shortcuts_delete_body)) },
-            confirmButton = { androidx.compose.material3.TextButton({ confirmDelete = null; onDelete(i); if (editing == i) clear() }) { Text(stringResource(R.string.action_delete), color = MaterialTheme.colorScheme.error) } },
+            confirmButton = { androidx.compose.material3.TextButton({ confirmDelete = null; onDelete(i); if (editing == i) clear() else editing?.let { e -> if (e > i) editing = e - 1 } }) { Text(stringResource(R.string.action_delete), color = MaterialTheme.colorScheme.error) } },
             dismissButton = { androidx.compose.material3.TextButton({ confirmDelete = null }) { Text(stringResource(R.string.action_cancel)) } },
         )
     }

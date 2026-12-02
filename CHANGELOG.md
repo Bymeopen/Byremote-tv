@@ -2,6 +2,13 @@
 Format mengikuti Keep a Changelog; versi mengikuti SemVer.
 
 ## [Belum dirilis]
+### Diperbaiki (pemburu bug, 4 area)
+- Bluetooth: mengganti jenis perangkat/mode kompatibel/transport kini mendaftar ulang sambil mempertahankan TV tujuan (`BtHidManager.restart`), sebelumnya sambungan putus dan tidak pernah tersambung lagi. Sambungan masuk dari perangkat lain ditolak bila TV tujuan sudah ditentukan; pairing tidak lagi menyimpan perangkat asing sebagai TV. Semaphore notifikasi BLE direset saat putus.
+- Cek dukungan HID: proxy yang datang terlambat ditutup (bocor sebelumnya), `unregisterApp` hanya bila probe sendiri yang mendaftar, probe dibatalkan bila sesi HID aplikasi mulai, hasil tidak lagi diambil dari sesi lama yang gagal.
+- Sesi Wi-Fi: soket TLS yang selesai tepat saat pembatalan ditutup (bocor), pengamat status ATV dihentikan saat nonaktif, penutupan sesi di thread IO, `activate`/`deactivate` diserialkan, status "menyambung"/hitung mundur milik loop lama tidak menimpa loop baru.
+- Samsung/LG dan pemindaian: batas waktu TOTAL handshake WebSocket dan permintaan HTTP pemindaian (host yang menetes 1 byte tidak lagi menahan tanpa batas); token Samsung tidak dikirim bila pin sertifikat hilang. Mode demo membuang koneksi HID TV sebelumnya; instance jaringan bernama `demo-tv` tidak lagi dijadikan TV demo.
+- UI: "Suara lewat HP" kini berlaku pada tombol mikrofon (sebelumnya salah pasang di tahan-ulang D-pad/volume); TV yang dihapus lewat Pasang ulang tidak diaktifkan lagi; ganti nama TV aktif tidak kembali ke nama lama; mengubah pengaturan tidak mereset mode navigasi sementara; indeks sunting pintasan ikut bergeser saat geser/hapus; izin Bluetooth LE diminta terhadap transport baru; ketuk ganda "Selesai" IR dan layar yang sama tidak menggandakan; hasil uji koneksi TV lain dibersihkan.
+
 ### Diperbaiki
 - `scripts/allowed-permissions.txt`: izin `INTERNET` kembali ke daftar (terhapus tidak sengaja di komit 70eba6b sehingga `audit-release.sh` gagal pada gerbang izin). Baseline ukuran APK rilis dinaikkan dari 3,31 MB ke 3,87 MB karena fitur baru (driver Samsung/LG, Bluetooth LE, cek dukungan HID, gamepad); batas keras 8 MB tetap.
 

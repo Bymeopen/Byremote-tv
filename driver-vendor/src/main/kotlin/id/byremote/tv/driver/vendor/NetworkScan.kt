@@ -94,7 +94,8 @@ class LanScanner(
                         prepare?.invoke(s); s.connect(InetSocketAddress(host, port), timeoutMs); s.soTimeout = timeoutMs
                         s.getOutputStream().apply { write("GET $path HTTP/1.0\r\nHost: $host\r\nConnection: close\r\n\r\n".toByteArray(Charsets.US_ASCII)); flush() }
                         val buf = ByteArray(8192); var n = 0
-                        while (n < buf.size) { val r = s.getInputStream().read(buf, n, buf.size - n); if (r < 0) break; n += r }
+                        val limit = System.nanoTime() + timeoutMs * 3_000_000L // batas total: timeout per read saja bisa ditahan host yang menetes 1 byte
+                        while (n < buf.size && System.nanoTime() < limit) { val r = s.getInputStream().read(buf, n, buf.size - n); if (r < 0) break; n += r }
                         String(buf, 0, n, Charsets.UTF_8).substringAfter("\r\n\r\n", "")
                     }
                 } catch (_: IOException) { null }

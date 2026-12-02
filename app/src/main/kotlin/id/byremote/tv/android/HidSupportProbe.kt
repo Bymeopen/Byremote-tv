@@ -41,24 +41,32 @@ class HidSupportProbe(private val context: Context, private val executor: Execut
             ?.let { return done(it) }
         adapter ?: return done(HidSupportVerdict.NO_BLUETOOTH)
 
-        val proxyReady = CompletableDeferred<BluetoothHidDevice?>()
-        var proxy: BluetoothHidDevice? = null
+        val proxyReady = CompletableDeferred<BluetoothHidDevice>()
+        val appRegistered = CompletableDeferred<Boolean>()
+        val lock = Any()
+        var finished = false
+        var held: BluetoothHidDevice? = null
+        var registeredOk = false
         try {
             val listener = object : BluetoothProfile.ServiceListener {
                 override fun onServiceConnected(profile: Int, p: BluetoothProfile) {
-                    if (profile == BluetoothProfile.HID_DEVICE) proxyReady.complete(p as BluetoothHidDevice)
+                    if (profile != BluetoothProfile.HID_DEVICE) return
+                    val proxy = p as BluetoothHidDevice
+                    // Jawaban terlambat (setelah probe selesai/timeout): langsung dilepas, kalau tidak ikatan layanan bocor.
+                    val late = synchronized(lock) { if (finished) true else { held = proxy; false } }
+                    if (late) closeProxy(adapter, proxy) else proxyReady.complete(proxy)
                 }
                 override fun onServiceDisconnected(profile: Int) { /* proxy hilang setelah selesai: tidak ada tindakan */ }
             }
             val started = adapter.getProfileProxy(context, listener, BluetoothProfile.HID_DEVICE)
             log.log("hid_probe_bind", mapOf("started" to started))
             if (!started) return done(HidSupportVerdict.PROFILE_REFUSED)
-            proxy = withTimeoutOrNull(STEP_TIMEOUT_MS) { proxyReady.await() } ?: return done(HidSupportVerdict.PROXY_TIMEOUT)
+            val proxy = withTimeoutOrNull(STEP_TIMEOUT_MS) { proxyReady.await() } ?: return done(HidSupportVerdict.PROXY_TIMEOUT)
 
-            val appRegistered = CompletableDeferred<Boolean>()
             val callback = object : BluetoothHidDevice.Callback() {
                 override fun onAppStatusChanged(pluggedDevice: BluetoothDevice?, registered: Boolean) {
                     log.log("hid_probe_app_status", mapOf("registered" to registered), LogLevel.DEBUG)
+                    if (registered) synchronized(lock) { registeredOk = true }
                     appRegistered.complete(registered)
                 }
             }
@@ -79,14 +87,20 @@ class HidSupportProbe(private val context: Context, private val executor: Execut
             log.log("hid_probe_unavailable", level = LogLevel.WARN)
             return done(HidSupportVerdict.PROFILE_REFUSED)
         } finally {
-            // Selalu dilepas, juga saat dibatalkan, supaya registrasi percobaan tidak mengunci profil untuk sesi sungguhan.
-            withContext(NonCancellable) { release(adapter, proxy) }
+            // Selalu dilepas, juga saat dibatalkan atau timeout: proxy yang datang terlambat ditutup oleh listener (finished=true).
+            val (proxyToClose, wasRegistered) = synchronized(lock) { finished = true; held to registeredOk }
+            withContext(NonCancellable) { release(adapter, proxyToClose, wasRegistered) }
         }
     }
 
-    private fun release(adapter: android.bluetooth.BluetoothAdapter, proxy: BluetoothHidDevice?) {
+    /** unregisterApp hanya bila probe sendiri yang berhasil mendaftar: kalau pendaftaran ditolak, registrasi milik sesi lain jangan disentuh. */
+    private fun release(adapter: android.bluetooth.BluetoothAdapter, proxy: BluetoothHidDevice?, registered: Boolean) {
         if (proxy == null) return
-        try { proxy.unregisterApp() } catch (e: SecurityException) { log.log("hid_probe_denied", mapOf("op" to "unregister")) } catch (e: IllegalStateException) { log.log("hid_probe_unavailable", mapOf("op" to "unregister"), LogLevel.DEBUG) }
+        if (registered) try { proxy.unregisterApp() } catch (e: SecurityException) { log.log("hid_probe_denied", mapOf("op" to "unregister")) } catch (e: IllegalStateException) { log.log("hid_probe_unavailable", mapOf("op" to "unregister"), LogLevel.DEBUG) }
+        closeProxy(adapter, proxy)
+    }
+
+    private fun closeProxy(adapter: android.bluetooth.BluetoothAdapter, proxy: BluetoothHidDevice) {
         try { adapter.closeProfileProxy(BluetoothProfile.HID_DEVICE, proxy) } catch (e: SecurityException) { log.log("hid_probe_denied", mapOf("op" to "close")) } catch (e: IllegalStateException) { log.log("hid_probe_unavailable", mapOf("op" to "close"), LogLevel.DEBUG) }
     }
 

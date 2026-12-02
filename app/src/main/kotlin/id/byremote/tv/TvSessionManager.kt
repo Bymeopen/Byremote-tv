@@ -45,6 +45,8 @@ class TvSessionManager(private val c: AppContainer) {
     val atvDriver: StateFlow<AtvTvDriver?> get() = mutableAtv
     @Volatile var flags: DriverFlags = DriverFlags.STABLE
     private var loop: Job? = null
+    /** Naik tiap deactivate: percobaan/loop lama yang baru selesai membatalkan diri tidak boleh menimpa status UI milik loop baru. */
+    @Volatile private var generation = 0L
     @Volatile private var currentSession: ControlSession? = null
     private var hidDriver: HidTvDriver? = null
     @Volatile var activeTvId: Long? = null
@@ -60,12 +62,15 @@ class TvSessionManager(private val c: AppContainer) {
     /** Parameter TV non-Android yang dikontrol lewat jaringan: merek ("samsung"/"lg"), alamat, dan token/client-key tersimpan (null = belum pernah dipasangkan). */
     data class VendorParams(val brand: String, val host: String, val secret: String?, val pin: String? = null)
 
-    fun activate(tv: TvEntity, irAssetPath: String?, hidAddress: String?, vendor: VendorParams? = null) {
-        deactivate(releaseHid = false) // HID diputus/dipindah di bawah sesuai alamat baru, supaya koneksi yang sama tidak putus-sambung
+    // @Synchronized: watchdog layanan (thread lain) dan UI bisa memanggil activate/deactivate hampir bersamaan; tanpa ini referensi loop baru bisa tertimpa.
+    @Synchronized fun activate(tv: TvEntity, irAssetPath: String?, hidAddress: String?, vendor: VendorParams? = null) {
+        deactivate(releaseHid = false)
+        val myGen = generation // HID diputus/dipindah di bawah sesuai alamat baru, supaya koneksi yang sama tidak putus-sambung
         activeTvId = tv.id
         c.log.log("tv_activate", mapOf("tv" to tv.id, "paired" to (tv.certFingerprint != null), "ir" to (irAssetPath != null), "hid" to (hidAddress != null)))
         if (tv.mdnsId == DemoTv.MDNS_ID) {
             // Mode demo (juga di rilis, untuk reviewer toko dan pengguna tanpa TV): tanpa jaringan/Bluetooth/IR sungguhan.
+            c.hidManager.disconnect() // TV asli sebelumnya tidak boleh tetap tersambung/menyambung ulang di belakang demo
             mutableController.value = RemoteController(c.demo.drivers.values.toList(), c.log, { flags }, clock = SystemClock::elapsedRealtime)
             return
         }
@@ -87,12 +92,12 @@ class TvSessionManager(private val c: AppContainer) {
             val r = Reconnector(now = SystemClock::elapsedRealtime, log = c.log, maxWaitMs = { if (c.uiVisible) UI_MAX_WAIT_MS else Long.MAX_VALUE },
                 onWait = { n, ms -> mutableReconnect.value = ReconnectInfo(n, SystemClock.elapsedRealtime() + ms) })
             reconnector = r
-            loop = c.scope.launch { try { var secret = vendor.secret; var pin = vendor.pin; r.run { attemptVendor(tv, vendorDriver, vendor.copy(secret = secret, pin = pin)) { s2, p2 -> if (s2 != null) secret = s2; if (p2 != null) pin = p2 } } } finally { mutableReconnect.value = null } }
+            loop = c.scope.launch { try { var secret = vendor.secret; var pin = vendor.pin; r.run { attemptVendor(tv, vendorDriver, vendor.copy(secret = secret, pin = pin)) { s2, p2 -> if (s2 != null) secret = s2; if (p2 != null) pin = p2 } } } finally { if (generation == myGen) mutableReconnect.value = null } }
         } else if (tv.certFingerprint != null) {
             val r = Reconnector(now = SystemClock::elapsedRealtime, log = c.log, maxWaitMs = { if (c.uiVisible) UI_MAX_WAIT_MS else Long.MAX_VALUE },
                 onWait = { n, ms -> mutableReconnect.value = ReconnectInfo(n, SystemClock.elapsedRealtime() + ms) })
             reconnector = r
-            loop = c.scope.launch { try { r.run { attempt(tv, atv) } } finally { mutableReconnect.value = null } }
+            loop = c.scope.launch { try { r.run { attempt(tv, atv) } } finally { if (generation == myGen) mutableReconnect.value = null } }
         }
     }
 
@@ -109,11 +114,13 @@ class TvSessionManager(private val c: AppContainer) {
 
     /** Satu percobaan sambung ke TV merek lain: buka, simpan rahasia baru, lalu tunggu putus. Penolakan izin di TV dihentikan (tidak mengulang popup). */
     private suspend fun attemptVendor(tv: TvEntity, driver: VendorTvDriver, p: VendorParams, onSaved: (secret: String?, pin: String?) -> Unit): Attempt {
+        val g = generation
         mutableConnecting.value = true
         try {
             val bind: (java.net.Socket) -> Unit = { s -> TlsConnector.socketBinder?.invoke(s) }
             val link: VendorLink = when (p.brand) {
-                "samsung" -> SamsungLink(p.host, p.secret, p.pin, prepareSocket = bind)
+                // Token hanya dikirim ke TV yang sertifikatnya sudah dipin; pin hilang (berkas rusak) = pasangkan ulang lewat izin di layar TV, bukan kirim token ke sertifikat tak dikenal.
+                "samsung" -> SamsungLink(p.host, p.secret.takeIf { p.pin != null }, p.pin, prepareSocket = bind)
                 "lg" -> LgLink(p.host, p.secret, p.pin, prepareSocket = bind)
                 else -> return Attempt.Failed(CloseCause.PROTOCOL_ERROR)
             }
@@ -141,7 +148,7 @@ class TvSessionManager(private val c: AppContainer) {
             c.log.log("vendor_attempt_error", mapOf("type" to e::class.simpleName), LogLevel.WARN)
             driver.markDown()
             return Attempt.Failed(CloseCause.IO_ERROR)
-        } finally { mutableConnecting.value = false }
+        } finally { if (generation == g) mutableConnecting.value = false }
     }
 
     private val freshIp = java.util.concurrent.ConcurrentHashMap<Long, String>()
@@ -149,7 +156,8 @@ class TvSessionManager(private val c: AppContainer) {
     /** true selama satu percobaan sambung berjalan (UI menampilkan "Menyambung…" alih-alih banner terputus). */
     val connecting: kotlinx.coroutines.flow.StateFlow<Boolean> get() = mutableConnecting
 
-    fun deactivate(releaseHid: Boolean = true) {
+    @Synchronized fun deactivate(releaseHid: Boolean = true) {
+        generation++
         mutableConnecting.value = false
         mutableReconnect.value = null
         activeTvId?.let { c.log.log("tv_deactivate", mapOf("tv" to it)) }
@@ -158,7 +166,9 @@ class TvSessionManager(private val c: AppContainer) {
         vendorDriverRef?.detach(); vendorDriverRef = null // menutup soket TV merek lain (jangan jadi sambungan zombie)
         // Tanpa ini link Bluetooth dan reconnect otomatis tetap hidup untuk TV yang sudah dilepas (perintah bisa nyasar ke TV lama).
         if (releaseHid) c.hidManager.disconnect()
-        currentSession?.close()
+        mutableAtv.value?.detach(closeSession = false) // hentikan pengamat status; sesi ditutup di bawah
+        // close() pada SSLSocket bisa menulis ke jaringan: jangan di thread utama (deactivate dipanggil dari UI dan layanan).
+        currentSession?.let { s -> c.scope.launch(kotlinx.coroutines.Dispatchers.IO) { s.close() } }
         currentSession = null
         activeTvId = null
         mutableAtv.value = null
@@ -178,6 +188,7 @@ class TvSessionManager(private val c: AppContainer) {
     }
 
     private suspend fun attempt(tv: TvEntity, driver: AtvTvDriver): Attempt {
+        val g = generation
         mutableConnecting.value = true
         try {
             return attemptInner(tv, driver)
@@ -187,7 +198,7 @@ class TvSessionManager(private val c: AppContainer) {
             // Eksepsi tak terduga (mDNS, Keystore) tidak boleh mematikan loop sambung ulang selamanya.
             c.log.log("link_attempt_error", mapOf("type" to e::class.simpleName), LogLevel.WARN)
             return Attempt.Failed(CloseCause.IO_ERROR)
-        } finally { mutableConnecting.value = false }
+        } finally { if (generation == g) mutableConnecting.value = false }
     }
 
     private suspend fun attemptInner(tv: TvEntity, driver: AtvTvDriver): Attempt {

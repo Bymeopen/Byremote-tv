@@ -95,12 +95,17 @@ class MiniWebSocket private constructor(private val socket: Socket, private val 
         private const val OP_CLOSE = 0x8
         private const val OP_PING = 0x9
         private const val OP_PONG = 0xA
+        private const val HANDSHAKE_DEADLINE_MS = 12_000L
+        private val watchdog: java.util.concurrent.ScheduledExecutorService = java.util.concurrent.Executors.newSingleThreadScheduledExecutor { r -> Thread(r, "ws-watchdog").apply { isDaemon = true } }
+
         private const val GUID = "258EAFA5-E914-47DA-95CA-C5AB0DC85B11"
 
         /** Membuka koneksi dan menyelesaikan handshake. @throws IOException bila gagal; soket ditutup. */
         fun connect(host: String, port: Int, path: String, tls: Boolean, pinSha256: String? = null, onPeerFingerprint: ((String) -> Unit)? = null, connectTimeoutMs: Int = 3_000, readTimeoutMs: Int = 0,
-                    extraHeaders: Map<String, String> = emptyMap(), prepareSocket: ((Socket) -> Unit)? = null): MiniWebSocket {
+                    extraHeaders: Map<String, String> = emptyMap(), prepareSocket: ((Socket) -> Unit)? = null, totalDeadlineMs: Long = HANDSHAKE_DEADLINE_MS): MiniWebSocket {
             val raw = Socket()
+            // Batas TOTAL handshake (TCP+TLS+header): soTimeout hanya per read, jadi host yang mengirim 1 byte per detik bisa menahan tanpa batas.
+            val guard = watchdog.schedule({ try { raw.close() } catch (_: IOException) { /* soket sudah tertutup; yang dibutuhkan hanya membuat read yang menggantung gagal */ } }, totalDeadlineMs, java.util.concurrent.TimeUnit.MILLISECONDS)
             try {
                 prepareSocket?.invoke(raw)
                 raw.connect(InetSocketAddress(host, port), connectTimeoutMs)
@@ -130,9 +135,11 @@ class MiniWebSocket private constructor(private val socket: Socket, private val 
                 }
                 val expected = Base64.getEncoder().encodeToString(MessageDigest.getInstance("SHA-1").digest((key + GUID).toByteArray(Charsets.US_ASCII)))
                 if (accept != expected) throw IOException("Sec-WebSocket-Accept tidak cocok")
+                if (!guard.cancel(false)) throw IOException("Handshake melewati batas waktu total")
                 socket.soTimeout = readTimeoutMs
                 return MiniWebSocket(socket, ins, socket.getOutputStream())
             } catch (e: Throwable) {
+                guard.cancel(false)
                 try { raw.close() } catch (_: IOException) { /* soket sudah rusak atau tertutup; tidak ada yang bisa dipulihkan */ }
                 throw e
             }

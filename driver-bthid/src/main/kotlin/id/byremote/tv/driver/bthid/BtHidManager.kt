@@ -57,6 +57,7 @@ class BtHidManager(
         data object UserDisconnect : Input
         data object Start : Input
         data object Stop : Input
+        data object Restart : Input
     }
 
     private val inbox = Channel<Input>(Channel.UNLIMITED)
@@ -95,6 +96,8 @@ class BtHidManager(
 
     fun start() = post(Input.Start)
     fun stop() = post(Input.Stop)
+    /** Daftar ulang dengan konfigurasi baru (mis. profil atau jenis perangkat berubah) sambil mempertahankan TV tujuan, sehingga sambungan dipulihkan sendiri. Tanpa efek bila belum start. */
+    fun restart() = post(Input.Restart)
     fun connect(address: String) = post(Input.UserConnect(address))
     fun disconnect() = post(Input.UserDisconnect)
 
@@ -122,6 +125,7 @@ class BtHidManager(
             Input.Start -> if (!started) { started = true; bindRetried = false; beginBinding() } else if (isStuck()) { bindRetried = false; beginBinding() } // start() ulang = coba lagi
             is Input.ProxyLost -> if (input.gen == bindGen && started && state.value != HidState.BluetoothOff) beginBinding()
             Input.Stop -> shutdown()
+            Input.Restart -> restartSession()
             is Input.BluetoothEnabled -> onBluetooth(input.enabled)
             is Input.ProxyReady -> if (input.gen == generation) onProxyReady() else stale(input)
             is Input.AppStatus -> if (input.gen == generation) onAppStatus(input.registered) else stale(input)
@@ -216,7 +220,11 @@ class BtHidManager(
     private fun onLink(address: String, event: LinkEvent) {
         val s = state.value
         when (event) {
-            LinkEvent.CONNECTED -> if (s is HidState.Connecting || s == HidState.Registered) {
+            // Ada TV tujuan: sambungan masuk dari perangkat lain (laptop, mobil, headset yang pernah dipasangkan) ditolak, bukan dijadikan TV.
+            LinkEvent.CONNECTED -> if (wantedAddress != null && !address.equals(wantedAddress, ignoreCase = true)) {
+                log?.log("hid_foreign_peer_rejected", level = LogLevel.WARN)
+                platform.disconnect(address)
+            } else if (s is HidState.Connecting || s == HidState.Registered) {
                 // Kegagalan BELUM direset di sini: TV bisa menerima lalu langsung memutus (uji nyata: 8-46 ms, berulang tiap 2 dtk,
                 // 142 kali). Direset hanya bila sambungan bertahan [UNSTABLE_MS] (lihat DISCONNECTED).
                 connectedAtMs = clockMs()
@@ -305,6 +313,16 @@ class BtHidManager(
             proxyHeld = false
             transition(HidState.BluetoothOff)
         } else if (started && (state.value == HidState.BluetoothOff || isStuck())) { bindRetried = false; beginBinding() }
+    }
+
+    private fun restartSession() {
+        if (!started) return
+        val keep = wantedAddress
+        shutdown()
+        wantedAddress = keep
+        started = true
+        bindRetried = false
+        beginBinding()
     }
 
     private fun shutdown() {
