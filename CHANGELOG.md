@@ -10,6 +10,7 @@ Format mengikuti Keep a Changelog; versi mengikuti SemVer.
 - UI: "Suara lewat HP" kini berlaku pada tombol mikrofon (sebelumnya salah pasang di tahan-ulang D-pad/volume); TV yang dihapus lewat Pasang ulang tidak diaktifkan lagi; ganti nama TV aktif tidak kembali ke nama lama; mengubah pengaturan tidak mereset mode navigasi sementara; indeks sunting pintasan ikut bergeser saat geser/hapus; izin Bluetooth LE diminta terhadap transport baru; ketuk ganda "Selesai" IR dan layar yang sama tidak menggandakan; hasil uji koneksi TV lain dibersihkan.
 
 ### Diperbaiki
+- Papan ketik aplikasi kini benar-benar bawaan: di mode panel "mengintip" tab Ketik menampilkan tombol "Buka papan ketik aplikasi" (bukan kolom teks yang memunculkan keyboard HP), dan permintaan keyboard dari TV menaikkan panel ke papan ketik aplikasi tanpa memanggil keyboard HP. Keyboard HP hanya bila dipilih lewat "Pakai keyboard HP". Panel yang tersembunyi kini ikut muncul saat TV meminta keyboard.
 - `scripts/allowed-permissions.txt`: izin `INTERNET` kembali ke daftar (terhapus tidak sengaja di komit 70eba6b sehingga `audit-release.sh` gagal pada gerbang izin). Baseline ukuran APK rilis dinaikkan dari 3,31 MB ke 3,87 MB karena fitur baru (driver Samsung/LG, Bluetooth LE, cek dukungan HID, gamepad); batas keras 8 MB tetap.
 
 ### Ditambahkan

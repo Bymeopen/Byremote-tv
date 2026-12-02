@@ -23,6 +23,7 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.down
@@ -189,6 +190,7 @@ class RemoteScreenTest {
     @Test fun peekModeCanSendTextByImeActionAndByTheSendButton() {
         val sheet = KeyboardSheetModel(SheetPosition.PEEK)
         show(allUp, sheet = sheet)
+        rule.onNodeWithText(str(R.string.kb_use_phone)).performClick() // kolom teks hanya bila keyboard HP dipilih sendiri
         rule.onNode(hasSetTextAction()).performTextInput("halo")
         rule.onNode(hasSetTextAction()).performImeAction()
         assertEquals(listOf("halo"), actions.texts)
@@ -200,6 +202,7 @@ class RemoteScreenTest {
 
     @Test fun peekSendButtonIsDisabledForEmptyText() {
         show(allUp, sheet = KeyboardSheetModel(SheetPosition.PEEK))
+        rule.onNodeWithText(str(R.string.kb_use_phone)).performClick()
         rule.onNodeWithContentDescription(str(R.string.kb_send)).assertIsNotEnabled()
     }
 
@@ -224,6 +227,28 @@ class RemoteScreenTest {
         rule.onNodeWithContentDescription(str(R.string.cd_digit, "5")).assertExists()
     }
 
+    // Regresi (laporan pemilik): keyboard HP muncul padahal papan ketik aplikasi seharusnya bawaan.
+    @Test fun peekModeOffersTheAppKeyboardAndNoPhoneKeyboardField() {
+        val sheet = KeyboardSheetModel(SheetPosition.PEEK)
+        show(allUp, sheet = sheet)
+        rule.onAllNodes(hasSetTextAction()).assertCountEquals(0)
+        rule.onNodeWithText(str(R.string.kb_open_inapp)).performClick()
+        rule.waitForIdle()
+        assertEquals(SheetPosition.EXPANDED, sheet.position)
+        rule.onNodeWithText(str(R.string.kb_inapp_hint)).assertExists()
+        rule.onAllNodes(hasSetTextAction()).assertCountEquals(0)
+    }
+
+    @Test fun aTvKeyboardRequestOpensTheAppKeyboardWithoutThePhoneKeyboardField() {
+        val tick = androidx.compose.runtime.mutableIntStateOf(0)
+        val sheet = KeyboardSheetModel(SheetPosition.HIDDEN)
+        rule.setContent { Themed(Settings()) { RemoteScreen("Ruang Tamu", allUp, Settings(), NavMode.DPAD, false, tick.intValue, actions, sheetModel = sheet) } }
+        tick.intValue++; rule.waitForIdle()
+        assertEquals(SheetPosition.EXPANDED, sheet.position)
+        rule.onNodeWithText(str(R.string.kb_inapp_hint)).assertExists()
+        rule.onAllNodes(hasSetTextAction()).assertCountEquals(0)
+    }
+
     @Test fun theBannerBlamesTheWifiWhenThePhoneIsNotOnWifi() {
         val off = States.ui(States.v2(h = id.byremote.tv.controller.Health.FAILED), States.hid(), States.ir(), volume = null, app = null).let { it.copy(banner = id.byremote.tv.controller.ui.ConnectionBanner(irAlternative = false, phoneOffWifi = true)) }
         show(off)
@@ -243,6 +268,7 @@ class RemoteScreenTest {
     // Permintaan pemilik: keyboard bisa dilihat dan dicoba walau TV belum terhubung. Kolom aktif (bisa diketik), pengiriman tetap terkunci.
     @Test fun textFieldIsUsableWhileDisconnectedButSendingStaysLocked() {
         show(States.ui(States.v2(Health.FAILED), States.hid(Health.FAILED), States.ir(Health.FAILED), active = null), sheet = KeyboardSheetModel(SheetPosition.PEEK))
+        rule.onNodeWithText(str(R.string.kb_use_phone)).performClick() // kolom keyboard HP hanya bila dipilih sendiri
         val field = rule.onNode(hasSetTextAction())
         field.assertIsEnabled()                       // bisa difokuskan → keyboard HP muncul
         field.performTextInput("halo")
@@ -261,6 +287,7 @@ class RemoteScreenTest {
     // Regresi review: draf tidak boleh terkirim dua kali (mis. draf yang diketik saat terputus, lalu Kirim setelah tersambung).
     @Test fun sendingClearsTheDraftSoItIsNotSentTwice() {
         show(allUp, sheet = KeyboardSheetModel(SheetPosition.PEEK))
+        rule.onNodeWithText(str(R.string.kb_use_phone)).performClick()
         rule.onNode(hasSetTextAction()).performTextInput("halo")
         rule.onNode(hasSetTextAction()).performImeAction()
         rule.onNode(hasSetTextAction()).performImeAction() // draf sudah kosong: tidak mengirim lagi
@@ -314,7 +341,7 @@ class RemoteScreenTest {
     @Test fun handleTapCyclesPeekExpandedHiddenAndTheToggleButtonRestoresIt() {
         val sheet = KeyboardSheetModel(SheetPosition.PEEK)
         show(allUp, sheet = sheet)
-        rule.onNodeWithText(str(R.string.kb_hint)).assertExists()
+        rule.onNodeWithText(str(R.string.kb_open_inapp)).assertExists() // mengintip: tombol ke papan ketik aplikasi, bukan kolom keyboard HP
         rule.onNodeWithContentDescription(str(R.string.cd_sheet_handle)).performClick()
         rule.waitForIdle(); assertEquals(SheetPosition.EXPANDED, sheet.position)
         rule.onNodeWithText(str(R.string.kb_inapp_hint)).assertExists() // papan ketik aplikasi adalah isi bawaan tab Ketik
@@ -362,6 +389,7 @@ class RemoteScreenTest {
 
     @Test fun networkWithoutRequestedFieldShowsTheHint() {
         show(allUp, fieldRequested = false)
+        rule.onNodeWithText(str(R.string.kb_use_phone)).performClick() // petunjuk ini milik kolom keyboard HP
         rule.onNodeWithText(str(R.string.kb_net_no_field)).assertExists()
     }
 

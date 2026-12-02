@@ -110,10 +110,18 @@ fun KeyboardSheet(
     val firstTick = remember { positionTick } // nilai lama saat layar dibuka bukan permintaan baru: jangan memunculkan keyboard tiap kembali ke Remote
     androidx.compose.runtime.LaunchedEffect(positionTick) {
         // Saat mengisi angka (PIN/kata sandi) TV mengirim permintaan papan ketik setelah SETIAP angka: tetap di tab Angka dan jangan memunculkan keyboard HP.
-        if (positionTick != firstTick && tab != SheetTab.NUMBERS.ordinal) {
-            tab = SheetTab.KEYBOARD.ordinal
-            kotlinx.coroutines.delay(FOCUS_DELAY_MS)
-            try { focus.requestFocus(); keyboard?.show() } catch (_: IllegalStateException) { /* kolom nonaktif atau belum terpasang: tidak ada yang difokuskan */ }
+        if (positionTick != firstTick) {
+            model.onImeShowRequest(); recompose++ // posisi model bukan state Compose: tanpa recompose++ panel yang tersembunyi tidak muncul
+            if (tab != SheetTab.NUMBERS.ordinal) {
+                tab = SheetTab.KEYBOARD.ordinal
+                if (phoneKeyboard) {
+                    kotlinx.coroutines.delay(FOCUS_DELAY_MS)
+                    try { focus.requestFocus(); keyboard?.show() } catch (_: IllegalStateException) { /* kolom nonaktif atau belum terpasang: tidak ada yang difokuskan */ }
+                } else {
+                    // Papan ketik aplikasi (bawaan): panel naik penuh dan keyboard HP TIDAK dimunculkan.
+                    model.onKeyboardRequested(); recompose++
+                }
+            }
         }
     }
 
@@ -151,7 +159,16 @@ fun KeyboardSheet(
             }
             val current = SheetTab.entries[tab]
             if (position == SheetPosition.PEEK) {
-                if (current == SheetTab.KEYBOARD) Box(Modifier.padding(Spacing.M.dp)) { TextEntry(draft, { draft = it }, state, actions, networkFieldRequested, compact = true, focus = focus) }
+                if (current == SheetTab.KEYBOARD) {
+                    if (phoneKeyboard) Box(Modifier.padding(Spacing.M.dp)) { TextEntry(draft, { draft = it }, state, actions, networkFieldRequested, compact = true, focus = focus) }
+                    else Column(Modifier.fillMaxWidth().padding(Spacing.M.dp), verticalArrangement = Arrangement.spacedBy(Spacing.S.dp)) {
+                        // Bawaan: papan ketik aplikasi. Kolom teks (yang memunculkan keyboard HP) hanya bila dipilih sendiri.
+                        val textCap = state.cap(Cap.TEXT)
+                        textCap.reason?.let { if (!textCap.enabled) Hint(reasonText(it)) } // alasan teks tidak tersedia (mis. hanya IR) tetap terlihat saat mengintip
+                        PrimaryAction(stringResource(R.string.kb_open_inapp), { model.onHandleTap(); recompose++ }, Modifier.fillMaxWidth())
+                        androidx.compose.material3.TextButton({ phoneKeyboard = true }, Modifier.fillMaxWidth()) { Text(stringResource(R.string.kb_use_phone), style = MaterialTheme.typography.labelLarge) }
+                    }
+                }
             } else {
                 Column(Modifier.fillMaxWidth().heightIn(max = maxExpandedHeight).verticalScroll(rememberScrollState()).padding(Spacing.M.dp), verticalArrangement = Arrangement.spacedBy(Spacing.S.dp)) {
                     when (current) {
