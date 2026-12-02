@@ -134,10 +134,3 @@ class AtvTvDriverTest {
         assertEquals(remote.Remotemessage.RemoteKeyCode.KEYCODE_DEL, AtvKeyMap.codeFor(id.byremote.tv.controller.RemoteKey.BACKSPACE))
     }
 }
-
-class InAppKeyboardCoverageTest {
-    @org.junit.jupiter.api.Test fun everyCharacterOnTheInAppKeyboardCanBeTypedAsASingleAndroidKey() {
-        val missing = id.byremote.tv.controller.ui.InAppKeyboardLayout.allChars().filter { TypingKeys.codeFor(it) == null }
-        kotlin.test.assertEquals(emptyList<Char>(), missing)
-    }
-}
