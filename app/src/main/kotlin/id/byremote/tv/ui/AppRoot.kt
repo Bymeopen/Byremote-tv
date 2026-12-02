@@ -186,7 +186,11 @@ private fun Routes(vm: AppViewModel, screen: Screen, canGoBack: Boolean) {
             val flags by vm.flags.collectAsState()
             SettingsScreen(settings, ChannelType.entries.filter { it != ChannelType.VENDOR_LAN || vm.activeChannelTypes()?.contains(ChannelType.VENDOR_LAN) == true }.map { ChannelSwitch(it, flags.isEnabled(it)) },
                 vm::updateSettings, vm::setChannelEnabled, vm::forgetAll, onAbout = { vm.go(Screen.About) }, onLog = { vm.go(Screen.Log) }, onBack = { vm.goBack() },
-                onDemo = if (vm.demoEnabled) ({ vm.go(Screen.Demo) }) else null, onBluetoothSetup = vm::startBluetoothForActiveTv)
+                onDemo = if (vm.demoEnabled) ({ vm.go(Screen.Demo) }) else null, onBluetoothSetup = vm::startBluetoothForActiveTv, onHidSupport = { vm.resetHidSupport(); vm.go(Screen.HidSupport) })
+        }
+        Screen.HidSupport -> {
+            val ui by vm.hidSupport.collectAsState()
+            id.byremote.tv.ui.screens.HidSupportScreen(ui, vm::checkHidSupport, vm::requestHidSupportPermission, vm::btOpenSettings, onBack = { vm.goBack() })
         }
         Screen.Log -> {
             var filter by rememberSaveable { androidx.compose.runtime.mutableStateOf(id.byremote.tv.controller.LogLevel.INFO) }

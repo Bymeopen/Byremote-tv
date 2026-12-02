@@ -266,7 +266,7 @@ private fun ThemeSwatch(mode: ThemeMode) {
 }
 
 @Composable
-fun SettingsScreen(settings: Settings, channels: List<ChannelSwitch>, onChange: (Settings) -> Unit, onChannel: (ChannelType, Boolean) -> Unit, onForgetAll: () -> Unit, onAbout: () -> Unit, onLog: () -> Unit, onBack: () -> Unit, onDemo: (() -> Unit)? = null, onBluetoothSetup: (() -> Unit)? = null) {
+fun SettingsScreen(settings: Settings, channels: List<ChannelSwitch>, onChange: (Settings) -> Unit, onChannel: (ChannelType, Boolean) -> Unit, onForgetAll: () -> Unit, onAbout: () -> Unit, onLog: () -> Unit, onBack: () -> Unit, onDemo: (() -> Unit)? = null, onBluetoothSetup: (() -> Unit)? = null, onHidSupport: (() -> Unit)? = null) {
     var confirm by rememberSaveable { mutableStateOf(false) }
     ScreenScaffold(stringResource(R.string.settings_title), onBack) {
         SectionLabel(stringResource(R.string.set_remote))
@@ -292,6 +292,7 @@ fun SettingsScreen(settings: Settings, channels: List<ChannelSwitch>, onChange: 
         GroupCard { SwitchRow(stringResource(R.string.set_voice_phone), settings.voicePhone, { onChange(settings.copy(voicePhone = it)) }, stringResource(R.string.set_voice_phone_sub)) }
         SectionLabel(stringResource(R.string.set_bluetooth))
         if (onBluetoothSetup != null) id.byremote.tv.ui.components.SecondaryAction(stringResource(R.string.set_bt_setup), onBluetoothSetup, Modifier.fillMaxWidth())
+        if (onHidSupport != null) id.byremote.tv.ui.components.SecondaryAction(stringResource(R.string.hidsup_title), onHidSupport, Modifier.fillMaxWidth())
         GroupCard { ChoiceRow(stringResource(R.string.set_bt_subclass), listOf("REMOTE" to stringResource(R.string.bt_sub_remote), "COMBO" to stringResource(R.string.bt_sub_combo), "KEYBOARD" to stringResource(R.string.bt_sub_keyboard), "UNCATEGORIZED" to stringResource(R.string.bt_sub_none)), settings.btSubclass) { onChange(settings.copy(btSubclass = it)) } }
         Hint(stringResource(R.string.set_bt_subclass_sub))
         GroupCard { ChoiceRow(stringResource(R.string.set_bt_transport), listOf("CLASSIC" to stringResource(R.string.bt_tr_classic), "BLE" to stringResource(R.string.bt_tr_ble)), settings.btTransport) { onChange(settings.copy(btTransport = it)) } }
@@ -398,5 +399,61 @@ fun TvPickerScreen(rooms: List<PickerRoom>, onSelect: (Long) -> Unit, onAdd: () 
             confirmButton = { TextButton({ onForget(id); forget = null }) { Text(stringResource(R.string.action_forget), color = MaterialTheme.colorScheme.error) } },
             dismissButton = { TextButton({ forget = null }) { Text(stringResource(R.string.action_cancel)) } },
         )
+    }
+}
+
+// ---------- Cek dukungan Bluetooth HID ----------
+
+private fun hidSupportTitle(v: id.byremote.tv.controller.HidSupportVerdict): Int = when (v) {
+    id.byremote.tv.controller.HidSupportVerdict.SUPPORTED -> R.string.hidsup_t_supported
+    id.byremote.tv.controller.HidSupportVerdict.NO_BLUETOOTH -> R.string.hidsup_t_no_bt
+    id.byremote.tv.controller.HidSupportVerdict.API_TOO_OLD -> R.string.hidsup_t_old
+    id.byremote.tv.controller.HidSupportVerdict.BLUETOOTH_OFF -> R.string.hidsup_t_off
+    id.byremote.tv.controller.HidSupportVerdict.PERMISSION_MISSING -> R.string.hidsup_t_perm
+    id.byremote.tv.controller.HidSupportVerdict.PROFILE_REFUSED -> R.string.hidsup_t_refused
+    id.byremote.tv.controller.HidSupportVerdict.PROXY_TIMEOUT -> R.string.hidsup_t_proxy
+    id.byremote.tv.controller.HidSupportVerdict.REGISTER_REJECTED -> R.string.hidsup_t_reg_rejected
+    id.byremote.tv.controller.HidSupportVerdict.REGISTER_TIMEOUT -> R.string.hidsup_t_reg_timeout
+    id.byremote.tv.controller.HidSupportVerdict.SESSION_BUSY -> R.string.hidsup_t_busy
+}
+
+private fun hidSupportDetail(v: id.byremote.tv.controller.HidSupportVerdict): Int = when (v) {
+    id.byremote.tv.controller.HidSupportVerdict.SUPPORTED -> R.string.hidsup_d_supported
+    id.byremote.tv.controller.HidSupportVerdict.NO_BLUETOOTH -> R.string.hidsup_d_no_bt
+    id.byremote.tv.controller.HidSupportVerdict.API_TOO_OLD -> R.string.hidsup_d_old
+    id.byremote.tv.controller.HidSupportVerdict.BLUETOOTH_OFF -> R.string.hidsup_d_off
+    id.byremote.tv.controller.HidSupportVerdict.PERMISSION_MISSING -> R.string.hidsup_d_perm
+    id.byremote.tv.controller.HidSupportVerdict.PROFILE_REFUSED -> R.string.hidsup_d_refused
+    id.byremote.tv.controller.HidSupportVerdict.PROXY_TIMEOUT -> R.string.hidsup_d_proxy
+    id.byremote.tv.controller.HidSupportVerdict.REGISTER_REJECTED -> R.string.hidsup_d_reg_rejected
+    id.byremote.tv.controller.HidSupportVerdict.REGISTER_TIMEOUT -> R.string.hidsup_d_reg_timeout
+    id.byremote.tv.controller.HidSupportVerdict.SESSION_BUSY -> R.string.hidsup_d_busy
+}
+
+@Composable
+fun HidSupportScreen(ui: id.byremote.tv.controller.HidSupportUi, onCheck: () -> Unit, onGrant: () -> Unit, onOpenBluetooth: () -> Unit, onBack: () -> Unit) {
+    ScreenScaffold(stringResource(R.string.hidsup_title), onBack) {
+        Hint(stringResource(R.string.hidsup_intro))
+        Text(stringResource(R.string.hidsup_device, android.os.Build.MANUFACTURER, android.os.Build.MODEL, android.os.Build.VERSION.RELEASE, android.os.Build.VERSION.SDK_INT), style = MaterialTheme.typography.bodyMedium)
+        when (ui) {
+            id.byremote.tv.controller.HidSupportUi.Idle -> PrimaryAction(stringResource(R.string.hidsup_run), onCheck)
+            id.byremote.tv.controller.HidSupportUi.Running -> {
+                Text(stringResource(R.string.hidsup_running), style = MaterialTheme.typography.titleMedium)
+                androidx.compose.material3.LinearProgressIndicator(Modifier.fillMaxWidth())
+            }
+            is id.byremote.tv.controller.HidSupportUi.Done -> {
+                val v = ui.report.verdict
+                val ok = v == id.byremote.tv.controller.HidSupportVerdict.SUPPORTED
+                Text(stringResource(hidSupportTitle(v)), style = MaterialTheme.typography.titleMedium, color = if (ok) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.error)
+                Hint(stringResource(hidSupportDetail(v)))
+                if (ui.report.fromLiveSession) Hint(stringResource(R.string.hidsup_live))
+                when (v) {
+                    id.byremote.tv.controller.HidSupportVerdict.PERMISSION_MISSING -> SecondaryAction(stringResource(R.string.hidsup_grant), onGrant, Modifier.fillMaxWidth())
+                    id.byremote.tv.controller.HidSupportVerdict.BLUETOOTH_OFF -> SecondaryAction(stringResource(R.string.fix_open_bluetooth), onOpenBluetooth, Modifier.fillMaxWidth())
+                    else -> Unit
+                }
+                PrimaryAction(stringResource(R.string.hidsup_rerun), onCheck)
+            }
+        }
     }
 }

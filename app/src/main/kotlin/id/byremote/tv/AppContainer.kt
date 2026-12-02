@@ -40,6 +40,7 @@ class AppContainer(val context: Context, private val appLog: AppLog) {
     val hidAdapter = HidPlatformAdapter(context, context.mainExecutor, log)
     val btDevices = id.byremote.tv.android.BtDevices(context, log)
     val bleHid = id.byremote.tv.android.BleHidPlatform(context, context.mainExecutor, log)
+    val hidSupportProbe = id.byremote.tv.android.HidSupportProbe(context, context.mainExecutor, log)
     val hidSwitch = id.byremote.tv.android.SwitchableHidPlatform(hidAdapter, bleHid)
     private val hidPlatform = LoggingHidPlatform(hidSwitch, log)
     val hidManager = BtHidManager(hidPlatform, scope, log = log).also { hidAdapter.manager = it; bleHid.manager = it }

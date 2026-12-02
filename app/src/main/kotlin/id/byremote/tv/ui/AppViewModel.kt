@@ -1104,6 +1104,33 @@ class AppViewModel(application: Application) : AndroidViewModel(application), Re
     }
 
     /** Membuka Pengaturan Bluetooth sistem: tempat "Lepas pemasangan" untuk pairing lama yang rusak. */
+    private val mutableHidSupport = MutableStateFlow<id.byremote.tv.controller.HidSupportUi>(id.byremote.tv.controller.HidSupportUi.Idle)
+    val hidSupport: StateFlow<id.byremote.tv.controller.HidSupportUi> = mutableHidSupport.asStateFlow()
+    private var hidSupportJob: Job? = null
+
+    /**
+     * Cek dukungan Bluetooth HID. Bila sesi Bluetooth aplikasi sudah punya hasil (terdaftar, atau gagal), hasil itu dipakai langsung
+     * karena probe kedua akan berebut profil dengan sesi itu; selain itu probe terpisah dijalankan.
+     */
+    fun checkHidSupport() {
+        if (hidSupportJob?.isActive == true) return
+        mutableHidSupport.value = id.byremote.tv.controller.HidSupportUi.Running
+        hidSupportJob = viewModelScope.launch {
+            val live: id.byremote.tv.controller.HidSupportVerdict? = when (container.hidManager.state.value) {
+                HidState.Registered, is HidState.Connecting, is HidState.Connected, is HidState.Disconnecting -> id.byremote.tv.controller.HidSupportVerdict.SUPPORTED
+                HidState.ProxyBinding, HidState.Registering -> id.byremote.tv.controller.HidSupportVerdict.SESSION_BUSY
+                HidState.ProfileUnavailable -> id.byremote.tv.controller.HidSupportVerdict.PROFILE_REFUSED
+                HidState.RegisterConflict -> id.byremote.tv.controller.HidSupportVerdict.REGISTER_REJECTED
+                else -> null
+            }
+            val verdict = live ?: container.hidSupportProbe.run()
+            container.log.log("hid_support_checked", mapOf("verdict" to verdict.name, "live" to (live != null)))
+            mutableHidSupport.value = id.byremote.tv.controller.HidSupportUi.Done(id.byremote.tv.controller.HidSupportReport(verdict, Build.VERSION.SDK_INT, "${Build.MANUFACTURER} ${Build.MODEL}", fromLiveSession = live != null))
+        }
+    }
+    fun resetHidSupport() { hidSupportJob?.cancel(); mutableHidSupport.value = id.byremote.tv.controller.HidSupportUi.Idle }
+    fun requestHidSupportPermission() { mutableEvents.tryEmit(UiEvent.RequestPermission(Manifest.permission.BLUETOOTH_CONNECT)) }
+
     fun btOpenSettings() { mutableEvents.tryEmit(UiEvent.Launch(Intent(android.provider.Settings.ACTION_BLUETOOTH_SETTINGS))) }
 
     fun btScan() {

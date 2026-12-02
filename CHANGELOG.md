@@ -3,6 +3,7 @@ Format mengikuti Keep a Changelog; versi mengikuti SemVer.
 
 ## [Belum dirilis]
 ### Ditambahkan
+- Layar Pengaturan > Bluetooth > Cek dukungan Bluetooth HID: probe terpisah (ikat profil HID Device, daftar SDP minimal, lepas lagi) dengan 10 hasil (didukung, tanpa Bluetooth, Android lama, Bluetooth mati, izin kurang, profil ditolak, tak menjawab, pendaftaran ditolak/timeout, sesi sibuk). Hanya menjawab dukungan HP, bukan penerimaan TV; belum dicoba di HP nyata selain lewat tes.
 - Jaringan: soket TV diikat ke Wi-Fi, `TCP_NODELAY`, keepalive 4/2/3 dtk, log `net_bind`/`net_tune`/`atv_target`, errno pada `tls_failed` (ADR 0014; efek di TV nyata belum terbukti).
 - Sambung ulang dengan batas jeda 4 dtk saat layar terlihat dan `nudge` saat Wi-Fi aktif atau aplikasi dibuka; deteksi TV diam 10 dtk, sebelumnya 16 (ADR 0016).
 - Uji koneksi dengan kesimpulan (sehat, lambat, putus-putus, TV diam, layanan mati, TV tidak ditemukan, subnet beda) dan log `conn_diag`.

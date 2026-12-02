@@ -19,6 +19,7 @@ sealed interface Screen {
     data object BluetoothGuide : Screen
     data object IrWizard : Screen
     data object VendorPair : Screen
+    data object HidSupport : Screen
     data object Demo : Screen
 }
 
