@@ -23,6 +23,7 @@ pemasangan (merek + alamat IP + izin di TV) dan diberi label percobaan; IR dan B
 - Penolakan izin di TV menghentikan sambung ulang otomatis (tidak memunculkan popup berulang).
 
 ## BELUM terbukti
+- Aplikasi secara keseluruhan baru diuji di satu TV nyata (HKC/Polytron, Android TV), dan sambungannya di sana masih putus-putus.
 - Semuanya belum diuji di TV Samsung atau LG nyata. Hanya diuji terhadap server WebSocket tiruan yang menirukan alur dari riset (termasuk TLS dengan pin).
 - Konstanta tanda tangan manifest LG tidak terbaca utuh: manifest di sini tanpa blok tanda tangan, sehingga TV mungkin memberi izin terbatas.
 - Nama tombol media Samsung (KEY_PLAY dsb.), format frame Samsung `ms.remote.control`, dan durasi popup izin tidak terverifikasi dari kode primer.

@@ -1,12 +1,17 @@
 # Kompatibilitas TV (jujur): apa yang terbukti, apa yang percobaan
 
 Tidak ada jaminan bahwa semua TV di Indonesia bekerja. Tabel ini memisahkan **teruji di TV nyata**, **percobaan** (ditulis dari riset, hanya diuji
-terhadap server tiruan), dan **belum ada**. Satu-satunya perangkat nyata yang pernah diuji: TV HKC/Polytron "2K PA Smart TV" (Android TV 14, layanan
-Remote 7.00) dengan HP Xiaomi.
+terhadap server tiruan), dan **belum ada**.
+
+**Baru satu TV yang pernah diuji: TV HKC/Polytron "2K PA Smart TV" (Android TV 14, layanan Remote 7.00), dengan HP Xiaomi (dua tipe berbeda), dan itu pun
+masih putus-putus.** Dari log nyata, sambungan Wi-Fi ke TV itu berkali-kali berhenti: TV berhenti mengirim ping lalu sambungan ditutup (`IDLE_TIMEOUT`),
+dan pada satu HP ada periode puluhan menit dengan HP tidak mendapat jawaban dari TV (`EHOSTUNREACH`). Penyebab belum terbukti (dugaan: hemat daya Wi-Fi TV
+atau pembatasan jaringan); keepalive, sambung ulang cepat, dan deteksi diam 10 detik hanya mengurangi dampaknya, belum memastikan stabil. "Teruji" di tabel
+di bawah berarti pernah berfungsi di TV itu, bukan stabil atau terjamin.
 
 | Platform / merek (perkiraan, per model bisa berbeda) | Saluran Wi-Fi | Bluetooth | IR | Status |
 |---|---|---|---|---|
-| Android TV / Google TV (Polytron, Coocaa Google TV, Xiaomi, TCL, Sharp, Changhong, Aqua, Skyworth, Sony Bravia, Philips Android) | Remote v2 (TLS 6466/6467) | HID klasik / LE (percobaan) | wizard | **Wi-Fi teruji di 1 TV (HKC/Polytron)**: pairing, tombol, volume, peluncuran aplikasi sebagian, kisi PIN. Merek lain: belum teruji |
+| Android TV / Google TV (Polytron, Coocaa Google TV, Xiaomi, TCL, Sharp, Changhong, Aqua, Skyworth, Sony Bravia, Philips Android) | Remote v2 (TLS 6466/6467) | HID klasik / LE (percobaan) | wizard | **Hanya 1 TV (HKC/Polytron) pernah diuji, dan masih putus-putus**: pairing, tombol, volume, peluncuran aplikasi sebagian, kisi PIN pernah berfungsi. Merek lain: belum teruji sama sekali |
 | Samsung Tizen (2016+) | WebSocket 8002/8001 | HID/LE (percobaan) | wizard | **Percobaan**, belum teruji di TV Samsung (ADR 0018) |
 | LG webOS | SSAP 3001/3000 + soket penunjuk | HID/LE (percobaan) | wizard | **Percobaan**, belum teruji di TV LG; manifest tanpa tanda tangan LG |
 | Sony Bravia non-Android, Panasonic Viera, Philips non-Android, Sharp non-Android | belum ada | HID/LE (percobaan) | wizard | Hanya IR dan Bluetooth |

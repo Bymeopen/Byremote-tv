@@ -19,3 +19,7 @@ Format mengikuti Keep a Changelog; versi mengikuti SemVer.
 ## Percobaan: Samsung dan LG lewat Wi-Fi
 
 - Modul `driver-vendor` (ADR 0018): klien WebSocket RFC 6455, driver Samsung Tizen dan LG webOS, saluran `VENDOR_LAN`, layar pemasangan, pin sidik jari sertifikat. Belum teruji di TV nyata.
+
+## Catatan pengujian
+
+- Baru satu TV nyata yang pernah diuji (HKC/Polytron Android TV 14), dan sambungan Wi-Fi-nya masih putus-putus; lihat `docs/kompatibilitas-tv.md`. Fitur Samsung, LG, dan Bluetooth LE belum diuji di perangkat nyata.
