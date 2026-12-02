@@ -184,7 +184,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application), Re
         val volume = remote?.volume?.let { VolumeLevel(it.level, it.max, it.muted) }
         val statuses = controller.statuses()
         return RemoteUiState.from(statuses, controller.activeChannel(Cap.NAV), volume, remote?.currentApp?.takeIf { it.isNotEmpty() }, connecting = container.sessions.connecting.value,
-            reconnectAttempt = container.sessions.reconnectInfo.value?.attempt ?: 0, retryAtElapsedMs = container.sessions.reconnectInfo.value?.nextAtMs)
+            reconnectAttempt = container.sessions.reconnectInfo.value?.attempt ?: 0, retryAtElapsedMs = container.sessions.reconnectInfo.value?.nextAtMs, phoneOnWifi = wifiConnected())
     }
 
     private suspend fun restoreLastTv() {

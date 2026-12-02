@@ -23,6 +23,7 @@
     <string name="chip_bluetooth">Bluetooth</string>
     <string name="chip_ir">IR</string>
     <string name="chip_disconnected">Terputus</string>
+    <string name="banner_no_wifi">HP tidak terhubung ke Wi-Fi. Sambungkan ke Wi-Fi yang sama dengan TV</string>
     <string name="banner_retrying">Belum terhubung ke TV (percobaan %1$d). Mencoba lagi %2$d dtk</string>
     <string name="banner_disconnected">Tidak terhubung ke TV. TV mungkin mati atau tidur</string>
     <string name="banner_reconnect">Sambungkan</string>

@@ -224,6 +224,12 @@ class RemoteScreenTest {
         rule.onNodeWithContentDescription(str(R.string.cd_digit, "5")).assertExists()
     }
 
+    @Test fun theBannerBlamesTheWifiWhenThePhoneIsNotOnWifi() {
+        val off = States.ui(States.v2(h = id.byremote.tv.controller.Health.FAILED), States.hid(), States.ir(), volume = null, app = null).let { it.copy(banner = id.byremote.tv.controller.ui.ConnectionBanner(irAlternative = false, phoneOffWifi = true)) }
+        show(off)
+        rule.onNodeWithText(str(R.string.banner_no_wifi)).assertExists()
+    }
+
     // UXR-105 (kriteria disesuaikan dengan hasil ukur): cincin 300-320 dp, tombol remote punya area sentuh >= 48 dp walau gambarnya 44 dp.
     @Test fun remoteGeometryKeepsTheRingWithin320dpAndKeysAtLeast48dpTall() {
         show(allUp)

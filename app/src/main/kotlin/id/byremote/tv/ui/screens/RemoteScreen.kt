@@ -133,7 +133,7 @@ fun RemoteScreen(
                     val nowMs by androidx.compose.runtime.produceState(android.os.SystemClock.elapsedRealtime(), retryAt) {
                         while (retryAt != null) { value = android.os.SystemClock.elapsedRealtime(); kotlinx.coroutines.delay(1_000) }
                     }
-                    val bannerText = if (banner.attempt >= 2 && retryAt != null) stringResource(R.string.banner_retrying, banner.attempt, ((retryAt - nowMs).coerceAtLeast(0) + 999) / 1000) else stringResource(R.string.banner_disconnected)
+                    val bannerText = if (banner.phoneOffWifi) stringResource(R.string.banner_no_wifi) else if (banner.attempt >= 2 && retryAt != null) stringResource(R.string.banner_retrying, banner.attempt, ((retryAt - nowMs).coerceAtLeast(0) + 999) / 1000) else stringResource(R.string.banner_disconnected)
                     val message: @Composable (Modifier) -> Unit = { m -> Text(bannerText, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.error, maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, modifier = m) }
                     val actionsRow: @Composable () -> Unit = {
                         SecondaryAction(stringResource(R.string.banner_reconnect), actions::reconnect)

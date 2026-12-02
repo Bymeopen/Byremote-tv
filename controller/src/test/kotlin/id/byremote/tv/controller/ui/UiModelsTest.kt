@@ -270,6 +270,11 @@ class RemoteUiStateTest {
         val up = RemoteUiState.from(listOf(v2()), ChannelType.REMOTE_V2, null, null, reconnectAttempt = 4, retryAtElapsedMs = 9_000L)
         assertNull(up.banner)
     }
+    @Test fun bannerSaysSoWhenThePhoneItselfIsNotOnWifi() {
+        val s = RemoteUiState.from(listOf(v2(Health.FAILED)), null, null, null, phoneOnWifi = false)
+        assertEquals(true, s.banner?.phoneOffWifi)
+        assertEquals(false, RemoteUiState.from(listOf(v2(Health.FAILED)), null, null, null).banner?.phoneOffWifi)
+    }
     @Test fun disconnectedShowsBannerWithIrAlternativeWhenAvailable() {
         val s = RemoteUiState.from(listOf(v2(Health.FAILED), ir(Health.FAILED)), null, null, null)
         assertEquals(ChipKind.DISCONNECTED, s.chip); assertEquals(ConnectionBanner(irAlternative = true), s.banner)
