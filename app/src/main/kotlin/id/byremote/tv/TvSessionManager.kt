@@ -75,6 +75,7 @@ class TvSessionManager(private val c: AppContainer) {
         hidDriver = hid
         mutableAtv.value = atv
         val vendorDriver = vendor?.let { VendorTvDriver(if (it.brand == "lg") LgLink.BUTTONS.keys + RemoteKey.POWER else SamsungLink.KEYS.keys) }
+        vendorDriverRef = vendorDriver
         mutableController.value = RemoteController(listOfNotNull(if (vendorDriver == null) atv else null, vendorDriver, hid, ir), c.log, { flags }, clock = SystemClock::elapsedRealtime)
         if (hidAddress == null) c.hidManager.disconnect()
         if (hidAddress != null) {
@@ -86,16 +87,17 @@ class TvSessionManager(private val c: AppContainer) {
             val r = Reconnector(now = SystemClock::elapsedRealtime, log = c.log, maxWaitMs = { if (c.uiVisible) UI_MAX_WAIT_MS else Long.MAX_VALUE },
                 onWait = { n, ms -> mutableReconnect.value = ReconnectInfo(n, SystemClock.elapsedRealtime() + ms) })
             reconnector = r
-            loop = c.scope.launch { var secret = vendor.secret; var pin = vendor.pin; r.run { attemptVendor(tv, vendorDriver, vendor.copy(secret = secret, pin = pin)) { s2, p2 -> if (s2 != null) secret = s2; if (p2 != null) pin = p2 } } }
+            loop = c.scope.launch { try { var secret = vendor.secret; var pin = vendor.pin; r.run { attemptVendor(tv, vendorDriver, vendor.copy(secret = secret, pin = pin)) { s2, p2 -> if (s2 != null) secret = s2; if (p2 != null) pin = p2 } } } finally { mutableReconnect.value = null } }
         } else if (tv.certFingerprint != null) {
             val r = Reconnector(now = SystemClock::elapsedRealtime, log = c.log, maxWaitMs = { if (c.uiVisible) UI_MAX_WAIT_MS else Long.MAX_VALUE },
                 onWait = { n, ms -> mutableReconnect.value = ReconnectInfo(n, SystemClock.elapsedRealtime() + ms) })
             reconnector = r
-            loop = c.scope.launch { r.run { attempt(tv, atv) } }
+            loop = c.scope.launch { try { r.run { attempt(tv, atv) } } finally { mutableReconnect.value = null } }
         }
     }
 
     @Volatile private var reconnector: Reconnector? = null
+    @Volatile private var vendorDriverRef: VendorTvDriver? = null
 
     /** Percobaan sambung berikutnya sekarang juga (jeda dipotong). Aman dipanggil kapan saja. */
     fun nudgeReconnect() { reconnector?.nudge() }
@@ -117,12 +119,14 @@ class TvSessionManager(private val c: AppContainer) {
             }
             driver.attach(link)
             c.log.log("vendor_open_start", mapOf("brand" to p.brand, "same_subnet" to c.wifiBinding.sameSubnet(p.host), "returning" to (p.secret != null)) + c.wifiBinding.signal(), LogLevel.INFO)
-            return when (val r = link.open()) {
+            val opened = withTimeoutOrNull(VENDOR_OPEN_DEADLINE_MS) { link.open() } ?: VendorOpen.Failed("batas waktu sambung") // pembatalan menutup soket (blockingCancellable)
+            return when (val r = opened) {
                 is VendorOpen.Ready -> {
                     val s = r.secret?.takeIf { it != p.secret }
                     val pinNew = r.fingerprint?.takeIf { p.pin == null }
                     try { s?.let { c.credentials.saveSecret(tv.id, it) }; pinNew?.let { c.credentials.saveSecret(tv.id, it, "pin") }; onSaved(s, pinNew) }
                     catch (e: java.security.GeneralSecurityException) { c.log.log("keystore_failed", mapOf("type" to e::class.simpleName)) }
+                    catch (e: java.io.IOException) { c.log.log("secret_save_failed", mapOf("type" to e::class.simpleName), LogLevel.WARN) }
                     driver.markReady(); mutableReconnect.value = null
                     c.log.log("vendor_ready", mapOf("brand" to p.brand), LogLevel.INFO)
                     Attempt.Connected { link.awaitClose(); driver.markDown(); CloseCause.PEER_CLOSED }
@@ -130,6 +134,13 @@ class TvSessionManager(private val c: AppContainer) {
                 VendorOpen.Rejected -> { driver.markDown(); c.log.log("vendor_rejected", mapOf("brand" to p.brand), LogLevel.WARN); Attempt.Failed(CloseCause.LOCAL_CLOSE) } // terminal: tidak memunculkan popup berulang
                 is VendorOpen.Failed -> { driver.markDown(); c.log.log("vendor_open_failed", mapOf("brand" to p.brand), LogLevel.WARN); Attempt.Failed(CloseCause.IO_ERROR) }
             }
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            // Kontrak sama dengan attempt() Android TV: galat tak terduga tidak boleh mematikan loop sambung ulang.
+            c.log.log("vendor_attempt_error", mapOf("type" to e::class.simpleName), LogLevel.WARN)
+            driver.markDown()
+            return Attempt.Failed(CloseCause.IO_ERROR)
         } finally { mutableConnecting.value = false }
     }
 
@@ -144,6 +155,7 @@ class TvSessionManager(private val c: AppContainer) {
         activeTvId?.let { c.log.log("tv_deactivate", mapOf("tv" to it)) }
         loop?.cancel(); loop = null
         hidDriver?.close(); hidDriver = null
+        vendorDriverRef?.detach(); vendorDriverRef = null // menutup soket TV merek lain (jangan jadi sambungan zombie)
         // Tanpa ini link Bluetooth dan reconnect otomatis tetap hidup untuk TV yang sudah dilepas (perintah bisa nyasar ke TV lama).
         if (releaseHid) c.hidManager.disconnect()
         currentSession?.close()
@@ -217,9 +229,11 @@ class TvSessionManager(private val c: AppContainer) {
         }
     }
 
-    private companion object {
+    companion object {
         const val DISCOVERY_WAIT_MS = 5_000L
         /** Selama layar remote terlihat, jeda sambung ulang tidak lebih dari ini (bawaan sampai 30 dtk membuat pemulihan terasa lama). */
         const val UI_MAX_WAIT_MS = 4_000L
+        /** Batas total membuka sambungan merek lain (termasuk menunggu izin di TV); melewatinya menutup soket dan dihitung gagal biasa. */
+        const val VENDOR_OPEN_DEADLINE_MS = 75_000L
     }
 }

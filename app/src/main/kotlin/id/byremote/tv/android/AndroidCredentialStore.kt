@@ -79,7 +79,7 @@ class AndroidCredentialStore(private val context: Context) : CredentialStore {
             String(cipher.doFinal(bytes, IV_BYTES, bytes.size - IV_BYTES), Charsets.UTF_8)
         } catch (e: javax.crypto.AEADBadTagException) { f.delete(); null
         } catch (e: IllegalArgumentException) { f.delete(); null
-        } catch (e: java.io.IOException) { f.delete(); null }
+        } catch (e: java.io.IOException) { null } // galat IO sementara: berkas dibiarkan (jangan hapus rahasia dan pin yang sehat)
     }
 
     private fun alias(tvId: Long) = "$ALIAS_PREFIX$tvId"

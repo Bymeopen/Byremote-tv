@@ -184,7 +184,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application), Re
         val volume = remote?.volume?.let { VolumeLevel(it.level, it.max, it.muted) }
         val statuses = controller.statuses()
         return RemoteUiState.from(statuses, controller.activeChannel(Cap.NAV), volume, remote?.currentApp?.takeIf { it.isNotEmpty() }, connecting = container.sessions.connecting.value,
-            reconnectAttempt = container.sessions.reconnectInfo.value?.attempt ?: 0, retryAtElapsedMs = container.sessions.reconnectInfo.value?.nextAtMs, phoneOnWifi = wifiConnected())
+            reconnectAttempt = container.sessions.reconnectInfo.value?.attempt ?: 0, retryAtElapsedMs = container.sessions.reconnectInfo.value?.nextAtMs, phoneOnWifi = container.wifiBinding.hasWifi())
     }
 
     private suspend fun restoreLastTv() {
@@ -225,7 +225,9 @@ class AppViewModel(application: Application) : AndroidViewModel(application), Re
         if (changed.isNotEmpty()) container.log.log("settings_changed", mapOf("names" to changed.joinToString(",")))
         if ("btCompat" in changed || "btSubclass" in changed || "btTransport" in changed) { container.hidAdapter.compat = s.btCompat; container.hidAdapter.subclass = s.btSubclass
             // Daftar ulang hanya bila Bluetooth HID sedang dipakai; jangan menyalakan HID (atau memutus TV) bila pengguna tidak memakainya.
-            if (container.hidManager.state.value != HidState.Idle) { container.hidManager.stop(); container.hidSwitch.useBle = s.btTransport == "BLE"; container.hidManager.start(); container.hidManager.onBluetoothStateChanged(container.hidAdapter.isBluetoothEnabled()) } } // daftar ulang dengan konfigurasi baru
+            container.hidSwitch.useBle = s.btTransport == "BLE" // juga saat manager Idle: berlaku pada bind berikutnya (Switchable mengunci pilihan saat bind)
+            if ("btTransport" in changed && s.btTransport == "BLE") missingBluetoothPermission()?.let { mutableEvents.tryEmit(UiEvent.RequestPermission(it)) }
+            if (container.hidManager.state.value != HidState.Idle) { container.hidManager.stop(); container.hidManager.start(); container.hidManager.onBluetoothStateChanged(container.hidAdapter.isBluetoothEnabled()) } } // daftar ulang dengan konfigurasi baru
         container.log.minLevel = if (s.verboseLog) LogLevel.DEBUG else LogLevel.INFO
         mutableSettings.value = s; store.save(s)
         if (s.defaultNav != mutableNav.value) mutableNav.value = s.defaultNav
@@ -259,14 +261,15 @@ class AppViewModel(application: Application) : AndroidViewModel(application), Re
             val bind: (java.net.Socket) -> Unit = { s -> id.byremote.tv.driver.atv.TlsConnector.socketBinder?.invoke(s) }
             val link = if (brand == "lg") id.byremote.tv.driver.vendor.LgLink(host, null, prepareSocket = bind) else id.byremote.tv.driver.vendor.SamsungLink(host, null, prepareSocket = bind)
             try {
-                when (val r = link.open()) {
+                val opened = withTimeoutOrNull(id.byremote.tv.TvSessionManager.VENDOR_OPEN_DEADLINE_MS) { link.open() } ?: id.byremote.tv.driver.vendor.VendorOpen.Failed("batas waktu sambung")
+                when (val r = opened) {
                     is id.byremote.tv.driver.vendor.VendorOpen.Ready -> {
                         val label = ctx.getString(if (brand == "lg") R.string.vendor_name_lg else R.string.vendor_name_samsung)
                         val db = container.database
                         val tvId = db.tvs().insert(TvEntity(roomId = defaultRoomId(), name = label, brand = label, os = if (brand == "lg") "webOS" else "Tizen", lastIp = host, macWifi = null, macLan = null, mdnsId = null, certFingerprint = null))
                         db.channels().upsert(ChannelEntity(tvId, ChannelType.VENDOR_LAN.name, 0, true, null, 0, "brand=$brand;host=$host"))
-                        r.fingerprint?.let { try { container.credentials.saveSecret(tvId, it, "pin") } catch (e: java.security.GeneralSecurityException) { container.log.log("keystore_failed", mapOf("type" to e::class.simpleName)) } }
-                        r.secret?.let { try { container.credentials.saveSecret(tvId, it) } catch (e: java.security.GeneralSecurityException) { container.log.log("keystore_failed", mapOf("type" to e::class.simpleName)) } }
+                        r.fingerprint?.let { try { container.credentials.saveSecret(tvId, it, "pin") } catch (e: java.security.GeneralSecurityException) { container.log.log("keystore_failed", mapOf("type" to e::class.simpleName)) } catch (e: java.io.IOException) { container.log.log("secret_save_failed", mapOf("type" to e::class.simpleName), LogLevel.WARN) } }
+                        r.secret?.let { try { container.credentials.saveSecret(tvId, it) } catch (e: java.security.GeneralSecurityException) { container.log.log("keystore_failed", mapOf("type" to e::class.simpleName)) } catch (e: java.io.IOException) { container.log.log("secret_save_failed", mapOf("type" to e::class.simpleName), LogLevel.WARN) } }
                         container.log.log("vendor_pair_done", mapOf("brand" to brand, "returning" to (r.secret != null)))
                         pendingTvId = tvId
                         mutableVendorPair.value = id.byremote.tv.controller.ui.VendorPairUi()
@@ -275,7 +278,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application), Re
                     id.byremote.tv.driver.vendor.VendorOpen.Rejected -> mutableVendorPair.value = id.byremote.tv.controller.ui.VendorPairUi(error = id.byremote.tv.controller.ui.VendorPairError.REJECTED)
                     is id.byremote.tv.driver.vendor.VendorOpen.Failed -> { container.log.log("vendor_pair_failed", mapOf("brand" to brand), LogLevel.WARN); mutableVendorPair.value = id.byremote.tv.controller.ui.VendorPairUi(error = id.byremote.tv.controller.ui.VendorPairError.FAILED) }
                 }
-            } finally { link.close() }
+            } finally { withContext(NonCancellable + Dispatchers.IO) { link.close() } } // close menulis ke soket: jangan di thread utama
         }
     }
 
@@ -294,7 +297,9 @@ class AppViewModel(application: Application) : AndroidViewModel(application), Re
         scanJob = viewModelScope.launch {
             val bind: (java.net.Socket) -> Unit = { s -> id.byremote.tv.driver.atv.TlsConnector.socketBinder?.invoke(s) }
             val scanner = id.byremote.tv.driver.vendor.LanScanner(id.byremote.tv.driver.vendor.LanScanner.tcpProbe(prepare = bind), id.byremote.tv.driver.vendor.LanScanner.httpGet(prepare = bind))
-            val found = scanner.scan(hosts) { d, t -> mutableScan.value = id.byremote.tv.controller.ui.ScanUi(running = true, progress = d, total = t) }
+            val found = try { withTimeoutOrNull(SCAN_DEADLINE_MS) { scanner.scan(hosts) { d, t -> mutableScan.value = id.byremote.tv.controller.ui.ScanUi(running = true, progress = d, total = t) } } ?: emptyList() }
+            catch (e: kotlinx.coroutines.CancellationException) { throw e }
+            catch (e: Exception) { container.log.log("lan_scan_error", mapOf("type" to e::class.simpleName), LogLevel.WARN); emptyList() } // state tidak boleh macet di "mencari"
             container.log.log("lan_scan_done", mapOf("hosts" to hosts.size, "found" to found.size, "android" to found.count { it.platform == id.byremote.tv.driver.vendor.TvPlatform.ANDROID_TV },
                 "samsung" to found.count { it.platform == id.byremote.tv.driver.vendor.TvPlatform.SAMSUNG_TIZEN }, "lg" to found.count { it.platform == id.byremote.tv.driver.vendor.TvPlatform.LG_WEBOS }, "other" to found.count { !it.supported }))
             mutableScan.value = id.byremote.tv.controller.ui.ScanUi(done = true, results = found.map { id.byremote.tv.controller.ui.ScanResult(it.host, it.platform.name, it.certain, it.supported) })
@@ -312,8 +317,13 @@ class AppViewModel(application: Application) : AndroidViewModel(application), Re
         val vendor = channels.firstOrNull { it.type == ChannelType.VENDOR_LAN.name }?.config?.let { cfg ->
             val parts = cfg.split(';').mapNotNull { it.split('=', limit = 2).takeIf { p -> p.size == 2 }?.let { p -> p[0] to p[1] } }.toMap()
             val brand = parts["brand"]; val host = parts["host"]
-            if (brand != null && host != null) id.byremote.tv.TvSessionManager.VendorParams(brand, host, container.credentials.loadSecret(tv.id), container.credentials.loadSecret(tv.id, "pin")) else null
+            if (brand != null && host != null) {
+                val (secret, pin) = try { container.credentials.loadSecret(tv.id) to container.credentials.loadSecret(tv.id, "pin") }
+                    catch (e: java.security.GeneralSecurityException) { container.log.log("keystore_failed", mapOf("type" to e::class.simpleName)); null to null }
+                id.byremote.tv.TvSessionManager.VendorParams(brand, host, secret, pin)
+            } else null
         }
+        while (typeQueue.tryReceive().isSuccess) { /* ketikan tertunda dari TV sebelumnya dibuang */ }
         container.sessions.activate(tv, ir, hid, vendor)
         container.database.tvs().touch(tv.id, System.currentTimeMillis())
         observeTvEvents()
@@ -481,6 +491,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application), Re
 
     /** Dipanggil MainActivity.onStart: layanan latar bisa menonaktifkan sesi saat UI tidak terlihat; aktifkan lagi bila ada TV dikenal. */
     fun onAppStarted() {
+        if (btWaitingPermission && screen == Screen.BluetoothGuide) startBluetoothPairing()
         container.sessions.nudgeReconnect() // aplikasi dibuka lagi: jangan menunggu sisa jeda sambung ulang
         if (!SessionRecovery.shouldReactivate(container.sessions.activeTvId, hasKnownTv = activeTv != null)) return
         activeTv?.let { tv -> container.log.log("session_reactivated"); viewModelScope.launch { activate(tv) } }
@@ -511,12 +522,14 @@ class AppViewModel(application: Application) : AndroidViewModel(application), Re
     }
 
     /** Antrean ketikan: satu per satu sesuai urutan ketuk (papan ketik aplikasi mengirim tiap ketukan; tanpa antrean urutan huruf bisa tertukar). */
-    private val typeQueue = kotlinx.coroutines.channels.Channel<String>(TYPE_QUEUE_DEPTH, BufferOverflow.DROP_OLDEST)
+    private val typeQueue = kotlinx.coroutines.channels.Channel<Pair<String, Long>>(TYPE_QUEUE_DEPTH, BufferOverflow.DROP_OLDEST)
     private var lastTypeFailureAt = 0L
     init {
         viewModelScope.launch {
-            for (chunk in typeQueue) {
-                val d = container.sessions.send(Command(Cap.TEXT, "keys", chunk))
+            for ((chunk, at) in typeQueue) {
+                if (android.os.SystemClock.elapsedRealtime() - at > TYPE_STALE_MS) { container.log.log("type_stale", level = LogLevel.INFO); continue } // jangan mengetik terlambat ke layar/TV yang sudah berganti
+                // "\b" = Backspace dari papan ketik aplikasi: lewat antrean yang sama supaya urutan terhadap huruf terjaga.
+                val d = if (chunk == BACKSPACE_TOKEN) container.sessions.press(RemoteKey.BACKSPACE) else container.sessions.send(Command(Cap.TEXT, "keys", chunk))
                 if (d == null || d.result is CommandResult.Failed || d.result is CommandResult.Timeout) {
                     val now = android.os.SystemClock.elapsedRealtime()
                     if (now - lastTypeFailureAt > TYPE_FAILURE_MSG_GAP_MS) { lastTypeFailureAt = now; message(R.string.msg_send_failed) } // satu pesan, bukan satu per huruf
@@ -527,7 +540,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application), Re
 
     override fun typeKeys(text: String) {
         container.log.log("ui_text_keys", mapOf("chars" to text.length), LogLevel.DEBUG) // isi tidak dicatat
-        typeQueue.trySend(text)
+        typeQueue.trySend(text to android.os.SystemClock.elapsedRealtime())
     }
 
     override fun launchApp(link: String) {
@@ -589,9 +602,11 @@ class AppViewModel(application: Application) : AndroidViewModel(application), Re
             mutableEvents.tryEmit(UiEvent.RequestPermission(Manifest.permission.RECORD_AUDIO)); message(R.string.msg_mic_permission); return
         }
         if (micLatched) { micStop(); return } // ketukan kedua mengakhiri rekaman yang dikunci
+        val previous = recordJob // sesi lama masih menutup (ekor hening): tunggu agar tidak "Busy"
         micStop()
         micPressedAt = android.os.SystemClock.elapsedRealtime()
         recordJob = viewModelScope.launch {
+            previous?.join()
             val session = container.sessions.session
             val v2 = session?.takeIf { s -> s.link.value == LinkState.Ready && container.sessions.controller.value?.statuses()?.any { it.type == ChannelType.REMOTE_V2 && it.connected } == true }
             if (v2 != null) streamToTv(v2) else startSpeechToText()
@@ -692,7 +707,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application), Re
                     val text = results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull()
                     ev("results", mapOf("count" to (results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.size ?: 0), "chars" to (text?.length ?: 0), "rms_max_db" to rmsMax))
                     if (gen == sttGen && text != null) { message(R.string.msg_voice_heard, text); sendText(text) }
-                    destroyRecognizer()
+                    destroyRecognizer(r)
                 }
                 override fun onError(error: Int) {
                     if (gen == sttGen) message(when (error) {
@@ -701,7 +716,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application), Re
                         else -> R.string.msg_voice_stt_unavailable
                     })
                     container.log.log("voice_stt_error", mapOf("stt_error" to error, "since_ms" to (android.os.SystemClock.elapsedRealtime() - t0), "rms_max_db" to rmsMax), LogLevel.INFO)
-                    destroyRecognizer()
+                    destroyRecognizer(r)
                 }
                 override fun onReadyForSpeech(params: android.os.Bundle?) { ev("ready"); message(R.string.msg_voice_listening) }
                 override fun onBeginningOfSpeech() { ev("speech_begin") }
@@ -715,8 +730,9 @@ class AppViewModel(application: Application) : AndroidViewModel(application), Re
         }
     }
 
-    private fun destroyRecognizer() {
+    private fun destroyRecognizer(only: SpeechRecognizer? = null) {
         val r = recognizer ?: return
+        if (only != null && r !== only) return // callback basi dari recognizer lama tidak boleh menghancurkan yang baru
         recognizer = null
         if (Looper.myLooper() == Looper.getMainLooper()) r.destroy() else Handler(Looper.getMainLooper()).post { r.destroy() }
     }
@@ -738,7 +754,8 @@ class AppViewModel(application: Application) : AndroidViewModel(application), Re
      * Pengenalan di HP: lepas = berhenti mendengarkan; hasil tetap ditunggu (recognizer tidak dihancurkan di sini).
      */
     override fun micUp() {
-        if (recognizer != null || sttPending) { recognizer?.stopListening(); return }
+        if (sttPending && recognizer == null) { sttGen++; sttPending = false; return } // dilepas sebelum recognizer dibuat: batalkan pembuatannya
+        if (recognizer != null) { recognizer?.stopListening(); return }
         val early = android.os.SystemClock.elapsedRealtime() - micPressedAt < MIC_LATCH_MS
         if (early && !micLatched && voice == null && recordJob?.isActive == true) {
             micLatched = true
@@ -1025,6 +1042,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application), Re
     }
 
     private var btPairingJob: Job? = null
+    private var btWaitingPermission = false
 
     /**
      * Dipanggil saat panduan Bluetooth terbuka: HP didaftarkan sebagai keyboard/remote HID SEKARANG (bukan baru setelah
@@ -1032,9 +1050,11 @@ class AppViewModel(application: Application) : AndroidViewModel(application), Re
      * jadi pengguna tidak perlu mengetik MAC. Masalah (profil tidak ada, bentrok, izin) dipetakan ke [HidProblem].
      */
     fun startBluetoothPairing() {
+        if (btWaitingPermission && missingBluetoothPermission() == null) { btPairingJob?.cancel(); btPairingJob = null; btWaitingPermission = false } // izin diberikan lewat Pengaturan sistem
         if (btPairingJob?.isActive == true) return
         if (missingBluetoothPermission() != null) {
             btPairingJob = Job() // penanda: lanjutkan otomatis setelah izin diberikan
+            btWaitingPermission = true
             mutableHidProblem.value = HidProblem.PERMISSION_MISSING
             return
         }
@@ -1310,7 +1330,8 @@ class AppViewModel(application: Application) : AndroidViewModel(application), Re
 
     /** Latensi didekati dengan waktu sambung TCP ke port kontrol (20 percobaan); bukan ping protokol [Opini]. */
     fun testConnection() = viewModelScope.launch {
-        val tv = activeTv
+        if (mutableTestRunning.value) return@launch
+        val tv = activeTv?.let { container.database.tvs().get(it.id) ?: it } // IP bisa diperbarui sesi tanpa memperbarui activeTv
         val host = tv?.lastIp
         if (host == null) { mutableLatency.value = ctx.getString(R.string.health_latency_none); return@launch }
         mutableTestRunning.value = true
@@ -1441,6 +1462,9 @@ class AppViewModel(application: Application) : AndroidViewModel(application), Re
         const val UI_POLL_MS = 500L
         const val CLIPBOARD_MAX_CHARS = 200_000
         const val HOLD_START_MS = 400L
+        const val SCAN_DEADLINE_MS = 60_000L
+        const val TYPE_STALE_MS = 5_000L
+        const val BACKSPACE_TOKEN = "\b"
         const val TYPE_QUEUE_DEPTH = 64
         const val TYPE_FAILURE_MSG_GAP_MS = 3_000L
         const val BT_WAIT_TV_MS = 120_000L

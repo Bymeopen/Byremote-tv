@@ -80,13 +80,15 @@ class MiniWebSocket private constructor(private val socket: Socket, private val 
         synchronized(writeLock) { output.write(header.toByteArray()); output.write(masked); output.flush() }
     }
 
+    /** Menutup soket langsung (tanpa menulis frame CLOSE): peer yang berhenti membaca tidak boleh menahan penutupan lewat kunci tulis. */
     override fun close() {
-        if (!closed) { closed = true; try { sendFrame(OP_CLOSE, ByteArray(0)) } catch (_: IOException) { /* soket sudah rusak atau tertutup; tidak ada yang bisa dipulihkan */ } }
+        closed = true
         try { socket.close() } catch (_: IOException) { /* soket sudah rusak atau tertutup; tidak ada yang bisa dipulihkan */ }
     }
 
     companion object {
         const val MAX_MESSAGE_BYTES = 1L shl 20
+        private const val MAX_HEADERS = 64
         private const val OP_CONTINUATION = 0x0
         private const val OP_TEXT = 0x1
         private const val OP_BINARY = 0x2
@@ -120,7 +122,12 @@ class MiniWebSocket private constructor(private val socket: Socket, private val 
                 val status = readLine(ins)
                 if (!status.startsWith("HTTP/1.1 101")) throw IOException("Handshake WebSocket ditolak: ${status.take(60)}")
                 var accept: String? = null
-                while (true) { val l = readLine(ins); if (l.isEmpty()) break; if (l.startsWith("Sec-WebSocket-Accept:", ignoreCase = true)) accept = l.substringAfter(':').trim() }
+                var headers = 0
+                while (true) {
+                    val l = readLine(ins); if (l.isEmpty()) break
+                    if (++headers > MAX_HEADERS) throw IOException("Terlalu banyak header handshake")
+                    if (l.startsWith("Sec-WebSocket-Accept:", ignoreCase = true)) accept = l.substringAfter(':').trim()
+                }
                 val expected = Base64.getEncoder().encodeToString(MessageDigest.getInstance("SHA-1").digest((key + GUID).toByteArray(Charsets.US_ASCII)))
                 if (accept != expected) throw IOException("Sec-WebSocket-Accept tidak cocok")
                 socket.soTimeout = readTimeoutMs

@@ -53,8 +53,13 @@ class WifiBinding(context: Context, private val log: DiagLog) {
             log.log("net_bind", mapOf("result" to "ok"), LogLevel.DEBUG)
         } catch (e: java.io.IOException) {
             log.log("net_bind", mapOf("result" to "failed", "type" to e::class.simpleName), LogLevel.WARN)
+        } catch (e: RuntimeException) {
+            log.log("net_bind", mapOf("result" to "failed", "type" to e::class.simpleName), LogLevel.WARN) // SecurityException/IllegalStateException: pakai jaringan bawaan
         }
     }
+
+    /** Ada jaringan Wi-Fi di HP (apa pun status validasinya)? Sumber tunggal dengan pengikatan soket. */
+    fun hasWifi(): Boolean = wifi() != null
 
     /** Kekuatan dan kecepatan tautan Wi-Fi saat ini (tanpa SSID/BSSID): untuk mencocokkan putus dengan sinyal. Kosong bila tidak tersedia (API < 29). */
     fun signal(): Map<String, Any?> {

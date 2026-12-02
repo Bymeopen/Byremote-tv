@@ -56,7 +56,12 @@ class BleHidPlatform(
     private val reportChars = ConcurrentHashMap<Int, BluetoothGattCharacteristic>()
     private val subscribed = ConcurrentHashMap.newKeySet<String>() // "alamat/idLaporan"
     private val connectedDevices = ConcurrentHashMap<String, BluetoothDevice>()
-    private val pendingServices = ArrayDeque<BluetoothGattService>()
+    private val pendingServices = java.util.concurrent.ConcurrentLinkedQueue<BluetoothGattService>()
+    /** Identitas server yang sedang hidup: callback dari server lama (sudah ditutup) diabaikan. */
+    @Volatile private var token: Any? = null
+    @Volatile private var pendingDevice: BluetoothDevice? = null
+    private val reportedConnected = ConcurrentHashMap.newKeySet<String>()
+    private val notifyGate = java.util.concurrent.Semaphore(1)
 
     override fun bindProfile(generation: Long) {
         gen = generation
@@ -67,21 +72,25 @@ class BleHidPlatform(
     }
 
     override fun register(generation: Long, descriptor: ByteArray) {
+        unregister() // daftar ulang tanpa unregister membocorkan GattServer lama dan membuat callback basi hidup
         gen = generation
         reportMap = descriptor
-        val srv = guarded("openGattServer") { btManager?.openGattServer(context, callback) }
-        if (srv == null) { log.log("ble_open_failed", level = LogLevel.WARN); return }
+        val tok = Any()
+        token = tok
+        val srv = guarded("openGattServer") { btManager?.openGattServer(context, makeCallback(tok)) }
+        if (srv == null) { log.log("ble_open_failed", level = LogLevel.WARN); manager.onAppStatusChanged(generation, false); return }
         server = srv
         pendingServices.clear()
         pendingServices += hidService(); pendingServices += batteryService(); pendingServices += deviceInfoService()
-        addNextService()
+        addNextService(tok)
     }
 
-    private fun addNextService() {
-        val s = pendingServices.removeFirstOrNull()
-        if (s == null) { startAdvertising(); return }
+    private fun addNextService(tok: Any) {
+        if (token !== tok) return
+        val s = pendingServices.poll()
+        if (s == null) { startAdvertising(restart = false); return }
         val queued = guarded("addService") { server?.addService(s) } ?: false
-        if (!queued) { log.log("ble_add_service_refused", mapOf("service" to shortUuid(s.uuid)), LogLevel.WARN) }
+        if (!queued) { log.log("ble_add_service_refused", mapOf("service" to shortUuid(s.uuid)), LogLevel.WARN); manager.onAppStatusChanged(gen, false) }
     }
 
     private fun hidService(): BluetoothGattService {
@@ -115,7 +124,8 @@ class BleHidPlatform(
         return svc
     }
 
-    private fun startAdvertising() {
+    private fun startAdvertising(restart: Boolean) {
+        advertisingRestart = restart
         val ad = advertiser ?: adapter?.bluetoothLeAdvertiser ?: run { log.log("ble_adv_no_advertiser", level = LogLevel.WARN); return }
         advertiser = ad
         val settings = AdvertiseSettings.Builder().setAdvertiseMode(AdvertiseSettings.ADVERTISE_MODE_LOW_LATENCY)
@@ -124,6 +134,8 @@ class BleHidPlatform(
         val scanResponse = AdvertiseData.Builder().setIncludeDeviceName(true).build()
         guarded("startAdvertising") { ad.startAdvertising(settings, data, scanResponse, advCallback) }
     }
+
+    @Volatile private var advertisingRestart = false
 
     private val advCallback = object : AdvertiseCallback() {
         override fun onStartSuccess(settingsInEffect: AdvertiseSettings) {
@@ -134,29 +146,40 @@ class BleHidPlatform(
         override fun onStartFailure(errorCode: Int) {
             advertising = false
             log.log("ble_adv_failed", mapOf("error" to errorCode), LogLevel.WARN) // 1 terlalu besar, 2 terlalu banyak pengiklan, 3 sudah berjalan, 4 internal, 5 fitur tidak didukung
-            if (errorCode != AdvertiseCallback.ADVERTISE_FAILED_ALREADY_STARTED) manager.onAppStatusChanged(gen, false)
+            // Kegagalan memulai ulang iklan setelah putus tidak membatalkan pendaftaran (server GATT masih sehat): cukup dicatat, dicoba lagi pada putus berikutnya.
+            if (!advertisingRestart && errorCode != AdvertiseCallback.ADVERTISE_FAILED_ALREADY_STARTED) manager.onAppStatusChanged(gen, false)
         }
     }
 
-    private val callback = object : BluetoothGattServerCallback() {
+    private fun makeCallback(tok: Any): BluetoothGattServerCallback = object : BluetoothGattServerCallback() {
+        private fun alive() = token === tok
+
         override fun onServiceAdded(status: Int, service: BluetoothGattService) {
+            if (!alive()) return
             log.log("ble_service_added", mapOf("service" to shortUuid(service.uuid), "status" to status), if (status == BluetoothGatt.GATT_SUCCESS) LogLevel.DEBUG else LogLevel.WARN)
-            if (status == BluetoothGatt.GATT_SUCCESS) addNextService() else manager.onAppStatusChanged(gen, false)
+            if (status == BluetoothGatt.GATT_SUCCESS) addNextService(tok) else manager.onAppStatusChanged(gen, false)
         }
 
         override fun onConnectionStateChange(device: BluetoothDevice, status: Int, newState: Int) {
-            log.log("ble_conn", mapOf("state" to newState, "status" to status, "bond" to device.bondState), LogLevel.INFO)
-            when (newState) {
-                BluetoothProfile.STATE_CONNECTED -> { connectedDevices[device.address] = device; manager.onConnectionStateChanged(gen, device.address, LinkEvent.CONNECTED) }
-                BluetoothProfile.STATE_DISCONNECTED -> {
-                    connectedDevices.remove(device.address); subscribed.removeAll { it.startsWith(device.address) }
-                    manager.onConnectionStateChanged(gen, device.address, LinkEvent.DISCONNECTED)
-                    if (registered) startAdvertising() // iklan berhenti saat tersambung; mulai lagi agar TV bisa menyambung ulang
+            if (!alive()) return
+            try {
+                log.log("ble_conn", mapOf("state" to newState, "status" to status, "bond" to device.bondState), LogLevel.INFO)
+                when (newState) {
+                    // CONNECTED dilaporkan ke manager baru setelah TV mengaktifkan notifikasi (CCCD): sebelum itu laporan tidak bisa dikirim dan
+                    // perangkat BLE lain yang sekadar menyambung ke iklan terbuka tidak dianggap TV.
+                    BluetoothProfile.STATE_CONNECTED -> { connectedDevices[device.address] = device; pendingDevice = null }
+                    BluetoothProfile.STATE_DISCONNECTED -> {
+                        connectedDevices.remove(device.address); subscribed.removeAll { it.startsWith(device.address) }
+                        if (pendingDevice?.address == device.address) pendingDevice = null
+                        if (reportedConnected.remove(device.address)) manager.onConnectionStateChanged(gen, device.address, LinkEvent.DISCONNECTED)
+                        if (registered) startAdvertising(restart = true) // iklan berhenti saat tersambung; mulai lagi agar TV bisa menyambung ulang
+                    }
                 }
-            }
+            } catch (e: SecurityException) { log.log("ble_permission_denied", mapOf("op" to "connection_callback")) }
         }
 
         override fun onCharacteristicReadRequest(device: BluetoothDevice, requestId: Int, offset: Int, characteristic: BluetoothGattCharacteristic) {
+            if (!alive()) return
             val full = when (shortUuid(characteristic.uuid)) {
                 "2A4A" -> byteArrayOf(0x11, 0x01, 0x00, 0x02) // bcdHID 1.11, tanpa kode negara, normally connectable
                 "2A4B" -> reportMap
@@ -173,6 +196,7 @@ class BleHidPlatform(
         }
 
         override fun onDescriptorReadRequest(device: BluetoothDevice, requestId: Int, offset: Int, descriptor: BluetoothGattDescriptor) {
+            if (!alive()) return
             val id = reportChars.entries.firstOrNull { it.value === descriptor.characteristic }?.key ?: 0
             val v = when (shortUuid(descriptor.uuid)) {
                 "2908" -> byteArrayOf(id.toByte(), 0x01) // id laporan, tipe Input
@@ -183,11 +207,13 @@ class BleHidPlatform(
         }
 
         override fun onDescriptorWriteRequest(device: BluetoothDevice, requestId: Int, descriptor: BluetoothGattDescriptor, preparedWrite: Boolean, responseNeeded: Boolean, offset: Int, value: ByteArray) {
+            if (!alive()) return
             if (shortUuid(descriptor.uuid) == "2902") {
                 val id = reportChars.entries.firstOrNull { it.value === descriptor.characteristic }?.key ?: 0
                 val on = value.isNotEmpty() && (value[0].toInt() and 0x01) != 0
                 if (on) subscribed.add("${device.address}/$id") else subscribed.remove("${device.address}/$id")
                 log.log("ble_cccd", mapOf("report_id" to id, "enabled" to on), LogLevel.INFO)
+                if (on && reportedConnected.add(device.address)) manager.onConnectionStateChanged(gen, device.address, LinkEvent.CONNECTED)
             }
             if (responseNeeded) guarded("sendResponse") { server?.sendResponse(device, requestId, BluetoothGatt.GATT_SUCCESS, offset, value) }
         }
@@ -198,38 +224,48 @@ class BleHidPlatform(
         }
 
         override fun onMtuChanged(device: BluetoothDevice, mtu: Int) { log.log("ble_mtu", mapOf("mtu" to mtu), LogLevel.DEBUG) }
-        override fun onNotificationSent(device: BluetoothDevice, status: Int) { if (status != BluetoothGatt.GATT_SUCCESS) log.log("ble_notify_status", mapOf("status" to status), LogLevel.WARN) }
+        override fun onNotificationSent(device: BluetoothDevice, status: Int) {
+            notifyGate.release()
+            if (status != BluetoothGatt.GATT_SUCCESS) log.log("ble_notify_status", mapOf("status" to status), LogLevel.WARN)
+        }
     }
 
     override fun unregister() {
+        token = null // callback server lama berhenti berlaku sebelum server ditutup
         registered = false
         guarded("stopAdvertising") { advertiser?.stopAdvertising(advCallback) }
         advertising = false
         guarded("closeGattServer") { server?.close() }
-        server = null; connectedDevices.clear(); subscribed.clear(); pendingServices.clear()
+        server = null; connectedDevices.clear(); subscribed.clear(); pendingServices.clear(); reportedConnected.clear(); pendingDevice = null
+        notifyGate.drainPermits(); notifyGate.release()
         log.log("ble_unregistered", level = LogLevel.DEBUG)
     }
 
     override fun connect(address: String): Boolean {
         val dev = connectedDevices[address] ?: guarded("getRemoteDevice") { adapter?.getRemoteDevice(address) } ?: return false
+        pendingDevice = dev
         return guarded("serverConnect") { server?.connect(dev, false) } ?: false // periferal: TV (central) yang biasanya menyambung; ini hanya menawarkan penyambungan balik
     }
 
     override fun disconnect(address: String): Boolean {
-        val dev = connectedDevices[address] ?: return false
+        val dev = connectedDevices[address] ?: pendingDevice?.takeIf { it.address == address } ?: return false // juga membatalkan sambungan yang masih tertunda
         guarded("cancelConnection") { server?.cancelConnection(dev) }
+        pendingDevice = null
         return true
     }
 
+    @Synchronized
     override fun sendReport(address: String, reportId: Int, data: ByteArray): Boolean {
         val dev = connectedDevices[address] ?: return false
         val c = reportChars[reportId] ?: return false
         if (!subscribed.contains("$address/$reportId")) return false
+        // Satu notifikasi sekali jalan: dokumentasi GATT meminta menunggu onNotificationSent; karakteristik juga dipakai bersama (API < 33 lewat c.value).
+        if (!notifyGate.tryAcquire(NOTIFY_WAIT_MS, java.util.concurrent.TimeUnit.MILLISECONDS)) { log.log("ble_notify_busy", level = LogLevel.WARN); return false }
         val ok = guarded("notify") {
             if (Build.VERSION.SDK_INT >= 33) server?.notifyCharacteristicChanged(dev, c, false, data) == android.bluetooth.BluetoothStatusCodes.SUCCESS
             else { @Suppress("DEPRECATION") c.value = data; @Suppress("DEPRECATION") server?.notifyCharacteristicChanged(dev, c, false) == true }
         } ?: false
-        if (!ok) log.log("ble_notify_failed", mapOf("report_id" to reportId), LogLevel.WARN)
+        if (!ok) { notifyGate.release(); log.log("ble_notify_failed", mapOf("report_id" to reportId), LogLevel.WARN) }
         return ok
     }
 
@@ -244,6 +280,7 @@ class BleHidPlatform(
     }
 
     private companion object {
+        const val NOTIFY_WAIT_MS = 200L
         fun u(short: Int): UUID = UUID.fromString(String.format("%08x-0000-1000-8000-00805f9b34fb", short))
         fun shortUuid(u: UUID): String = String.format("%04X", (u.mostSignificantBits ushr 32).toInt() and 0xFFFF)
     }

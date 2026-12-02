@@ -43,7 +43,7 @@ fun InAppKeyboard(state: RemoteUiState, actions: RemoteActions, haptics: Boolean
                     is KbKey.Char -> KeyButton(k.label, stringResource(R.string.kb_key_char, k.label), null, text.enabled, { actions.typeKeys(k.ch.toString()) }, { text.reason?.let(actions::showReason) }, m, monoCaps = false, haptics = haptics, height = KEY_HEIGHT)
                     KbKey.Space -> KeyButton(stringResource(R.string.kb_space), stringResource(R.string.kb_space), null, text.enabled, { actions.typeKeys(" ") }, { text.reason?.let(actions::showReason) }, m, monoCaps = false, haptics = haptics, height = KEY_HEIGHT)
                     KbKey.Enter -> KeyButton(null, stringResource(R.string.cd_enter), EnterIcon, text.enabled, { actions.typeKeys("\n") }, { text.reason?.let(actions::showReason) }, m, haptics = haptics, height = KEY_HEIGHT)
-                    KbKey.Backspace -> KeyButton(null, stringResource(R.string.cd_backspace), BackspaceIcon, bs.enabled, { actions.press(RemoteKey.BACKSPACE) }, { bs.reason?.let(actions::showReason) }, m, haptics = haptics, height = KEY_HEIGHT)
+                    KbKey.Backspace -> KeyButton(null, stringResource(R.string.cd_backspace), BackspaceIcon, bs.enabled, { actions.typeKeys("\b") }, { bs.reason?.let(actions::showReason) }, m, haptics = haptics, height = KEY_HEIGHT)
                     is KbKey.Layer -> KeyButton(stringResource(if (k.to == KbLayer.SYMBOLS) R.string.kb_layer_symbols else R.string.kb_layer_letters), stringResource(if (k.to == KbLayer.SYMBOLS) R.string.kb_layer_symbols else R.string.kb_layer_letters), null, true, { layer = k.to }, {}, m, monoCaps = false, haptics = haptics, height = KEY_HEIGHT)
                 }
             }

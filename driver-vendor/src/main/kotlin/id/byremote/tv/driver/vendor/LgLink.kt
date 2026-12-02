@@ -1,18 +1,20 @@
 package id.byremote.tv.driver.vendor
 
 import id.byremote.tv.controller.RemoteKey
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
 import java.io.IOException
 import java.net.URI
+import java.util.concurrent.atomic.AtomicInteger
+import java.util.concurrent.atomic.AtomicReference
+import javax.net.ssl.SSLHandshakeException
 
 /**
  * LG webOS: SSAP lewat WebSocket (`wss://IP:3001`, cadangan `ws://IP:3000`). Pairing `PROMPT` (izin di layar TV) menghasilkan `client-key`.
  * Tombol navigasi lewat soket kedua (`getPointerInputSocket`) dengan pesan teks `type:button\nname:UP\n\n`; daya dan volume lewat SSAP.
  *
+ * Keamanan: bila [pinSha256] ada, hanya wss dengan sertifikat yang sama (tanpa fallback ke ws polos); soket penunjuk hanya ke host TV yang sama.
+ *
  * STATUS: ditulis dari kode klien komunitas (PyWebOSTV, bscpylgtv) yang dibaca ringkasannya; BELUM diuji di TV LG nyata. Manifest izin di sini
  * TANPA blok tanda tangan LG (konstannya tidak terbaca utuh): TV mungkin hanya memberi izin dasar, sehingga sebagian perintah bisa ditolak.
- * Daftar manifest bersifat data supaya mudah diganti setelah diuji di perangkat.
  */
 class LgLink(
     private val host: String,
@@ -23,46 +25,62 @@ class LgLink(
     private val approvalTimeoutMs: Int = 60_000,
 ) : VendorLink {
     @Volatile private var fingerprint: String? = null
+    private val main = AtomicReference<MiniWebSocket?>(null)
+    private val pointer = AtomicReference<MiniWebSocket?>(null)
+    @Volatile private var opening: MiniWebSocket? = null
+    private val nextId = AtomicInteger(1)
 
     override val brand = "lg"
-    private var main: MiniWebSocket? = null
-    private var pointer: MiniWebSocket? = null
-    private var nextId = 1
-
     override val supportedKeys: Set<RemoteKey> = BUTTONS.keys + RemoteKey.POWER
 
-    override suspend fun open(): VendorOpen = withContext(Dispatchers.IO) {
+    override suspend fun open(): VendorOpen = blockingCancellable(onCancel = { closeAll() }) {
         var last = "tidak ada port yang menjawab"
         for ((port, tls) in ports) {
+            if (!tls && pinSha256 != null) continue // sudah dipin: client-key tidak pernah dikirim lewat ws polos
             val sock = try { MiniWebSocket.connect(host, port, "/", tls = tls, pinSha256 = pinSha256, onPeerFingerprint = { fingerprint = it }, readTimeoutMs = approvalTimeoutMs, prepareSocket = prepareSocket) }
-            catch (e: IOException) { last = "port $port: ${e::class.simpleName}"; continue }
+            catch (e: SSLHandshakeException) {
+                if (pinSha256 != null) return@blockingCancellable VendorOpen.Failed("sertifikat TV berubah")
+                last = "port $port: ${e::class.simpleName}"; continue
+            } catch (e: IOException) { last = "port $port: ${e::class.simpleName}"; continue }
+            opening = sock
             try {
                 sock.sendText(registerMessage(clientKey))
+                val deadline = System.currentTimeMillis() + approvalTimeoutMs // batas TOTAL menunggu izin
                 var key: String? = null
-                while (key == null) {
+                while (key == null && System.currentTimeMillis() < deadline) {
                     val msg = sock.readText()
                     if (msg == null) { last = "TV menutup sambungan"; break }
                     when (MiniJson.field(msg, "type")) {
                         "registered" -> key = MiniJson.field(msg, "client-key")
-                        "error" -> { sock.close(); return@withContext if (msg.contains("403") || msg.contains("denied", true) || msg.contains("cancel", true)) VendorOpen.Rejected else VendorOpen.Failed("TV: ${MiniJson.field(msg, "error") ?: "galat"}") }
+                        "error" -> {
+                            sock.close()
+                            val err = MiniJson.field(msg, "error") ?: ""
+                            return@blockingCancellable if (err.startsWith("403") || err.contains("denied", true) || err.contains("cancel", true)) VendorOpen.Rejected else VendorOpen.Failed("TV: ${err.take(40).ifEmpty { "galat" }}")
+                        }
                     }
                 }
-                if (key == null) { sock.close(); continue }
-                sock.socketTimeout(10_000)
-                // Soket penunjuk untuk tombol: minta alamatnya lewat SSAP.
-                sock.sendText("""{"type":"request","id":"ptr_${nextId++}","uri":"ssap://com.webos.service.networkinput/getPointerInputSocket"}""")
+                if (key == null) { sock.close(); if (System.currentTimeMillis() >= deadline) last = "izin tidak dijawab"; continue }
+                // Soket penunjuk untuk tombol: minta alamatnya lewat SSAP. Timeout/galat di sini TIDAK membatalkan pendaftaran (key sudah didapat).
                 var path: String? = null
-                while (path == null) {
-                    val msg = sock.readText() ?: break
-                    path = MiniJson.field(msg, "socketPath")
-                    if (path == null && MiniJson.field(msg, "type") == "error") break
-                }
+                try {
+                    sock.socketTimeout(10_000)
+                    sock.sendText("""{"type":"request","id":"ptr_${nextId.getAndIncrement()}","uri":"ssap://com.webos.service.networkinput/getPointerInputSocket"}""")
+                    while (path == null) {
+                        val msg = sock.readText() ?: break
+                        path = MiniJson.field(msg, "socketPath")
+                        if (path == null && MiniJson.field(msg, "type") == "error") break
+                    }
+                } catch (_: java.net.SocketTimeoutException) { /* tanpa soket penunjuk: volume dan daya lewat SSAP tetap bisa */ }
                 sock.socketTimeout(0)
-                main = sock
-                pointer = path?.let { openPointer(it) } // null = tombol navigasi tidak tersedia (izin kurang); volume/daya via SSAP tetap bisa
-                return@withContext VendorOpen.Ready(key, fingerprint)
-            } catch (e: java.net.SocketTimeoutException) { sock.close(); return@withContext VendorOpen.Rejected
+                main.set(sock); opening = null
+                pointer.set(path?.let { openPointer(it) })
+                return@blockingCancellable VendorOpen.Ready(key, fingerprint)
+            } catch (e: java.net.SocketTimeoutException) {
+                sock.close()
+                // Timeout menunggu izin = penolakan hanya pada pairing pertama; dengan client-key tersimpan TV sekadar lambat/standby.
+                return@blockingCancellable if (clientKey == null) VendorOpen.Rejected else VendorOpen.Failed("TV tidak menjawab")
             } catch (e: IOException) { sock.close(); last = "port $port: ${e::class.simpleName}" }
+            finally { opening = null }
         }
         VendorOpen.Failed(last)
     }
@@ -70,20 +88,22 @@ class LgLink(
     private fun openPointer(socketPath: String): MiniWebSocket? = try {
         val u = URI(socketPath)
         val tls = u.scheme.equals("wss", true)
-        MiniWebSocket.connect(u.host ?: host, if (u.port > 0) u.port else if (tls) 443 else 80, (u.rawPath ?: "/") + (u.rawQuery?.let { "?$it" } ?: ""), tls = tls, pinSha256 = fingerprint ?: pinSha256, readTimeoutMs = 0, prepareSocket = prepareSocket)
+        // Hanya host TV yang sama: TV (atau penyerang) tidak boleh mengarahkan soket tombol ke alamat LAN lain.
+        if (u.host != host) null else MiniWebSocket.connect(host, if (u.port > 0) u.port else if (tls) 443 else 80, (u.rawPath ?: "/") + (u.rawQuery?.let { "?$it" } ?: ""),
+            tls = tls, pinSha256 = fingerprint ?: pinSha256, readTimeoutMs = 0, prepareSocket = prepareSocket)
     } catch (e: Exception) { null }
 
-    override suspend fun press(key: RemoteKey): Boolean = withContext(Dispatchers.IO) {
+    override suspend fun press(key: RemoteKey): Boolean = blockingCancellable(onCancel = { closeAll() }) {
         try {
             when (key) {
-                RemoteKey.POWER -> { main?.sendText("""{"type":"request","id":"pwr_${nextId++}","uri":"ssap://system/turnOff"}""") ?: return@withContext false; true }
+                RemoteKey.POWER -> { (main.get() ?: return@blockingCancellable false).sendText("""{"type":"request","id":"pwr_${nextId.getAndIncrement()}","uri":"ssap://system/turnOff"}"""); true }
                 else -> {
-                    val name = BUTTONS[key] ?: return@withContext false
-                    val p = pointer
+                    val name = BUTTONS[key] ?: return@blockingCancellable false
+                    val p = pointer.get()
                     if (p != null) { p.sendText("type:button\nname:$name\n\n"); true }
                     else when (key) { // tanpa soket penunjuk: volume lewat SSAP
-                        RemoteKey.VOL_UP -> { main?.sendText("""{"type":"request","id":"v_${nextId++}","uri":"ssap://audio/volumeUp"}""") ?: return@withContext false; true }
-                        RemoteKey.VOL_DOWN -> { main?.sendText("""{"type":"request","id":"v_${nextId++}","uri":"ssap://audio/volumeDown"}""") ?: return@withContext false; true }
+                        RemoteKey.VOL_UP -> { (main.get() ?: return@blockingCancellable false).sendText("""{"type":"request","id":"v_${nextId.getAndIncrement()}","uri":"ssap://audio/volumeUp"}"""); true }
+                        RemoteKey.VOL_DOWN -> { (main.get() ?: return@blockingCancellable false).sendText("""{"type":"request","id":"v_${nextId.getAndIncrement()}","uri":"ssap://audio/volumeDown"}"""); true }
                         else -> false
                     }
                 }
@@ -92,12 +112,14 @@ class LgLink(
     }
 
     override suspend fun awaitClose() {
-        val s = main ?: return
-        withContext(Dispatchers.IO) { try { while (s.readText() != null) { /* respons SSAP diabaikan */ } } catch (_: IOException) { /* soket sudah rusak atau tertutup; tidak ada yang bisa dipulihkan */ } }
+        val s = main.get() ?: return
+        blockingCancellable(onCancel = { closeAll() }) { try { while (s.readText() != null) { /* respons SSAP diabaikan */ } } catch (_: IOException) { /* sambungan putus */ } }
         close()
     }
 
-    override fun close() { pointer?.close(); pointer = null; main?.close(); main = null }
+    private fun closeAll() { opening?.close(); pointer.get()?.close(); main.get()?.close() }
+
+    override fun close() { closeAll(); pointer.set(null); main.set(null) }
 
     companion object {
         /** Izin dasar SSAP (nama dari dokumentasi komunitas); tanpa tanda tangan LG. */

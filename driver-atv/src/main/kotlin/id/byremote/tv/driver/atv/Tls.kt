@@ -190,9 +190,9 @@ object TlsConnector {
         val ctx = SSLContext.getInstance("TLS")
         ctx.init(if (clientCert) arrayOf<KeyManager>(SingleIdentityKeyManager(identity)) else null, arrayOf<TrustManager>(trust), null)
         val raw = Socket()
-        socketBinder?.invoke(raw)
         var socket: SSLSocket? = null
         try {
+            socketBinder?.invoke(raw) // di dalam try: bila melempar, raw tetap ditutup
             raw.connect(InetSocketAddress(address, port), CONNECT_TIMEOUT_MS) // alamat hasil parse: tidak pernah lewat resolver
             val ssl = ctx.socketFactory.createSocket(raw, address.hostAddress?.substringBefore('%'), port, true) as SSLSocket
             socket = ssl

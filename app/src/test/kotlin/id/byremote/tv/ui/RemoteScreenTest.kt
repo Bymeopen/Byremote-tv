@@ -415,8 +415,7 @@ class RemoteScreenTest {
         rule.onNodeWithContentDescription(str(R.string.cd_backspace)).performClick()
         rule.onNodeWithText(str(R.string.kb_layer_symbols)).performClick()
         rule.onNodeWithContentDescription(str(R.string.kb_key_char, "7")).performClick()
-        assertEquals(listOf("q", " ", "\n", "7"), actions.typed)
-        assertTrue(RemoteKey.BACKSPACE in actions.pressed)
+        assertEquals(listOf("q", " ", "\n", "\b", "7"), actions.typed) // Backspace ikut antrean ketikan: urutan terhadap huruf terjaga
     }
 
     @Test fun phoneKeyboardIsStillAvailableAsAnOptionAndCanGoBack() {

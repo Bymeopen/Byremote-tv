@@ -24,6 +24,8 @@ interface VendorLink : AutoCloseable {
 
 /** JSON sangat kecil: hanya yang dibutuhkan protokol merek (membangun string aman dan membaca beberapa field bernama). Bukan parser umum. */
 internal object MiniJson {
+    const val MAX_JSON_CHARS = 64 * 1024
+
     fun quote(s: String): String = buildString {
         append('"')
         for (c in s) when {
@@ -35,7 +37,9 @@ internal object MiniJson {
 
     /** Nilai string/angka pertama dari field [name] di mana pun dalam [json] (cukup untuk field protokol yang unik). null bila tidak ada. */
     fun field(json: String, name: String): String? {
-        val m = Regex("\"" + Regex.escape(name) + "\"\\s*:\\s*(?:\"((?:[^\"\\\\]|\\\\.)*)\"|(-?\\d+(?:\\.\\d+)?|true|false|null))").find(json) ?: return null
+        if (json.length > MAX_JSON_CHARS) return null // pesan sebesar ini bukan balasan protokol; hindari kerja regex pada masukan dari TV
+        // Kuantifier possessive: tanpa rekursi per karakter (StackOverflowError pada string panjang).
+        val m = Regex("\"" + Regex.escape(name) + "\"\\s*:\\s*(?:\"([^\"\\\\]*+(?:\\\\.[^\"\\\\]*+)*+)\"|(-?\\d+(?:\\.\\d+)?|true|false|null))").find(json) ?: return null
         return m.groupValues[1].ifEmpty { m.groupValues[2] }.takeIf { it.isNotEmpty() }?.replace("\\\"", "\"")?.replace("\\\\", "\\")
     }
 }
