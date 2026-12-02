@@ -3,6 +3,7 @@ Format mengikuti Keep a Changelog; versi mengikuti SemVer.
 
 ## [Belum dirilis]
 ### Ditambahkan
+- Mode gamepad Bluetooth HID (percobaan): pilihan jenis perangkat "Gamepad" memakai deskriptor gamepad (15 tombol, hat, 4 sumbu) + consumer dan SDP SUBCLASS2_GAMEPAD. Panah jadi hat, OK jadi tombol A, tombol media tetap consumer; ketik teks, digit, dan touchpad tidak tersedia di mode ini. Pemetaan tombol mengikuti urutan BTN_GAMEPAD Linux dan belum terbukti diterima TV.
 - Layar Pengaturan > Bluetooth > Cek dukungan Bluetooth HID: probe terpisah (ikat profil HID Device, daftar SDP minimal, lepas lagi) dengan 10 hasil (didukung, tanpa Bluetooth, Android lama, Bluetooth mati, izin kurang, profil ditolak, tak menjawab, pendaftaran ditolak/timeout, sesi sibuk). Hanya menjawab dukungan HP, bukan penerimaan TV; belum dicoba di HP nyata selain lewat tes.
 - Jaringan: soket TV diikat ke Wi-Fi, `TCP_NODELAY`, keepalive 4/2/3 dtk, log `net_bind`/`net_tune`/`atv_target`, errno pada `tls_failed` (ADR 0014; efek di TV nyata belum terbukti).
 - Sambung ulang dengan batas jeda 4 dtk saat layar terlihat dan `nudge` saat Wi-Fi aktif atau aplikasi dibuka; deteksi TV diam 10 dtk, sebelumnya 16 (ADR 0016).

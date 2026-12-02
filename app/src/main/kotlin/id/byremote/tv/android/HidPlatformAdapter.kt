@@ -73,6 +73,7 @@ class HidPlatformAdapter(
         val subclassByte = when (subclass) {
             "COMBO" -> BluetoothHidDevice.SUBCLASS1_COMBO
             "KEYBOARD" -> BluetoothHidDevice.SUBCLASS1_KEYBOARD
+            "GAMEPAD" -> BluetoothHidDevice.SUBCLASS2_GAMEPAD
             "UNCATEGORIZED" -> BluetoothHidDevice.SUBCLASS2_UNCATEGORIZED
             else -> BluetoothHidDevice.SUBCLASS2_REMOTE_CONTROL
         }

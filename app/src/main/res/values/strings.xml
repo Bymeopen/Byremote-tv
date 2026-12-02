@@ -435,6 +435,8 @@
     <string name="hidsup_running">Menguji, paling lama sekitar 8 detik</string>
     <string name="hidsup_grant">Beri izin Perangkat sekitar</string>
     <string name="hidsup_live">Hasil diambil dari sesi Bluetooth aplikasi yang sedang berjalan</string>
+    <string name="bt_sub_gamepad">Gamepad (percobaan)</string>
+    <string name="set_bt_gamepad_sub">Percobaan: HP tampil sebagai gamepad dengan D-pad dan tombol A, ditambah tombol media. Ketik teks dan touchpad tidak tersedia di mode ini. Belum terbukti diterima TV. Setelah mengganti, pasangkan atau sambungkan ulang</string>
     <string name="hidsup_t_supported">HP ini mendukung Bluetooth HID</string>
     <string name="hidsup_d_supported">Profil HID Device terikat dan pendaftaran berhasil. Apakah TV mau menerima HP sebagai remote tergantung TV dan hanya bisa dibuktikan dengan mencoba memasangkan</string>
     <string name="hidsup_t_no_bt">Perangkat tanpa Bluetooth</string>

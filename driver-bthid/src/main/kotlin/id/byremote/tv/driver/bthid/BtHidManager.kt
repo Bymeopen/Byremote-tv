@@ -37,11 +37,14 @@ class BtHidManager(
     private val platform: HidPlatform,
     private val scope: CoroutineScope,
     private val timings: HidTimings = HidTimings(),
-    private val profile: HidProfile = HidProfile.FULL,
+    profile: HidProfile = HidProfile.FULL,
     private val log: DiagLog? = null,
     /** Jam monoton (ms); disuntik agar tes memakai waktu virtual. */
     private val clockMs: () -> Long = { System.nanoTime() / 1_000_000 },
 ) {
+    /** Profil yang dipakai pada pendaftaran berikutnya; ubah sebelum [start] (atau [stop] lalu [start]). */
+    @Volatile var profile: HidProfile = profile
+
     private sealed interface Input {
         data class ProxyReady(val gen: Long) : Input
         data class AppStatus(val gen: Long, val registered: Boolean) : Input

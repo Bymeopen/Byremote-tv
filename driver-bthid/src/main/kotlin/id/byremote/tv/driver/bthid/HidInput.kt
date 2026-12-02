@@ -27,6 +27,7 @@ class HidInput(
     private val keyboardLock = Mutex()
     private val consumerLock = Mutex()
     private val mouseLock = Mutex()
+    private val gamepadLock = Mutex()
 
     suspend fun typeText(text: String): InputResult = keyboardLock.withLock {
         val address = connectedAddress() ?: return@withLock InputResult.NotConnected.also { log?.log("hid_text", mapOf("result" to "NotConnected", "chars" to text.length), LogLevel.WARN) }
@@ -99,6 +100,20 @@ class HidInput(
             if (attempt < RELEASE_ATTEMPTS - 1) delay(RELEASE_RETRY_MS)
         }
         log?.log("hid_release_failed", mapOf("report_id" to id), LogLevel.WARN)
+    }
+
+    /** Menekan tombol gamepad dan/atau arah hat sebentar lalu melepasnya; pelepasan selalu terkirim. */
+    suspend fun pressGamepad(buttons: Int, hat: Int = HidDescriptors.HAT_NEUTRAL): InputResult = gamepadLock.withLock {
+        val address = connectedAddress() ?: return@withLock InputResult.NotConnected
+        log?.log("hid_gamepad", mapOf("buttons" to buttons, "hat" to hat), LogLevel.DEBUG)
+        var pressed = false
+        try {
+            pressed = platform.sendReport(address, ReportId.GAMEPAD, HidDescriptors.gamepadReport(buttons, hat))
+            if (pressed) delay(DEFAULT_TAP_MS)
+        } finally {
+            withContext(NonCancellable) { release(address, ReportId.GAMEPAD, HidDescriptors.gamepadRelease()) }
+        }
+        if (pressed) InputResult.Sent() else InputResult.SendFailed
     }
 
     /** Klik kiri: tekan lalu lepas; pelepasan selalu terkirim walau dibatalkan, dan tidak berselang-seling dengan gerak. */

@@ -5,6 +5,7 @@ object ReportId {
     const val KEYBOARD = 1
     const val CONSUMER = 2
     const val MOUSE = 3
+    const val GAMEPAD = 4
 }
 
 /** Usage Consumer Control (HID Usage Tables, halaman 0x0C). */
@@ -21,7 +22,8 @@ object ConsumerUsage {
     const val BACK = 0x0224 // AC Back
 }
 
-enum class HidProfile { FULL, CONSUMER_ONLY }
+/** FULL: keyboard + consumer + mouse. CONSUMER_ONLY: hanya consumer. GAMEPAD (percobaan): gamepad + consumer. */
+enum class HidProfile { FULL, CONSUMER_ONLY, GAMEPAD }
 
 /**
  * Descriptor HID dan pembangun report. Ukuran report (tanpa Report ID): keyboard 8 byte, consumer 2 byte, mouse 4 byte.
@@ -44,6 +46,22 @@ object HidDescriptors {
         0xC0,
     )
 
+    /**
+     * Gamepad: 15 tombol (Button page 1..15) + 1 bit pengisi, hat switch 4 bit (0=atas, 2=kanan, 4=bawah, 6=kiri, di luar 0..7 = netral)
+     * + 4 bit pengisi, lalu sumbu X, Y, Z, Rz 8 bit bertanda. Total 7 byte tanpa Report ID.
+     * Nomor tombol mengikuti urutan BTN_GAMEPAD Linux (1=A, 2=B, 4=X, 5=Y); kecocokan dengan TV nyata belum terbukti [Perkiraan].
+     */
+    private val GAMEPAD_DESCRIPTOR = intArrayOf(
+        0x05, 0x01, 0x09, 0x05, 0xA1, 0x01, // Generic Desktop / Game Pad / Application
+        0x85, ReportId.GAMEPAD,
+        0x05, 0x09, 0x19, 0x01, 0x29, 0x0F, 0x15, 0x00, 0x25, 0x01, 0x75, 0x01, 0x95, 0x0F, 0x81, 0x02, // 15 tombol
+        0x95, 0x01, 0x75, 0x01, 0x81, 0x01, // 1 bit pengisi
+        0x05, 0x01, 0x09, 0x39, 0x15, 0x00, 0x25, 0x07, 0x35, 0x00, 0x46, 0x3B, 0x01, 0x65, 0x14, 0x75, 0x04, 0x95, 0x01, 0x81, 0x42, // hat, null state
+        0x75, 0x04, 0x95, 0x01, 0x81, 0x01, // 4 bit pengisi
+        0x05, 0x01, 0x09, 0x30, 0x09, 0x31, 0x09, 0x32, 0x09, 0x35, 0x15, 0x81, 0x25, 0x7F, 0x75, 0x08, 0x95, 0x04, 0x81, 0x02, // X, Y, Z, Rz
+        0xC0,
+    )
+
     private val MOUSE_DESCRIPTOR = intArrayOf(
         0x05, 0x01, 0x09, 0x02, 0xA1, 0x01, // Generic Desktop / Mouse / Application
         0x85, ReportId.MOUSE,
@@ -57,11 +75,21 @@ object HidDescriptors {
     fun descriptor(profile: HidProfile): ByteArray = when (profile) {
         HidProfile.FULL -> KEYBOARD_DESCRIPTOR + CONSUMER_DESCRIPTOR + MOUSE_DESCRIPTOR
         HidProfile.CONSUMER_ONLY -> CONSUMER_DESCRIPTOR
+        HidProfile.GAMEPAD -> GAMEPAD_DESCRIPTOR + CONSUMER_DESCRIPTOR
     }.map { it.toByte() }.toByteArray()
 
     const val KEYBOARD_REPORT_BYTES = 8
     const val CONSUMER_REPORT_BYTES = 2
     const val MOUSE_REPORT_BYTES = 4
+    const val GAMEPAD_REPORT_BYTES = 7
+    /** Hat di luar 0..7 = tidak ada arah ditekan. */
+    const val HAT_NEUTRAL = 8
+    const val HAT_UP = 0
+    const val HAT_RIGHT = 2
+    const val HAT_DOWN = 4
+    const val HAT_LEFT = 6
+    /** Bit tombol A (Button 1). */
+    const val GAMEPAD_BUTTON_A = 1
     const val SHIFT_MODIFIER = 0x02
 
     fun keyboardReport(modifier: Int, keyCode: Int): ByteArray =
@@ -75,10 +103,19 @@ object HidDescriptors {
         ReportId.KEYBOARD -> KEYBOARD_REPORT_BYTES
         ReportId.CONSUMER -> 2
         ReportId.MOUSE -> 4
+        ReportId.GAMEPAD -> GAMEPAD_REPORT_BYTES
         else -> null
     }
 
     fun consumerReport(usage: Int): ByteArray = byteArrayOf((usage and 0xFF).toByte(), ((usage shr 8) and 0xFF).toByte())
+
+    /** [buttons]: 15 bit (bit 0 = Button 1); [hat]: 0..7 atau [HAT_NEUTRAL]; sumbu 8 bit bertanda. */
+    fun gamepadReport(buttons: Int, hat: Int, lx: Int = 0, ly: Int = 0, rx: Int = 0, ry: Int = 0): ByteArray = byteArrayOf(
+        (buttons and 0xFF).toByte(), ((buttons shr 8) and 0x7F).toByte(), (hat and 0x0F).toByte(),
+        lx.coerceIn(-127, 127).toByte(), ly.coerceIn(-127, 127).toByte(), rx.coerceIn(-127, 127).toByte(), ry.coerceIn(-127, 127).toByte(),
+    )
+
+    fun gamepadRelease(): ByteArray = gamepadReport(0, HAT_NEUTRAL)
 
     fun mouseReport(buttons: Int, dx: Int, dy: Int, wheel: Int = 0): ByteArray =
         byteArrayOf((buttons and 0x07).toByte(), dx.coerceIn(-127, 127).toByte(), dy.coerceIn(-127, 127).toByte(), wheel.coerceIn(-127, 127).toByte())

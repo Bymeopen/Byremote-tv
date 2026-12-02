@@ -435,6 +435,8 @@
     <string name="hidsup_running">Testing, about 8 seconds at most</string>
     <string name="hidsup_grant">Grant Nearby devices permission</string>
     <string name="hidsup_live">Result taken from the app Bluetooth session that is already running</string>
+    <string name="bt_sub_gamepad">Gamepad (experimental)</string>
+    <string name="set_bt_gamepad_sub">Experimental: the phone appears as a gamepad with a D-pad and an A button, plus media keys. Typing and the touchpad are not available in this mode. Not proven to be accepted by TVs. After changing, pair or connect again</string>
     <string name="hidsup_t_supported">This phone supports Bluetooth HID</string>
     <string name="hidsup_d_supported">The HID Device profile bound and registration succeeded. Whether a TV accepts the phone as a remote depends on the TV and can only be proven by pairing</string>
     <string name="hidsup_t_no_bt">No Bluetooth on this device</string>

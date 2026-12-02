@@ -293,8 +293,9 @@ fun SettingsScreen(settings: Settings, channels: List<ChannelSwitch>, onChange: 
         SectionLabel(stringResource(R.string.set_bluetooth))
         if (onBluetoothSetup != null) id.byremote.tv.ui.components.SecondaryAction(stringResource(R.string.set_bt_setup), onBluetoothSetup, Modifier.fillMaxWidth())
         if (onHidSupport != null) id.byremote.tv.ui.components.SecondaryAction(stringResource(R.string.hidsup_title), onHidSupport, Modifier.fillMaxWidth())
-        GroupCard { ChoiceRow(stringResource(R.string.set_bt_subclass), listOf("REMOTE" to stringResource(R.string.bt_sub_remote), "COMBO" to stringResource(R.string.bt_sub_combo), "KEYBOARD" to stringResource(R.string.bt_sub_keyboard), "UNCATEGORIZED" to stringResource(R.string.bt_sub_none)), settings.btSubclass) { onChange(settings.copy(btSubclass = it)) } }
+        GroupCard { ChoiceRow(stringResource(R.string.set_bt_subclass), listOf("REMOTE" to stringResource(R.string.bt_sub_remote), "COMBO" to stringResource(R.string.bt_sub_combo), "KEYBOARD" to stringResource(R.string.bt_sub_keyboard), "UNCATEGORIZED" to stringResource(R.string.bt_sub_none), "GAMEPAD" to stringResource(R.string.bt_sub_gamepad)), settings.btSubclass) { onChange(settings.copy(btSubclass = it)) } }
         Hint(stringResource(R.string.set_bt_subclass_sub))
+        if (settings.btSubclass == "GAMEPAD") Hint(stringResource(R.string.set_bt_gamepad_sub))
         GroupCard { ChoiceRow(stringResource(R.string.set_bt_transport), listOf("CLASSIC" to stringResource(R.string.bt_tr_classic), "BLE" to stringResource(R.string.bt_tr_ble)), settings.btTransport) { onChange(settings.copy(btTransport = it)) } }
         Hint(stringResource(R.string.set_bt_transport_sub))
         GroupCard { SwitchRow(stringResource(R.string.set_bt_host), settings.btHostConnect, { onChange(settings.copy(btHostConnect = it)) }, stringResource(R.string.set_bt_host_sub)) }

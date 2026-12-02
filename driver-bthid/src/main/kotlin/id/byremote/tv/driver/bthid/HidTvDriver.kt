@@ -19,6 +19,21 @@ object HidKeyMap {
     sealed interface Target {
         data class Consumer(val usage: Int) : Target
         data class Keyboard(val usage: Int) : Target
+        /** Percobaan: tombol gamepad ([buttons], bit 0 = A) dan/atau arah hat. */
+        data class Gamepad(val buttons: Int, val hat: Int) : Target
+    }
+
+    /** Dalam profil GAMEPAD, panah dan OK jadi hat/tombol A; tombol keyboard (digit) tidak ada di deskriptor sehingga tidak didukung. */
+    fun targetFor(key: RemoteKey, profile: HidProfile): Target? {
+        if (profile != HidProfile.GAMEPAD) return targetFor(key)
+        return when (key) {
+            RemoteKey.UP -> Target.Gamepad(0, HidDescriptors.HAT_UP)
+            RemoteKey.DOWN -> Target.Gamepad(0, HidDescriptors.HAT_DOWN)
+            RemoteKey.LEFT -> Target.Gamepad(0, HidDescriptors.HAT_LEFT)
+            RemoteKey.RIGHT -> Target.Gamepad(0, HidDescriptors.HAT_RIGHT)
+            RemoteKey.OK -> Target.Gamepad(HidDescriptors.GAMEPAD_BUTTON_A, HidDescriptors.HAT_NEUTRAL)
+            else -> targetFor(key).takeIf { it is Target.Consumer }
+        }
     }
 
     private const val KEY_RIGHT = 0x4F
@@ -61,8 +76,10 @@ object HidKeyMap {
 
 class HidTvDriver(private val manager: BtHidManager, private val input: HidInput, scope: CoroutineScope) : TvDriver {
     override val channel = ChannelType.BT_HID
-    override val capabilities = setOf(Cap.NAV, Cap.VOLUME, Cap.POWER_OFF, Cap.TEXT, Cap.MOUSE)
-    override val supportedKeys: Set<RemoteKey> = RemoteKey.entries.filter { HidKeyMap.targetFor(it) != null }.toSet()
+    private val gamepad get() = manager.profile == HidProfile.GAMEPAD
+    // Profil GAMEPAD tidak punya deskriptor keyboard dan mouse, jadi ketik teks dan touchpad tidak ditawarkan.
+    override val capabilities get() = if (gamepad) setOf(Cap.NAV, Cap.VOLUME, Cap.POWER_OFF) else setOf(Cap.NAV, Cap.VOLUME, Cap.POWER_OFF, Cap.TEXT, Cap.MOUSE)
+    override val supportedKeys: Set<RemoteKey> get() = RemoteKey.entries.filter { HidKeyMap.targetFor(it, manager.profile) != null }.toSet()
     private val mutableHealth = MutableStateFlow(Health.FAILED)
     override val health: StateFlow<Health> get() = mutableHealth
 
@@ -76,12 +93,14 @@ class HidTvDriver(private val manager: BtHidManager, private val input: HidInput
     fun close() = watcher.cancel()
 
     override suspend fun send(command: Command): CommandResult {
+        if (gamepad && (command.cap == Cap.TEXT || command.cap == Cap.MOUSE)) return CommandResult.Unsupported
         val result = when (command.cap) {
             Cap.TEXT -> input.typeText(command.payload as? String ?: return CommandResult.Unsupported)
             Cap.MOUSE -> if (command.name == "click") input.clickMouse() else (command.payload as? MouseMove ?: return CommandResult.Unsupported).let { input.moveMouse(it.dx, it.dy, it.buttons) }
-            Cap.NAV, Cap.VOLUME, Cap.POWER_OFF -> when (val t = HidKeyMap.targetFor(command.payload as? RemoteKey ?: return CommandResult.Unsupported)) {
+            Cap.NAV, Cap.VOLUME, Cap.POWER_OFF -> when (val t = HidKeyMap.targetFor(command.payload as? RemoteKey ?: return CommandResult.Unsupported, manager.profile)) {
                 is HidKeyMap.Target.Consumer -> input.pressConsumer(t.usage)
                 is HidKeyMap.Target.Keyboard -> input.pressKeyboardKey(t.usage)
+                is HidKeyMap.Target.Gamepad -> input.pressGamepad(t.buttons, t.hat)
                 null -> return CommandResult.Unsupported
             }
             else -> return CommandResult.Unsupported

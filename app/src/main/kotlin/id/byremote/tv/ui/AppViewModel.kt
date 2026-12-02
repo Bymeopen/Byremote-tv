@@ -223,7 +223,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application), Re
     fun updateSettings(s: Settings) {
         val changed = s.changedFrom(mutableSettings.value)
         if (changed.isNotEmpty()) container.log.log("settings_changed", mapOf("names" to changed.joinToString(",")))
-        if ("btCompat" in changed || "btSubclass" in changed || "btTransport" in changed) { container.hidAdapter.compat = s.btCompat; container.hidAdapter.subclass = s.btSubclass
+        if ("btCompat" in changed || "btSubclass" in changed || "btTransport" in changed) { container.hidAdapter.compat = s.btCompat; container.hidAdapter.subclass = s.btSubclass; container.hidManager.profile = id.byremote.tv.hidProfileFor(s.btSubclass)
             // Daftar ulang hanya bila Bluetooth HID sedang dipakai; jangan menyalakan HID (atau memutus TV) bila pengguna tidak memakainya.
             container.hidSwitch.useBle = s.btTransport == "BLE" // juga saat manager Idle: berlaku pada bind berikutnya (Switchable mengunci pilihan saat bind)
             if ("btTransport" in changed && s.btTransport == "BLE") missingBluetoothPermission()?.let { mutableEvents.tryEmit(UiEvent.RequestPermission(it)) }
