@@ -126,6 +126,12 @@
     <string name="kind_about_short">Tentang</string>
     <string name="card_google_tv">Google TV / Android TV</string>
     <string name="card_google_tv_sub">Remote lewat Wi-Fi, opsi Bluetooth</string>
+    <string name="card_bluetooth">Pairing Bluetooth</string>
+    <string name="card_bluetooth_sub">HP jadi perangkat input TV (remote, keyboard, mouse, gamepad) lewat Bluetooth, tanpa Wi-Fi</string>
+    <string name="bt_type_title">Jenis perangkat untuk TV</string>
+    <string name="bt_type_hint">Menentukan cara TV mengenali HP saat dipasangkan. Remote cocok untuk kebanyakan TV; coba Keyboard atau Kombo bila TV tidak merespons. Bisa diganti kapan saja</string>
+    <string name="bt_try_le">Coba lewat Bluetooth LE (percobaan)</string>
+    <string name="bt_try_le_hint">Bluetooth LE tidak memerlukan profil HID klasik, jadi mungkin jalan di HP ini. Masih percobaan dan belum terbukti diterima TV. Aplikasi akan meminta izin Perangkat sekitar untuk iklan Bluetooth</string>
     <string name="card_samsung_lg">Samsung / LG smart TV</string>
     <string name="card_samsung_lg_sub">Wi-Fi (percobaan), infra merah, dan Bluetooth</string>
     <string name="card_non_smart">TV biasa (non-smart)</string>

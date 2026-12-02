@@ -186,16 +186,28 @@ class OnboardingModelTest {
         assertTrue(n.channels.isEmpty()); assertEquals(CardNote.NO_USABLE_CHANNEL, n.note); assertEquals(OnboardingStep.KIND, OnboardingModel.nextAfterKind(n))
     }
     @Test fun stepCountMatchesThePathLengthAndNeverExceedsThree() {
-        assertEquals(mapOf(TvKind.GOOGLE_TV to 3, TvKind.UNKNOWN to 3, TvKind.SAMSUNG_LG to 2, TvKind.NON_SMART to 2), TvKind.entries.associateWith(OnboardingModel::totalSteps))
+        assertEquals(mapOf(TvKind.GOOGLE_TV to 3, TvKind.UNKNOWN to 3, TvKind.SAMSUNG_LG to 2, TvKind.NON_SMART to 2, TvKind.BLUETOOTH to 2), TvKind.entries.associateWith(OnboardingModel::totalSteps))
         assertTrue(TvKind.entries.all { OnboardingModel.totalSteps(it) <= 3 })
+    }
+
+    // Permintaan pemilik: kartu Pairing Bluetooth tepat di bawah kartu Wi-Fi (Google TV) dan langsung membuka panduan Bluetooth.
+    @Test fun bluetoothPairingCardSitsRightBelowTheWifiCardAndOpensTheBluetoothGuide() {
+        val cards = OnboardingModel.cards(hasIrEmitter = true, hasBluetoothHid = true)
+        assertEquals(TvKind.GOOGLE_TV, cards[0].kind); assertEquals(TvKind.BLUETOOTH, cards[1].kind)
+        assertEquals(listOf(ChannelType.BT_HID), cards[1].channels)
+        assertEquals(OnboardingStep.BLUETOOTH_GUIDE, OnboardingModel.nextAfterKind(cards[1]))
+    }
+    @Test fun bluetoothPairingCardExplainsItselfWhenThePhoneHasNoBluetooth() {
+        val c = card(TvKind.BLUETOOTH, ir = true, hid = false)
+        assertTrue(c.channels.isEmpty()); assertEquals(CardNote.NO_USABLE_CHANNEL, c.note)
     }
 
     @Test fun nonSmartWithIrGoesToTheWizard() = assertEquals(OnboardingStep.IR_WIZARD, OnboardingModel.nextAfterKind(card(TvKind.NON_SMART, ir = true)))
     @Test fun noBluetoothHidRemovesHidEverywhere() {
         for (c in OnboardingModel.cards(hasIrEmitter = true, hasBluetoothHid = false)) assertFalse(ChannelType.BT_HID in c.channels)
     }
-    @Test fun fourCardsAndGoogleTvPathIsAtMostThreeInteractiveScreens() {
-        assertEquals(4, OnboardingModel.cards(true, true).size)
+    @Test fun fiveCardsAndGoogleTvPathIsAtMostThreeInteractiveScreens() {
+        assertEquals(5, OnboardingModel.cards(true, true).size) // Wi-Fi, Pairing Bluetooth, Samsung/LG, TV biasa, tidak tahu
         assertTrue(OnboardingModel.googleTvPath().count { it != OnboardingStep.DONE } <= 3)
     }
 }

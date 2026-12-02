@@ -1056,6 +1056,19 @@ class AppViewModel(application: Application) : AndroidViewModel(application), Re
      * onboarding), supaya TV yang memasangkan dari sisinya langsung terhubung. Alamat TV diambil dari koneksi masuk itu,
      * jadi pengguna tidak perlu mengetik MAC. Masalah (profil tidak ada, bentrok, izin) dipetakan ke [HidProblem].
      */
+    /**
+     * HP tanpa profil HID klasik (log nyata: getProfileProxy "started=true" tetapi layanan tidak pernah menjawab): beralih ke transport
+     * Bluetooth LE (HOGP), yang tidak memakai profil itu, lalu mengulang pemasangan. Meminta izin iklan bila perlu.
+     */
+    fun tryBluetoothLe() {
+        container.log.log("bt_try_le")
+        stopBluetoothPairing()
+        container.hidManager.stop()
+        mutableHidProblem.value = null
+        updateSettings(mutableSettings.value.copy(btTransport = "BLE"))
+        startBluetoothPairing()
+    }
+
     fun startBluetoothPairing() {
         if (btWaitingPermission && missingBluetoothPermission() == null) { btPairingJob?.cancel(); btPairingJob = null; btWaitingPermission = false } // izin diberikan lewat Pengaturan sistem
         if (btPairingJob?.isActive == true) return

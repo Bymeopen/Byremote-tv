@@ -175,7 +175,7 @@ private fun SwitchRow(title: String, checked: Boolean, onChange: (Boolean) -> Un
 
 /** Pilihan 2-3 opsi sebagai tombol segmen M3 (status terpilih terbaca TalkBack). Pada font besar ditumpuk penuh lebar agar teks tidak terpotong. */
 @Composable
-private fun <T> ChoiceRow(title: String, options: List<Pair<T, String>>, selected: T, onSelect: (T) -> Unit) {
+internal fun <T> ChoiceRow(title: String, options: List<Pair<T, String>>, selected: T, onSelect: (T) -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(Spacing.XS.dp), modifier = Modifier.padding(vertical = Spacing.XS.dp)) {
         Text(title, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
         if (androidx.compose.ui.platform.LocalDensity.current.fontScale >= 1.3f) {

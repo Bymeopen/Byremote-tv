@@ -15,7 +15,7 @@ class OnboardingStepTest {
     }
 
     @Test fun twoStepPathEndsAtTheChosenChannelScreen() {
-        for (k in listOf(TvKind.SAMSUNG_LG, TvKind.NON_SMART)) {
+        for (k in listOf(TvKind.SAMSUNG_LG, TvKind.NON_SMART, TvKind.BLUETOOTH)) {
             assertEquals(1 to 2, OnboardingModel.stepOf(k, OnboardingStep.KIND))
             assertEquals(2 to 2, OnboardingModel.stepOf(k, OnboardingStep.IR_WIZARD))
             assertEquals(2 to 2, OnboardingModel.stepOf(k, OnboardingStep.BLUETOOTH_GUIDE))

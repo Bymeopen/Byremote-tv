@@ -81,10 +81,10 @@ import id.byremote.tv.ui.components.PrimaryAction
 import id.byremote.tv.ui.components.SecondaryAction
 
 @Composable
-private fun kindTitle(k: TvKind) = stringResource(when (k) { TvKind.GOOGLE_TV -> R.string.card_google_tv; TvKind.SAMSUNG_LG -> R.string.card_samsung_lg; TvKind.NON_SMART -> R.string.card_non_smart; TvKind.UNKNOWN -> R.string.card_unknown })
+private fun kindTitle(k: TvKind) = stringResource(when (k) { TvKind.GOOGLE_TV -> R.string.card_google_tv; TvKind.BLUETOOTH -> R.string.card_bluetooth; TvKind.SAMSUNG_LG -> R.string.card_samsung_lg; TvKind.NON_SMART -> R.string.card_non_smart; TvKind.UNKNOWN -> R.string.card_unknown })
 
 @Composable
-private fun kindSub(k: TvKind) = stringResource(when (k) { TvKind.GOOGLE_TV -> R.string.card_google_tv_sub; TvKind.SAMSUNG_LG -> R.string.card_samsung_lg_sub; TvKind.NON_SMART -> R.string.card_non_smart_sub; TvKind.UNKNOWN -> R.string.card_unknown_sub })
+private fun kindSub(k: TvKind) = stringResource(when (k) { TvKind.GOOGLE_TV -> R.string.card_google_tv_sub; TvKind.BLUETOOTH -> R.string.card_bluetooth_sub; TvKind.SAMSUNG_LG -> R.string.card_samsung_lg_sub; TvKind.NON_SMART -> R.string.card_non_smart_sub; TvKind.UNKNOWN -> R.string.card_unknown_sub })
 
 @Composable
 private fun noteText(n: CardNote): String? = when (n) {
@@ -294,6 +294,7 @@ fun BluetoothGuideScreen(
     problem: HidProblem?, onDiscoverable: () -> Unit, onGrant: () -> Unit, onConnect: (String) -> Unit, onBack: () -> Unit, step: Pair<Int, Int>? = null,
     onPickOther: () -> Unit = {},
     picker: id.byremote.tv.controller.ui.BtPickerUi = id.byremote.tv.controller.ui.BtPickerUi(), onScan: () -> Unit = {}, onPick: (String) -> Unit = {}, onBtSettings: () -> Unit = {},
+    deviceType: String? = null, onDeviceType: (String) -> Unit = {}, onTryLe: (() -> Unit)? = null,
 ) {
     var mac by rememberSaveable { mutableStateOf("") }
     var advanced by rememberSaveable { mutableStateOf(false) }
@@ -301,10 +302,16 @@ fun BluetoothGuideScreen(
         step?.let { Text(stringResource(R.string.step_of, it.first, it.second), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant) }
         when (problem) {
             // Jalan keluar nyata (UXR-122): HP tanpa profil HID diarahkan ke jenis TV lain, bukan buntu.
-            HidProblem.PROFILE_UNAVAILABLE -> { Hint(stringResource(R.string.err_hid_profile), error = true); Hint(stringResource(R.string.bt_hid_unsupported_hint)); PrimaryAction(stringResource(R.string.bt_other_kind), onPickOther) }
+            HidProblem.PROFILE_UNAVAILABLE -> { Hint(stringResource(R.string.err_hid_profile), error = true); Hint(stringResource(R.string.bt_hid_unsupported_hint)); onTryLe?.let { Hint(stringResource(R.string.bt_try_le_hint)); PrimaryAction(stringResource(R.string.bt_try_le), it) }; PrimaryAction(stringResource(R.string.bt_other_kind), onPickOther) }
             HidProblem.REGISTER_CONFLICT -> Hint(stringResource(R.string.err_hid_conflict), error = true)
             HidProblem.PERMISSION_MISSING -> { Hint(stringResource(R.string.perm_bluetooth_rationale), error = true); PrimaryAction(stringResource(R.string.disc_grant), onGrant) }
             null -> Unit
+        }
+        // Jenis input yang dikenali TV sebelum dipasangkan: remote, keyboard, kombo (keyboard+mouse), atau gamepad (percobaan).
+        if (deviceType != null) {
+            Text(stringResource(R.string.bt_type_title), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
+            ChoiceRow(stringResource(R.string.set_bt_subclass), listOf("REMOTE" to stringResource(R.string.bt_sub_remote), "KEYBOARD" to stringResource(R.string.bt_sub_keyboard), "COMBO" to stringResource(R.string.bt_sub_combo), "GAMEPAD" to stringResource(R.string.bt_sub_gamepad)), deviceType, onDeviceType)
+            Hint(stringResource(if (deviceType == "GAMEPAD") R.string.set_bt_gamepad_sub else R.string.bt_type_hint))
         }
         // Jalur utama: HP yang mencari dan memasangkan TV (seperti aplikasi remote Bluetooth lain); tiga langkah di bawah = cara lain dari sisi TV.
         if (problem != HidProblem.PROFILE_UNAVAILABLE && problem != HidProblem.PERMISSION_MISSING) BtDevicePicker(picker, onScan, onPick, onBtSettings)

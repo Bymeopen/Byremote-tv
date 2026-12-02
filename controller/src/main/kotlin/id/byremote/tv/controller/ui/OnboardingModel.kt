@@ -2,7 +2,7 @@ package id.byremote.tv.controller.ui
 
 import id.byremote.tv.controller.ChannelType
 
-enum class TvKind { GOOGLE_TV, SAMSUNG_LG, NON_SMART, UNKNOWN }
+enum class TvKind { GOOGLE_TV, BLUETOOTH, SAMSUNG_LG, NON_SMART, UNKNOWN }
 
 enum class CardNote {
     NONE,
@@ -36,6 +36,8 @@ object OnboardingModel {
         }
         return listOf(
             card(TvKind.GOOGLE_TV, listOf(ChannelType.REMOTE_V2, ChannelType.BT_HID)),
+            // Tepat di bawah kartu Wi-Fi: HP dipasangkan ke TV lewat Bluetooth sebagai perangkat input (remote, keyboard, mouse, gamepad).
+            card(TvKind.BLUETOOTH, listOf(ChannelType.BT_HID)),
             card(TvKind.SAMSUNG_LG, listOf(ChannelType.VENDOR_LAN, ChannelType.IR, ChannelType.BT_HID), CardNote.EXPERIMENTAL),
             card(TvKind.NON_SMART, listOf(ChannelType.IR)),
             card(TvKind.UNKNOWN, listOf(ChannelType.REMOTE_V2, ChannelType.IR, ChannelType.BT_HID)),
@@ -57,7 +59,7 @@ object OnboardingModel {
      */
     fun totalSteps(kind: TvKind): Int = when (kind) {
         TvKind.GOOGLE_TV, TvKind.UNKNOWN -> 3
-        TvKind.SAMSUNG_LG, TvKind.NON_SMART -> 2
+        TvKind.SAMSUNG_LG, TvKind.NON_SMART, TvKind.BLUETOOTH -> 2
     }
 
     /**
