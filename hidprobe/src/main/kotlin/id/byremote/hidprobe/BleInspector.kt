@@ -1,0 +1,200 @@
+package id.byremote.hidprobe
+
+import android.annotation.SuppressLint
+import android.bluetooth.BluetoothDevice
+import android.bluetooth.BluetoothGatt
+import android.bluetooth.BluetoothGattCallback
+import android.bluetooth.BluetoothGattCharacteristic
+import android.bluetooth.BluetoothGattDescriptor
+import android.bluetooth.BluetoothManager
+import android.bluetooth.BluetoothProfile
+import android.bluetooth.le.ScanCallback
+import android.bluetooth.le.ScanFilter
+import android.bluetooth.le.ScanResult
+import android.bluetooth.le.ScanSettings
+import android.content.Context
+import android.os.Build
+import android.os.ParcelUuid
+import id.byremote.tv.driver.bthid.HidDescriptors
+import id.byremote.tv.driver.bthid.HidProfile
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.update
+
+/**
+ * Sisi penerima BLE: memindai perangkat yang mengiklankan HID (0x1812), lalu menyambung sebagai klien GATT dan memeriksa apa yang ditawarkan
+ * (layanan, Report Map, Report Reference, PnP ID) sambil mengaktifkan notifikasi report. Ini yang dilakukan TV pada remote Bluetooth LE.
+ */
+@SuppressLint("MissingPermission")
+class BleInspector(private val context: Context, private val log: (String) -> Unit) {
+    data class Found(val address: String, val name: String?, val rssi: Int, val services: List<String>, val hid: Boolean)
+
+    val found = MutableStateFlow<List<Found>>(emptyList())
+    val scanning = MutableStateFlow(false)
+    /** Hasil inspeksi GATT, satu baris per temuan. */
+    val report = MutableStateFlow<List<String>>(emptyList())
+    val inspecting = MutableStateFlow<String?>(null)
+
+    private val adapter get() = context.getSystemService(BluetoothManager::class.java)?.adapter
+    private var scanCallback: ScanCallback? = null
+    private var gatt: BluetoothGatt? = null
+    private val ops = ArrayDeque<() -> Boolean>()
+    private val reportIdByInstance = HashMap<Int, String>()
+
+    private val byremote: Map<String, ByteArray> = mapOf(
+        "FULL (keyboard+media+mouse)" to HidDescriptors.descriptor(HidProfile.FULL),
+        "GAMEPAD (gamepad+media)" to HidDescriptors.descriptor(HidProfile.GAMEPAD),
+        "CONSUMER_ONLY (media saja)" to HidDescriptors.descriptor(HidProfile.CONSUMER_ONLY),
+    )
+
+    private fun line(s: String) { report.update { it + s }; log("BLE: $s") }
+
+    fun startScan(hidOnly: Boolean) {
+        val scanner = adapter?.bluetoothLeScanner ?: run { log("BLE: pemindai tidak tersedia (Bluetooth mati atau izin kurang)"); return }
+        stopScan()
+        found.value = emptyList()
+        val filters = if (hidOnly) listOf(ScanFilter.Builder().setServiceUuid(ParcelUuid(GattNames.uuid16(GattNames.HID_SERVICE))).build()) else emptyList()
+        val cb = object : ScanCallback() {
+            override fun onScanResult(callbackType: Int, result: ScanResult) {
+                val uuids = result.scanRecord?.serviceUuids?.map { GattNames.name(it.uuid) }.orEmpty()
+                val item = Found(result.device.address, result.scanRecord?.deviceName ?: result.device.name, result.rssi, uuids,
+                    result.scanRecord?.serviceUuids?.any { GattNames.short16(it.uuid) == GattNames.HID_SERVICE } == true)
+                found.update { list -> (list.filter { it.address != item.address } + item).sortedByDescending { it.rssi } }
+            }
+            override fun onScanFailed(errorCode: Int) { log("BLE: pemindaian gagal, kode $errorCode"); scanning.value = false }
+        }
+        scanCallback = cb
+        try {
+            scanner.startScan(filters, ScanSettings.Builder().setScanMode(ScanSettings.SCAN_MODE_LOW_LATENCY).build(), cb)
+            scanning.value = true
+            log("BLE: pemindaian dimulai (${if (hidOnly) "hanya HID 0x1812" else "semua perangkat"})")
+        } catch (e: SecurityException) { log("BLE: izin pemindaian ditolak") }
+    }
+
+    fun stopScan() {
+        val cb = scanCallback ?: return
+        scanCallback = null
+        try { adapter?.bluetoothLeScanner?.stopScan(cb) } catch (e: SecurityException) { log("BLE: izin menghentikan pemindaian ditolak") } catch (e: IllegalStateException) { log("BLE: Bluetooth berubah saat menghentikan pemindaian") }
+        scanning.value = false
+    }
+
+    /** Memasangkan (bond) lebih dulu: karakteristik HID meminta enkripsi, jadi tanpa ini pembacaan ditolak. */
+    fun bond(address: String) {
+        val dev = adapter?.getRemoteDevice(address) ?: return
+        log("BLE: createBond($address) -> ${dev.createBond()}")
+    }
+
+    @Synchronized fun inspect(address: String) {
+        stopScan(); close()
+        report.value = emptyList()
+        val dev = adapter?.getRemoteDevice(address) ?: run { line("adaptor tidak tersedia"); return }
+        inspecting.value = address
+        line("menyambung ke $address (bond=${bondName(dev.bondState)})")
+        gatt = dev.connectGatt(context, false, callback, BluetoothDevice.TRANSPORT_LE)
+    }
+
+    @Synchronized fun close() {
+        ops.clear(); reportIdByInstance.clear()
+        try { gatt?.disconnect(); gatt?.close() } catch (e: SecurityException) { log("BLE: izin menutup GATT ditolak") }
+        gatt = null; inspecting.value = null
+    }
+
+    private fun bondName(s: Int) = when (s) { BluetoothDevice.BOND_BONDED -> "terpasang"; BluetoothDevice.BOND_BONDING -> "memasangkan"; else -> "belum" }
+
+    private val callback = object : BluetoothGattCallback() {
+        override fun onConnectionStateChange(g: BluetoothGatt, status: Int, newState: Int) {
+            if (newState == BluetoothProfile.STATE_CONNECTED) { line("tersambung (status=$status), mencari layanan"); g.discoverServices() }
+            else if (newState == BluetoothProfile.STATE_DISCONNECTED) { line("terputus (status=$status)"); inspecting.value = null; try { g.close() } catch (e: SecurityException) { log("BLE: izin close ditolak") } }
+        }
+
+        override fun onServicesDiscovered(g: BluetoothGatt, status: Int) {
+            if (status != BluetoothGatt.GATT_SUCCESS) { line("pencarian layanan gagal, status=$status"); return }
+            val hid = g.getService(GattNames.uuid16(GattNames.HID_SERVICE))
+            line("layanan: " + g.services.joinToString { GattNames.name(it.uuid) })
+            line(if (hid != null) "OK: layanan HID 0x1812 ada" else "TIDAK ADA layanan HID 0x1812: TV tidak akan menganggap ini remote HID")
+            buildOps(g)
+            pump()
+        }
+
+        // Android 13+ memakai varian dengan value; di bawahnya varian lama. Keduanya diteruskan ke satu penanganan.
+        override fun onCharacteristicRead(g: BluetoothGatt, c: BluetoothGattCharacteristic, value: ByteArray, status: Int) = readDone(c, value, status)
+        @Suppress("DEPRECATION", "OVERRIDE_DEPRECATION")
+        override fun onCharacteristicRead(g: BluetoothGatt, c: BluetoothGattCharacteristic, status: Int) { if (Build.VERSION.SDK_INT < 33) readDone(c, c.value ?: ByteArray(0), status) }
+        override fun onDescriptorRead(g: BluetoothGatt, d: BluetoothGattDescriptor, status: Int, value: ByteArray) = descriptorDone(d, value, status)
+        @Suppress("DEPRECATION", "OVERRIDE_DEPRECATION")
+        override fun onDescriptorRead(g: BluetoothGatt, d: BluetoothGattDescriptor, status: Int) { if (Build.VERSION.SDK_INT < 33) descriptorDone(d, d.value ?: ByteArray(0), status) }
+        override fun onCharacteristicChanged(g: BluetoothGatt, c: BluetoothGattCharacteristic, value: ByteArray) = notified(c, value)
+        @Suppress("DEPRECATION", "OVERRIDE_DEPRECATION")
+        override fun onCharacteristicChanged(g: BluetoothGatt, c: BluetoothGattCharacteristic) { if (Build.VERSION.SDK_INT < 33) notified(c, c.value ?: ByteArray(0)) }
+        override fun onDescriptorWrite(g: BluetoothGatt, d: BluetoothGattDescriptor, status: Int) {
+            line("notifikasi ${reportIdByInstance[d.characteristic.instanceId] ?: "report"}: " + if (status == BluetoothGatt.GATT_SUCCESS) "aktif" else "gagal, status=$status")
+            pump()
+        }
+    }
+
+    private fun buildOps(g: BluetoothGatt) {
+        ops.clear(); reportIdByInstance.clear()
+        val hid = g.getService(GattNames.uuid16(GattNames.HID_SERVICE))
+        if (hid != null) {
+            for (u in listOf(GattNames.HID_INFORMATION, GattNames.REPORT_MAP, GattNames.PROTOCOL_MODE)) hid.getCharacteristic(GattNames.uuid16(u))?.let { c -> ops += { g.readCharacteristic(c) } }
+            val reports = hid.characteristics.filter { GattNames.short16(it.uuid) == GattNames.REPORT }
+            for (c in reports) c.getDescriptor(GattNames.uuid16(GattNames.REPORT_REFERENCE))?.let { d -> ops += { g.readDescriptor(d) } }
+            for (c in reports) if (c.properties and BluetoothGattCharacteristic.PROPERTY_NOTIFY != 0) ops += { enableNotify(g, c) }
+        }
+        g.getService(GattNames.uuid16(0x180A))?.let { info ->
+            for (u in listOf(GattNames.PNP_ID, GattNames.MANUFACTURER, GattNames.MODEL_NUMBER)) info.getCharacteristic(GattNames.uuid16(u))?.let { c -> ops += { g.readCharacteristic(c) } }
+        }
+    }
+
+    private fun enableNotify(g: BluetoothGatt, c: BluetoothGattCharacteristic): Boolean {
+        val cccd = c.getDescriptor(GattNames.uuid16(GattNames.CCCD)) ?: return false
+        if (!g.setCharacteristicNotification(c, true)) return false
+        return if (Build.VERSION.SDK_INT >= 33) g.writeDescriptor(cccd, BluetoothGattDescriptor.ENABLE_NOTIFICATION_VALUE) == android.bluetooth.BluetoothStatusCodes.SUCCESS
+        else @Suppress("DEPRECATION") run { cccd.value = BluetoothGattDescriptor.ENABLE_NOTIFICATION_VALUE; g.writeDescriptor(cccd) }
+    }
+
+    /** Menjalankan operasi berikutnya; operasi yang ditolak dilaporkan lalu dilewati. */
+    @Synchronized private fun pump() {
+        while (true) {
+            val op = ops.removeFirstOrNull() ?: run { line("inspeksi selesai; tekan tombol perangkat pengirim untuk melihat notifikasi report"); return }
+            if (op()) return
+            line("sebuah operasi GATT ditolak sistem, dilewati")
+        }
+    }
+
+    private fun failHint(status: Int) = when (status) {
+        5, 15 -> " (butuh pairing/enkripsi: tekan Pasangkan, lalu Inspeksi lagi)"
+        else -> ""
+    }
+
+    private fun readDone(c: BluetoothGattCharacteristic, v: ByteArray, status: Int) {
+        val name = GattNames.name(c.uuid)
+        if (status != BluetoothGatt.GATT_SUCCESS) { line("baca $name gagal, status=$status${failHint(status)}"); pump(); return }
+        when (GattNames.short16(c.uuid)) {
+            GattNames.REPORT_MAP -> {
+                val info = HidReportMap.parse(v)
+                line("Report Map ${v.size} byte: ${GattNames.hex(v, 24)}")
+                line("  aplikasi: ${info.applications.joinToString().ifEmpty { "(tidak ada)" }}; koleksi seimbang: ${info.balanced}")
+                info.reportLines().forEach { line("  input report $it") }
+                val match = HidReportMap.matchName(v, byremote)
+                line(if (match != null) "  SAMA PERSIS dengan deskriptor Byremote $match" else "  tidak sama dengan deskriptor Byremote mana pun")
+            }
+            GattNames.HID_INFORMATION -> line("HID Information: ${GattNames.hex(v)} (bcdHID, negara, flags)")
+            GattNames.PNP_ID -> line("PnP ID: ${GattNames.pnpId(v)}")
+            GattNames.PROTOCOL_MODE -> line("Protocol Mode: ${GattNames.hex(v)} (${if (v.firstOrNull()?.toInt() == 1) "Report" else "Boot"})")
+            else -> line("$name: ${String(v, Charsets.UTF_8).filter { it.code >= 32 }}")
+        }
+        pump()
+    }
+
+    private fun descriptorDone(d: BluetoothGattDescriptor, v: ByteArray, status: Int) {
+        if (status != BluetoothGatt.GATT_SUCCESS) { line("baca Report Reference gagal, status=$status${failHint(status)}"); pump(); return }
+        val text = GattNames.reportReference(v)
+        reportIdByInstance[d.characteristic.instanceId] = text
+        line("Report: $text")
+        pump()
+    }
+
+    private fun notified(c: BluetoothGattCharacteristic, v: ByteArray) {
+        line("NOTIFIKASI ${reportIdByInstance[c.instanceId] ?: GattNames.name(c.uuid)}: ${GattNames.hex(v)}")
+    }
+}

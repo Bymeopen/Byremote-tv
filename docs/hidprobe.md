@@ -1,0 +1,34 @@
+# Byremote HID Probe (aplikasi uji kedua)
+
+Modul `:hidprobe` (paket `id.byremote.hidprobe`) adalah "TV palsu": dipasang di HP KEDUA untuk menguji Bluetooth HID dari Byremote TV tanpa TV.
+Bukan bagian dari rilis Byremote; hanya build debug untuk uji pribadi.
+
+## Yang diperiksa
+- **Tab Input:** perangkat input yang muncul di sistem HP penerima (nama, VID:PID, sumber: keyboard, dpad, gamepad, mouse) dan tiap tombol atau gerakan
+  yang masuk. Ini bukti paling langsung bahwa HID sampai dan dikenali Android, untuk jalur klasik maupun LE yang sudah terpasang.
+- **Tab BLE:** memindai perangkat yang mengiklankan HID 0x1812, memasangkan (bond), lalu menyambung sebagai klien GATT seperti TV:
+  daftar layanan, Report Map (dibandingkan byte demi byte dengan deskriptor Byremote FULL/GAMEPAD/CONSUMER_ONLY), Report Reference, HID Information,
+  PnP ID, dan notifikasi report.
+- **Tab Klasik:** mencari, memasangkan, dan memeriksa UUID SDP; UUID 0x1124 berarti perangkat mengiklankan profil HID klasik.
+- **Tab Log:** semua baris bertanda waktu; tombol Salin log.
+
+## Cara uji dua HP
+Pasang KEDUA aplikasi di KEDUA HP supaya peran bisa ditukar: log nyata menunjukkan ada HP yang profil HID klasiknya tidak pernah siap (`hid_proxy_ready` = 0),
+jadi HP itu hanya mungkin berperan sebagai penerima atau lewat LE.
+
+**Klasik** (HP A = Byremote sebagai perangkat, HP B = Probe sebagai penerima)
+1. HP A: Pengaturan > Bluetooth: transport Klasik, jenis Remote atau Keyboard. Tambah TV > Pairing Bluetooth, lalu "Jadikan HP terlihat".
+2. HP B: tab Klasik > Cari, ketuk Pasangkan pada HP A, lalu Periksa UUID. Harapan: HID 0x1124 ADA.
+3. HP A: pilih HP B di daftar perangkat Bluetooth untuk menyambung. Tekan tombol di remote HP A.
+4. HP B: tab Input harus menampilkan perangkat baru dan event tombol.
+
+**LE (HOGP)**
+1. HP A: Pengaturan > Bluetooth: transport LE (izin iklan), jenis Remote/Keyboard/Gamepad, mulai pairing Bluetooth (iklan menyala).
+2. HP B: tab BLE > Pindai (hanya HID) > Pasangkan > Inspeksi. Harapan: layanan 0x1812, Report Map "SAMA PERSIS" dengan deskriptor Byremote, notifikasi aktif.
+3. Tekan tombol di HP A: baris NOTIFIKASI muncul di hasil inspeksi, dan (bila HP B memperlakukan HOGP sebagai input) event di tab Input.
+
+## Batas yang jujur
+- Aplikasi ini belum dijalankan di perangkat nyata oleh pembuatnya; yang teruji otomatis hanya logika murni (pembaca Report Map, nama UUID, nama sumber input).
+- Apakah HP B meneruskan HID klasik atau LE sebagai perangkat input bergantung pada Bluetooth stack pabrikannya, sama seperti sisi perangkat.
+  Bila tab Input kosong padahal tab BLE menunjukkan notifikasi, penerimaan HOGP di HP B yang tidak aktif, bukan pasti kesalahan HP A.
+- Hasil di sini tidak menjamin TV menerima HP sebagai remote; TV bisa memilih lebih ketat (mis. memeriksa nama, VID/PID, atau layanan suara).
