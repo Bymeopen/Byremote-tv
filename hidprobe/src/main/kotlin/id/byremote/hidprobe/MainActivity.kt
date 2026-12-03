@@ -60,6 +60,18 @@ class MainActivity : ComponentActivity() {
     private val vm: ProbeViewModel by viewModels()
     private val permissions = registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { vm.addLog("Izin: $it"); vm.logEnvironment() }
 
+    /** Simpan log ke berkas pilihan pengguna (Unduhan, Drive, dll.) lewat pemilih sistem: tanpa izin penyimpanan. */
+    private val saveDoc = registerForActivityResult(ActivityResultContracts.CreateDocument("text/plain")) { uri ->
+        if (uri == null) { vm.addLog("Simpan: dibatalkan"); return@registerForActivityResult }
+        try {
+            val f = vm.logFile.file
+            val old = java.io.File(f.path + ".1")
+            val text = (if (old.exists()) old.readText() else "") + (if (f.exists()) f.readText() else vm.store.text())
+            contentResolver.openOutputStream(uri, "wt")?.use { it.write(text.toByteArray()) } ?: error("tidak bisa membuka tujuan")
+            vm.addLog("Simpan: ${text.length} karakter ditulis ke $uri")
+        } catch (e: Exception) { vm.addLog("Simpan: GAGAL ${e.javaClass.simpleName}: ${e.message}") }
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val wanted = if (Build.VERSION.SDK_INT >= 31) arrayOf(Manifest.permission.BLUETOOTH_SCAN, Manifest.permission.BLUETOOTH_CONNECT)
@@ -67,7 +79,7 @@ class MainActivity : ComponentActivity() {
         permissions.launch(wanted)
         setContent {
             MaterialTheme(colorScheme = if (isSystemInDarkTheme()) darkColorScheme() else lightColorScheme()) {
-                Surface(Modifier.fillMaxSize()) { ProbeApp(vm, onShare = ::shareLog) }
+                Surface(Modifier.fillMaxSize()) { ProbeApp(vm, onShare = ::shareLog, onSave = { saveDoc.launch("hidprobe-log-${System.currentTimeMillis()}.txt") }) }
             }
         }
     }
@@ -89,7 +101,7 @@ class MainActivity : ComponentActivity() {
 private val TABS = listOf("Input", "BLE", "Klasik", "Log")
 
 @Composable
-private fun ProbeApp(vm: ProbeViewModel, onShare: () -> Unit) {
+private fun ProbeApp(vm: ProbeViewModel, onShare: () -> Unit, onSave: () -> Unit) {
     var tab by rememberSaveable { mutableIntStateOf(0) }
     Column(Modifier.fillMaxSize().safeDrawingPadding().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text("Byremote HID Probe", style = MaterialTheme.typography.titleLarge)
@@ -102,7 +114,7 @@ private fun ProbeApp(vm: ProbeViewModel, onShare: () -> Unit) {
             0 -> InputTab(vm)
             1 -> BleTab(vm)
             2 -> ClassicTab(vm)
-            else -> LogTab(vm, onShare)
+            else -> LogTab(vm, onShare, onSave)
         }
     }
 }
@@ -192,7 +204,7 @@ private fun ClassicTab(vm: ProbeViewModel) {
 }
 
 @Composable
-private fun LogTab(vm: ProbeViewModel, onShare: () -> Unit) {
+private fun LogTab(vm: ProbeViewModel, onShare: () -> Unit, onSave: () -> Unit) {
     val ctx = LocalContext.current
     var lines by remember { mutableStateOf(emptyList<String>()) }
     var fileKb by remember { mutableStateOf(0L) }
@@ -202,6 +214,7 @@ private fun LogTab(vm: ProbeViewModel, onShare: () -> Unit) {
     Text("${lines.size} baris di memori, berkas ${fileKb} KB", style = MaterialTheme.typography.bodyMedium)
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         Button({ (ctx.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager).setPrimaryClip(ClipData.newPlainText("hidprobe", vm.store.text())) }) { Text("Salin") }
+        Button(onSave) { Text("Simpan") }
         Button(onShare) { Text("Bagikan") }
         OutlinedButton({ vm.clearLog() }) { Text("Bersihkan") }
     }
