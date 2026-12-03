@@ -45,6 +45,7 @@ class FakeActions : RemoteActions {
     override fun setNavMode(mode: NavMode) { calls += "nav:$mode" }
     override fun mouseMove(dx: Int, dy: Int) { calls += "mouse:$dx,$dy" }
     override fun mouseClick() { calls += "mouseClick" }
+    override fun mouseRightClick() { calls += "mouseRightClick" }
 }
 
 object States {

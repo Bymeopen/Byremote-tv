@@ -13,6 +13,8 @@ Bukan bagian dari rilis Byremote; hanya build debug untuk uji pribadi.
 - **Tab Log:** semua baris bertanda waktu; tombol Salin log.
 
 ## Uji touchpad (Byremote sebagai mouse/touchpad Bluetooth)
+Catatan hasil uji nyata (3 Des 2026, Xiaomi 17 ke POCO F4 GT): jenis **Remote** (deskriptor lengkap, termasuk mouse) tersambung stabil sekitar 61 detik, kursor bergerak dan klik terkirim.
+Jenis **Mouse/touchpad** (hanya mouse) belum pernah diuji di perangkat nyata. Tiga percobaan sambung pertama pada sesi yang sama diputus peer dalam 1,2-1,6 detik; penyebabnya belum diketahui.
 1. HP A (Byremote): **Tambah TV > Pairing Bluetooth**, pada Jenis perangkat pilih **Mouse/touchpad** (SDP mouse, deskriptor hanya mouse, paling sederhana untuk host).
 2. HP B (Probe): tab **Klasik**, ketuk **Terlihat** lalu **Cari**. Di HP A ketuk **Cari**, pilih HP B, konfirmasi kode di kedua HP (atau pasangkan dari sisi Probe).
 3. Setelah tersambung, Byremote langsung membuka layar Touchpad dalam mode kursor. Geser jari untuk menggerakkan kursor, ketuk untuk klik.

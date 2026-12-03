@@ -590,6 +590,9 @@ class AppViewModel(application: Application) : AndroidViewModel(application), Re
     override fun setNavMode(mode: NavMode) { mutableNav.value = mode }
 
     override fun mouseMove(dx: Int, dy: Int) { viewModelScope.launch { container.sessions.send(Command(Cap.MOUSE, "move", MouseMove(dx, dy))) } }
+    override fun mouseRightClick() {
+        viewModelScope.launch { container.sessions.send(Command(Cap.MOUSE, "click", MouseMove(0, 0, 2))) }
+    }
     override fun mouseClick() {
         // Satu perintah: tekan dan lepas dijamin utuh di driver (tidak ada tombol tersangkut bila layar berpindah / link putus).
         viewModelScope.launch { container.sessions.send(Command(Cap.MOUSE, "click", MouseMove(0, 0, 1))) }

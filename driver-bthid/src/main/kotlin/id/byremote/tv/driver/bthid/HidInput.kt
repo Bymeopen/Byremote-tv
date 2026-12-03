@@ -117,11 +117,12 @@ class HidInput(
     }
 
     /** Klik kiri: tekan lalu lepas; pelepasan selalu terkirim walau dibatalkan, dan tidak berselang-seling dengan gerak. */
-    suspend fun clickMouse(): InputResult = mouseLock.withLock {
+    /** [buttons]: 1 = kiri, 2 = kanan, 4 = tengah (bit tombol HID). */
+    suspend fun clickMouse(buttons: Int = 1): InputResult = mouseLock.withLock {
         val address = connectedAddress() ?: return@withLock InputResult.NotConnected
         var pressed = false
         try {
-            pressed = platform.sendReport(address, ReportId.MOUSE, HidDescriptors.mouseReport(1, 0, 0))
+            pressed = platform.sendReport(address, ReportId.MOUSE, HidDescriptors.mouseReport(buttons, 0, 0))
             if (pressed) delay(DEFAULT_TAP_MS)
         } finally {
             withContext(NonCancellable) { release(address, ReportId.MOUSE, HidDescriptors.mouseReport(0, 0, 0)) }

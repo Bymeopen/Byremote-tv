@@ -33,4 +33,6 @@ interface RemoteActions {
     fun setNavMode(mode: NavMode)
     fun mouseMove(dx: Int, dy: Int)
     fun mouseClick()
+    /** Klik kanan (tombol 2). Bawaan tidak melakukan apa-apa supaya implementasi lain tidak wajib menyediakannya. */
+    fun mouseRightClick() {}
 }

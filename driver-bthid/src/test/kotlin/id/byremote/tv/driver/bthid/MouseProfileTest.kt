@@ -61,4 +61,14 @@ class MouseProfileTest {
         assertEquals(listOf(1, 0, 0, 0), p.reports.first().third)
         assertEquals(listOf(0, 0, 0, 0), p.reports.last().third)
     }
+
+    @Test fun rightClickSendsButtonTwoAndReleasesAndAnInvalidButtonFallsBackToLeft() = runTest {
+        val (d, p, _) = rig()
+        assertEquals(CommandResult.Ok, d.send(Command(Cap.MOUSE, "click", MouseMove(0, 0, 2))))
+        assertEquals(listOf(2, 0, 0, 0), p.reports.first().third)
+        assertEquals(listOf(0, 0, 0, 0), p.reports.last().third)
+        p.reports.clear()
+        assertEquals(CommandResult.Ok, d.send(Command(Cap.MOUSE, "click", MouseMove(0, 0, 99)))) // nilai di luar bit tombol: klik kiri
+        assertEquals(listOf(1, 0, 0, 0), p.reports.first().third)
+    }
 }
