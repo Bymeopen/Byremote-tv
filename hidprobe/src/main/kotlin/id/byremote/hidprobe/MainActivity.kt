@@ -129,6 +129,7 @@ private fun InputTab(vm: ProbeViewModel) {
 @Composable
 private fun BleTab(vm: ProbeViewModel) {
     val ble = vm.ble
+    val inputDevices by vm.devices.collectAsState()
     val found by ble.found.collectAsState(); val scanning by ble.scanning.collectAsState(); val report by ble.report.collectAsState(); val inspecting by ble.inspecting.collectAsState()
     var hidOnly by rememberSaveable { mutableStateOf(false) }
     var tryHid by rememberSaveable { mutableStateOf(false) } // bawaan: tampilkan semua, perangkat HID ditandai ●
@@ -138,6 +139,8 @@ private fun BleTab(vm: ProbeViewModel) {
     val visible = found.filter { now - it.lastSeenMs < 20_000 }
     Text("Di HP Byremote: pilih transport Bluetooth LE dan mulai pemasangan (iklan menyala). Di sini pindai, pasangkan, lalu Inspeksi untuk melihat pohon GATT. Isi HID (Report Map, report) tidak bisa dibaca aplikasi biasa; buktinya ada di tab Input setelah HP ini menyambung ke perangkat itu lewat Pengaturan Bluetooth (profil Perangkat input).", style = MaterialTheme.typography.bodyMedium)
     Row(verticalAlignment = Alignment.CenterVertically) { Switch(hidOnly, { hidOnly = it }); Text("  Hanya yang mengiklankan HID (0x1812); matikan bila hasil kosong") }
+    val pads = inputDevices.filter { it.remoteLike && !it.virtual }
+    Text("Perangkat input dari Bluetooth: ${if (pads.isEmpty()) "BELUM ADA" else pads.joinToString { it.name }}", style = MaterialTheme.typography.titleMedium)
     Row(verticalAlignment = Alignment.CenterVertically) { Switch(tryHid, { tryHid = it }); Text("  Coba baca karakteristik HID (biasanya diblokir Android)") }
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         Button({ ble.startScan(hidOnly) }, enabled = !scanning) { Text(if (scanning) "Memindai…" else "Pindai") }

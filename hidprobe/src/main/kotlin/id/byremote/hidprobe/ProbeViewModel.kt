@@ -57,6 +57,7 @@ class ProbeViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     private val btReceiver = object : BroadcastReceiver() {
+        @android.annotation.SuppressLint("MissingPermission")
         override fun onReceive(c: Context, i: Intent) {
             val dev = deviceOf(i)
             when (i.action) {
@@ -64,7 +65,12 @@ class ProbeViewModel(app: Application) : AndroidViewModel(app) {
                 BluetoothAdapter.ACTION_SCAN_MODE_CHANGED -> addLog("BT: mode terlihat ${scanModeName(i.getIntExtra(BluetoothAdapter.EXTRA_PREVIOUS_SCAN_MODE, -1))} -> ${scanModeName(i.getIntExtra(BluetoothAdapter.EXTRA_SCAN_MODE, -1))}")
                 BluetoothDevice.ACTION_ACL_CONNECTED -> addLog("BT: ACL TERSAMBUNG ${describe(dev)}")
                 BluetoothDevice.ACTION_ACL_DISCONNECTED -> addLog("BT: ACL TERPUTUS ${describe(dev)}")
-                BluetoothDevice.ACTION_BOND_STATE_CHANGED -> addLog("BT: bond ${bondName(i.getIntExtra(BluetoothDevice.EXTRA_PREVIOUS_BOND_STATE, -1))} -> ${bondName(i.getIntExtra(BluetoothDevice.EXTRA_BOND_STATE, -1))} ${describe(dev)}")
+                BluetoothDevice.ACTION_BOND_STATE_CHANGED -> {
+                    val now = i.getIntExtra(BluetoothDevice.EXTRA_BOND_STATE, -1)
+                    addLog("BT: bond ${bondName(i.getIntExtra(BluetoothDevice.EXTRA_PREVIOUS_BOND_STATE, -1))} -> ${bondName(now)} ${describe(dev)}")
+                    // Setelah bond selesai sistem belum tahu layanan apa yang ditawarkan (uuid=-): tanpa UUID HID, HID host sistem tidak menyambung otomatis.
+                    if (now == BluetoothDevice.BOND_BONDED && dev != null) addLog("BT: bond selesai, meminta sistem mengenali layanan perangkat (fetchUuidsWithSdp=${dev.fetchUuidsWithSdp()})")
+                }
                 BluetoothDevice.ACTION_UUID -> addLog("BT: UUID SDP ${describe(dev)}")
                 BluetoothDevice.ACTION_NAME_CHANGED -> addLog("BT: nama berubah ${describe(dev)}")
             }
