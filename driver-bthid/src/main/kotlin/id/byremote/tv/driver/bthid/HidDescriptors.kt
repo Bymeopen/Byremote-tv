@@ -22,8 +22,8 @@ object ConsumerUsage {
     const val BACK = 0x0224 // AC Back
 }
 
-/** FULL: keyboard + consumer + mouse. CONSUMER_ONLY: hanya consumer. GAMEPAD (percobaan): gamepad + consumer. */
-enum class HidProfile { FULL, CONSUMER_ONLY, GAMEPAD }
+/** FULL: keyboard + consumer + mouse. CONSUMER_ONLY: hanya consumer. GAMEPAD (percobaan): gamepad + consumer. MOUSE: hanya mouse/touchpad (satu aplikasi HID, paling mudah diterima host). */
+enum class HidProfile { FULL, CONSUMER_ONLY, GAMEPAD, MOUSE }
 
 /**
  * Descriptor HID dan pembangun report. Ukuran report (tanpa Report ID): keyboard 8 byte, consumer 2 byte, mouse 4 byte.
@@ -76,7 +76,24 @@ object HidDescriptors {
         HidProfile.FULL -> KEYBOARD_DESCRIPTOR + CONSUMER_DESCRIPTOR + MOUSE_DESCRIPTOR
         HidProfile.CONSUMER_ONLY -> CONSUMER_DESCRIPTOR
         HidProfile.GAMEPAD -> GAMEPAD_DESCRIPTOR + CONSUMER_DESCRIPTOR
+        HidProfile.MOUSE -> MOUSE_DESCRIPTOR
     }.map { it.toByte() }.toByteArray()
+
+    /** Report ID yang dideklarasikan descriptor, sesuai urutan kemunculan (tanpa duplikat). Dipakai agar GATT HOGP hanya memuat report yang benar-benar ada. */
+    fun reportIds(descriptor: ByteArray): List<Int> {
+        val d = descriptor.map { it.toInt() and 0xFF }
+        val ids = LinkedHashSet<Int>()
+        var i = 0
+        while (i < d.size) {
+            val prefix = d[i]
+            if (prefix == 0xFE) { if (i + 1 >= d.size) break; i += 3 + d[i + 1]; continue }
+            val len = if (prefix and 3 == 3) 4 else prefix and 3
+            if (i + 1 + len > d.size) break
+            if (((prefix shr 2) and 3) == 1 && (prefix shr 4) == 0x8) { var v = 0; for (k in 0 until len) v = v or (d[i + 1 + k] shl (8 * k)); ids += v }
+            i += 1 + len
+        }
+        return ids.toList()
+    }
 
     const val KEYBOARD_REPORT_BYTES = 8
     const val CONSUMER_REPORT_BYTES = 2

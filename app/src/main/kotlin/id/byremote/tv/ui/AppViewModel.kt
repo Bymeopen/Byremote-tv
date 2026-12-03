@@ -1249,13 +1249,18 @@ class AppViewModel(application: Application) : AndroidViewModel(application), Re
             container.log.log("bt_channel_attached")
             pendingTvId = attach
             finishOnboarding()
+            openTouchpadIfTouchpadType()
             return@launch
         }
         val tvId = db.tvs().insert(TvEntity(roomId = defaultRoomId(), name = ctx.getString(R.string.chip_bluetooth), brand = "", os = "", lastIp = null, macWifi = null, macLan = null, mdnsId = null, certFingerprint = null))
         db.channels().upsert(ChannelEntity(tvId, ChannelType.BT_HID.name, 1, true, null, 0, "mac=$mac"))
         pendingTvId = tvId
         finishOnboarding()
+        openTouchpadIfTouchpadType()
     }
+
+    /** Jenis perangkat Touchpad: setelah tersambung layar touchpad langsung dibuka (mode kursor), karena tidak ada tombol lain. */
+    private fun openTouchpadIfTouchpadType() { if (mutableSettings.value.btSubclass == "TOUCHPAD") go(Screen.Touchpad) }
 
     // ---- wizard IR
     private val mutableIr = MutableStateFlow<IrWizardUi>(IrWizardUi.PickBrand(emptyList()))

@@ -12,6 +12,18 @@ Bukan bagian dari rilis Byremote; hanya build debug untuk uji pribadi.
 - **Tab Klasik:** mencari, memasangkan, dan memeriksa UUID SDP; UUID 0x1124 berarti perangkat mengiklankan profil HID klasik.
 - **Tab Log:** semua baris bertanda waktu; tombol Salin log.
 
+## Uji touchpad (Byremote sebagai mouse/touchpad Bluetooth)
+1. HP A (Byremote): **Tambah TV > Pairing Bluetooth**, pada Jenis perangkat pilih **Touchpad** (SDP mouse, deskriptor hanya mouse, paling sederhana untuk host).
+2. HP B (Probe): tab **Klasik**, ketuk **Terlihat** lalu **Cari**. Di HP A ketuk **Cari**, pilih HP B, konfirmasi kode di kedua HP (atau pasangkan dari sisi Probe).
+3. Setelah tersambung, Byremote langsung membuka layar Touchpad dalam mode kursor. Geser jari untuk menggerakkan kursor, ketuk untuk klik.
+4. HP B: tab **Input** menampilkan perangkat mouse baru, lalu baris `GERAK ACTION_HOVER_MOVE ...` dan klik. Tab **Log** mencatat `Input: perangkat ditambah` dan `dilepas` beserta waktunya;
+   selisih keduanya menunjukkan berapa lama host mempertahankan perangkat (jika selalu sekitar 2 detik, host yang memutus).
+
+## Bila pemindaian BLE kosong
+Probe mencatat tiap perangkat yang ditemukan dan, setelah 12 detik tanpa hasil, menulis petunjuk di log. Hasil kosong bisa berarti HP pengirim tidak mengiklankan:
+periksa log Byremote (tombol bagikan log) untuk `ble_adv_started` (iklan menyala) atau `ble_adv_failed` (gagal, dengan kode), dan pastikan pairing LE masih terbuka di Byremote.
+Bawaan Probe sekarang menampilkan semua perangkat (HID ditandai ●); nyalakan filter hanya bila daftar terlalu ramai.
+
 ## Cara uji dua HP
 Pasang KEDUA aplikasi di KEDUA HP supaya peran bisa ditukar: log nyata menunjukkan ada HP yang profil HID klasiknya tidak pernah siap (`hid_proxy_ready` = 0),
 jadi HP itu hanya mungkin berperan sebagai penerima atau lewat LE.

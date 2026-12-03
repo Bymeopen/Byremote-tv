@@ -74,6 +74,7 @@ class HidPlatformAdapter(
             "COMBO" -> BluetoothHidDevice.SUBCLASS1_COMBO
             "KEYBOARD" -> BluetoothHidDevice.SUBCLASS1_KEYBOARD
             "GAMEPAD" -> BluetoothHidDevice.SUBCLASS2_GAMEPAD
+            "TOUCHPAD" -> BluetoothHidDevice.SUBCLASS1_MOUSE
             "UNCATEGORIZED" -> BluetoothHidDevice.SUBCLASS2_UNCATEGORIZED
             else -> BluetoothHidDevice.SUBCLASS2_REMOTE_CONTROL
         }

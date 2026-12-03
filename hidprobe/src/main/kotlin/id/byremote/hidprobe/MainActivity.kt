@@ -118,9 +118,9 @@ private fun InputTab(vm: ProbeViewModel) {
 private fun BleTab(vm: ProbeViewModel) {
     val ble = vm.ble
     val found by ble.found.collectAsState(); val scanning by ble.scanning.collectAsState(); val report by ble.report.collectAsState(); val inspecting by ble.inspecting.collectAsState()
-    var hidOnly by rememberSaveable { mutableStateOf(true) }
+    var hidOnly by rememberSaveable { mutableStateOf(false) } // bawaan: tampilkan semua, perangkat HID ditandai ●
     Text("Di HP Byremote: pilih transport Bluetooth LE dan mulai pemasangan (iklan menyala). Di sini pindai, pasangkan, lalu periksa layanan HID yang diiklankan.", style = MaterialTheme.typography.bodyMedium)
-    Row(verticalAlignment = Alignment.CenterVertically) { Switch(hidOnly, { hidOnly = it }); Text("  Hanya yang mengiklankan HID (0x1812)") }
+    Row(verticalAlignment = Alignment.CenterVertically) { Switch(hidOnly, { hidOnly = it }); Text("  Hanya yang mengiklankan HID (0x1812); matikan bila hasil kosong") }
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         Button({ ble.startScan(hidOnly) }, enabled = !scanning) { Text(if (scanning) "Memindai…" else "Pindai") }
         OutlinedButton({ ble.stopScan() }, enabled = scanning) { Text("Henti") }

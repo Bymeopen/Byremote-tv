@@ -14,6 +14,8 @@ import android.bluetooth.le.ScanResult
 import android.bluetooth.le.ScanSettings
 import android.content.Context
 import android.os.Build
+import android.os.Handler
+import android.os.Looper
 import android.os.ParcelUuid
 import id.byremote.tv.driver.bthid.HidDescriptors
 import id.byremote.tv.driver.bthid.HidProfile
@@ -40,6 +42,12 @@ class BleInspector(private val context: Context, private val log: (String) -> Un
     private val ops = ArrayDeque<() -> Boolean>()
     private val reportIdByInstance = HashMap<Int, String>()
 
+    private val handler = Handler(Looper.getMainLooper())
+    private val noResultNote = Runnable {
+        if (scanning.value && found.value.isEmpty()) log("BLE: 12 dtk tanpa satu pun hasil. Matikan filter HID dan pindai lagi; bila tetap kosong, HP pengirim belum mengiklankan (di log Byremote cari ble_adv_started atau ble_adv_failed)")
+    }
+    private val loggedAddresses = HashSet<String>()
+
     private val byremote: Map<String, ByteArray> = mapOf(
         "FULL (keyboard+media+mouse)" to HidDescriptors.descriptor(HidProfile.FULL),
         "GAMEPAD (gamepad+media)" to HidDescriptors.descriptor(HidProfile.GAMEPAD),
@@ -51,7 +59,8 @@ class BleInspector(private val context: Context, private val log: (String) -> Un
     fun startScan(hidOnly: Boolean) {
         val scanner = adapter?.bluetoothLeScanner ?: run { log("BLE: pemindai tidak tersedia (Bluetooth mati atau izin kurang)"); return }
         stopScan()
-        found.value = emptyList()
+        found.value = emptyList(); loggedAddresses.clear()
+        handler.removeCallbacks(noResultNote); handler.postDelayed(noResultNote, 12_000)
         val filters = if (hidOnly) listOf(ScanFilter.Builder().setServiceUuid(ParcelUuid(GattNames.uuid16(GattNames.HID_SERVICE))).build()) else emptyList()
         val cb = object : ScanCallback() {
             override fun onScanResult(callbackType: Int, result: ScanResult) {
@@ -59,6 +68,10 @@ class BleInspector(private val context: Context, private val log: (String) -> Un
                 val item = Found(result.device.address, result.scanRecord?.deviceName ?: result.device.name, result.rssi, uuids,
                     result.scanRecord?.serviceUuids?.any { GattNames.short16(it.uuid) == GattNames.HID_SERVICE } == true)
                 found.update { list -> (list.filter { it.address != item.address } + item).sortedByDescending { it.rssi } }
+                if (loggedAddresses.add(item.address)) {
+                    val shownName = item.name ?: "(tanpa nama)"
+                    log("BLE: ditemukan ${item.address} $shownName ${item.rssi} dBm ${if (item.hid) "HID" else ""} ${item.services.joinToString()}")
+                }
             }
             override fun onScanFailed(errorCode: Int) { log("BLE: pemindaian gagal, kode $errorCode"); scanning.value = false }
         }
@@ -71,6 +84,7 @@ class BleInspector(private val context: Context, private val log: (String) -> Un
     }
 
     fun stopScan() {
+        handler.removeCallbacks(noResultNote)
         val cb = scanCallback ?: return
         scanCallback = null
         try { adapter?.bluetoothLeScanner?.stopScan(cb) } catch (e: SecurityException) { log("BLE: izin menghentikan pemindaian ditolak") } catch (e: IllegalStateException) { log("BLE: Bluetooth berubah saat menghentikan pemindaian") }

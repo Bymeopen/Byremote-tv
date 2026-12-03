@@ -25,6 +25,7 @@ object HidKeyMap {
 
     /** Dalam profil GAMEPAD, panah dan OK jadi hat/tombol A; tombol keyboard (digit) tidak ada di deskriptor sehingga tidak didukung. */
     fun targetFor(key: RemoteKey, profile: HidProfile): Target? {
+        if (profile == HidProfile.MOUSE) return null // touchpad murni: tidak ada tombol, hanya gerakan dan klik
         if (profile != HidProfile.GAMEPAD) return targetFor(key)
         return when (key) {
             RemoteKey.UP -> Target.Gamepad(0, HidDescriptors.HAT_UP)
@@ -78,7 +79,12 @@ class HidTvDriver(private val manager: BtHidManager, private val input: HidInput
     override val channel = ChannelType.BT_HID
     private val gamepad get() = manager.profile == HidProfile.GAMEPAD
     // Profil GAMEPAD tidak punya deskriptor keyboard dan mouse, jadi ketik teks dan touchpad tidak ditawarkan.
-    override val capabilities get() = if (gamepad) setOf(Cap.NAV, Cap.VOLUME, Cap.POWER_OFF) else setOf(Cap.NAV, Cap.VOLUME, Cap.POWER_OFF, Cap.TEXT, Cap.MOUSE)
+    private val mouseOnly get() = manager.profile == HidProfile.MOUSE
+    override val capabilities get() = when {
+        mouseOnly -> setOf(Cap.MOUSE)
+        gamepad -> setOf(Cap.NAV, Cap.VOLUME, Cap.POWER_OFF)
+        else -> setOf(Cap.NAV, Cap.VOLUME, Cap.POWER_OFF, Cap.TEXT, Cap.MOUSE)
+    }
     override val supportedKeys: Set<RemoteKey> get() = RemoteKey.entries.filter { HidKeyMap.targetFor(it, manager.profile) != null }.toSet()
     private val mutableHealth = MutableStateFlow(Health.FAILED)
     override val health: StateFlow<Health> get() = mutableHealth
@@ -94,6 +100,7 @@ class HidTvDriver(private val manager: BtHidManager, private val input: HidInput
 
     override suspend fun send(command: Command): CommandResult {
         if (gamepad && (command.cap == Cap.TEXT || command.cap == Cap.MOUSE)) return CommandResult.Unsupported
+        if (mouseOnly && command.cap != Cap.MOUSE) return CommandResult.Unsupported
         val result = when (command.cap) {
             Cap.TEXT -> input.typeText(command.payload as? String ?: return CommandResult.Unsupported)
             Cap.MOUSE -> if (command.name == "click") input.clickMouse() else (command.payload as? MouseMove ?: return CommandResult.Unsupported).let { input.moveMouse(it.dx, it.dy, it.buttons) }

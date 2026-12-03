@@ -133,4 +133,4 @@ class AppContainer(val context: Context, private val appLog: AppLog) {
 
 /** Profil deskriptor HID untuk pilihan jenis perangkat: GAMEPAD memakai deskriptor gamepad, lainnya deskriptor lengkap. */
 fun hidProfileFor(subclass: String): id.byremote.tv.driver.bthid.HidProfile =
-    if (subclass == "GAMEPAD") id.byremote.tv.driver.bthid.HidProfile.GAMEPAD else id.byremote.tv.driver.bthid.HidProfile.FULL
+    when (subclass) { "GAMEPAD" -> id.byremote.tv.driver.bthid.HidProfile.GAMEPAD; "TOUCHPAD" -> id.byremote.tv.driver.bthid.HidProfile.MOUSE; else -> id.byremote.tv.driver.bthid.HidProfile.FULL }

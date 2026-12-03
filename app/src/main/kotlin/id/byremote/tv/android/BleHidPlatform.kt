@@ -101,7 +101,7 @@ class BleHidPlatform(
         svc.addCharacteristic(BluetoothGattCharacteristic(u(0x2A4C), BluetoothGattCharacteristic.PROPERTY_WRITE_NO_RESPONSE, BluetoothGattCharacteristic.PERMISSION_WRITE_ENCRYPTED)) // Control Point
         svc.addCharacteristic(BluetoothGattCharacteristic(u(0x2A4E), BluetoothGattCharacteristic.PROPERTY_READ or BluetoothGattCharacteristic.PROPERTY_WRITE_NO_RESPONSE, enc or BluetoothGattCharacteristic.PERMISSION_WRITE_ENCRYPTED)) // Protocol Mode
         reportChars.clear()
-        for (id in listOf(ReportId.KEYBOARD, ReportId.CONSUMER, ReportId.MOUSE)) {
+        for (id in HidDescriptors.reportIds(reportMap)) { // hanya report yang ada di Report Map (profil gamepad/touchpad tidak punya ID 1..3)
             val c = BluetoothGattCharacteristic(u(0x2A4D), BluetoothGattCharacteristic.PROPERTY_READ or BluetoothGattCharacteristic.PROPERTY_NOTIFY, enc)
             c.addDescriptor(BluetoothGattDescriptor(u(0x2908), BluetoothGattDescriptor.PERMISSION_READ_ENCRYPTED)) // Report Reference
             c.addDescriptor(BluetoothGattDescriptor(u(0x2902), BluetoothGattDescriptor.PERMISSION_READ_ENCRYPTED or BluetoothGattDescriptor.PERMISSION_WRITE_ENCRYPTED)) // CCCD

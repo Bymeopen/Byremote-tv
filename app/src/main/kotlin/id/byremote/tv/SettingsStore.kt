@@ -36,7 +36,7 @@ class SettingsStore(context: Context) {
             voicePhone = prefs.getBoolean("voicePhone", d.voicePhone),
             btHostConnect = prefs.getBoolean("btHostConnect", d.btHostConnect),
             btTransport = prefs.getString("btTransport", d.btTransport)?.takeIf { it == "CLASSIC" || it == "BLE" } ?: d.btTransport,
-            btSubclass = prefs.getString("btSubclass", d.btSubclass)?.takeIf { it in setOf("REMOTE", "COMBO", "KEYBOARD", "UNCATEGORIZED", "GAMEPAD") } ?: d.btSubclass,
+            btSubclass = prefs.getString("btSubclass", d.btSubclass)?.takeIf { it in setOf("REMOTE", "COMBO", "KEYBOARD", "UNCATEGORIZED", "GAMEPAD", "TOUCHPAD") } ?: d.btSubclass,
         )
     }
 

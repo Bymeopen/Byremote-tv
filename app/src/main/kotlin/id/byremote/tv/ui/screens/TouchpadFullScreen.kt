@@ -23,7 +23,7 @@ import id.byremote.tv.ui.components.ListRow
 /** Touchpad layar penuh (FR-TP-001/002). Sakelar mouse aktif hanya bila Bluetooth HID terhubung; bila tidak, alasannya ditampilkan. */
 @Composable
 fun TouchpadFullScreen(state: RemoteUiState, settings: Settings, actions: RemoteActions, onBack: () -> Unit) {
-    var mouse by rememberSaveable { mutableStateOf(false) }
+    var mouse by rememberSaveable { mutableStateOf(settings.btSubclass == "TOUCHPAD") } // jenis Touchpad: langsung mode kursor
     val mouseState = state.cap(Cap.MOUSE)
     ScreenScaffold(stringResource(R.string.nav_touchpad), onBack, scroll = false) {
         // Mode kursor hanya bila Bluetooth HID terhubung; selain itu touchpad bekerja sebagai panah lewat Wi-Fi dan itu dijelaskan
