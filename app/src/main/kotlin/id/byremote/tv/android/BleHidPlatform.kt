@@ -273,6 +273,8 @@ class BleHidPlatform(
         return ok
     }
 
+    override val peerAddressStable: Boolean get() = false
+
     override fun release() { unregister(); advertiser = null }
 
     private fun <T> guarded(op: String, block: () -> T?): T? = try { block() } catch (e: SecurityException) {

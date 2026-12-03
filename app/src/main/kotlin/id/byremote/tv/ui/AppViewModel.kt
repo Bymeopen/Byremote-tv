@@ -1133,6 +1133,8 @@ class AppViewModel(application: Application) : AndroidViewModel(application), Re
     }
 
     /** Membuka Pengaturan Bluetooth sistem: tempat "Lepas pemasangan" untuk pairing lama yang rusak. */
+    /** Penerima LE yang baru terpasang (bond): panduan LE menawarkan membuka remote walau penerima belum menyambung sebagai perangkat input. */
+    val lePeer: StateFlow<String?> get() = container.btEvents.lastBonded
     private val mutableHidSupport = MutableStateFlow<id.byremote.tv.controller.HidSupportUi>(id.byremote.tv.controller.HidSupportUi.Idle)
     val hidSupport: StateFlow<id.byremote.tv.controller.HidSupportUi> = mutableHidSupport.asStateFlow()
     private var hidSupportJob: Job? = null

@@ -16,5 +16,6 @@ class SwitchableHidPlatform(private val classic: HidPlatform, private val ble: H
     override fun connect(address: String) = active.connect(address)
     override fun disconnect(address: String) = active.disconnect(address)
     override fun sendReport(address: String, reportId: Int, data: ByteArray) = active.sendReport(address, reportId, data)
+    override val peerAddressStable: Boolean get() = active.peerAddressStable
     override fun release() = active.release()
 }

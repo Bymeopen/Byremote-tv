@@ -20,6 +20,8 @@ import id.byremote.tv.controller.LogLevel
 @SuppressLint("MissingPermission")
 class BluetoothEventLogger(private val context: Context, private val log: DiagLog) {
     private var started = false
+    /** Alamat perangkat yang terakhir selesai dipasangkan (bond); dipakai panduan LE untuk membuka remote walau penerima belum menyambung sebagai perangkat input. */
+    val lastBonded = kotlinx.coroutines.flow.MutableStateFlow<String?>(null)
 
     private val receiver = object : BroadcastReceiver() {
         override fun onReceive(c: Context, i: Intent) {
@@ -29,7 +31,7 @@ class BluetoothEventLogger(private val context: Context, private val log: DiagLo
                 BluetoothAdapter.ACTION_SCAN_MODE_CHANGED -> log.log("bt_scan_mode", mapOf("mode" to scanModeName(i.getIntExtra(BluetoothAdapter.EXTRA_SCAN_MODE, -1)), "prev" to scanModeName(i.getIntExtra(BluetoothAdapter.EXTRA_PREVIOUS_SCAN_MODE, -1))))
                 BluetoothDevice.ACTION_ACL_CONNECTED -> log.log("bt_acl", mapOf("event" to "connected") + describe(dev))
                 BluetoothDevice.ACTION_ACL_DISCONNECTED -> log.log("bt_acl", mapOf("event" to "disconnected") + describe(dev), LogLevel.WARN)
-                BluetoothDevice.ACTION_BOND_STATE_CHANGED -> log.log("bt_bond_state", mapOf("state" to bondName(i.getIntExtra(BluetoothDevice.EXTRA_BOND_STATE, -1)), "prev" to bondName(i.getIntExtra(BluetoothDevice.EXTRA_PREVIOUS_BOND_STATE, -1))) + describe(dev))
+                BluetoothDevice.ACTION_BOND_STATE_CHANGED -> { if (i.getIntExtra(BluetoothDevice.EXTRA_BOND_STATE, -1) == BluetoothDevice.BOND_BONDED) lastBonded.value = dev?.address; log.log("bt_bond_state", mapOf("state" to bondName(i.getIntExtra(BluetoothDevice.EXTRA_BOND_STATE, -1)), "prev" to bondName(i.getIntExtra(BluetoothDevice.EXTRA_PREVIOUS_BOND_STATE, -1))) + describe(dev)) }
                 BluetoothDevice.ACTION_UUID -> log.log("bt_uuids", describe(dev))
             }
         }

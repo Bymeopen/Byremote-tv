@@ -4,6 +4,7 @@ package id.byremote.tv.driver.bthid
 class FakeHidPlatform : HidPlatform {
     val calls = ArrayList<String>()
     val reports = ArrayList<Triple<String, Int, List<Int>>>()
+    override var peerAddressStable = true
     var connectResult = true
     var sendResult = true
     var bindGeneration = 0L

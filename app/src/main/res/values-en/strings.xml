@@ -130,6 +130,8 @@
     <string name="card_bluetooth_sub">The phone becomes a TV input device (remote, keyboard, mouse, gamepad) over Bluetooth, no Wi-Fi needed</string>
     <string name="bt_type_title">Device type for the TV</string>
     <string name="bt_type_hint">Sets how the TV recognises the phone when pairing. Remote suits most TVs; try Keyboard or Combo if the TV does not respond. It can be changed any time</string>
+    <string name="bt_le_paired">The receiver is paired but has not connected as an input device yet. On the receiver open this phone details and turn on Input device. The remote can be opened now and becomes active once the receiver connects</string>
+    <string name="bt_le_continue">Open the remote now</string>
     <string name="root_title">Root mode (experimental, debug build only)</string>
     <string name="root_hint">For rooted phones whose HID Device profile is disabled by the maker. Diagnosis only reads; Enable tries pm enable on the HID Device service and restarts Bluetooth; Restore undoes it. Full results are in the log. Grant root to Byremote in your root manager (Magisk, KernelSU or KernelSU Next), usually in its Superuser list</string>
     <string name="root_diagnose">HID Device diagnosis (root)</string>

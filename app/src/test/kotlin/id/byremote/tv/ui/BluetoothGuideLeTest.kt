@@ -2,6 +2,7 @@ package id.byremote.tv.ui
 
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
 import id.byremote.tv.R
 import id.byremote.tv.ui.screens.BluetoothGuideScreen
 import org.junit.Rule
@@ -29,5 +30,25 @@ class BluetoothGuideLeTest {
         rule.onNodeWithText(str(R.string.bt_pick_title)).assertExists()
         rule.onNodeWithText(str(R.string.bt_make_discoverable)).assertExists()
         rule.onNodeWithText(str(R.string.bt_le_title)).assertDoesNotExist()
+    }
+
+    @Test fun aFreshlyPairedLeReceiverOffersToOpenTheRemoteWithItsAddress() {
+        var connected: String? = null
+        rule.setContent { Themed { BluetoothGuideScreen(problem = null, onDiscoverable = {}, onGrant = {}, onConnect = { connected = it }, onBack = {}, leMode = true, lePeer = "AA:BB:CC:DD:EE:FF") } }
+        rule.onNodeWithText(str(R.string.bt_le_paired)).assertExists()
+        rule.onNodeWithText(str(R.string.bt_le_continue)).performClick()
+        kotlin.test.assertEquals("AA:BB:CC:DD:EE:FF", connected)
+    }
+
+    @Test fun noOpenRemoteButtonBeforeAnyReceiverIsPaired() {
+        rule.setContent { Themed { BluetoothGuideScreen(problem = null, onDiscoverable = {}, onGrant = {}, onConnect = {}, onBack = {}, leMode = true, lePeer = null) } }
+        rule.onNodeWithText(str(R.string.bt_le_continue)).assertDoesNotExist()
+    }
+
+    // Lima jenis perangkat harus terbaca utuh (sebelumnya "Mouse/touchpad" dan "Gamepad" terpotong di satu baris tombol segmen).
+    @Test fun allFiveDeviceTypesAreShownInFull() {
+        rule.setContent { Themed { BluetoothGuideScreen(problem = null, onDiscoverable = {}, onGrant = {}, onConnect = {}, onBack = {}, leMode = true, deviceType = "COMBO") } }
+        for (label in listOf(R.string.bt_sub_remote, R.string.bt_sub_keyboard, R.string.bt_sub_combo, R.string.bt_sub_touchpad, R.string.bt_sub_gamepad))
+            rule.onNodeWithText(str(label).let { it }).assertExists()
     }
 }

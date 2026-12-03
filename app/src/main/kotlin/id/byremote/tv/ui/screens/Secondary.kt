@@ -178,7 +178,12 @@ private fun SwitchRow(title: String, checked: Boolean, onChange: (Boolean) -> Un
 internal fun <T> ChoiceRow(title: String, options: List<Pair<T, String>>, selected: T, onSelect: (T) -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(Spacing.XS.dp), modifier = Modifier.padding(vertical = Spacing.XS.dp)) {
         Text(title, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
-        if (androidx.compose.ui.platform.LocalDensity.current.fontScale >= 1.3f) {
+        if (options.size > 3) {
+            // Lima opsi atau lebih tidak muat dalam satu baris tombol segmen ("Mouse/touchpad" dan "Gamepad" terpotong di layar nyata): ditumpuk penuh lebar.
+            Column(verticalArrangement = Arrangement.spacedBy(Spacing.XS.dp)) {
+                for ((v, label) in options) if (v == selected) PrimaryAction(label, { onSelect(v) }, Modifier.fillMaxWidth(), capsule = false) else SecondaryAction(label, { onSelect(v) }, Modifier.fillMaxWidth())
+            }
+        } else if (androidx.compose.ui.platform.LocalDensity.current.fontScale >= 1.3f) {
             ButtonGroup(options.map { (v, label) ->
                 { m: Modifier -> if (v == selected) PrimaryAction(label, { onSelect(v) }, m, capsule = false) else SecondaryAction(label, { onSelect(v) }, m) }
             })

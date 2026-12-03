@@ -221,7 +221,7 @@ class BtHidManager(
         val s = state.value
         when (event) {
             // Ada TV tujuan: sambungan masuk dari perangkat lain (laptop, mobil, headset yang pernah dipasangkan) ditolak, bukan dijadikan TV.
-            LinkEvent.CONNECTED -> if (wantedAddress != null && !address.equals(wantedAddress, ignoreCase = true)) {
+            LinkEvent.CONNECTED -> if (platform.peerAddressStable && wantedAddress != null && !address.equals(wantedAddress, ignoreCase = true)) {
                 log?.log("hid_foreign_peer_rejected", level = LogLevel.WARN)
                 platform.disconnect(address)
             } else if (s is HidState.Connecting || s == HidState.Registered) {

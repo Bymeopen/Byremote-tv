@@ -297,6 +297,8 @@ fun BluetoothGuideScreen(
     deviceType: String? = null, onDeviceType: (String) -> Unit = {}, onTryLe: (() -> Unit)? = null,
     /** Transport Bluetooth LE: perangkat penerima yang menyambung ke HP ini, jadi daftar pilih-TV klasik tidak berlaku. */
     leMode: Boolean = false,
+    /** Alamat penerima LE yang baru terpasang (bond), atau null. */
+    lePeer: String? = null,
 ) {
     var mac by rememberSaveable { mutableStateOf("") }
     var advanced by rememberSaveable { mutableStateOf(false) }
@@ -324,6 +326,10 @@ fun BluetoothGuideScreen(
                 ListRow(stringResource(R.string.bt_le_step3))
             }
             Hint(stringResource(R.string.bt_le_note))
+            if (lePeer != null) {
+                Hint(stringResource(R.string.bt_le_paired))
+                PrimaryAction(stringResource(R.string.bt_le_continue), { onConnect(lePeer) }, Modifier.fillMaxWidth())
+            }
             SecondaryAction(stringResource(R.string.bt_open_settings), onBtSettings, Modifier.fillMaxWidth())
             return@ScreenScaffold
         }

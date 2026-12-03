@@ -63,4 +63,16 @@ class BtHidRestartTest {
         m.onConnectionStateChanged(p.registerGeneration, tv, LinkEvent.CONNECTED); runCurrent()
         assertEquals(HidState.Connected(tv), m.state.value)
     }
+
+    // LE memakai alamat acak yang berganti: alamat di callback bisa berbeda dari yang tersimpan, jadi tidak boleh ditolak sebagai perangkat asing.
+    @Test fun aDifferentCallbackAddressIsAcceptedWhenThePlatformAddressesAreNotStable() = runTest {
+        val p = FakeHidPlatform().also { it.peerAddressStable = false }
+        val m = BtHidManager(p, backgroundScope)
+        m.start(); runCurrent(); m.onProxyReady(p.bindGeneration); runCurrent()
+        m.onAppStatusChanged(p.registerGeneration, true); runCurrent()
+        m.connect(tv); runCurrent()
+        m.onConnectionStateChanged(p.registerGeneration, other, LinkEvent.CONNECTED); runCurrent()
+        assertEquals(HidState.Connected(other), m.state.value)
+        assertTrue(p.calls.none { it.startsWith("disconnect:") })
+    }
 }

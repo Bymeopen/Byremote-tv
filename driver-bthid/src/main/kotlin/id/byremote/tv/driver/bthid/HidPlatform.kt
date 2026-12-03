@@ -19,6 +19,11 @@ interface HidPlatform {
     fun sendReport(address: String, reportId: Int, data: ByteArray): Boolean
     /** Melepas proxy profil. */
     fun release()
+    /**
+     * false bila alamat peer di callback bisa berbeda dari alamat yang tersimpan (LE memakai alamat acak yang berganti, identitas baru dikenal setelah bond).
+     * Penolakan sambungan dari alamat asing hanya masuk akal bila alamatnya stabil (Bluetooth klasik).
+     */
+    val peerAddressStable: Boolean get() = true
 }
 
 enum class LinkEvent { CONNECTED, DISCONNECTED }
@@ -58,5 +63,6 @@ class LoggingHidPlatform(private val inner: HidPlatform, private val log: DiagLo
     override fun disconnect(address: String): Boolean = inner.disconnect(address).also { log.log("hid_platform_disconnect", mapOf("address" to address, "accepted" to it), LogLevel.DEBUG) }
     override fun sendReport(address: String, reportId: Int, data: ByteArray): Boolean =
         inner.sendReport(address, reportId, data).also { if (!it) log.log("hid_report_failed", mapOf("report_id" to reportId, "bytes" to data.size), LogLevel.WARN) }
+    override val peerAddressStable: Boolean get() = inner.peerAddressStable
     override fun release() { log.log("hid_platform_release", level = LogLevel.DEBUG); inner.release() }
 }
