@@ -20,13 +20,22 @@ object ConsumerUsage {
     const val VOLUME_DOWN = 0x00EA
     const val HOME = 0x0223 // AC Home
     const val BACK = 0x0224 // AC Back
+    const val STOP = 0x00B7
+    const val FAST_FORWARD = 0x00B3
+    const val REWIND = 0x00B4
+    const val BRIGHTNESS_UP = 0x006F
+    const val BRIGHTNESS_DOWN = 0x0070
+    const val CALCULATOR = 0x0192
+    const val BROWSER = 0x0196
+    const val SEARCH = 0x0221 // AC Search
+    const val REFRESH = 0x0227 // AC Refresh
 }
 
-/** FULL: keyboard + consumer + mouse. CONSUMER_ONLY: hanya consumer. GAMEPAD (percobaan): gamepad + consumer. MOUSE: hanya mouse/touchpad (satu aplikasi HID, paling mudah diterima host). */
-enum class HidProfile { FULL, CONSUMER_ONLY, GAMEPAD, MOUSE }
+/** ALL: keyboard + consumer + mouse + gamepad dalam satu perangkat (laptop/PC/HP). FULL: keyboard + consumer + mouse. CONSUMER_ONLY: hanya consumer. GAMEPAD (percobaan): gamepad + consumer. MOUSE: hanya mouse/touchpad (satu aplikasi HID, paling mudah diterima host). */
+enum class HidProfile { FULL, CONSUMER_ONLY, GAMEPAD, MOUSE, ALL }
 
 /**
- * Descriptor HID dan pembangun report. Ukuran report (tanpa Report ID): keyboard 8 byte, consumer 2 byte, mouse 4 byte.
+ * Descriptor HID dan pembangun report. Ukuran report (tanpa Report ID): keyboard 8 byte, consumer 2 byte, mouse 5 byte.
  * Disusun dari HID 1.11 dan HID Usage Tables; kecocokan dengan TV nyata = PENDING-DEVICE (S-05..S-09) [Perkiraan].
  */
 object HidDescriptors {
@@ -62,13 +71,15 @@ object HidDescriptors {
         0xC0,
     )
 
+    /** Mouse: 5 tombol (kiri, kanan, tengah, mundur, maju), X, Y, roda vertikal (Generic Desktop Wheel) dan roda horizontal (Consumer AC Pan), semuanya relatif 8 bit. */
     private val MOUSE_DESCRIPTOR = intArrayOf(
         0x05, 0x01, 0x09, 0x02, 0xA1, 0x01, // Generic Desktop / Mouse / Application
         0x85, ReportId.MOUSE,
         0x09, 0x01, 0xA1, 0x00, // Pointer / Physical
-        0x05, 0x09, 0x19, 0x01, 0x29, 0x03, 0x15, 0x00, 0x25, 0x01, 0x95, 0x03, 0x75, 0x01, 0x81, 0x02, // 3 tombol
-        0x95, 0x01, 0x75, 0x05, 0x81, 0x01, // pengisi 5 bit
+        0x05, 0x09, 0x19, 0x01, 0x29, 0x05, 0x15, 0x00, 0x25, 0x01, 0x95, 0x05, 0x75, 0x01, 0x81, 0x02, // 5 tombol
+        0x95, 0x01, 0x75, 0x03, 0x81, 0x01, // pengisi 3 bit
         0x05, 0x01, 0x09, 0x30, 0x09, 0x31, 0x09, 0x38, 0x15, 0x81, 0x25, 0x7F, 0x75, 0x08, 0x95, 0x03, 0x81, 0x06, // X, Y, roda relatif
+        0x05, 0x0C, 0x0A, 0x38, 0x02, 0x15, 0x81, 0x25, 0x7F, 0x75, 0x08, 0x95, 0x01, 0x81, 0x06, // AC Pan relatif
         0xC0, 0xC0,
     )
 
@@ -77,6 +88,7 @@ object HidDescriptors {
         HidProfile.CONSUMER_ONLY -> CONSUMER_DESCRIPTOR
         HidProfile.GAMEPAD -> GAMEPAD_DESCRIPTOR + CONSUMER_DESCRIPTOR
         HidProfile.MOUSE -> MOUSE_DESCRIPTOR
+        HidProfile.ALL -> KEYBOARD_DESCRIPTOR + CONSUMER_DESCRIPTOR + MOUSE_DESCRIPTOR + GAMEPAD_DESCRIPTOR
     }.map { it.toByte() }.toByteArray()
 
     /** Report ID yang dideklarasikan descriptor, sesuai urutan kemunculan (tanpa duplikat). Dipakai agar GATT HOGP hanya memuat report yang benar-benar ada. */
@@ -97,7 +109,7 @@ object HidDescriptors {
 
     const val KEYBOARD_REPORT_BYTES = 8
     const val CONSUMER_REPORT_BYTES = 2
-    const val MOUSE_REPORT_BYTES = 4
+    const val MOUSE_REPORT_BYTES = 5
     const val GAMEPAD_REPORT_BYTES = 7
     /** Hat di luar 0..7 = tidak ada arah ditekan. */
     const val HAT_NEUTRAL = 8
@@ -119,7 +131,7 @@ object HidDescriptors {
     fun reportSize(id: Int): Int? = when (id) {
         ReportId.KEYBOARD -> KEYBOARD_REPORT_BYTES
         ReportId.CONSUMER -> 2
-        ReportId.MOUSE -> 4
+        ReportId.MOUSE -> MOUSE_REPORT_BYTES
         ReportId.GAMEPAD -> GAMEPAD_REPORT_BYTES
         else -> null
     }
@@ -134,6 +146,28 @@ object HidDescriptors {
 
     fun gamepadRelease(): ByteArray = gamepadReport(0, HAT_NEUTRAL)
 
-    fun mouseReport(buttons: Int, dx: Int, dy: Int, wheel: Int = 0): ByteArray =
-        byteArrayOf((buttons and 0x07).toByte(), dx.coerceIn(-127, 127).toByte(), dy.coerceIn(-127, 127).toByte(), wheel.coerceIn(-127, 127).toByte())
+    /** [buttons]: bit 0 kiri, 1 kanan, 2 tengah, 3 mundur, 4 maju; [wheel] vertikal (+ = gulir naik), [pan] horizontal (+ = kanan). */
+    fun mouseReport(buttons: Int, dx: Int, dy: Int, wheel: Int = 0, pan: Int = 0): ByteArray =
+        byteArrayOf((buttons and 0x1F).toByte(), dx.coerceIn(-127, 127).toByte(), dy.coerceIn(-127, 127).toByte(), wheel.coerceIn(-127, 127).toByte(), pan.coerceIn(-127, 127).toByte())
+
+    /** Report keyboard dengan hingga 6 tombol sekaligus (6KRO). */
+    fun keyboardChord(modifier: Int, keyCodes: List<Int>): ByteArray =
+        ByteArray(KEYBOARD_REPORT_BYTES).also { r -> r[0] = modifier.toByte(); keyCodes.take(6).forEachIndexed { i, k -> r[2 + i] = k.toByte() } }
+}
+
+/** Kode tombol keyboard (HID Usage Tables, halaman 0x07) dan bit pengubah. */
+object HidKeys {
+    const val CTRL = 0x01; const val SHIFT = 0x02; const val ALT = 0x04; const val GUI = 0x08
+    const val RIGHT_CTRL = 0x10; const val RIGHT_SHIFT = 0x20; const val ALT_GR = 0x40; const val RIGHT_GUI = 0x80
+    const val A = 0x04; const val C = 0x06; const val D = 0x07; const val F = 0x09; const val L = 0x0F; const val R = 0x15
+    const val S = 0x16; const val T = 0x17; const val V = 0x19; const val W = 0x1A; const val X = 0x1B; const val Y = 0x1C; const val Z = 0x1D
+    const val ENTER = 0x28; const val ESC = 0x29; const val BACKSPACE = 0x2A; const val TAB = 0x2B; const val SPACE = 0x2C
+    const val CAPS_LOCK = 0x39
+    const val F1 = 0x3A // F1..F12 = 0x3A..0x45
+    const val PRINT_SCREEN = 0x46; const val SCROLL_LOCK = 0x47; const val PAUSE = 0x48
+    const val INSERT = 0x49; const val HOME = 0x4A; const val PAGE_UP = 0x4B; const val DELETE = 0x4C; const val END = 0x4D; const val PAGE_DOWN = 0x4E
+    const val RIGHT = 0x4F; const val LEFT = 0x50; const val DOWN = 0x51; const val UP = 0x52
+    const val MENU = 0x65
+
+    fun function(n: Int): Int = if (n in 1..12) F1 + n - 1 else error("F$n tidak ada")
 }

@@ -131,6 +131,45 @@ class HidInput(
         if (pressed) InputResult.Sent() else InputResult.SendFailed
     }
 
+    private var heldButtons = 0
+
+    /**
+     * Menahan atau melepas tombol mouse (seret/drag). Gerak berikutnya ikut membawa tombol yang ditahan. Mengirim report tanpa gerak
+     * agar host melihat perubahan tombol segera.
+     */
+    suspend fun setMouseButtons(buttons: Int): InputResult = mouseLock.withLock {
+        val address = connectedAddress() ?: run { heldButtons = 0; return@withLock InputResult.NotConnected }
+        heldButtons = buttons and 0x1F
+        log?.log("hid_mouse_buttons", mapOf("buttons" to heldButtons), LogLevel.DEBUG)
+        if (platform.sendReport(address, ReportId.MOUSE, HidDescriptors.mouseReport(heldButtons, 0, 0))) InputResult.Sent() else InputResult.SendFailed
+    }
+
+    /** Menggulir: [wheel] vertikal (+ = naik), [pan] horizontal (+ = kanan); satuan "klik" roda, bukan piksel. */
+    suspend fun scroll(wheel: Int, pan: Int = 0): InputResult = mouseLock.withLock {
+        val address = connectedAddress() ?: return@withLock InputResult.NotConnected
+        if (platform.sendReport(address, ReportId.MOUSE, HidDescriptors.mouseReport(heldButtons, 0, 0, wheel, pan))) InputResult.Sent() else InputResult.SendFailed
+    }
+
+    /** Menekan kombinasi (mis. Ctrl+C, Alt+Tab) sebentar lalu melepasnya; pelepasan selalu terkirim. */
+    suspend fun tapChord(modifier: Int, keyCodes: List<Int>, holdMs: Long = DEFAULT_TAP_MS): InputResult = keyboardLock.withLock {
+        val address = connectedAddress() ?: return@withLock InputResult.NotConnected
+        log?.log("hid_chord", mapOf("modifier" to modifier, "count" to keyCodes.size), LogLevel.DEBUG) // hanya jumlah: tombol bisa berupa isi kata sandi
+        var pressed = false
+        try {
+            pressed = platform.sendReport(address, ReportId.KEYBOARD, HidDescriptors.keyboardChord(modifier, keyCodes))
+            if (pressed) delay(holdMs)
+        } finally {
+            withContext(NonCancellable) { release(address, ReportId.KEYBOARD, HidDescriptors.keyboardRelease()) }
+        }
+        if (pressed) InputResult.Sent() else InputResult.SendFailed
+    }
+
+    /** Status gamepad lengkap (tombol, hat, dua stik); tidak dilepas otomatis: pemanggil mengirim status netral saat jari diangkat. */
+    suspend fun gamepadState(buttons: Int, hat: Int, lx: Int, ly: Int, rx: Int, ry: Int): InputResult = gamepadLock.withLock {
+        val address = connectedAddress() ?: return@withLock InputResult.NotConnected
+        if (platform.sendReport(address, ReportId.GAMEPAD, HidDescriptors.gamepadReport(buttons, hat, lx, ly, rx, ry))) InputResult.Sent() else InputResult.SendFailed
+    }
+
     /** Gerak relatif; selisih besar dipecah menjadi beberapa report (-127..127 per sumbu). */
     fun moveMouse(dx: Int, dy: Int, buttons: Int = 0): InputResult {
         val address = connectedAddress() ?: return InputResult.NotConnected
@@ -139,7 +178,7 @@ class HidInput(
         do {
             val sx = rx.coerceIn(-MAX_DELTA, MAX_DELTA)
             val sy = ry.coerceIn(-MAX_DELTA, MAX_DELTA)
-            if (!platform.sendReport(address, ReportId.MOUSE, HidDescriptors.mouseReport(buttons, sx, sy))) {
+            if (!platform.sendReport(address, ReportId.MOUSE, HidDescriptors.mouseReport(buttons or heldButtons, sx, sy))) {
                 log?.log("hid_mouse_move_failed", mapOf("dx" to sx, "dy" to sy), LogLevel.WARN)
                 return InputResult.SendFailed
             }

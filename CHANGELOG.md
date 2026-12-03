@@ -18,6 +18,7 @@ Format mengikuti Keep a Changelog; versi mengikuti SemVer.
 - Ketukan beruntun pada "Sambungkan ulang" diabaikan 3 detik (log nyata: 4 ketukan dalam 7 detik mengulang penyambungan LE dari nol). Gerak mouse kini dicatat (`hid_mouse_move`, tiap ke-25) dan kegagalan kirim (`hid_mouse_move_failed`).
 
 ### Ditambahkan
+- Pusat Input (layar baru, ikon keyboard di layar Remote): mouse/touchpad lengkap (gerak, klik kiri/kanan/tengah/mundur/maju, gulir dua jari, seret, tahan), keyboard penuh (ketik langsung, Ctrl/Alt/Shift/Win, F1-F12, navigasi, pintasan), gamepad virtual (D-pad, A/B/X/Y, bahu, stik analog) dan tombol media. Jenis perangkat HID baru "Semua" memuat keyboard, media, mouse, dan gamepad sekaligus. Report mouse kini 5 tombol + roda + AC Pan. Lihat docs/input-center.md.
 - Probe 0.8: tombol "Simpan" di tab Log menyimpan log lengkap ke berkas pilihan pengguna (Unduhan/Drive) lewat pemilih sistem.
 - Petunjuk pemasangan lama: panduan LE Byremote dan tab BLE Probe 0.7 menyebut bahwa pemasangan lama membuat perangkat tidak tampil sebagai perangkat baru dan perlu di-Lupakan di kedua HP (log nyata: Xiaomi 17 masih menyimpan `POCO F4 GT` dengan alamat lama). Probe menampilkan daftar perangkat yang sudah terpasang.
 - Layar Remote pada transport Bluetooth LE: bila satu-satunya saluran adalah BLE dan penerima belum menyambung, banner kini berbunyi "Menunggu penerima menyambung lewat Bluetooth LE..." dengan tombol **Buka Pengaturan Bluetooth** (sebelumnya banner umum "TV mungkin mati atau tidur" dan tombol Sambungkan untuk Wi-Fi yang tidak berlaku untuk LE).

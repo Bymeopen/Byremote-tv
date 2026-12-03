@@ -314,7 +314,7 @@ fun BluetoothGuideScreen(
         // Jenis input yang dikenali TV sebelum dipasangkan: remote, keyboard, kombo (keyboard+mouse), atau gamepad (percobaan).
         if (deviceType != null) {
             Text(stringResource(R.string.bt_type_title), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
-            ChoiceRow(stringResource(R.string.set_bt_subclass), listOf("REMOTE" to stringResource(R.string.bt_sub_remote), "KEYBOARD" to stringResource(R.string.bt_sub_keyboard), "COMBO" to stringResource(R.string.bt_sub_combo), "TOUCHPAD" to stringResource(R.string.bt_sub_touchpad), "GAMEPAD" to stringResource(R.string.bt_sub_gamepad)), deviceType, onDeviceType)
+            ChoiceRow(stringResource(R.string.set_bt_subclass), listOf("REMOTE" to stringResource(R.string.bt_sub_remote), "ALL" to stringResource(R.string.bt_sub_all), "KEYBOARD" to stringResource(R.string.bt_sub_keyboard), "COMBO" to stringResource(R.string.bt_sub_combo), "TOUCHPAD" to stringResource(R.string.bt_sub_touchpad), "GAMEPAD" to stringResource(R.string.bt_sub_gamepad)), deviceType, onDeviceType)
             Hint(stringResource(when (deviceType) { "GAMEPAD" -> R.string.set_bt_gamepad_sub; "TOUCHPAD" -> R.string.set_bt_touchpad_sub; else -> R.string.bt_type_hint }))
         }
         if (leMode && problem == null) {

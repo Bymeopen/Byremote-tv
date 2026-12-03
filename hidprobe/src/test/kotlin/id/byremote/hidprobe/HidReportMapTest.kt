@@ -21,9 +21,15 @@ class HidReportMapTest {
         assertTrue(info.balanced)
         assertEquals(listOf("Keyboard", "Consumer Control", "Mouse"), info.applications)
         assertEquals(
-            mapOf(ReportId.KEYBOARD to 64, ReportId.CONSUMER to 16, ReportId.MOUSE to 32),
+            mapOf(ReportId.KEYBOARD to 64, ReportId.CONSUMER to 16, ReportId.MOUSE to 40),
             info.inputBitsByReport,
         )
+    }
+
+    @Test fun allProfileListsFourApplicationsIncludingTheGamepad() {
+        val info = HidReportMap.parse(HidDescriptors.descriptor(HidProfile.ALL))
+        assertTrue(info.balanced)
+        assertEquals(listOf("Keyboard", "Consumer Control", "Mouse", "Game Pad"), info.applications)
     }
 
     @Test fun gamepadProfileHasAGamePadOf7BytesPlusConsumer() {

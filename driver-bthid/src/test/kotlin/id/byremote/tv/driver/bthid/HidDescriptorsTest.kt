@@ -70,7 +70,7 @@ class HidDescriptorsTest {
     }
 
     @Test fun mouseDeltasAreClampedToSignedByteRange() {
-        assertEquals(listOf(0, 127, 0x81, 0), HidDescriptors.mouseReport(0, 500, -500).map { it.toInt() and 0xFF })
+        assertEquals(listOf(0, 127, 0x81, 0, 0), HidDescriptors.mouseReport(0, 500, -500).map { it.toInt() and 0xFF })
     }
 
     @Test fun keyboardReportLayoutIsModifierReservedKey() {

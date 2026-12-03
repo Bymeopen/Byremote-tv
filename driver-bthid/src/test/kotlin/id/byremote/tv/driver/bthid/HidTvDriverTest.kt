@@ -59,7 +59,7 @@ class HidTvDriverTest {
         val (d, p, _) = rig(true)
         assertEquals(CommandResult.Ok, d.send(Command(Cap.TEXT, "t", "a")))
         assertEquals(CommandResult.Ok, d.send(Command(Cap.MOUSE, "m", MouseMove(5, -3))))
-        assertEquals(Triple(tv, ReportId.MOUSE, listOf(0, 5, 0xFD, 0)), p.reports.last())
+        assertEquals(Triple(tv, ReportId.MOUSE, listOf(0, 5, 0xFD, 0, 0)), p.reports.last())
         assertEquals(CommandResult.Unsupported, d.send(Command(Cap.TEXT, "t", 1)))
     }
 

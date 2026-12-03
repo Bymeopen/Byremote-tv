@@ -29,6 +29,8 @@ interface RemoteActions {
     fun openHealth()
     fun openSettings()
     fun openTouchpad()
+    /** Pusat Input: keyboard penuh, mouse, gamepad, dan tombol media lewat Bluetooth HID. */
+    fun openInputCenter() {}
     fun openShortcuts()
     fun setNavMode(mode: NavMode)
     fun mouseMove(dx: Int, dy: Int)

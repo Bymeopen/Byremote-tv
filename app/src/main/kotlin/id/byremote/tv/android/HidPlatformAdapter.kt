@@ -71,7 +71,7 @@ class HidPlatformAdapter(
         val proxy = hid ?: return
         val compat = compat
         val subclassByte = when (subclass) {
-            "COMBO" -> BluetoothHidDevice.SUBCLASS1_COMBO
+            "COMBO", "ALL" -> BluetoothHidDevice.SUBCLASS1_COMBO
             "KEYBOARD" -> BluetoothHidDevice.SUBCLASS1_KEYBOARD
             "GAMEPAD" -> BluetoothHidDevice.SUBCLASS2_GAMEPAD
             "TOUCHPAD" -> BluetoothHidDevice.SUBCLASS1_MOUSE

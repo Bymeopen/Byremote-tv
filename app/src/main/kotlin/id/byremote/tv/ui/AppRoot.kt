@@ -41,6 +41,7 @@ import id.byremote.tv.controller.ChannelType
 import id.byremote.tv.controller.ui.OnboardingModel
 import id.byremote.tv.controller.ui.SessionRecovery
 import id.byremote.tv.ui.screens.AboutScreen
+import id.byremote.tv.ui.screens.InputCenterScreen
 import id.byremote.tv.ui.screens.BluetoothGuideScreen
 import id.byremote.tv.ui.screens.VendorPairScreen
 import id.byremote.tv.ui.screens.ChannelSwitch
@@ -138,6 +139,7 @@ private fun Routes(vm: AppViewModel, screen: Screen, canGoBack: Boolean) {
             val state = SessionRecovery.remoteState(ui, hasTv)
             if (state != null) RemoteScreen(tvName, state, settings, nav, field, tick, vm, shortcuts = shortcuts)
         }
+        Screen.InputCenter -> ui?.let { InputCenterScreen(it, settings, vm, onBack = { vm.goBack() }) }
         Screen.Touchpad -> ui?.let { TouchpadFullScreen(it, settings, vm, onBack = { vm.goBack() }) }
         Screen.Picker -> {
             val rooms by vm.pickerRooms.collectAsState()

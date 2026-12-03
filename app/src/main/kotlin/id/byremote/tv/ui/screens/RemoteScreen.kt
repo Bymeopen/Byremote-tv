@@ -54,6 +54,7 @@ import id.byremote.tv.controller.ui.Settings
 import id.byremote.tv.controller.ui.SheetPosition
 import id.byremote.tv.controller.ui.Sizes
 import id.byremote.tv.controller.ui.Spacing
+import id.byremote.tv.ui.components.KeyboardIcon
 import id.byremote.tv.ui.components.ArrowDownIcon
 import id.byremote.tv.ui.components.ArrowLeftIcon
 import id.byremote.tv.ui.components.ArrowRightIcon
@@ -152,6 +153,7 @@ fun RemoteScreen(
                         if (info != null) Text(info, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
                     }
                     // Touchpad layar penuh (dan mode mouse HID) hanya terjangkau dari sini; tanpa tombol ini layar itu tidak punya pintu masuk.
+                    KeyButton(null, stringResource(R.string.ic_open), KeyboardIcon, true, actions::openInputCenter, {}, height = Sizes.MIN_TOUCH.dp)
                     if (nav == NavMode.TOUCHPAD) KeyButton(null, stringResource(R.string.cd_touchpad_fullscreen), ExpandIcon, true, actions::openTouchpad, {}, height = Sizes.MIN_TOUCH.dp)
                     KeyButton(
                         null, stringResource(if (nav == NavMode.DPAD) R.string.cd_nav_to_touchpad else R.string.cd_nav_to_dpad), if (nav == NavMode.DPAD) TouchpadIcon else DpadIcon, true,

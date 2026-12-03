@@ -127,7 +127,7 @@ import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 
 /** Seluruh keadaan dan aksi UI. Layar sendiri stateless; ViewModel inilah yang menyambung ke orkestrator, driver, Room, dan sistem. */
-class AppViewModel(application: Application) : AndroidViewModel(application), RemoteActions {
+class AppViewModel(application: Application) : AndroidViewModel(application), RemoteActions, id.byremote.tv.ui.screens.InputActions {
     private val container: AppContainer get() = (getApplication<ByremoteApp>()).container
     private val ctx get() = getApplication<ByremoteApp>()
     private val store = SettingsStore(application)
@@ -593,6 +593,25 @@ class AppViewModel(application: Application) : AndroidViewModel(application), Re
     override fun openHealth() = go(Screen.Health)
     override fun openSettings() = go(Screen.Settings)
     override fun openTouchpad() = go(Screen.Touchpad)
+    override fun openInputCenter() = go(Screen.InputCenter)
+
+    // ---- Pusat Input: laporan HID langsung. Tiap aksi dijalankan berurutan oleh kunci per Report ID di HidInput.
+    override fun inputChord(modifier: Int, keys: List<Int>) { viewModelScope.launch { container.hidInput.tapChord(modifier, keys) } }
+    override fun inputText(text: String, modifier: Int) {
+        viewModelScope.launch {
+            if (modifier == 0) { container.hidInput.typeText(text); return@launch }
+            for (ch in text) {
+                val stroke = id.byremote.tv.driver.bthid.HidKeyboardText.strokeFor(ch) ?: continue
+                container.hidInput.tapChord(modifier or stroke.modifier, listOf(stroke.keyCode))
+            }
+        }
+    }
+    override fun inputConsumer(usage: Int) { viewModelScope.launch { container.hidInput.pressConsumer(usage) } }
+    override fun inputMouseMove(dx: Int, dy: Int) { viewModelScope.launch { container.hidInput.moveMouse(dx, dy) } }
+    override fun inputMouseButtons(buttons: Int) { viewModelScope.launch { container.hidInput.setMouseButtons(buttons) } }
+    override fun inputMouseClick(buttons: Int) { viewModelScope.launch { container.hidInput.clickMouse(buttons) } }
+    override fun inputScroll(wheel: Int, pan: Int) { viewModelScope.launch { container.hidInput.scroll(wheel, pan) } }
+    override fun inputGamepad(buttons: Int, hat: Int, lx: Int, ly: Int, rx: Int, ry: Int) { viewModelScope.launch { container.hidInput.gamepadState(buttons, hat, lx, ly, rx, ry) } }
     override fun setNavMode(mode: NavMode) { mutableNav.value = mode }
 
     override fun mouseMove(dx: Int, dy: Int) { viewModelScope.launch { container.sessions.send(Command(Cap.MOUSE, "move", MouseMove(dx, dy))) } }

@@ -8,6 +8,7 @@ sealed interface Screen {
     data object Remote : Screen
     data object Picker : Screen
     data object Touchpad : Screen
+    data object InputCenter : Screen
     data object Health : Screen
     data object Settings : Screen
     data object About : Screen
