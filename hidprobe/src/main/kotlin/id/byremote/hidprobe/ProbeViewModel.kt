@@ -115,6 +115,12 @@ class ProbeViewModel(app: Application) : AndroidViewModel(app) {
         if (connectOk && bt != null) addLog("SYS: terpasang (bonded) ${bt.bondedDevices.orEmpty().size} perangkat: " + bt.bondedDevices.orEmpty().joinToString { "${it.name}[${it.address}]" })
     }
 
+    /** Perangkat yang sudah terpasang (bond) di HP ini; pemasangan lama membuat perangkat itu tidak tampil sebagai perangkat baru di pencarian. */
+    @android.annotation.SuppressLint("MissingPermission")
+    fun bondedSummary(): List<String> = try {
+        getApplication<Application>().getSystemService(BluetoothManager::class.java)?.adapter?.bondedDevices.orEmpty().map { "${it.name}[${it.address}]" }
+    } catch (e: SecurityException) { emptyList() }
+
     fun refreshDevices() {
         devices.value = InputDevice.getDeviceIds().toList().mapNotNull { InputDevice.getDevice(it) }.map {
             InputInfo(it.id, it.name, it.vendorId, it.productId, InputSources.describe(it.sources), it.isVirtual, InputSources.isRemoteLike(it.sources))

@@ -21,6 +21,7 @@ class BluetoothGuideLeTest {
         rule.setContent { Themed { BluetoothGuideScreen(problem = null, onDiscoverable = {}, onGrant = {}, onConnect = {}, onBack = {}, leMode = true) } }
         rule.onNodeWithText(str(R.string.bt_le_title)).assertExists()
         rule.onNodeWithText(str(R.string.bt_le_step2)).assertExists()
+        rule.onNodeWithText(str(R.string.bt_le_forget)).assertExists()
         rule.onNodeWithText(str(R.string.bt_pick_title)).assertDoesNotExist()
         rule.onNodeWithText(str(R.string.bt_make_discoverable)).assertDoesNotExist()
     }

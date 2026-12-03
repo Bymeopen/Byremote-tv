@@ -326,6 +326,7 @@ fun BluetoothGuideScreen(
                 ListRow(stringResource(R.string.bt_le_step3))
             }
             Hint(stringResource(R.string.bt_le_note))
+            Hint(stringResource(R.string.bt_le_forget))
             if (lePeer != null) {
                 Hint(stringResource(R.string.bt_le_paired))
                 PrimaryAction(stringResource(R.string.bt_le_continue), { onConnect(lePeer) }, Modifier.fillMaxWidth())
