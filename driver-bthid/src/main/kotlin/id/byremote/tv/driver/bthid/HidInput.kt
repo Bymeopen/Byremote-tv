@@ -139,14 +139,22 @@ class HidInput(
         do {
             val sx = rx.coerceIn(-MAX_DELTA, MAX_DELTA)
             val sy = ry.coerceIn(-MAX_DELTA, MAX_DELTA)
-            if (!platform.sendReport(address, ReportId.MOUSE, HidDescriptors.mouseReport(buttons, sx, sy))) return InputResult.SendFailed
+            if (!platform.sendReport(address, ReportId.MOUSE, HidDescriptors.mouseReport(buttons, sx, sy))) {
+                log?.log("hid_mouse_move_failed", mapOf("dx" to sx, "dy" to sy), LogLevel.WARN)
+                return InputResult.SendFailed
+            }
             rx -= sx
             ry -= sy
         } while (rx != 0 || ry != 0)
+        // Tiap gerak dicatat terlalu ramai: hanya gerak pertama dan tiap ke-25 (cukup untuk membuktikan gerak sampai ke pengirim).
+        if (moveCount++ % MOVE_LOG_EVERY == 0) log?.log("hid_mouse_move", mapOf("dx" to dx, "dy" to dy, "count" to moveCount), LogLevel.DEBUG)
         return InputResult.Sent()
     }
 
+    private var moveCount = 0
+
     companion object {
+        private const val MOVE_LOG_EVERY = 25
         const val DEFAULT_KEY_GAP_MS: Long = 10
         const val DEFAULT_TAP_MS: Long = 40
         private const val MAX_DELTA = 127

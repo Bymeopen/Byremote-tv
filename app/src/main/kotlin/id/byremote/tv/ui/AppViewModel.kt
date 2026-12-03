@@ -504,7 +504,13 @@ class AppViewModel(application: Application) : AndroidViewModel(application), Re
         activeTv?.let { tv -> container.log.log("session_reactivated"); viewModelScope.launch { activate(tv) } }
     }
 
+    private var lastReconnectMs = 0L
+
     override fun reconnect() {
+        // Ketukan beruntun pada "Sambungkan ulang" mengulang penyambungan dari nol tiap kali (log nyata: 4 kali dalam 7 dtk, sambungan baru jadi setelah timeout).
+        val now = android.os.SystemClock.elapsedRealtime()
+        if (now - lastReconnectMs < RECONNECT_DEBOUNCE_MS) { container.log.log("reconnect_ignored", mapOf("since_ms" to now - lastReconnectMs)); return }
+        lastReconnectMs = now
         updateFlags(DriverFlags(ChannelType.entries.toSet(), mutableFlags.value.experimental))
         activeTv?.let { tv -> viewModelScope.launch { activate(tv) } }
     }
@@ -1569,6 +1575,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application), Re
 
     private companion object {
         const val UI_POLL_MS = 500L
+        const val RECONNECT_DEBOUNCE_MS = 3_000L
         const val CLIPBOARD_MAX_CHARS = 200_000
         const val HOLD_START_MS = 400L
         const val SCAN_DEADLINE_MS = 60_000L

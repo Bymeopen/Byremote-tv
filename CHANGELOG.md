@@ -13,6 +13,9 @@ Format mengikuti Keep a Changelog; versi mengikuti SemVer.
 - Papan ketik aplikasi kini benar-benar bawaan: di mode panel "mengintip" tab Ketik menampilkan tombol "Buka papan ketik aplikasi" (bukan kolom teks yang memunculkan keyboard HP), dan permintaan keyboard dari TV menaikkan panel ke papan ketik aplikasi tanpa memanggil keyboard HP. Keyboard HP hanya bila dipilih lewat "Pakai keyboard HP". Panel yang tersembunyi kini ikut muncul saat TV meminta keyboard.
 - `scripts/allowed-permissions.txt`: izin `INTERNET` kembali ke daftar (terhapus tidak sengaja di komit 70eba6b sehingga `audit-release.sh` gagal pada gerbang izin). Baseline ukuran APK rilis dinaikkan dari 3,31 MB ke 3,87 MB karena fitur baru (driver Samsung/LG, Bluetooth LE, cek dukungan HID, gamepad); batas keras 8 MB tetap.
 
+### Diperbaiki
+- Ketukan beruntun pada "Sambungkan ulang" diabaikan 3 detik (log nyata: 4 ketukan dalam 7 detik mengulang penyambungan LE dari nol). Gerak mouse kini dicatat (`hid_mouse_move`, tiap ke-25) dan kegagalan kirim (`hid_mouse_move_failed`).
+
 ### Ditambahkan
 - Petunjuk pemasangan lama: panduan LE Byremote dan tab BLE Probe 0.7 menyebut bahwa pemasangan lama membuat perangkat tidak tampil sebagai perangkat baru dan perlu di-Lupakan di kedua HP (log nyata: Xiaomi 17 masih menyimpan `POCO F4 GT` dengan alamat lama). Probe menampilkan daftar perangkat yang sudah terpasang.
 - Layar Remote pada transport Bluetooth LE: bila satu-satunya saluran adalah BLE dan penerima belum menyambung, banner kini berbunyi "Menunggu penerima menyambung lewat Bluetooth LE..." dengan tombol **Buka Pengaturan Bluetooth** (sebelumnya banner umum "TV mungkin mati atau tidur" dan tombol Sambungkan untuk Wi-Fi yang tidak berlaku untuk LE).
