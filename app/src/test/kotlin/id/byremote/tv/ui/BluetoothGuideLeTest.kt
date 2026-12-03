@@ -51,4 +51,22 @@ class BluetoothGuideLeTest {
         for (label in listOf(R.string.bt_sub_remote, R.string.bt_sub_keyboard, R.string.bt_sub_combo, R.string.bt_sub_touchpad, R.string.bt_sub_gamepad))
             rule.onNodeWithText(str(label).let { it }).assertExists()
     }
+
+    // Banner di layar Remote: saat satu-satunya saluran adalah BLE yang belum disambung penerima, pesannya bukan "TV mati" dan aksinya membuka Pengaturan Bluetooth.
+    @Test fun theRemoteBannerExplainsThatTheReceiverMustConnectOverLe() {
+        val actions = FakeActions()
+        val bt = States.hid(id.byremote.tv.controller.Health.FAILED)
+        val state = id.byremote.tv.controller.ui.RemoteUiState.from(listOf(bt), null, null, null, bleTransport = true)
+        rule.setContent { Themed { id.byremote.tv.ui.screens.RemoteScreen("TV", state, id.byremote.tv.controller.ui.Settings(), id.byremote.tv.controller.ui.NavMode.DPAD, false, 0, actions) } }
+        rule.onNodeWithText(str(R.string.banner_ble_waiting)).assertExists()
+        rule.onNodeWithText(str(R.string.banner_disconnected)).assertDoesNotExist()
+        rule.onNodeWithText(str(R.string.bt_open_settings)).performClick()
+        kotlin.test.assertTrue("openBluetoothSettings" in actions.calls)
+    }
+
+    @Test fun withoutBleTransportTheUsualBannerStaysAndHasNoBluetoothSettingsButton() {
+        val state = id.byremote.tv.controller.ui.RemoteUiState.from(listOf(States.hid(id.byremote.tv.controller.Health.FAILED)), null, null, null, bleTransport = false)
+        rule.setContent { Themed { id.byremote.tv.ui.screens.RemoteScreen("TV", state, id.byremote.tv.controller.ui.Settings(), id.byremote.tv.controller.ui.NavMode.DPAD, false, 0, FakeActions()) } }
+        rule.onNodeWithText(str(R.string.banner_ble_waiting)).assertDoesNotExist()
+    }
 }

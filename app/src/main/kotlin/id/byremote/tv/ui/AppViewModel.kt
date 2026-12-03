@@ -184,7 +184,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application), Re
         val volume = remote?.volume?.let { VolumeLevel(it.level, it.max, it.muted) }
         val statuses = controller.statuses()
         return RemoteUiState.from(statuses, controller.activeChannel(Cap.NAV), volume, remote?.currentApp?.takeIf { it.isNotEmpty() }, connecting = container.sessions.connecting.value,
-            reconnectAttempt = container.sessions.reconnectInfo.value?.attempt ?: 0, retryAtElapsedMs = container.sessions.reconnectInfo.value?.nextAtMs, phoneOnWifi = container.wifiBinding.hasWifi())
+            reconnectAttempt = container.sessions.reconnectInfo.value?.attempt ?: 0, retryAtElapsedMs = container.sessions.reconnectInfo.value?.nextAtMs, phoneOnWifi = container.wifiBinding.hasWifi(), bleTransport = mutableSettings.value.btTransport == "BLE")
     }
 
     private suspend fun restoreLastTv() {
@@ -590,6 +590,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application), Re
     override fun setNavMode(mode: NavMode) { mutableNav.value = mode }
 
     override fun mouseMove(dx: Int, dy: Int) { viewModelScope.launch { container.sessions.send(Command(Cap.MOUSE, "move", MouseMove(dx, dy))) } }
+    override fun openBluetoothSettings() = btOpenSettings()
     override fun mouseRightClick() {
         viewModelScope.launch { container.sessions.send(Command(Cap.MOUSE, "click", MouseMove(0, 0, 2))) }
     }

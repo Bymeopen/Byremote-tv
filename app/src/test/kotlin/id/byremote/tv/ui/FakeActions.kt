@@ -46,6 +46,7 @@ class FakeActions : RemoteActions {
     override fun mouseMove(dx: Int, dy: Int) { calls += "mouse:$dx,$dy" }
     override fun mouseClick() { calls += "mouseClick" }
     override fun mouseRightClick() { calls += "mouseRightClick" }
+    override fun openBluetoothSettings() { calls += "openBluetoothSettings" }
 }
 
 object States {

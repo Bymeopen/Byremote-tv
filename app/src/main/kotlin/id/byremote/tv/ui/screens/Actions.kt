@@ -35,4 +35,6 @@ interface RemoteActions {
     fun mouseClick()
     /** Klik kanan (tombol 2). Bawaan tidak melakukan apa-apa supaya implementasi lain tidak wajib menyediakannya. */
     fun mouseRightClick() {}
+    /** Pengaturan Bluetooth sistem (mis. untuk menyambungkan penerima LE sebagai perangkat input). */
+    fun openBluetoothSettings() {}
 }

@@ -130,6 +130,7 @@
     <string name="card_bluetooth_sub">HP jadi perangkat input TV (remote, keyboard, mouse, gamepad) lewat Bluetooth, tanpa Wi-Fi</string>
     <string name="bt_type_title">Jenis perangkat untuk TV</string>
     <string name="bt_type_hint">Menentukan cara TV mengenali HP saat dipasangkan. Remote cocok untuk kebanyakan TV; coba Keyboard atau Kombo bila TV tidak merespons. Bisa diganti kapan saja</string>
+    <string name="banner_ble_waiting">Menunggu penerima menyambung lewat Bluetooth LE. Di penerima buka detail HP ini dan nyalakan Perangkat input</string>
     <string name="bt_le_paired">Penerima sudah terpasang, tetapi belum menyambung sebagai perangkat input. Di penerima buka detail HP ini dan nyalakan Perangkat input. Remote bisa dibuka sekarang dan baru aktif setelah penerima menyambung</string>
     <string name="bt_le_continue">Buka remote sekarang</string>
     <string name="root_title">Mode root (percobaan, hanya build debug)</string>
