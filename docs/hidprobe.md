@@ -10,7 +10,8 @@ Bukan bagian dari rilis Byremote; hanya build debug untuk uji pribadi.
   daftar layanan, Report Map (dibandingkan byte demi byte dengan deskriptor Byremote FULL/GAMEPAD/CONSUMER_ONLY), Report Reference, HID Information,
   PnP ID, dan notifikasi report.
 - **Tab Klasik:** mencari, memasangkan, dan memeriksa UUID SDP; UUID 0x1124 berarti perangkat mengiklankan profil HID klasik.
-- **Tab Log:** semua baris bertanda waktu; tombol Salin log.
+- **Tab Log:** log lengkap (20.000 baris, juga disimpan ke berkas dengan rotasi 2 MB). Tombol **Salin**, **Bagikan** (berkas utuh lewat aplikasi lain), dan **Bersihkan**; sakelar "Catat setiap event gerak".
+  Header mencatat perangkat, versi Android, izin, nama adaptor, dan perangkat yang sudah terpasang. Peristiwa sistem Bluetooth (ACL tersambung/terputus, bond, mode terlihat, UUID) dicatat otomatis.
 
 ## Uji touchpad (Byremote sebagai mouse/touchpad Bluetooth)
 Catatan hasil uji nyata (3 Des 2026, Xiaomi 17 ke POCO F4 GT): jenis **Remote** (deskriptor lengkap, termasuk mouse) tersambung stabil sekitar 61 detik, kursor bergerak dan klik terkirim.

@@ -120,6 +120,7 @@ class HidInput(
     /** [buttons]: 1 = kiri, 2 = kanan, 4 = tengah (bit tombol HID). */
     suspend fun clickMouse(buttons: Int = 1): InputResult = mouseLock.withLock {
         val address = connectedAddress() ?: return@withLock InputResult.NotConnected
+        log?.log("hid_mouse_click", mapOf("buttons" to buttons), LogLevel.DEBUG)
         var pressed = false
         try {
             pressed = platform.sendReport(address, ReportId.MOUSE, HidDescriptors.mouseReport(buttons, 0, 0))

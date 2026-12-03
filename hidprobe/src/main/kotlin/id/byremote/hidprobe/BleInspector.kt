@@ -71,6 +71,8 @@ class BleInspector(private val context: Context, private val log: (String) -> Un
                 if (loggedAddresses.add(item.address)) {
                     val shownName = item.name ?: "(tanpa nama)"
                     log("BLE: ditemukan ${item.address} $shownName ${item.rssi} dBm ${if (item.hid) "HID" else ""} ${item.services.joinToString()}")
+                    val rec = result.scanRecord
+                    log("BLE:   iklan mentah=${rec?.bytes?.let { GattNames.hex(it, 64) } ?: "-"} connectable=${result.isConnectable} tx=${rec?.txPowerLevel} flags=${rec?.advertiseFlags}")
                 }
             }
             override fun onScanFailed(errorCode: Int) { log("BLE: pemindaian gagal, kode $errorCode"); scanning.value = false }
@@ -116,7 +118,7 @@ class BleInspector(private val context: Context, private val log: (String) -> Un
 
     private val callback = object : BluetoothGattCallback() {
         override fun onConnectionStateChange(g: BluetoothGatt, status: Int, newState: Int) {
-            if (newState == BluetoothProfile.STATE_CONNECTED) { line("tersambung (status=$status), mencari layanan"); g.discoverServices() }
+            if (newState == BluetoothProfile.STATE_CONNECTED) { line("tersambung (status=$status), bond=${bondName(g.device.bondState)}, mencari layanan"); g.discoverServices() }
             else if (newState == BluetoothProfile.STATE_DISCONNECTED) { line("terputus (status=$status)"); inspecting.value = null; try { g.close() } catch (e: SecurityException) { log("BLE: izin close ditolak") } }
         }
 
@@ -124,6 +126,7 @@ class BleInspector(private val context: Context, private val log: (String) -> Un
             if (status != BluetoothGatt.GATT_SUCCESS) { line("pencarian layanan gagal, status=$status"); return }
             val hid = g.getService(GattNames.uuid16(GattNames.HID_SERVICE))
             line("layanan: " + g.services.joinToString { GattNames.name(it.uuid) })
+            dumpServices(g)
             line(if (hid != null) "OK: layanan HID 0x1812 ada" else "TIDAK ADA layanan HID 0x1812: TV tidak akan menganggap ini remote HID")
             buildOps(g)
             pump()
@@ -142,6 +145,22 @@ class BleInspector(private val context: Context, private val log: (String) -> Un
         override fun onDescriptorWrite(g: BluetoothGatt, d: BluetoothGattDescriptor, status: Int) {
             line("notifikasi ${reportIdByInstance[d.characteristic.instanceId] ?: "report"}: " + if (status == BluetoothGatt.GATT_SUCCESS) "aktif" else "gagal, status=$status")
             pump()
+        }
+    }
+
+    private fun props(p: Int): String = listOf(
+        BluetoothGattCharacteristic.PROPERTY_READ to "READ", BluetoothGattCharacteristic.PROPERTY_WRITE to "WRITE", BluetoothGattCharacteristic.PROPERTY_WRITE_NO_RESPONSE to "WRITE_NR",
+        BluetoothGattCharacteristic.PROPERTY_NOTIFY to "NOTIFY", BluetoothGattCharacteristic.PROPERTY_INDICATE to "INDICATE",
+    ).filter { p and it.first != 0 }.joinToString(",") { it.second }
+
+    /** Seluruh pohon GATT (layanan, karakteristik beserta properti, deskriptor), supaya yang ditawarkan perangkat terlihat utuh di log. */
+    private fun dumpServices(g: BluetoothGatt) {
+        for (s in g.services) {
+            line("  layanan ${GattNames.name(s.uuid)} instance=${s.instanceId}")
+            for (c in s.characteristics) {
+                line("    karakteristik ${GattNames.name(c.uuid)} instance=${c.instanceId} properti=[${props(c.properties)}]")
+                for (d in c.descriptors) line("      deskriptor ${GattNames.name(d.uuid)}")
+            }
         }
     }
 

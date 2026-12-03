@@ -91,6 +91,7 @@ class HidPlatformAdapter(
                 log.log("hid_cb_connection", mapOf("state" to when (state) {
                     BluetoothProfile.STATE_CONNECTED -> "CONNECTED"; BluetoothProfile.STATE_CONNECTING -> "CONNECTING"
                     BluetoothProfile.STATE_DISCONNECTED -> "DISCONNECTED"; BluetoothProfile.STATE_DISCONNECTING -> "DISCONNECTING"; else -> "UNKNOWN_$state" }), LogLevel.DEBUG)
+                if (state == BluetoothProfile.STATE_CONNECTED || state == BluetoothProfile.STATE_DISCONNECTED) log.log("hid_peer", mapOf("event" to (if (state == BluetoothProfile.STATE_CONNECTED) "connected" else "disconnected")) + BluetoothEventLogger.describe(device))
                 val event = when (state) {
                     BluetoothProfile.STATE_CONNECTED -> LinkEvent.CONNECTED
                     BluetoothProfile.STATE_DISCONNECTED -> LinkEvent.DISCONNECTED
@@ -129,8 +130,9 @@ class HidPlatformAdapter(
                 manager.onConnectionStateChanged(generation, device.address, LinkEvent.DISCONNECTED)
             }
         }
-        log.log("hid_register_profile", mapOf("compat" to compat, "subclass" to subclass, "qos" to (if (compat) "best_effort" else "none"), "descriptor_bytes" to descriptor.size))
-        guarded("registerApp") { proxy.registerApp(sdp, null, outQos, executor, callback) }
+        log.log("hid_register_profile", mapOf("profile" to manager.profile.name, "compat" to compat, "subclass" to subclass, "qos" to (if (compat) "best_effort" else "none"), "descriptor_bytes" to descriptor.size))
+        val accepted = guarded("registerApp") { proxy.registerApp(sdp, null, outQos, executor, callback) }
+        log.log("hid_register_result", mapOf("accepted" to accepted), if (accepted == true) LogLevel.INFO else LogLevel.WARN)
     }
 
     override fun unregister() { guarded("unregisterApp") { hid?.unregisterApp() } }

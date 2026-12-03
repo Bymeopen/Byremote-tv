@@ -35,6 +35,9 @@ import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
+import kotlinx.coroutines.delay
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -55,7 +58,7 @@ import androidx.compose.ui.unit.sp
  */
 class MainActivity : ComponentActivity() {
     private val vm: ProbeViewModel by viewModels()
-    private val permissions = registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { vm.addLog("Izin: $it") }
+    private val permissions = registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { vm.addLog("Izin: $it"); vm.logEnvironment() }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -64,9 +67,17 @@ class MainActivity : ComponentActivity() {
         permissions.launch(wanted)
         setContent {
             MaterialTheme(colorScheme = if (isSystemInDarkTheme()) darkColorScheme() else lightColorScheme()) {
-                Surface(Modifier.fillMaxSize()) { ProbeApp(vm) }
+                Surface(Modifier.fillMaxSize()) { ProbeApp(vm, onShare = ::shareLog) }
             }
         }
+    }
+
+    /** Membagikan berkas log lengkap (bukan hanya yang tampil di layar) lewat FileProvider. */
+    private fun shareLog() {
+        val f = vm.logFile.file
+        if (!f.exists()) { vm.addLog("Bagikan: berkas log belum ada"); return }
+        val uri = androidx.core.content.FileProvider.getUriForFile(this, "$packageName.logs", f)
+        startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_STREAM, uri).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION), "Bagikan log HID Probe"))
     }
 
     // Semua event dari perangkat input (keyboard, D-pad, gamepad, mouse) dicatat sebelum diteruskan ke tampilan.
@@ -78,7 +89,7 @@ class MainActivity : ComponentActivity() {
 private val TABS = listOf("Input", "BLE", "Klasik", "Log")
 
 @Composable
-private fun ProbeApp(vm: ProbeViewModel) {
+private fun ProbeApp(vm: ProbeViewModel, onShare: () -> Unit) {
     var tab by rememberSaveable { mutableIntStateOf(0) }
     Column(Modifier.fillMaxSize().safeDrawingPadding().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text("Byremote HID Probe", style = MaterialTheme.typography.titleLarge)
@@ -91,7 +102,7 @@ private fun ProbeApp(vm: ProbeViewModel) {
             0 -> InputTab(vm)
             1 -> BleTab(vm)
             2 -> ClassicTab(vm)
-            else -> LogTab(vm)
+            else -> LogTab(vm, onShare)
         }
     }
 }
@@ -166,11 +177,19 @@ private fun ClassicTab(vm: ProbeViewModel) {
 }
 
 @Composable
-private fun LogTab(vm: ProbeViewModel) {
-    val log by vm.log.collectAsState(); val ctx = LocalContext.current
+private fun LogTab(vm: ProbeViewModel, onShare: () -> Unit) {
+    val ctx = LocalContext.current
+    var lines by remember { mutableStateOf(emptyList<String>()) }
+    var fileKb by remember { mutableStateOf(0L) }
+    val allMotion by vm.logAllMotion.collectAsState()
+    // Log hidup: disegarkan berkala selama tab terlihat (tiap event Bluetooth/gerak menambah baris, jadi tidak disalin per baris).
+    LaunchedEffect(Unit) { while (true) { lines = vm.store.snapshot(); fileKb = vm.logFile.sizeBytes() / 1024; delay(500) } }
+    Text("${lines.size} baris di memori, berkas ${fileKb} KB", style = MaterialTheme.typography.bodyMedium)
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        Button({ (ctx.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager).setPrimaryClip(ClipData.newPlainText("hidprobe", log.reversed().joinToString("\n"))) }) { Text("Salin log") }
-        OutlinedButton({ vm.log.value = emptyList() }) { Text("Bersihkan") }
+        Button({ (ctx.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager).setPrimaryClip(ClipData.newPlainText("hidprobe", vm.store.text())) }) { Text("Salin") }
+        Button(onShare) { Text("Bagikan") }
+        OutlinedButton({ vm.clearLog() }) { Text("Bersihkan") }
     }
-    LazyColumn(Modifier.fillMaxSize()) { items(log) { Mono(it) } }
+    Row(verticalAlignment = Alignment.CenterVertically) { Switch(allMotion, { vm.logAllMotion.value = it }); Text("  Catat setiap event gerak (tanpa batas 100 ms)") }
+    LazyColumn(Modifier.fillMaxSize()) { items(lines) { Mono(it) } }
 }
