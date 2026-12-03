@@ -130,7 +130,7 @@
     <string name="card_bluetooth_sub">HP jadi perangkat input TV (remote, keyboard, mouse, gamepad) lewat Bluetooth, tanpa Wi-Fi</string>
     <string name="bt_type_title">Jenis perangkat untuk TV</string>
     <string name="bt_type_hint">Menentukan cara TV mengenali HP saat dipasangkan. Remote cocok untuk kebanyakan TV; coba Keyboard atau Kombo bila TV tidak merespons. Bisa diganti kapan saja</string>
-    <string name="bt_sub_touchpad">Touchpad</string>
+    <string name="bt_sub_touchpad">Mouse/touchpad</string>
     <string name="set_bt_touchpad_sub">HP jadi touchpad atau mouse Bluetooth: geser di layar Touchpad untuk menggerakkan kursor di perangkat penerima, ketuk untuk klik. Tombol navigasi dan ketik teks tidak tersedia di jenis ini</string>
     <string name="kb_open_inapp">Buka papan ketik aplikasi</string>
     <string name="bt_try_le">Coba lewat Bluetooth LE (percobaan)</string>

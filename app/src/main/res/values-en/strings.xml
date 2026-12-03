@@ -130,7 +130,7 @@
     <string name="card_bluetooth_sub">The phone becomes a TV input device (remote, keyboard, mouse, gamepad) over Bluetooth, no Wi-Fi needed</string>
     <string name="bt_type_title">Device type for the TV</string>
     <string name="bt_type_hint">Sets how the TV recognises the phone when pairing. Remote suits most TVs; try Keyboard or Combo if the TV does not respond. It can be changed any time</string>
-    <string name="bt_sub_touchpad">Touchpad</string>
+    <string name="bt_sub_touchpad">Mouse/touchpad</string>
     <string name="set_bt_touchpad_sub">The phone becomes a Bluetooth touchpad or mouse: swipe on the Touchpad screen to move the pointer on the receiving device, tap to click. Navigation keys and typing are not available for this type</string>
     <string name="kb_open_inapp">Open the app keyboard</string>
     <string name="bt_try_le">Try over Bluetooth LE (experimental)</string>

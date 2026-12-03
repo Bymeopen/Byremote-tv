@@ -13,7 +13,7 @@ Bukan bagian dari rilis Byremote; hanya build debug untuk uji pribadi.
 - **Tab Log:** semua baris bertanda waktu; tombol Salin log.
 
 ## Uji touchpad (Byremote sebagai mouse/touchpad Bluetooth)
-1. HP A (Byremote): **Tambah TV > Pairing Bluetooth**, pada Jenis perangkat pilih **Touchpad** (SDP mouse, deskriptor hanya mouse, paling sederhana untuk host).
+1. HP A (Byremote): **Tambah TV > Pairing Bluetooth**, pada Jenis perangkat pilih **Mouse/touchpad** (SDP mouse, deskriptor hanya mouse, paling sederhana untuk host).
 2. HP B (Probe): tab **Klasik**, ketuk **Terlihat** lalu **Cari**. Di HP A ketuk **Cari**, pilih HP B, konfirmasi kode di kedua HP (atau pasangkan dari sisi Probe).
 3. Setelah tersambung, Byremote langsung membuka layar Touchpad dalam mode kursor. Geser jari untuk menggerakkan kursor, ketuk untuk klik.
 4. HP B: tab **Input** menampilkan perangkat mouse baru, lalu baris `GERAK ACTION_HOVER_MOVE ...` dan klik. Tab **Log** mencatat `Input: perangkat ditambah` dan `dilepas` beserta waktunya;
