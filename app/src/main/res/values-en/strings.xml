@@ -131,7 +131,7 @@
     <string name="bt_type_title">Device type for the TV</string>
     <string name="bt_type_hint">Sets how the TV recognises the phone when pairing. Remote suits most TVs; try Keyboard or Combo if the TV does not respond. It can be changed any time</string>
     <string name="root_title">Root mode (experimental, debug build only)</string>
-    <string name="root_hint">For rooted phones whose HID Device profile is disabled by the maker. Diagnosis only reads; Enable tries pm enable on the HID Device service and restarts Bluetooth; Restore undoes it. Full results are in the log. Root permission is requested through Magisk</string>
+    <string name="root_hint">For rooted phones whose HID Device profile is disabled by the maker. Diagnosis only reads; Enable tries pm enable on the HID Device service and restarts Bluetooth; Restore undoes it. Full results are in the log. Grant root to Byremote in your root manager (Magisk, KernelSU or KernelSU Next), usually in its Superuser list</string>
     <string name="root_diagnose">HID Device diagnosis (root)</string>
     <string name="root_enable">Enable HID Device (root)</string>
     <string name="root_restore">Restore default (root)</string>

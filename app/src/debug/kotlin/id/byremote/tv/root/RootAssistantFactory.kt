@@ -41,7 +41,7 @@ private class RootAssistantImpl(private val log: DiagLog) : RootAssistant {
     override suspend fun check(): RootResult {
         val (exit, lines) = su("id", "id", timeoutMs = 20_000) // izin root bisa menunggu jawaban pengguna di Magisk
         val ok = exit == 0 && RootCommands.isRoot(lines.joinToString(" "))
-        return RootResult(ok, listOf(if (ok) "root: ADA (${lines.firstOrNull().orEmpty().take(60)})" else "root: TIDAK tersedia atau ditolak (exit=$exit)"))
+        return RootResult(ok, listOf(if (ok) "root: ADA (${lines.firstOrNull().orEmpty().take(60)})" else "root: TIDAK tersedia atau ditolak (exit=$exit). Beri izin root ke Byremote di pengelola root (Superuser) lalu ulangi"))
     }
 
     private suspend fun btPackages(): List<String> = RootCommands.bluetoothPackages(su("pm_list", "pm list packages").second.joinToString("\n"))

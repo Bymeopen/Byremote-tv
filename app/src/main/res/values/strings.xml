@@ -131,7 +131,7 @@
     <string name="bt_type_title">Jenis perangkat untuk TV</string>
     <string name="bt_type_hint">Menentukan cara TV mengenali HP saat dipasangkan. Remote cocok untuk kebanyakan TV; coba Keyboard atau Kombo bila TV tidak merespons. Bisa diganti kapan saja</string>
     <string name="root_title">Mode root (percobaan, hanya build debug)</string>
-    <string name="root_hint">Untuk HP berroot yang profil HID Device-nya dimatikan pabrikan. Diagnosis hanya membaca; Aktifkan mencoba pm enable pada layanan HID Device lalu memulai ulang Bluetooth; Kembalikan membatalkannya. Hasil lengkap ada di log. Izin root diminta lewat Magisk</string>
+    <string name="root_hint">Untuk HP berroot yang profil HID Device-nya dimatikan pabrikan. Diagnosis hanya membaca; Aktifkan mencoba pm enable pada layanan HID Device lalu memulai ulang Bluetooth; Kembalikan membatalkannya. Hasil lengkap ada di log. Beri izin root ke Byremote di pengelola root (Magisk, KernelSU, atau KernelSU Next), biasanya di daftar Superuser</string>
     <string name="root_diagnose">Diagnosis HID Device (root)</string>
     <string name="root_enable">Aktifkan HID Device (root)</string>
     <string name="root_restore">Kembalikan ke bawaan (root)</string>
