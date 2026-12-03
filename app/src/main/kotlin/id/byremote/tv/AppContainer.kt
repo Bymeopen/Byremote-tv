@@ -37,6 +37,7 @@ class AppContainer(val context: Context, private val appLog: AppLog) {
     val discovery = NsdDiscovery(context, log)
 
     val wifiBinding = id.byremote.tv.android.WifiBinding(context, log).also { b -> id.byremote.tv.driver.atv.TlsConnector.socketBinder = { b.bind(it) } }
+    val rootAssistant = id.byremote.tv.root.RootAssistantFactory.create(log)
     val btEvents = id.byremote.tv.android.BluetoothEventLogger(context, log).also { it.start() }
     val hidAdapter = HidPlatformAdapter(context, context.mainExecutor, log)
     val btDevices = id.byremote.tv.android.BtDevices(context, log)

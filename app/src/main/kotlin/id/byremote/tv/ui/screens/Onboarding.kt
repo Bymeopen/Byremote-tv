@@ -295,6 +295,8 @@ fun BluetoothGuideScreen(
     onPickOther: () -> Unit = {},
     picker: id.byremote.tv.controller.ui.BtPickerUi = id.byremote.tv.controller.ui.BtPickerUi(), onScan: () -> Unit = {}, onPick: (String) -> Unit = {}, onBtSettings: () -> Unit = {},
     deviceType: String? = null, onDeviceType: (String) -> Unit = {}, onTryLe: (() -> Unit)? = null,
+    /** Transport Bluetooth LE: perangkat penerima yang menyambung ke HP ini, jadi daftar pilih-TV klasik tidak berlaku. */
+    leMode: Boolean = false,
 ) {
     var mac by rememberSaveable { mutableStateOf("") }
     var advanced by rememberSaveable { mutableStateOf(false) }
@@ -312,6 +314,18 @@ fun BluetoothGuideScreen(
             Text(stringResource(R.string.bt_type_title), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
             ChoiceRow(stringResource(R.string.set_bt_subclass), listOf("REMOTE" to stringResource(R.string.bt_sub_remote), "KEYBOARD" to stringResource(R.string.bt_sub_keyboard), "COMBO" to stringResource(R.string.bt_sub_combo), "TOUCHPAD" to stringResource(R.string.bt_sub_touchpad), "GAMEPAD" to stringResource(R.string.bt_sub_gamepad)), deviceType, onDeviceType)
             Hint(stringResource(when (deviceType) { "GAMEPAD" -> R.string.set_bt_gamepad_sub; "TOUCHPAD" -> R.string.set_bt_touchpad_sub; else -> R.string.bt_type_hint }))
+        }
+        if (leMode && problem == null) {
+            // Bluetooth LE (HOGP): HP ini hanya mengiklankan; penerima (TV atau HP lain) yang memasangkan lalu menyambung. Daftar pilih-TV klasik menyesatkan di sini.
+            Text(stringResource(R.string.bt_le_title), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
+            GroupCard {
+                ListRow(stringResource(R.string.bt_le_step1))
+                ListRow(stringResource(R.string.bt_le_step2))
+                ListRow(stringResource(R.string.bt_le_step3))
+            }
+            Hint(stringResource(R.string.bt_le_note))
+            SecondaryAction(stringResource(R.string.bt_open_settings), onBtSettings, Modifier.fillMaxWidth())
+            return@ScreenScaffold
         }
         // Jalur utama: HP yang mencari dan memasangkan TV (seperti aplikasi remote Bluetooth lain); tiga langkah di bawah = cara lain dari sisi TV.
         if (problem != HidProblem.PROFILE_UNAVAILABLE && problem != HidProblem.PERMISSION_MISSING) BtDevicePicker(picker, onScan, onPick, onBtSettings)

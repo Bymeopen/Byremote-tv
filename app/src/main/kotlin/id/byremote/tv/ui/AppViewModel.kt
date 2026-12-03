@@ -1173,6 +1173,28 @@ class AppViewModel(application: Application) : AndroidViewModel(application), Re
             id.byremote.tv.controller.HidSupportVerdict.SESSION_BUSY
         } finally { guard.cancel() }
     }
+    // ---- Mode root (percobaan; hanya build debug, rilis memakai pengganti kosong)
+    data class RootUi(val busy: Boolean = false, val lines: List<String> = emptyList())
+    private val mutableRoot = MutableStateFlow(RootUi())
+    val rootUi: StateFlow<RootUi> = mutableRoot.asStateFlow()
+    val rootSupported: Boolean get() = container.rootAssistant.supported
+
+    private fun runRoot(step: String, block: suspend () -> id.byremote.tv.root.RootResult) {
+        if (mutableRoot.value.busy) return
+        container.log.log("root_step", mapOf("step" to step))
+        mutableRoot.value = RootUi(busy = true, lines = listOf("$step ..."))
+        viewModelScope.launch {
+            try { mutableRoot.value = RootUi(busy = true, lines = block().lines) } finally { mutableRoot.value = mutableRoot.value.copy(busy = false) }
+        }
+    }
+    fun rootDiagnose() = runRoot("diagnosis") { container.rootAssistant.diagnose() }
+    fun rootEnable() = runRoot("aktifkan HID Device") {
+        container.hidManager.stop() // sesi HID aplikasi dilepas dulu: Bluetooth akan dimulai ulang
+        val r = container.rootAssistant.enableHidDevice()
+        if (!r.ok) r else id.byremote.tv.root.RootResult(true, r.lines + "cek dukungan HID setelahnya: ${container.hidSupportProbe.run().name}")
+    }
+    fun rootRestore() = runRoot("kembalikan HID Device") { container.hidManager.stop(); container.rootAssistant.restoreHidDevice() }
+
     fun resetHidSupport() { hidSupportJob?.cancel(); mutableHidSupport.value = id.byremote.tv.controller.HidSupportUi.Idle }
     fun requestHidSupportPermission() { mutableEvents.tryEmit(UiEvent.RequestPermission(Manifest.permission.BLUETOOTH_CONNECT)) }
 

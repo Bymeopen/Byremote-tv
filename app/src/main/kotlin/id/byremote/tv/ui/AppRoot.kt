@@ -167,7 +167,7 @@ private fun Routes(vm: AppViewModel, screen: Screen, canGoBack: Boolean) {
             // Rotasi layar membongkar komposisi tanpa mengakhiri panduan: jangan membatalkan pemilihan/pairing yang sedang berjalan.
             androidx.compose.runtime.DisposableEffect(Unit) { vm.startBluetoothPairing(); vm.btRefresh(); onDispose { if (activity?.isChangingConfigurations != true) vm.stopBluetoothPairing() } }
             val picker by vm.btPicker.collectAsState()
-            BluetoothGuideScreen(problem, vm::requestDiscoverable, vm::grantBluetooth, vm::connectBluetooth, onBack = { vm.goBack() }, step = vm.stepOf(OnboardingStep.BLUETOOTH_GUIDE), onPickOther = vm::backToKind, picker = picker, onScan = vm::btScan, onPick = vm::btPick, onBtSettings = vm::btOpenSettings, deviceType = settings.btSubclass.takeIf { it in setOf("REMOTE", "KEYBOARD", "COMBO", "TOUCHPAD", "GAMEPAD") } ?: "REMOTE", onDeviceType = { vm.updateSettings(settings.copy(btSubclass = it)) }, onTryLe = if (settings.btTransport != "BLE") vm::tryBluetoothLe else null)
+            BluetoothGuideScreen(problem, vm::requestDiscoverable, vm::grantBluetooth, vm::connectBluetooth, onBack = { vm.goBack() }, step = vm.stepOf(OnboardingStep.BLUETOOTH_GUIDE), onPickOther = vm::backToKind, picker = picker, onScan = vm::btScan, onPick = vm::btPick, onBtSettings = vm::btOpenSettings, deviceType = settings.btSubclass.takeIf { it in setOf("REMOTE", "KEYBOARD", "COMBO", "TOUCHPAD", "GAMEPAD") } ?: "REMOTE", onDeviceType = { vm.updateSettings(settings.copy(btSubclass = it)) }, onTryLe = if (settings.btTransport != "BLE") vm::tryBluetoothLe else null, leMode = settings.btTransport == "BLE")
         }
         Screen.Demo -> {
             val up by vm.demoChannels.collectAsState(); val fail by vm.demoFailSends.collectAsState()
@@ -190,7 +190,9 @@ private fun Routes(vm: AppViewModel, screen: Screen, canGoBack: Boolean) {
         }
         Screen.HidSupport -> {
             val ui by vm.hidSupport.collectAsState()
-            id.byremote.tv.ui.screens.HidSupportScreen(ui, vm::checkHidSupport, vm::requestHidSupportPermission, vm::btOpenSettings, onBack = { vm.goBack() })
+            val rootUi by vm.rootUi.collectAsState()
+            id.byremote.tv.ui.screens.HidSupportScreen(ui, vm::checkHidSupport, vm::requestHidSupportPermission, vm::btOpenSettings, onBack = { vm.goBack() },
+                root = if (vm.rootSupported) rootUi else null, onRootDiagnose = vm::rootDiagnose, onRootEnable = vm::rootEnable, onRootRestore = vm::rootRestore)
         }
         Screen.Log -> {
             var filter by rememberSaveable { androidx.compose.runtime.mutableStateOf(id.byremote.tv.controller.LogLevel.INFO) }

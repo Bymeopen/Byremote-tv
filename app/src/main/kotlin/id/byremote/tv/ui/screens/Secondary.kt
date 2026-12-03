@@ -432,7 +432,10 @@ private fun hidSupportDetail(v: id.byremote.tv.controller.HidSupportVerdict): In
 }
 
 @Composable
-fun HidSupportScreen(ui: id.byremote.tv.controller.HidSupportUi, onCheck: () -> Unit, onGrant: () -> Unit, onOpenBluetooth: () -> Unit, onBack: () -> Unit) {
+fun HidSupportScreen(
+    ui: id.byremote.tv.controller.HidSupportUi, onCheck: () -> Unit, onGrant: () -> Unit, onOpenBluetooth: () -> Unit, onBack: () -> Unit,
+    root: id.byremote.tv.ui.AppViewModel.RootUi? = null, onRootDiagnose: () -> Unit = {}, onRootEnable: () -> Unit = {}, onRootRestore: () -> Unit = {},
+) {
     ScreenScaffold(stringResource(R.string.hidsup_title), onBack) {
         Hint(stringResource(R.string.hidsup_intro))
         Text(stringResource(R.string.hidsup_device, android.os.Build.MANUFACTURER, android.os.Build.MODEL, android.os.Build.VERSION.RELEASE, android.os.Build.VERSION.SDK_INT), style = MaterialTheme.typography.bodyMedium)
@@ -455,6 +458,16 @@ fun HidSupportScreen(ui: id.byremote.tv.controller.HidSupportUi, onCheck: () -> 
                 }
                 PrimaryAction(stringResource(R.string.hidsup_rerun), onCheck)
             }
+        }
+        // Mode root: hanya ada di build debug (root == null di rilis). Percobaan bagi HP yang profil HID Device-nya dimatikan pabrikan.
+        if (root != null) {
+            SectionLabel(stringResource(R.string.root_title))
+            Hint(stringResource(R.string.root_hint))
+            SecondaryAction(stringResource(R.string.root_diagnose), onRootDiagnose, Modifier.fillMaxWidth(), enabled = !root.busy)
+            SecondaryAction(stringResource(R.string.root_enable), onRootEnable, Modifier.fillMaxWidth(), enabled = !root.busy)
+            SecondaryAction(stringResource(R.string.root_restore), onRootRestore, Modifier.fillMaxWidth(), enabled = !root.busy)
+            if (root.busy) androidx.compose.material3.LinearProgressIndicator(Modifier.fillMaxWidth())
+            for (l in root.lines) Text(l, style = MaterialTheme.typography.bodySmall, fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace)
         }
     }
 }

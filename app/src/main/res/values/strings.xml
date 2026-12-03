@@ -130,6 +130,16 @@
     <string name="card_bluetooth_sub">HP jadi perangkat input TV (remote, keyboard, mouse, gamepad) lewat Bluetooth, tanpa Wi-Fi</string>
     <string name="bt_type_title">Jenis perangkat untuk TV</string>
     <string name="bt_type_hint">Menentukan cara TV mengenali HP saat dipasangkan. Remote cocok untuk kebanyakan TV; coba Keyboard atau Kombo bila TV tidak merespons. Bisa diganti kapan saja</string>
+    <string name="root_title">Mode root (percobaan, hanya build debug)</string>
+    <string name="root_hint">Untuk HP berroot yang profil HID Device-nya dimatikan pabrikan. Diagnosis hanya membaca; Aktifkan mencoba pm enable pada layanan HID Device lalu memulai ulang Bluetooth; Kembalikan membatalkannya. Hasil lengkap ada di log. Izin root diminta lewat Magisk</string>
+    <string name="root_diagnose">Diagnosis HID Device (root)</string>
+    <string name="root_enable">Aktifkan HID Device (root)</string>
+    <string name="root_restore">Kembalikan ke bawaan (root)</string>
+    <string name="bt_le_title">Bluetooth LE: perangkat penerima yang menyambung</string>
+    <string name="bt_le_step1">1. Biarkan layar ini terbuka; HP ini mengiklankan diri lewat Bluetooth LE</string>
+    <string name="bt_le_step2">2. Di perangkat penerima buka Pengaturan, Bluetooth, pilih nama HP ini di daftar perangkat baru, lalu setujui kode pairing di kedua perangkat</string>
+    <string name="bt_le_step3">3. Setelah terpasang, buka detail HP ini di daftar perangkat terpasang pada penerima dan nyalakan profil Perangkat input atau ketuk untuk menyambung</string>
+    <string name="bt_le_note">Berbeda dengan Bluetooth klasik, pada LE perangkat penerima yang menyambung. Mengganti jenis perangkat mengulang iklan dengan alamat baru, jadi cari ulang di penerima bila daftarnya berubah</string>
     <string name="pad_click_left">Klik kiri</string>
     <string name="pad_click_right">Klik kanan</string>
     <string name="bt_sub_touchpad">Mouse/touchpad</string>

@@ -114,6 +114,7 @@ private fun Mono(text: String) = Text(text, fontFamily = FontFamily.Monospace, f
 private fun InputTab(vm: ProbeViewModel) {
     val devices by vm.devices.collectAsState(); val events by vm.inputEvents.collectAsState()
     Text("Pasangkan HP Byremote ke HP ini (tab Klasik atau BLE). Setelah terpasang, Android menganggapnya perangkat input dan tiap tombol atau gerakan muncul di sini.", style = MaterialTheme.typography.bodyMedium)
+    if (devices.none { it.remoteLike && !it.virtual }) Text("Belum ada perangkat input dari Bluetooth. Untuk LE: pasangkan dulu, lalu di Pengaturan Bluetooth sistem ketuk HP Byremote dan nyalakan profil Perangkat input; tombol UUID sistem di tab BLE meminta sistem mengenali layanan HID-nya.", style = MaterialTheme.typography.bodyMedium)
     LazyColumn(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
         item { Text("Perangkat input (${devices.size})", style = MaterialTheme.typography.titleMedium) }
         items(devices) { d ->
@@ -150,6 +151,7 @@ private fun BleTab(vm: ProbeViewModel) {
             Mono("  ${f.address}  terlihat ${(now - f.lastSeenMs) / 1000} dtk lalu  ${f.services.joinToString().ifEmpty { "tanpa daftar layanan" }}")
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedButton({ ble.bond(f.address) }) { Text("Pasangkan") }
+                OutlinedButton({ vm.classic.refreshUuids(f.address) }) { Text("UUID sistem") }
                 Button({ ble.inspect(f.address, tryHid) }) { Text("Inspeksi") }
             }
         }
