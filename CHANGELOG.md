@@ -2,7 +2,8 @@
 Format mengikuti Keep a Changelog; versi mengikuti SemVer.
 
 ## [Belum dirilis]
-### Diperbaiki (pemburu bug, 4 area)
+### Diperbaiki
+- Pemasangan LE berulang tidak lagi menambah entri TV baru: alamat penerima LE acak dan berganti, jadi entri Bluetooth yang ada dipakai ulang (alamat diperbarui). Klasik hanya memakai ulang alamat yang sama (log nyata: tv=37..40 dalam satu sesi). (pemburu bug, 4 area)
 - Bluetooth: mengganti jenis perangkat/mode kompatibel/transport kini mendaftar ulang sambil mempertahankan TV tujuan (`BtHidManager.restart`), sebelumnya sambungan putus dan tidak pernah tersambung lagi. Sambungan masuk dari perangkat lain ditolak bila TV tujuan sudah ditentukan; pairing tidak lagi menyimpan perangkat asing sebagai TV. Semaphore notifikasi BLE direset saat putus.
 - Cek dukungan HID: proxy yang datang terlambat ditutup (bocor sebelumnya), `unregisterApp` hanya bila probe sendiri yang mendaftar, probe dibatalkan bila sesi HID aplikasi mulai, hasil tidak lagi diambil dari sesi lama yang gagal.
 - Sesi Wi-Fi: soket TLS yang selesai tepat saat pembatalan ditutup (bocor), pengamat status ATV dihentikan saat nonaktif, penutupan sesi di thread IO, `activate`/`deactivate` diserialkan, status "menyambung"/hitung mundur milik loop lama tidak menimpa loop baru.

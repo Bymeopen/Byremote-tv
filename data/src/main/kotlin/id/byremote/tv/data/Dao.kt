@@ -28,6 +28,9 @@ interface TvDao {
     @Query("UPDATE tv SET lastUsedAt = :at WHERE id = :id") suspend fun touch(id: Long, at: Long)
     @Query("UPDATE tv SET lastIp = :ip WHERE id = :id") suspend fun updateIp(id: Long, ip: String)
     @Query("DELETE FROM tv WHERE id = :id") suspend fun delete(id: Long)
+    /** Entri perangkat Bluetooth murni (tanpa mDNS/sertifikat Wi-Fi), terbaru dipakai di depan. */
+    @Query("SELECT tv.* FROM tv JOIN channel ON channel.tvId = tv.id WHERE channel.type = 'BT_HID' AND tv.mdnsId IS NULL AND tv.certFingerprint IS NULL ORDER BY tv.lastUsedAt DESC, tv.id DESC")
+    suspend fun bluetoothOnly(): List<TvEntity>
 }
 
 @Dao

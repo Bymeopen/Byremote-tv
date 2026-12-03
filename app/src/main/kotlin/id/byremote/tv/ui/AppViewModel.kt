@@ -1286,6 +1286,19 @@ class AppViewModel(application: Application) : AndroidViewModel(application), Re
             openTouchpadIfTouchpadType()
             return@launch
         }
+        // Alamat LE penerima acak dan berganti tiap pemasangan: tanpa ini setiap pasang ulang menambah entri TV baru. Klasik: hanya alamat yang sama dipakai ulang.
+        val existing = db.tvs().bluetoothOnly().let { list ->
+            list.firstOrNull { tv -> db.channels().forTv(tv.id).any { it.type == ChannelType.BT_HID.name && it.config == "mac=$mac" } }
+                ?: if (mutableSettings.value.btTransport == "BLE") list.firstOrNull() else null
+        }
+        if (existing != null) {
+            db.channels().upsert(ChannelEntity(existing.id, ChannelType.BT_HID.name, 1, true, null, 0, "mac=$mac"))
+            container.log.log("bt_entry_reused", mapOf("tv" to existing.id))
+            pendingTvId = existing.id
+            finishOnboarding()
+            openTouchpadIfTouchpadType()
+            return@launch
+        }
         val tvId = db.tvs().insert(TvEntity(roomId = defaultRoomId(), name = ctx.getString(R.string.chip_bluetooth), brand = "", os = "", lastIp = null, macWifi = null, macLan = null, mdnsId = null, certFingerprint = null))
         db.channels().upsert(ChannelEntity(tvId, ChannelType.BT_HID.name, 1, true, null, 0, "mac=$mac"))
         pendingTvId = tvId

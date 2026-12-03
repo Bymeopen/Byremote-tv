@@ -46,6 +46,14 @@ class AppDatabaseTest {
         assertEquals(listOf("BT_HID"), db.channels().forTv(b).map { it.type })
     }
 
+    @Test fun bluetoothOnlyListsPureBluetoothEntriesNewestFirst() = runBlocking {
+        val room = db.rooms().insert(RoomEntity(name = "R"))
+        val wifi = db.tvs().insert(tv(room, "W")); db.channels().upsert(channel(wifi, "REMOTE_V2", 0)); db.channels().upsert(channel(wifi, "BT_HID", 1))
+        val old = db.tvs().insert(tv(room, "B1", used = 1, fp = null).copy(mdnsId = null)); db.channels().upsert(channel(old, "BT_HID", 1))
+        val new = db.tvs().insert(tv(room, "B2", used = 5, fp = null).copy(mdnsId = null)); db.channels().upsert(channel(new, "BT_HID", 1))
+        assertEquals(listOf(new, old), db.tvs().bluetoothOnly().map { it.id })
+    }
+
     @Test fun upsertReplacesTheSameChannelOfATv() = runBlocking {
         val room = db.rooms().insert(RoomEntity(name = "R")); val a = db.tvs().insert(tv(room, "A"))
         db.channels().upsert(channel(a, "IR", 2)); db.channels().upsert(channel(a, "IR", 0).copy(failCount = 3))
