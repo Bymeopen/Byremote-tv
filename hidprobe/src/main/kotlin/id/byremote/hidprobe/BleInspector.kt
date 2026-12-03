@@ -28,7 +28,7 @@ import kotlinx.coroutines.flow.update
  */
 @SuppressLint("MissingPermission")
 class BleInspector(private val context: Context, private val log: (String) -> Unit) {
-    data class Found(val address: String, val name: String?, val rssi: Int, val services: List<String>, val hid: Boolean)
+    data class Found(val address: String, val name: String?, val rssi: Int, val services: List<String>, val hid: Boolean, val lastSeenMs: Long = System.currentTimeMillis())
 
     val found = MutableStateFlow<List<Found>>(emptyList())
     val scanning = MutableStateFlow(false)
@@ -39,10 +39,12 @@ class BleInspector(private val context: Context, private val log: (String) -> Un
     private val adapter get() = context.getSystemService(BluetoothManager::class.java)?.adapter
     private var scanCallback: ScanCallback? = null
     private var gatt: BluetoothGatt? = null
-    private val ops = ArrayDeque<() -> Boolean>()
+    private val ops = ArrayDeque<Pair<String, () -> Boolean>>()
+    private var timeouts = 0
     private val reportIdByInstance = HashMap<Int, String>()
 
     private val handler = Handler(Looper.getMainLooper())
+    private companion object { const val OP_TIMEOUT_MS = 8_000L }
     private val noResultNote = Runnable {
         if (scanning.value && found.value.isEmpty()) log("BLE: 12 dtk tanpa satu pun hasil. Matikan filter HID dan pindai lagi; bila tetap kosong, HP pengirim belum mengiklankan (di log Byremote cari ble_adv_started atau ble_adv_failed)")
     }
@@ -99,9 +101,10 @@ class BleInspector(private val context: Context, private val log: (String) -> Un
         log("BLE: createBond($address) -> ${dev.createBond()}")
     }
 
-    @Synchronized fun inspect(address: String) {
+    /** [tryHid]: coba juga membaca karakteristik HID. Di Android biasa ini diblokir untuk aplikasi non-sistem dan tidak pernah dijawab; nyalakan hanya di HP berizin khusus. */
+    @Synchronized fun inspect(address: String, tryHid: Boolean = false) {
         stopScan(); close()
-        report.value = emptyList()
+        report.value = emptyList(); timeouts = 0; readHid = tryHid
         val dev = adapter?.getRemoteDevice(address) ?: run { line("adaptor tidak tersedia"); return }
         inspecting.value = address
         line("menyambung ke $address (bond=${bondName(dev.bondState)})")
@@ -109,7 +112,7 @@ class BleInspector(private val context: Context, private val log: (String) -> Un
     }
 
     @Synchronized fun close() {
-        ops.clear(); reportIdByInstance.clear()
+        handler.removeCallbacks(opTimeout); timeouts = 0; ops.clear(); reportIdByInstance.clear()
         try { gatt?.disconnect(); gatt?.close() } catch (e: SecurityException) { log("BLE: izin menutup GATT ditolak") }
         gatt = null; inspecting.value = null
     }
@@ -119,7 +122,7 @@ class BleInspector(private val context: Context, private val log: (String) -> Un
     private val callback = object : BluetoothGattCallback() {
         override fun onConnectionStateChange(g: BluetoothGatt, status: Int, newState: Int) {
             if (newState == BluetoothProfile.STATE_CONNECTED) { line("tersambung (status=$status), bond=${bondName(g.device.bondState)}, mencari layanan"); g.discoverServices() }
-            else if (newState == BluetoothProfile.STATE_DISCONNECTED) { line("terputus (status=$status)"); inspecting.value = null; try { g.close() } catch (e: SecurityException) { log("BLE: izin close ditolak") } }
+            else if (newState == BluetoothProfile.STATE_DISCONNECTED) { line("terputus (status=${GattNames.status(status)})"); inspecting.value = null; try { g.close() } catch (e: SecurityException) { log("BLE: izin close ditolak") } }
         }
 
         override fun onServicesDiscovered(g: BluetoothGatt, status: Int) {
@@ -167,14 +170,18 @@ class BleInspector(private val context: Context, private val log: (String) -> Un
     private fun buildOps(g: BluetoothGatt) {
         ops.clear(); reportIdByInstance.clear()
         val hid = g.getService(GattNames.uuid16(GattNames.HID_SERVICE))
-        if (hid != null) {
-            for (u in listOf(GattNames.HID_INFORMATION, GattNames.REPORT_MAP, GattNames.PROTOCOL_MODE)) hid.getCharacteristic(GattNames.uuid16(u))?.let { c -> ops += { g.readCharacteristic(c) } }
+        if (hid != null && !readHid) {
+            ops.clear()
+            line("HID: pembacaan Report Map/Report/HID Information DILEWATI. Android memblokir aplikasi biasa membaca layanan HID lewat GATT (butuh izin sistem BLUETOOTH_PRIVILEGED), dan permintaannya dijatuhkan tanpa jawaban. Hasil nyata HID ada di tab Input, setelah HP ini disambungkan lewat Pengaturan Bluetooth sebagai perangkat input")
+        }
+        if (hid != null && readHid) {
+            for (u in listOf(GattNames.HID_INFORMATION, GattNames.REPORT_MAP, GattNames.PROTOCOL_MODE)) hid.getCharacteristic(GattNames.uuid16(u))?.let { c -> ops += "baca ${GattNames.name(c.uuid)}" to { g.readCharacteristic(c) } }
             val reports = hid.characteristics.filter { GattNames.short16(it.uuid) == GattNames.REPORT }
-            for (c in reports) c.getDescriptor(GattNames.uuid16(GattNames.REPORT_REFERENCE))?.let { d -> ops += { g.readDescriptor(d) } }
-            for (c in reports) if (c.properties and BluetoothGattCharacteristic.PROPERTY_NOTIFY != 0) ops += { enableNotify(g, c) }
+            for (c in reports) c.getDescriptor(GattNames.uuid16(GattNames.REPORT_REFERENCE))?.let { d -> ops += "baca Report Reference" to { g.readDescriptor(d) } }
+            for (c in reports) if (c.properties and BluetoothGattCharacteristic.PROPERTY_NOTIFY != 0) ops += "aktifkan notifikasi report" to { enableNotify(g, c) }
         }
         g.getService(GattNames.uuid16(0x180A))?.let { info ->
-            for (u in listOf(GattNames.PNP_ID, GattNames.MANUFACTURER, GattNames.MODEL_NUMBER)) info.getCharacteristic(GattNames.uuid16(u))?.let { c -> ops += { g.readCharacteristic(c) } }
+            for (u in listOf(GattNames.PNP_ID, GattNames.MANUFACTURER, GattNames.MODEL_NUMBER)) info.getCharacteristic(GattNames.uuid16(u))?.let { c -> ops += "baca ${GattNames.name(c.uuid)}" to { g.readCharacteristic(c) } }
         }
     }
 
@@ -185,12 +192,22 @@ class BleInspector(private val context: Context, private val log: (String) -> Un
         else @Suppress("DEPRECATION") run { cccd.value = BluetoothGattDescriptor.ENABLE_NOTIFICATION_VALUE; g.writeDescriptor(cccd) }
     }
 
-    /** Menjalankan operasi berikutnya; operasi yang ditolak dilaporkan lalu dilewati. */
+    private val opTimeout = Runnable {
+        timeouts++
+        line("TIDAK DIJAWAB dalam ${OP_TIMEOUT_MS / 1000} dtk: ${currentOp ?: "?"} (bond=${gatt?.device?.let { bondName(it.bondState) } ?: "?"}). Kemungkinan: perangkat tidak membalas, atau enkripsi/bond tidak cocok di salah satu sisi")
+        if (timeouts >= 2) { line("dua operasi berturut-turut tidak dijawab: inspeksi dihentikan. Kirim juga log HP pengirim (cari ble_read, ble_conn, ble_stale_callback)"); ops.clear(); currentOp = null } else pump()
+    }
+    @Volatile private var currentOp: String? = null
+    @Volatile private var readHid = false
+
+    /** Menjalankan operasi berikutnya; operasi yang ditolak dilaporkan lalu dilewati, dan operasi yang tidak dijawab dibatasi waktunya. */
     @Synchronized private fun pump() {
+        handler.removeCallbacks(opTimeout)
         while (true) {
-            val op = ops.removeFirstOrNull() ?: run { line("inspeksi selesai; tekan tombol perangkat pengirim untuk melihat notifikasi report"); return }
-            if (op()) return
-            line("sebuah operasi GATT ditolak sistem, dilewati")
+            val (label, op) = ops.removeFirstOrNull() ?: run { currentOp = null; line("inspeksi selesai; tekan tombol perangkat pengirim untuk melihat notifikasi report"); return }
+            currentOp = label
+            if (op()) { handler.postDelayed(opTimeout, OP_TIMEOUT_MS); return }
+            line("operasi GATT ditolak sistem, dilewati: $label")
         }
     }
 

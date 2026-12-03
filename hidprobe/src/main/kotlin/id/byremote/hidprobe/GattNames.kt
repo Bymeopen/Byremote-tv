@@ -56,5 +56,11 @@ object GattNames {
         return "VID 0x%04X, PID 0x%04X, versi 0x%04X (%s)".format(u16(1), u16(3), u16(5), src)
     }
 
+    /** Nama status GATT/HCI yang umum; yang tidak dikenal ditampilkan sebagai angka desimal dan heksadesimal. */
+    fun status(s: Int): String = when (s) {
+        0 -> "SUCCESS"; 5 -> "INSUFFICIENT_AUTHENTICATION"; 8 -> "CONN_TIMEOUT"; 15 -> "INSUFFICIENT_ENCRYPTION"; 19 -> "REMOTE_USER_TERMINATED"
+        21 -> "REMOTE_POWER_OFF"; 22 -> "LOCAL_HOST_TERMINATED"; 133 -> "GATT_ERROR"; else -> "?"
+    }.let { "$s (0x%X $it)".format(s) }
+
     fun hex(v: ByteArray, max: Int = 48): String = v.take(max).joinToString(" ") { "%02x".format(it) } + if (v.size > max) " … (${v.size} byte)" else ""
 }

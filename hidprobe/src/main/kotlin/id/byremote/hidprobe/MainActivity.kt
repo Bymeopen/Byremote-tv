@@ -129,22 +129,28 @@ private fun InputTab(vm: ProbeViewModel) {
 private fun BleTab(vm: ProbeViewModel) {
     val ble = vm.ble
     val found by ble.found.collectAsState(); val scanning by ble.scanning.collectAsState(); val report by ble.report.collectAsState(); val inspecting by ble.inspecting.collectAsState()
-    var hidOnly by rememberSaveable { mutableStateOf(false) } // bawaan: tampilkan semua, perangkat HID ditandai ●
-    Text("Di HP Byremote: pilih transport Bluetooth LE dan mulai pemasangan (iklan menyala). Di sini pindai, pasangkan, lalu periksa layanan HID yang diiklankan.", style = MaterialTheme.typography.bodyMedium)
+    var hidOnly by rememberSaveable { mutableStateOf(false) }
+    var tryHid by rememberSaveable { mutableStateOf(false) } // bawaan: tampilkan semua, perangkat HID ditandai ●
+    // Alamat BLE yang belum dipasangkan berganti-ganti (alamat acak): entri yang sudah lama tidak terlihat dibuang supaya tidak dipilih yang sudah tidak berlaku.
+    var now by remember { mutableStateOf(System.currentTimeMillis()) }
+    LaunchedEffect(Unit) { while (true) { delay(1000); now = System.currentTimeMillis() } }
+    val visible = found.filter { now - it.lastSeenMs < 20_000 }
+    Text("Di HP Byremote: pilih transport Bluetooth LE dan mulai pemasangan (iklan menyala). Di sini pindai, pasangkan, lalu Inspeksi untuk melihat pohon GATT. Isi HID (Report Map, report) tidak bisa dibaca aplikasi biasa; buktinya ada di tab Input setelah HP ini menyambung ke perangkat itu lewat Pengaturan Bluetooth (profil Perangkat input).", style = MaterialTheme.typography.bodyMedium)
     Row(verticalAlignment = Alignment.CenterVertically) { Switch(hidOnly, { hidOnly = it }); Text("  Hanya yang mengiklankan HID (0x1812); matikan bila hasil kosong") }
+    Row(verticalAlignment = Alignment.CenterVertically) { Switch(tryHid, { tryHid = it }); Text("  Coba baca karakteristik HID (biasanya diblokir Android)") }
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         Button({ ble.startScan(hidOnly) }, enabled = !scanning) { Text(if (scanning) "Memindai…" else "Pindai") }
         OutlinedButton({ ble.stopScan() }, enabled = scanning) { Text("Henti") }
         if (inspecting != null) OutlinedButton({ ble.close() }) { Text("Putus") }
     }
     LazyColumn(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        item { Text("Ditemukan (${found.size})", style = MaterialTheme.typography.titleMedium) }
-        items(found) { f ->
+        item { Text("Ditemukan (${visible.size}); alamat yang tidak terlihat 20 dtk dibuang. Pasangkan segera setelah muncul.", style = MaterialTheme.typography.titleMedium) }
+        items(visible) { f ->
             Text("${if (f.hid) "● HID " else "○ "}${f.name ?: "(tanpa nama)"}  ${f.rssi} dBm", style = MaterialTheme.typography.bodyMedium)
-            Mono("  ${f.address}  ${f.services.joinToString().ifEmpty { "tanpa daftar layanan" }}")
+            Mono("  ${f.address}  terlihat ${(now - f.lastSeenMs) / 1000} dtk lalu  ${f.services.joinToString().ifEmpty { "tanpa daftar layanan" }}")
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedButton({ ble.bond(f.address) }) { Text("Pasangkan") }
-                Button({ ble.inspect(f.address) }) { Text("Inspeksi") }
+                Button({ ble.inspect(f.address, tryHid) }) { Text("Inspeksi") }
             }
         }
         item { HorizontalDivider(Modifier.padding(vertical = 6.dp)); Text("Hasil inspeksi", style = MaterialTheme.typography.titleMedium) }

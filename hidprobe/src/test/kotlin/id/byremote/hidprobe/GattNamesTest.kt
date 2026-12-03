@@ -35,4 +35,10 @@ class GattNamesTest {
         assertEquals("01 02", GattNames.hex(byteArrayOf(1, 2)))
         assertEquals("00 01 … (4 byte)", GattNames.hex(byteArrayOf(0, 1, 2, 3), max = 2))
     }
+
+    @Test fun gattStatusIsNamedWhenKnownAndNumericWhenNot() {
+        assertEquals("0 (0x0 SUCCESS)", GattNames.status(0))
+        assertEquals("21 (0x15 REMOTE_POWER_OFF)", GattNames.status(21))
+        assertEquals("147 (0x93 ?)", GattNames.status(147))
+    }
 }

@@ -153,15 +153,17 @@ class BleHidPlatform(
 
     private fun makeCallback(tok: Any): BluetoothGattServerCallback = object : BluetoothGattServerCallback() {
         private fun alive() = token === tok
+        /** Callback dari server yang sudah diganti dibuang; dicatat supaya "permintaan baca tidak pernah dijawab" bisa dibedakan dari "permintaan tidak pernah datang". */
+        private fun stale(cb: String): Boolean { val dead = !alive(); if (dead) log.log("ble_stale_callback", mapOf("cb" to cb), LogLevel.WARN); return dead }
 
         override fun onServiceAdded(status: Int, service: BluetoothGattService) {
-            if (!alive()) return
+            if (stale("service_added")) return
             log.log("ble_service_added", mapOf("service" to shortUuid(service.uuid), "status" to status), if (status == BluetoothGatt.GATT_SUCCESS) LogLevel.DEBUG else LogLevel.WARN)
             if (status == BluetoothGatt.GATT_SUCCESS) addNextService(tok) else manager.onAppStatusChanged(gen, false)
         }
 
         override fun onConnectionStateChange(device: BluetoothDevice, status: Int, newState: Int) {
-            if (!alive()) return
+            if (stale("connection")) return
             try {
                 log.log("ble_conn", mapOf("state" to newState, "status" to status, "bond" to device.bondState), LogLevel.INFO)
                 when (newState) {
@@ -180,7 +182,7 @@ class BleHidPlatform(
         }
 
         override fun onCharacteristicReadRequest(device: BluetoothDevice, requestId: Int, offset: Int, characteristic: BluetoothGattCharacteristic) {
-            if (!alive()) return
+            if (stale("read")) return
             val full = when (shortUuid(characteristic.uuid)) {
                 "2A4A" -> byteArrayOf(0x11, 0x01, 0x00, 0x02) // bcdHID 1.11, tanpa kode negara, normally connectable
                 "2A4B" -> reportMap
@@ -193,11 +195,12 @@ class BleHidPlatform(
             }
             log.log("ble_read", mapOf("char" to shortUuid(characteristic.uuid), "offset" to offset, "size" to full.size), LogLevel.DEBUG)
             val part = if (offset >= full.size) ByteArray(0) else full.copyOfRange(offset, full.size)
-            guarded("sendResponse") { server?.sendResponse(device, requestId, BluetoothGatt.GATT_SUCCESS, offset, part) }
+            val sent = guarded("sendResponse") { server?.sendResponse(device, requestId, BluetoothGatt.GATT_SUCCESS, offset, part) }
+            log.log("ble_read_response", mapOf("char" to shortUuid(characteristic.uuid), "sent" to sent, "bytes" to part.size), LogLevel.DEBUG)
         }
 
         override fun onDescriptorReadRequest(device: BluetoothDevice, requestId: Int, offset: Int, descriptor: BluetoothGattDescriptor) {
-            if (!alive()) return
+            if (stale("descriptor_read")) return
             val id = reportChars.entries.firstOrNull { it.value === descriptor.characteristic }?.key ?: 0
             val v = when (shortUuid(descriptor.uuid)) {
                 "2908" -> byteArrayOf(id.toByte(), 0x01) // id laporan, tipe Input
@@ -208,7 +211,7 @@ class BleHidPlatform(
         }
 
         override fun onDescriptorWriteRequest(device: BluetoothDevice, requestId: Int, descriptor: BluetoothGattDescriptor, preparedWrite: Boolean, responseNeeded: Boolean, offset: Int, value: ByteArray) {
-            if (!alive()) return
+            if (stale("descriptor_write")) return
             if (shortUuid(descriptor.uuid) == "2902") {
                 val id = reportChars.entries.firstOrNull { it.value === descriptor.characteristic }?.key ?: 0
                 val on = value.isNotEmpty() && (value[0].toInt() and 0x01) != 0
