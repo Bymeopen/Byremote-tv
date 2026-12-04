@@ -124,7 +124,7 @@ private fun Mono(text: String) = Text(text, fontFamily = FontFamily.Monospace, f
 
 @Composable
 private fun InputTab(vm: ProbeViewModel) {
-    val devices by vm.devices.collectAsState(); val events by vm.inputEvents.collectAsState()
+    val devices by vm.devices.collectAsState(); val events by vm.inputEvents.collectAsState(); val seen by vm.coverage.collectAsState()
     Text("Pasangkan HP Byremote ke HP ini (tab Klasik atau BLE). Setelah terpasang, Android menganggapnya perangkat input dan tiap tombol atau gerakan muncul di sini.", style = MaterialTheme.typography.bodyMedium)
     if (devices.none { it.remoteLike && !it.virtual }) Text("Belum ada perangkat input dari Bluetooth. Untuk LE: pasangkan dulu, lalu di Pengaturan Bluetooth sistem ketuk HP Byremote dan nyalakan profil Perangkat input; tombol UUID sistem di tab BLE meminta sistem mengenali layanan HID-nya.", style = MaterialTheme.typography.bodyMedium)
     LazyColumn(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -132,6 +132,17 @@ private fun InputTab(vm: ProbeViewModel) {
         items(devices) { d ->
             Text("${if (d.remoteLike && !d.virtual) "● " else "○ "}${d.name}  [id ${d.id}]", style = MaterialTheme.typography.bodyMedium)
             Mono("  VID:PID %04X:%04X  sumber ${d.sources}${if (d.virtual) "  (virtual)" else ""}".format(d.vendor, d.product))
+        }
+        item {
+            HorizontalDivider(Modifier.padding(vertical = 6.dp))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("Daftar uji (${seen.size}/${Feature.entries.size} terlihat)", Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
+                OutlinedButton({ vm.resetCoverage() }) { Text("Kosongkan") }
+            }
+        }
+        Feature.entries.groupBy { it.group }.forEach { (group, list) ->
+            item { Text(group, style = MaterialTheme.typography.labelLarge) }
+            items(list) { f -> Text("${if (f in seen) "✓" else "○"} ${f.label}", style = MaterialTheme.typography.bodyMedium) }
         }
         item { HorizontalDivider(Modifier.padding(vertical = 6.dp)); Row(verticalAlignment = Alignment.CenterVertically) { Text("Event terbaru (${events.size})", Modifier.weight(1f), style = MaterialTheme.typography.titleMedium); OutlinedButton({ vm.clearEvents() }) { Text("Bersihkan") } } }
         items(events) { Mono(it) }

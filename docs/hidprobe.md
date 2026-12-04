@@ -77,3 +77,7 @@ jadi HP itu hanya mungkin berperan sebagai penerima atau lewat LE.
 - Apakah HP B meneruskan HID klasik atau LE sebagai perangkat input bergantung pada Bluetooth stack pabrikannya, sama seperti sisi perangkat.
   Bila tab Input kosong padahal tab BLE menunjukkan notifikasi, penerimaan HOGP di HP B yang tidak aktif, bukan pasti kesalahan HP A.
 - Hasil di sini tidak menjamin TV menerima HP sebagai remote; TV bisa memilih lebih ketat (mis. memeriksa nama, VID/PID, atau layanan suara).
+
+## Daftar uji (0.9)
+
+Tab Input menampilkan daftar kemampuan input yang sudah terlihat dari perangkat Bluetooth (mouse, keyboard, media, gamepad). Tiap baris berubah dari ○ menjadi ✓ saat event pertamanya diterima, dan dicatat sebagai `TERLIHAT: ...` di log. Dipakai bersama Pusat Input Byremote: jalankan tiap tab di Byremote lalu lihat baris mana yang tetap ○. Tombol Kosongkan mengulang dari awal. Daftar ini hanya membuktikan event sampai ke Android penerima, bukan bahwa sistem lain (Windows, macOS, TV) akan menerimanya.

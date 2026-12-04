@@ -37,6 +37,15 @@ class ProbeViewModel(app: Application) : AndroidViewModel(app) {
     val devices = MutableStateFlow<List<InputInfo>>(emptyList())
     /** true = catat setiap event gerak; false = paling sering tiap [MOTION_THROTTLE_MS] (gerak kursor/stik bisa ratusan event per detik). */
     val logAllMotion = MutableStateFlow(false)
+    private val coverageTracker = InputCoverage()
+    /** Kemampuan input yang sudah terlihat (daftar uji di tab Input). */
+    val coverage = MutableStateFlow<Set<Feature>>(emptySet())
+    fun resetCoverage() { coverageTracker.reset(); coverage.value = emptySet(); addLog("Daftar uji dikosongkan") }
+    private fun noteCoverage(fresh: List<Feature>) {
+        if (fresh.isEmpty()) return
+        coverage.value = coverageTracker.observed
+        fresh.forEach { addLog("TERLIHAT: ${it.group} - ${it.label}") }
+    }
 
     private val clock = SimpleDateFormat("HH:mm:ss.SSS", Locale.US)
     private val writer = Executors.newSingleThreadExecutor { r -> Thread(r, "hidprobe-log-writer").apply { isDaemon = true } }
@@ -135,11 +144,18 @@ class ProbeViewModel(app: Application) : AndroidViewModel(app) {
 
     fun onKey(e: KeyEvent) {
         val dev = e.device
+        noteCoverage(coverageTracker.onKey(e.keyCode, e.action == KeyEvent.ACTION_DOWN, e.metaState, (e.source and InputDevice.SOURCE_GAMEPAD) == InputDevice.SOURCE_GAMEPAD))
         addEvent("KEY ${if (e.action == KeyEvent.ACTION_DOWN) "tekan" else "lepas"} ${KeyEvent.keyCodeToString(e.keyCode)} scan=${e.scanCode} ulang=${e.repeatCount} meta=0x%X flags=0x%X dev=${dev?.name ?: "?"}(${e.deviceId}) src=${InputSources.describe(e.source)}".format(e.metaState, e.flags))
     }
 
     fun onMotion(e: MotionEvent) {
         if ((e.source and InputDevice.SOURCE_TOUCHSCREEN) == InputDevice.SOURCE_TOUCHSCREEN) return
+        noteCoverage(coverageTracker.onMotion(
+            e.actionMasked, e.buttonState, (e.source and InputDevice.SOURCE_JOYSTICK) == InputDevice.SOURCE_JOYSTICK,
+            e.getAxisValue(MotionEvent.AXIS_X), e.getAxisValue(MotionEvent.AXIS_Y), e.getAxisValue(MotionEvent.AXIS_Z), e.getAxisValue(MotionEvent.AXIS_RZ),
+            e.getAxisValue(MotionEvent.AXIS_HAT_X), e.getAxisValue(MotionEvent.AXIS_HAT_Y), e.getAxisValue(MotionEvent.AXIS_LTRIGGER), e.getAxisValue(MotionEvent.AXIS_RTRIGGER),
+            e.getAxisValue(MotionEvent.AXIS_VSCROLL), e.getAxisValue(MotionEvent.AXIS_HSCROLL),
+        ))
         val move = e.actionMasked == MotionEvent.ACTION_HOVER_MOVE || e.actionMasked == MotionEvent.ACTION_MOVE
         val now = System.currentTimeMillis()
         if (move && !logAllMotion.value && now - lastMotionLogMs < MOTION_THROTTLE_MS) return
