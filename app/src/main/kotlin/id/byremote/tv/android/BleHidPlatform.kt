@@ -61,6 +61,28 @@ class BleHidPlatform(
     @Volatile private var token: Any? = null
     @Volatile private var pendingDevice: BluetoothDevice? = null
     private val reportedConnected = ConcurrentHashMap.newKeySet<String>()
+    /** Alamat yang sudah membaca layanan HID pada sambungan ini; sambungan terpasang yang diam dipancing menyambung ulang (lihat [scheduleIdleKick]). */
+    private val readSeen = ConcurrentHashMap.newKeySet<String>()
+    private val kickHandler = android.os.Handler(android.os.Looper.getMainLooper())
+
+    /**
+     * Bukti log (3 dan 4 Des): setelah pasangan baru, host menyambung dan terpasang tetapi tidak pernah membaca layanan HID; yang berhasil adalah host
+     * yang menyambung ulang ke perangkat terpasang. Bila sambungan sudah terpasang, belum ada pembacaan dan belum ada langganan setelah [IDLE_KICK_MS],
+     * sambungan diputus sekali supaya host menyambung ulang sebagai perangkat terpasang. Hanya percobaan, dicatat sebagai ble_idle_kick.
+     */
+    private fun scheduleIdleKick(dev: BluetoothDevice, tok: Any) {
+        kickHandler.postDelayed({
+            if (token !== tok) return@postDelayed
+            val addr = dev.address
+            val idle = connectedDevices.containsKey(addr) && addr !in readSeen && !reportedConnected.contains(addr)
+            val bonded = try { dev.bondState == BluetoothDevice.BOND_BONDED } catch (e: SecurityException) { false }
+            log.log("ble_idle_check", mapOf("idle" to idle, "bonded" to bonded), LogLevel.DEBUG)
+            if (idle && bonded) {
+                log.log("ble_idle_kick", level = LogLevel.WARN)
+                guarded("cancelConnection") { server?.cancelConnection(dev) }
+            }
+        }, IDLE_KICK_MS)
+    }
     private val notifyGate = java.util.concurrent.Semaphore(1)
     // Gerak mouse yang datang saat notifikasi sebelumnya belum selesai digabung (bukan dibuang) lalu dikirim begitu giliran kosong.
     private val mouseLock = Any()
@@ -174,9 +196,9 @@ class BleHidPlatform(
                 when (newState) {
                     // CONNECTED dilaporkan ke manager baru setelah TV mengaktifkan notifikasi (CCCD): sebelum itu laporan tidak bisa dikirim dan
                     // perangkat BLE lain yang sekadar menyambung ke iklan terbuka tidak dianggap TV.
-                    BluetoothProfile.STATE_CONNECTED -> { connectedDevices[device.address] = device; pendingDevice = null }
+                    BluetoothProfile.STATE_CONNECTED -> { connectedDevices[device.address] = device; pendingDevice = null; readSeen.remove(device.address); scheduleIdleKick(device, tok) }
                     BluetoothProfile.STATE_DISCONNECTED -> {
-                        connectedDevices.remove(device.address); subscribed.removeAll { it.startsWith(device.address) }
+                        connectedDevices.remove(device.address); readSeen.remove(device.address); subscribed.removeAll { it.startsWith(device.address) }
                         synchronized(mouseLock) { mouseMerger.clear() }; notifyGate.drainPermits(); notifyGate.release() // callback onNotificationSent yang hilang saat putus tidak boleh mengunci notifikasi untuk sambungan berikutnya
                         if (pendingDevice?.address == device.address) pendingDevice = null
                         if (reportedConnected.remove(device.address)) manager.onConnectionStateChanged(gen, device.address, LinkEvent.DISCONNECTED)
@@ -188,6 +210,7 @@ class BleHidPlatform(
 
         override fun onCharacteristicReadRequest(device: BluetoothDevice, requestId: Int, offset: Int, characteristic: BluetoothGattCharacteristic) {
             if (stale("read")) return
+            readSeen.add(device.address)
             val full = when (shortUuid(characteristic.uuid)) {
                 "2A4A" -> byteArrayOf(0x11, 0x01, 0x00, 0x02) // bcdHID 1.11, tanpa kode negara, normally connectable
                 "2A4B" -> reportMap
@@ -243,6 +266,7 @@ class BleHidPlatform(
     }
 
     override fun unregister() {
+        kickHandler.removeCallbacksAndMessages(null); readSeen.clear()
         token = null // callback server lama berhenti berlaku sebelum server ditutup
         registered = false
         guarded("stopAdvertising") { advertiser?.stopAdvertising(advCallback) }
@@ -301,6 +325,7 @@ class BleHidPlatform(
     }
 
     private companion object {
+        const val IDLE_KICK_MS = 12_000L
         const val NOTIFY_WAIT_MS = 200L
         fun u(short: Int): UUID = UUID.fromString(String.format("%08x-0000-1000-8000-00805f9b34fb", short))
         fun shortUuid(u: UUID): String = String.format("%04X", (u.mostSignificantBits ushr 32).toInt() and 0xFFFF)

@@ -1,6 +1,9 @@
 # Changelog
 Format mengikuti Keep a Changelog; versi mengikuti SemVer.
 
+## Byremote 68
+- BLE HID: bila host sudah terpasang tetapi 12 detik tanpa membaca layanan HID dan tanpa langganan, sambungan diputus sekali supaya host menyambung ulang sebagai perangkat terpasang (pola yang dulu berhasil). Percobaan; log `ble_idle_check` dan `ble_idle_kick`.
+
 ## Byremote 67
 - Kesehatan koneksi: TV Bluetooth-saja tidak lagi menampilkan peringatan Wi-Fi/jaringan/TV ditemukan saat sesi belum berjalan; saluran diambil dari TV aktif yang tersimpan.
 
