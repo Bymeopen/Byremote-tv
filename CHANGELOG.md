@@ -3,6 +3,7 @@ Format mengikuti Keep a Changelog; versi mengikuti SemVer.
 
 ## [Belum dirilis]
 ### Diperbaiki
+- Gerak mouse lewat BLE tidak lagi "hanya gerak sedikit": notifikasi GATT hanya boleh satu sekali jalan (menunggu onNotificationSent) sedangkan layar sentuh menghasilkan puluhan gerak per detik, jadi sebagian besar gerak ditolak (`ble_notify_busy`). Gerak yang menunggu kini dijumlahkan (MouseReportMerger) dan dikirim begitu giliran kosong; klik dan perubahan tombol tetap dikirim sendiri dan berurutan.
 - Pemasangan LE berulang tidak lagi menambah entri TV baru: alamat penerima LE acak dan berganti, jadi entri Bluetooth yang ada dipakai ulang (alamat diperbarui). Klasik hanya memakai ulang alamat yang sama (log nyata: tv=37..40 dalam satu sesi). (pemburu bug, 4 area)
 - Bluetooth: mengganti jenis perangkat/mode kompatibel/transport kini mendaftar ulang sambil mempertahankan TV tujuan (`BtHidManager.restart`), sebelumnya sambungan putus dan tidak pernah tersambung lagi. Sambungan masuk dari perangkat lain ditolak bila TV tujuan sudah ditentukan; pairing tidak lagi menyimpan perangkat asing sebagai TV. Semaphore notifikasi BLE direset saat putus.
 - Cek dukungan HID: proxy yang datang terlambat ditutup (bocor sebelumnya), `unregisterApp` hanya bila probe sendiri yang mendaftar, probe dibatalkan bila sesi HID aplikasi mulai, hasil tidak lagi diambil dari sesi lama yang gagal.

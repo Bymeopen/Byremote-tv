@@ -62,6 +62,11 @@ class BleHidPlatform(
     @Volatile private var pendingDevice: BluetoothDevice? = null
     private val reportedConnected = ConcurrentHashMap.newKeySet<String>()
     private val notifyGate = java.util.concurrent.Semaphore(1)
+    // Gerak mouse yang datang saat notifikasi sebelumnya belum selesai digabung (bukan dibuang) lalu dikirim begitu giliran kosong.
+    private val mouseLock = Any()
+    private val mouseMerger = id.byremote.tv.driver.bthid.MouseReportMerger()
+    private var mouseDevice: BluetoothDevice? = null
+    private var mouseChar: BluetoothGattCharacteristic? = null
 
     override fun bindProfile(generation: Long) {
         gen = generation
@@ -172,7 +177,7 @@ class BleHidPlatform(
                     BluetoothProfile.STATE_CONNECTED -> { connectedDevices[device.address] = device; pendingDevice = null }
                     BluetoothProfile.STATE_DISCONNECTED -> {
                         connectedDevices.remove(device.address); subscribed.removeAll { it.startsWith(device.address) }
-                        notifyGate.drainPermits(); notifyGate.release() // callback onNotificationSent yang hilang saat putus tidak boleh mengunci notifikasi untuk sambungan berikutnya
+                        synchronized(mouseLock) { mouseMerger.clear() }; notifyGate.drainPermits(); notifyGate.release() // callback onNotificationSent yang hilang saat putus tidak boleh mengunci notifikasi untuk sambungan berikutnya
                         if (pendingDevice?.address == device.address) pendingDevice = null
                         if (reportedConnected.remove(device.address)) manager.onConnectionStateChanged(gen, device.address, LinkEvent.DISCONNECTED)
                         if (registered) startAdvertising(restart = true) // iklan berhenti saat tersambung; mulai lagi agar TV bisa menyambung ulang
@@ -229,7 +234,10 @@ class BleHidPlatform(
 
         override fun onMtuChanged(device: BluetoothDevice, mtu: Int) { log.log("ble_mtu", mapOf("mtu" to mtu), LogLevel.DEBUG) }
         override fun onNotificationSent(device: BluetoothDevice, status: Int) {
-            notifyGate.release()
+            // Gerak yang menumpuk selama notifikasi tadi dikirim sekarang, dengan izin giliran yang sama (urutan terjaga); kosong = giliran dibebaskan.
+            val next = synchronized(mouseLock) { mouseMerger.take()?.let { Triple(mouseDevice, mouseChar, it) } }
+            val d = next?.first; val ch = next?.second
+            if (next != null && d != null && ch != null && notifyNow(d, ch, next.third)) { /* izin dipegang sampai notifikasi ini selesai */ } else notifyGate.release()
             if (status != BluetoothGatt.GATT_SUCCESS) log.log("ble_notify_status", mapOf("status" to status), LogLevel.WARN)
         }
     }
@@ -241,7 +249,7 @@ class BleHidPlatform(
         advertising = false
         guarded("closeGattServer") { server?.close() }
         server = null; connectedDevices.clear(); subscribed.clear(); pendingServices.clear(); reportedConnected.clear(); pendingDevice = null
-        notifyGate.drainPermits(); notifyGate.release()
+        synchronized(mouseLock) { mouseMerger.clear() }; notifyGate.drainPermits(); notifyGate.release()
         log.log("ble_unregistered", level = LogLevel.DEBUG)
     }
 
@@ -264,14 +272,21 @@ class BleHidPlatform(
         val c = reportChars[reportId] ?: return false
         if (!subscribed.contains("$address/$reportId")) return false
         // Satu notifikasi sekali jalan: dokumentasi GATT meminta menunggu onNotificationSent; karakteristik juga dipakai bersama (API < 33 lewat c.value).
-        if (!notifyGate.tryAcquire(NOTIFY_WAIT_MS, java.util.concurrent.TimeUnit.MILLISECONDS)) { log.log("ble_notify_busy", level = LogLevel.WARN); return false }
-        val ok = guarded("notify") {
-            if (Build.VERSION.SDK_INT >= 33) server?.notifyCharacteristicChanged(dev, c, false, data) == android.bluetooth.BluetoothStatusCodes.SUCCESS
-            else { @Suppress("DEPRECATION") c.value = data; @Suppress("DEPRECATION") server?.notifyCharacteristicChanged(dev, c, false) == true }
-        } ?: false
+        var acquired = false
+        if (reportId == ReportId.MOUSE) synchronized(mouseLock) {
+            acquired = notifyGate.tryAcquire()
+            if (!acquired && mouseMerger.canMerge(data)) { mouseMerger.add(data); mouseDevice = dev; mouseChar = c; return true }
+        }
+        if (!acquired && !notifyGate.tryAcquire(NOTIFY_WAIT_MS, java.util.concurrent.TimeUnit.MILLISECONDS)) { log.log("ble_notify_busy", level = LogLevel.WARN); return false }
+        val ok = notifyNow(dev, c, data)
         if (!ok) { notifyGate.release(); log.log("ble_notify_failed", mapOf("report_id" to reportId), LogLevel.WARN) }
         return ok
     }
+
+    private fun notifyNow(dev: BluetoothDevice, c: BluetoothGattCharacteristic, data: ByteArray): Boolean = guarded("notify") {
+        if (Build.VERSION.SDK_INT >= 33) server?.notifyCharacteristicChanged(dev, c, false, data) == android.bluetooth.BluetoothStatusCodes.SUCCESS
+        else { @Suppress("DEPRECATION") c.value = data; @Suppress("DEPRECATION") server?.notifyCharacteristicChanged(dev, c, false) == true }
+    } ?: false
 
     override val peerAddressStable: Boolean get() = false
 
