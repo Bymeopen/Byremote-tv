@@ -821,7 +821,9 @@ class AppViewModel(application: Application) : AndroidViewModel(application), Re
     fun irRestart() { container.log.log("ir_wizard_restart"); loadBrands() }
 
     /** Saluran yang dikonfigurasi pada TV aktif (null bila belum ada kontrol): menentukan baris Kesehatan yang relevan. */
-    fun activeChannelTypes(): Set<ChannelType>? = container.sessions.controller.value?.statuses()?.map { it.type }?.toSet()
+    /** Saluran sesi yang berjalan; bila sesi kosong, pakai saluran TV aktif yang tersimpan (TV Bluetooth-saja tidak menampilkan baris Wi-Fi). */
+    fun activeChannelTypes(): Set<ChannelType>? =
+        container.sessions.controller.value?.statuses()?.map { it.type }?.toSet()?.takeIf { it.isNotEmpty() } ?: storedChannelTypes
 
     fun hasIrEmitter(): Boolean = container.irTransmitter.hasEmitter
     fun kindCards() = OnboardingModel.cards(container.irTransmitter.hasEmitter, BluetoothAdapter.getDefaultAdapter() != null)
@@ -1418,6 +1420,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application), Re
     val testRunning: StateFlow<Boolean> = mutableTestRunning.asStateFlow()
 
     private var healthJob: Job? = null
+    @Volatile private var storedChannelTypes: Set<ChannelType>? = null
 
     fun refreshHealth() { healthJob?.cancel(); healthJob = viewModelScope.launch { computeHealth() } }
 
@@ -1426,6 +1429,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application), Re
         val pm = ctx.getSystemService(PowerManager::class.java)
         val hidState = container.hidManager.state.value
         val tv = activeTv
+        storedChannelTypes = tv?.let { t -> container.database.channels().forTv(t.id).mapNotNull { c -> ChannelType.entries.firstOrNull { it.name == c.type } }.toSet().takeIf { it.isNotEmpty() } }
         val inputs = HealthInputs(
             wifiConnected = wifiConnected(), phoneIp = phoneIp(), tvIp = tv?.lastIp, tvFoundByDiscovery = null,
             notificationsGranted = Build.VERSION.SDK_INT < 33 || hasPermission(Manifest.permission.POST_NOTIFICATIONS),

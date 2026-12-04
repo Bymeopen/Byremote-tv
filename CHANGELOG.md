@@ -1,6 +1,9 @@
 # Changelog
 Format mengikuti Keep a Changelog; versi mengikuti SemVer.
 
+## Byremote 67
+- Kesehatan koneksi: TV Bluetooth-saja tidak lagi menampilkan peringatan Wi-Fi/jaringan/TV ditemukan saat sesi belum berjalan; saluran diambil dari TV aktif yang tersimpan.
+
 ## [Belum dirilis]
 ### Diperbaiki
 - Gerak mouse lewat BLE tidak lagi "hanya gerak sedikit": notifikasi GATT hanya boleh satu sekali jalan (menunggu onNotificationSent) sedangkan layar sentuh menghasilkan puluhan gerak per detik, jadi sebagian besar gerak ditolak (`ble_notify_busy`). Gerak yang menunggu kini dijumlahkan (MouseReportMerger) dan dikirim begitu giliran kosong; klik dan perubahan tombol tetap dikirim sendiri dan berurutan.
