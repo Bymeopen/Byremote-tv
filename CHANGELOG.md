@@ -1,6 +1,10 @@
 # Changelog
 Format mengikuti Keep a Changelog; versi mengikuti SemVer.
 
+## Probe 0.10
+- Tombol Pasangkan di tab BLE memaksa jalur LE (API 33+); sebelumnya bond otomatis bisa memilih BR/EDR pada perangkat dual sehingga layanan HID LE tidak dikenali.
+- 15 detik setelah bond, log `DIAGNOSA` menyebut apakah perangkat input muncul dan langkah berikutnya (nyalakan Perangkat input).
+
 ## Byremote 68
 - BLE HID: bila host sudah terpasang tetapi 12 detik tanpa membaca layanan HID dan tanpa langganan, sambungan diputus sekali supaya host menyambung ulang sebagai perangkat terpasang (pola yang dulu berhasil). Percobaan; log `ble_idle_check` dan `ble_idle_kick`.
 

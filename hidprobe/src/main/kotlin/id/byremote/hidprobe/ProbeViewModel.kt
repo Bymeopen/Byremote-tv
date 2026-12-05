@@ -65,6 +65,18 @@ class ProbeViewModel(app: Application) : AndroidViewModel(app) {
         override fun onInputDeviceChanged(deviceId: Int) { addLog("Input: perangkat berubah (id $deviceId)"); refreshDevices() }
     }
 
+    private val diagHandler = android.os.Handler(android.os.Looper.getMainLooper())
+
+    /** 15 dtk setelah bond: ada perangkat input baru atau tidak, dan apa yang harus dilakukan bila tidak (HID host Android tidak mulai sendiri setelah pasangan baru). */
+    private fun scheduleHidDiagnosis(address: String) {
+        diagHandler.postDelayed({
+            refreshDevices()
+            val pads = devices.value.filter { it.remoteLike && !it.virtual }
+            if (pads.isEmpty()) addLog("DIAGNOSA $address: 15 dtk setelah bond BELUM ada perangkat input dari Bluetooth. Buka Pengaturan Bluetooth > perangkat itu > nyalakan 'Perangkat input' (atau ketuk namanya untuk menyambung); lalu cek tab Input.")
+            else addLog("DIAGNOSA $address: perangkat input muncul: ${pads.joinToString { it.name }}")
+        }, 15_000L)
+    }
+
     private val btReceiver = object : BroadcastReceiver() {
         @android.annotation.SuppressLint("MissingPermission")
         override fun onReceive(c: Context, i: Intent) {
@@ -79,6 +91,7 @@ class ProbeViewModel(app: Application) : AndroidViewModel(app) {
                     addLog("BT: bond ${bondName(i.getIntExtra(BluetoothDevice.EXTRA_PREVIOUS_BOND_STATE, -1))} -> ${bondName(now)} ${describe(dev)}")
                     // Setelah bond selesai sistem belum tahu layanan apa yang ditawarkan (uuid=-): tanpa UUID HID, HID host sistem tidak menyambung otomatis.
                     if (now == BluetoothDevice.BOND_BONDED && dev != null) addLog("BT: bond selesai, meminta sistem mengenali layanan perangkat (fetchUuidsWithSdp=${dev.fetchUuidsWithSdp()})")
+                    if (now == BluetoothDevice.BOND_BONDED && dev != null) scheduleHidDiagnosis(dev.address)
                 }
                 BluetoothDevice.ACTION_UUID -> addLog("BT: UUID SDP ${describe(dev)}")
                 BluetoothDevice.ACTION_NAME_CHANGED -> addLog("BT: nama berubah ${describe(dev)}")
