@@ -1,0 +1,10 @@
+#!/usr/bin/env bash
+# Build Byremote dan Probe bersama: tes unit keduanya, APK debug keduanya, salin ke dist/.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+./gradlew --offline -q :app:testDebugUnitTest :hidprobe:testDebugUnitTest :app:assembleDebug :hidprobe:assembleDebug
+code=$(cat app/debug-version-code.txt)
+pv=$(sed -n 's/.*versionName = "\(.*\)"/\1/p' hidprobe/build.gradle.kts | head -1)
+cp app/build/outputs/apk/debug/app-debug.apk "dist/byremote-tv-debug-$code.apk"
+cp hidprobe/build/outputs/apk/debug/hidprobe-debug.apk "dist/hidprobe-$pv-debug.apk"
+ls -la "dist/byremote-tv-debug-$code.apk" "dist/hidprobe-$pv-debug.apk"
