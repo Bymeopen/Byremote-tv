@@ -92,9 +92,13 @@ fun InputCenterScreen(state: RemoteUiState, settings: Settings, input: InputActi
             }
         }
         val current = InputTab.entries[tab]
-        if (!connected) Hint(stringResource(R.string.ic_need_connect))
-        else if (!InputAvailability.has(current, settings.btSubclass)) Hint(stringResource(R.string.ic_not_in_type))
-        val usable = connected && InputAvailability.has(current, settings.btSubclass)
+        // Lewat Wi-Fi (Remote v2) hanya papan ketik yang tersedia: mouse, gamepad dan media butuh Bluetooth HID.
+        val textCap = state.cap(Cap.TEXT)
+        val wifi = textCap.enabled && textCap.via == id.byremote.tv.controller.ChannelType.REMOTE_V2
+        val available = if (wifi) current == InputTab.KEYBOARD else InputAvailability.has(current, settings.btSubclass)
+        if (!connected || (wifi && !available)) Hint(stringResource(R.string.ic_need_connect))
+        else if (!available) Hint(stringResource(R.string.ic_not_in_type))
+        val usable = connected && available
         Box(Modifier.fillMaxSize().padding(top = Spacing.S.dp)) {
             when (current) {
                 InputTab.MOUSE -> MouseTab(settings, input, usable)
@@ -209,7 +213,11 @@ private fun KeyboardTab(settings: Settings, input: InputActions, usable: Boolean
     @Composable fun K(label: String, code: Int, modifier: Modifier = Modifier) = KeyButton(label, label, null, usable, { key(code) }, {}, modifier, Sizes.MIN_TOUCH.dp, h, labelStyle = MaterialTheme.typography.labelMedium)
     @Composable fun Chord(label: String, mods: Int, code: Int, modifier: Modifier = Modifier) = KeyButton(label, label, null, usable, { input.inputChord(mods, if (code < 0) emptyList() else listOf(code)) }, {}, modifier, Sizes.MIN_TOUCH.dp, h, labelStyle = MaterialTheme.typography.labelMedium, monoCaps = false)
     @Composable fun Mod(label: String, on: Boolean, toggle: () -> Unit, modifier: Modifier = Modifier) = KeyButton(if (on) "● $label" else label, label, null, usable, toggle, {}, modifier, Sizes.MIN_TOUCH.dp, h, labelStyle = MaterialTheme.typography.labelMedium)
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(Spacing.S.dp)) {
+    val landscape = androidx.compose.ui.platform.LocalConfiguration.current.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE
+    val spacing = Arrangement.spacedBy(Spacing.S.dp)
+    // Potret: satu kolom bergulir. Lanskap: dua kolom (ketik, pengubah, penyuntingan | panah, F1-F12, pintasan) supaya semua tombol terlihat tanpa menggulir jauh.
+    if (!landscape) {
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), verticalArrangement = spacing) {
         OutlinedTextField(
             buffer,
             { new ->
@@ -252,6 +260,57 @@ private fun KeyboardTab(settings: Settings, input: InputActions, usable: Boolean
             Chord(stringResource(R.string.ic_show_desktop), HidKeys.GUI, HidKeys.D, w); Chord(stringResource(R.string.ic_win_key), HidKeys.GUI, -1, w)
             Chord(stringResource(R.string.ic_screenshot), 0, HidKeys.PRINT_SCREEN, w); Chord(stringResource(R.string.ic_close_window), HidKeys.ALT, HidKeys.function(4), w)
         }
+    }
+    } else {
+    Row(Modifier.fillMaxSize(), horizontalArrangement = spacing) {
+        Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), verticalArrangement = spacing) {
+        OutlinedTextField(
+            buffer,
+            { new ->
+                var p = 0
+                while (p < buffer.length && p < new.length && buffer[p] == new[p]) p++
+                repeat(buffer.length - p) { input.inputChord(0, listOf(HidKeys.BACKSPACE)) }
+                if (new.length > p) { input.inputText(new.substring(p), mod()); clearMods() }
+                buffer = new
+            },
+            Modifier.fillMaxWidth(), enabled = usable, label = { Text(stringResource(R.string.ic_type_here)) },
+            keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(imeAction = ImeAction.Send),
+            keyboardActions = androidx.compose.foundation.text.KeyboardActions(onSend = { input.inputChord(mod(), listOf(HidKeys.ENTER)); clearMods() }),
+        )
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.S.dp)) {
+            Mod("Ctrl", ctrl, { ctrl = !ctrl }, Modifier.weight(1f)); Mod("Alt", alt, { alt = !alt }, Modifier.weight(1f))
+            Mod("Shift", shift, { shift = !shift }, Modifier.weight(1f)); Mod("Win", gui, { gui = !gui }, Modifier.weight(1f))
+        }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.S.dp)) {
+            K("Esc", HidKeys.ESC, Modifier.weight(1f)); K("Tab", HidKeys.TAB, Modifier.weight(1f)); K("Enter", HidKeys.ENTER, Modifier.weight(1f)); K("Bksp", HidKeys.BACKSPACE, Modifier.weight(1f)); K("Del", HidKeys.DELETE, Modifier.weight(1f))
+        }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.S.dp)) {
+            K("Home", HidKeys.HOME, Modifier.weight(1f)); K("End", HidKeys.END, Modifier.weight(1f)); K("PgUp", HidKeys.PAGE_UP, Modifier.weight(1f)); K("PgDn", HidKeys.PAGE_DOWN, Modifier.weight(1f)); K("Ins", HidKeys.INSERT, Modifier.weight(1f))
+        }
+
+        }
+        Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), verticalArrangement = spacing) {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.S.dp)) {
+            val l = stringResource(R.string.cd_left); val u = stringResource(R.string.cd_up); val d = stringResource(R.string.cd_down); val r = stringResource(R.string.cd_right)
+            KeyButton(null, l, ArrowLeftIcon, usable, { key(HidKeys.LEFT) }, {}, Modifier.weight(1f), Sizes.MIN_TOUCH.dp, h)
+            KeyButton(null, u, ArrowUpIcon, usable, { key(HidKeys.UP) }, {}, Modifier.weight(1f), Sizes.MIN_TOUCH.dp, h)
+            KeyButton(null, d, ArrowDownIcon, usable, { key(HidKeys.DOWN) }, {}, Modifier.weight(1f), Sizes.MIN_TOUCH.dp, h)
+            KeyButton(null, r, ArrowRightIcon, usable, { key(HidKeys.RIGHT) }, {}, Modifier.weight(1f), Sizes.MIN_TOUCH.dp, h)
+        }
+        for (r in 0..1) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.S.dp)) {
+            for (n in (r * 6 + 1)..(r * 6 + 6)) K("F$n", HidKeys.function(n), Modifier.weight(1f))
+        }
+        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(Spacing.S.dp)) {
+            val w = Modifier.size(width = 104.dp, height = Sizes.MIN_TOUCH.dp)
+            Chord(stringResource(R.string.ic_copy), HidKeys.CTRL, HidKeys.C, w); Chord(stringResource(R.string.ic_paste), HidKeys.CTRL, HidKeys.V, w)
+            Chord(stringResource(R.string.ic_cut), HidKeys.CTRL, HidKeys.X, w); Chord(stringResource(R.string.ic_select_all), HidKeys.CTRL, HidKeys.A, w)
+            Chord(stringResource(R.string.ic_undo), HidKeys.CTRL, HidKeys.Z, w); Chord(stringResource(R.string.ic_redo), HidKeys.CTRL, HidKeys.Y, w)
+            Chord(stringResource(R.string.ic_find), HidKeys.CTRL, HidKeys.F, w); Chord(stringResource(R.string.ic_switch_window), HidKeys.ALT, HidKeys.TAB, w)
+            Chord(stringResource(R.string.ic_show_desktop), HidKeys.GUI, HidKeys.D, w); Chord(stringResource(R.string.ic_win_key), HidKeys.GUI, -1, w)
+            Chord(stringResource(R.string.ic_screenshot), 0, HidKeys.PRINT_SCREEN, w); Chord(stringResource(R.string.ic_close_window), HidKeys.ALT, HidKeys.function(4), w)
+        }
+        }
+    }
     }
 }
 

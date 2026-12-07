@@ -111,6 +111,10 @@ class AtvTvDriver(private val scope: CoroutineScope, private val log: DiagLog? =
                 PowerResult.NotConnected -> CommandResult.Failed("tidak terhubung")
             }
             Cap.TEXT -> {
+                if (command.name == "hidkey") { // Pusat Input lewat Wi-Fi: usage keyboard HID -> tombol Android
+                    val code = AtvHidKeys.codeFor(command.payload as? Int ?: return CommandResult.Unsupported) ?: return CommandResult.Unsupported
+                    return if (s.pressKey(code)) CommandResult.Ok else CommandResult.Failed("sesi tidak siap")
+                }
                 val text = command.payload as? String ?: return CommandResult.Unsupported
                 if (command.name == "keys") !s.typeByKeys(text).failed else s.sendText(text)
             }

@@ -596,8 +596,23 @@ class AppViewModel(application: Application) : AndroidViewModel(application), Re
     override fun openInputCenter() = go(Screen.InputCenter)
 
     // ---- Pusat Input: laporan HID langsung. Tiap aksi dijalankan berurutan oleh kunci per Report ID di HidInput.
-    override fun inputChord(modifier: Int, keys: List<Int>) { viewModelScope.launch { container.hidInput.tapChord(modifier, keys) } }
+    /** Saluran teks aktif: BT_HID memakai laporan HID penuh; REMOTE_V2 (Wi-Fi) hanya tombol tunggal tanpa pengubah. */
+    private fun inputViaWifi(): Boolean = container.sessions.controller.value?.activeChannel(Cap.TEXT) == ChannelType.REMOTE_V2
+
+    override fun inputChord(modifier: Int, keys: List<Int>) {
+        if (inputViaWifi()) {
+            if (modifier != 0) { message(R.string.ic_wifi_no_modifier); return }
+            viewModelScope.launch { for (k in keys) container.sessions.send(Command(Cap.TEXT, "hidkey", k)) }
+            return
+        }
+        viewModelScope.launch { container.hidInput.tapChord(modifier, keys) }
+    }
     override fun inputText(text: String, modifier: Int) {
+        if (inputViaWifi()) {
+            if (modifier != 0) { message(R.string.ic_wifi_no_modifier); return }
+            viewModelScope.launch { container.sessions.send(Command(Cap.TEXT, "keys", text)) }
+            return
+        }
         viewModelScope.launch {
             if (modifier == 0) { container.hidInput.typeText(text); return@launch }
             for (ch in text) {

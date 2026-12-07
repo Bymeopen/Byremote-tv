@@ -1,6 +1,11 @@
 # Changelog
 Format mengikuti Keep a Changelog; versi mengikuti SemVer.
 
+## Byremote 71 / Probe 0.13
+- Pusat Input > Keyboard: tata letak lanskap dua kolom (ketik, pengubah, penyuntingan | panah, F1-F12 dalam dua baris, pintasan); potret tetap satu kolom bergulir.
+- Keyboard lewat Wi-Fi (Remote v2): F1-F12, Esc, Tab, Backspace, Delete, Home, End, PgUp, PgDn, Insert, panah, Enter, dan teks lewat tombol Android. Pengubah (Ctrl/Alt/Shift/Win) tidak bisa lewat Wi-Fi dan diberi pesan. Mouse, gamepad, media tetap hanya Bluetooth HID.
+- Probe 0.13: penyamaan versi.
+
 ## Byremote 70 / Probe 0.12
 - Bluetooth HID: tombol Hapus (Backspace) kini terkirim sebagai tombol keyboard 0x2A; sebelumnya dipetakan ke null sehingga dianggap tidak didukung dan hanya menampilkan pesan "tidak terhubung" (log 7 Des: tidak ada satu pun scan=0x2A).
 - Touchpad di layar Remote kini punya panah atas/bawah/kiri/kanan di tepi, sama seperti touchpad layar penuh.

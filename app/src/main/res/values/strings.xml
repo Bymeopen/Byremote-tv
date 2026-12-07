@@ -163,6 +163,7 @@
     <string name="ic_mouse_forward">Maju</string>
     <string name="ic_scroll_up">Gulir naik</string>
     <string name="ic_scroll_down">Gulir turun</string>
+    <string name="ic_wifi_no_modifier">Lewat Wi-Fi hanya satu tombol sekali kirim. Ctrl, Alt, Shift dan Win butuh Bluetooth HID</string>
     <string name="ic_scroll_left">Gulir kiri</string>
     <string name="ic_scroll_right">Gulir kanan</string>
     <string name="ic_type_here">Ketik di sini, langsung terkirim</string>

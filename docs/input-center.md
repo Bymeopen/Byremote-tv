@@ -23,3 +23,9 @@ Untuk gamepad pilih **Semua** atau **Gamepad**, lalu pasangkan ulang (deskriptor
 ## Yang belum terbukti
 
 Di log nyata (laptop, LE) hanya tombol panah dan teks yang teruji. Mouse, gulir, seret, gamepad, dan tombol media lewat Pusat Input belum diuji di perangkat penerima nyata. Perilaku tiap sistem (Windows, macOS, Linux, Android, TV) bisa berbeda; ujilah satu per satu dan kirim log Byremote serta log penerima.
+
+## Lanskap dan Wi-Fi
+
+- Tab Keyboard memakai dua kolom saat layar lanskap dan satu kolom bergulir saat potret.
+- Lewat Wi-Fi (Remote v2) hanya tab Keyboard yang aktif. Tombol dikirim sebagai tombol Android satu per satu (`AtvHidKeys`: F1-F12, Esc, Tab, Backspace, Delete, Home, End, PgUp, PgDn, Insert, panah, Enter). Pengubah Ctrl/Alt/Shift/Win tidak dibawa protokol Remote v2; gunakan Bluetooth HID untuk pintasan seperti Ctrl+C. Teks lewat Wi-Fi dikirim huruf demi huruf (huruf besar menjadi kecil, karakter di luar daftar dibuang).
+- Belum diuji di perangkat nyata.
