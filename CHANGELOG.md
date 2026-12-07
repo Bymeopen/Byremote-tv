@@ -1,6 +1,10 @@
 # Changelog
 Format mengikuti Keep a Changelog; versi mengikuti SemVer.
 
+## Byremote 69 / Probe 0.11
+- Layanan latar tidak lagi berhenti sendiri (svc_idle_stop, 5 menit) selama masih ada saluran non-IR yang tersambung; sebelumnya HID yang sedang Connected ikut diputus saat layar tidak terlihat.
+- Probe dinaikkan ke 0.11 agar pasangan versi sama dengan Byremote 69 (tanpa perubahan perilaku).
+
 ## Probe 0.10
 - Tombol Pasangkan di tab BLE memaksa jalur LE (API 33+); sebelumnya bond otomatis bisa memilih BR/EDR pada perangkat dual sehingga layanan HID LE tidak dikenali.
 - 15 detik setelah bond, log `DIAGNOSA` menyebut apakah perangkat input muncul dan langkah berikutnya (nyalakan Perangkat input).

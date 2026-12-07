@@ -17,6 +17,7 @@ import id.byremote.tv.R
 import id.byremote.tv.SettingsStore
 import id.byremote.tv.controller.RemoteKey
 import kotlinx.coroutines.Job
+import id.byremote.tv.controller.ChannelType
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
@@ -45,7 +46,9 @@ class ConnectionService : Service() {
             var idleMs = 0L
             while (true) {
                 delay(CHECK_MS)
-                idleMs = if (container.uiVisible) 0 else idleMs + CHECK_MS
+                // Sambungan hidup (Bluetooth/Wi-Fi) tidak diputus hanya karena layar tidak terlihat: log 3-4 Des menunjukkan svc_idle_stop memutus HID yang sedang Connected setelah 5 menit.
+                val linkAlive = container.sessions.controller.value?.statuses()?.any { it.type != ChannelType.IR && it.connected } == true
+                idleMs = if (container.uiVisible || linkAlive) 0 else idleMs + CHECK_MS
                 if (idleMs >= IDLE_STOP_MS) { container.log.log("svc_idle_stop", mapOf("idle_ms" to idleMs), LogLevel.WARN); container.sessions.deactivate(); stopSelf(); return@launch }
             }
         }
