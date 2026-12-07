@@ -162,7 +162,7 @@ fun RemoteScreen(
                 }
             }
             Box((if (compact) Modifier.height(DPAD_AREA_COMPACT_DP.dp) else Modifier.weight(1f).heightIn(min = DPAD_MIN_DP.dp)).fillMaxWidth()) {
-                if (navShown == NavMode.DPAD) Dpad(state, settings, actions, Modifier.fillMaxSize()) else TouchpadSurface(settings, mouseMode = false, actions = actions, modifier = Modifier.fillMaxSize())
+                if (navShown == NavMode.DPAD) Dpad(state, settings, actions, Modifier.fillMaxSize()) else { TouchpadSurface(settings, mouseMode = false, actions = actions, modifier = Modifier.fillMaxSize()); EdgeArrows(state, settings, actions) }
             }
             SystemRow(state, settings, actions, keyH)
             VolumeRow(state, settings, actions, keyH)

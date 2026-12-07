@@ -82,7 +82,7 @@ class HidTvDriverTest {
     @Test fun everyKeyEitherHasATargetOrIsKnownUnsupported() {
         val unmapped = RemoteKey.entries.filter { HidKeyMap.targetFor(it) == null }
         assertEquals(
-            listOf(RemoteKey.CHANNEL_UP, RemoteKey.CHANNEL_DOWN, RemoteKey.REWIND, RemoteKey.FAST_FORWARD, RemoteKey.GUIDE, RemoteKey.INPUT, RemoteKey.INFO, RemoteKey.BACKSPACE, RemoteKey.RED, RemoteKey.GREEN, RemoteKey.YELLOW, RemoteKey.BLUE, RemoteKey.SETTINGS, RemoteKey.STOP),
+            listOf(RemoteKey.CHANNEL_UP, RemoteKey.CHANNEL_DOWN, RemoteKey.REWIND, RemoteKey.FAST_FORWARD, RemoteKey.GUIDE, RemoteKey.INPUT, RemoteKey.INFO, RemoteKey.RED, RemoteKey.GREEN, RemoteKey.YELLOW, RemoteKey.BLUE, RemoteKey.SETTINGS, RemoteKey.STOP),
             unmapped,
         )
     }
@@ -103,5 +103,9 @@ class HidTvDriverTest {
         d.close(); runCurrent()
         m.onConnectionStateChanged(p.registerGeneration, tv, LinkEvent.DISCONNECTED); runCurrent()
         assertEquals(Health.OK, d.health.value) // tidak lagi mengikuti
+    }
+
+    @Test fun backspaceMapsToKeyboardDelete() {
+        assertEquals(HidKeys.BACKSPACE, (HidKeyMap.targetFor(RemoteKey.BACKSPACE) as HidKeyMap.Target.Keyboard).usage)
     }
 }

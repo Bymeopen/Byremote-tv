@@ -1,6 +1,11 @@
 # Changelog
 Format mengikuti Keep a Changelog; versi mengikuti SemVer.
 
+## Byremote 70 / Probe 0.12
+- Bluetooth HID: tombol Hapus (Backspace) kini terkirim sebagai tombol keyboard 0x2A; sebelumnya dipetakan ke null sehingga dianggap tidak didukung dan hanya menampilkan pesan "tidak terhubung" (log 7 Des: tidak ada satu pun scan=0x2A).
+- Touchpad di layar Remote kini punya panah atas/bawah/kiri/kanan di tepi, sama seperti touchpad layar penuh.
+- Probe 0.12: hanya penyamaan versi.
+
 ## Byremote 69 / Probe 0.11
 - Layanan latar tidak lagi berhenti sendiri (svc_idle_stop, 5 menit) selama masih ada saluran non-IR yang tersambung; sebelumnya HID yang sedang Connected ikut diputus saat layar tidak terlihat.
 - Probe dinaikkan ke 0.11 agar pasangan versi sama dengan Byremote 69 (tanpa perubahan perilaku).

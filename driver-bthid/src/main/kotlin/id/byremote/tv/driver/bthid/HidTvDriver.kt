@@ -59,6 +59,7 @@ object HidKeyMap {
         RemoteKey.LEFT -> Target.Keyboard(KEY_LEFT)
         RemoteKey.RIGHT -> Target.Keyboard(KEY_RIGHT)
         RemoteKey.OK -> Target.Keyboard(KEY_ENTER)
+        RemoteKey.BACKSPACE -> Target.Keyboard(HidKeys.BACKSPACE) // log 7 Des: dulu null, sehingga Hapus di papan ketik tidak mengirim apa pun
         RemoteKey.DIGIT_0 -> HidKeyboardText.strokeFor('0')?.let { Target.Keyboard(it.keyCode) }
         RemoteKey.DIGIT_1 -> HidKeyboardText.strokeFor('1')?.let { Target.Keyboard(it.keyCode) }
         RemoteKey.DIGIT_2 -> HidKeyboardText.strokeFor('2')?.let { Target.Keyboard(it.keyCode) }
@@ -71,7 +72,7 @@ object HidKeyMap {
         RemoteKey.DIGIT_9 -> HidKeyboardText.strokeFor('9')?.let { Target.Keyboard(it.keyCode) }
         // Tidak ada usage consumer yang dipakai v1 untuk tombol berikut; UI menampilkannya nonaktif dengan alasan.
         RemoteKey.CHANNEL_UP, RemoteKey.CHANNEL_DOWN, RemoteKey.REWIND, RemoteKey.FAST_FORWARD,
-        RemoteKey.GUIDE, RemoteKey.INPUT, RemoteKey.INFO, RemoteKey.RED, RemoteKey.GREEN, RemoteKey.YELLOW, RemoteKey.BLUE, RemoteKey.SETTINGS, RemoteKey.STOP, RemoteKey.BACKSPACE -> null
+        RemoteKey.GUIDE, RemoteKey.INPUT, RemoteKey.INFO, RemoteKey.RED, RemoteKey.GREEN, RemoteKey.YELLOW, RemoteKey.BLUE, RemoteKey.SETTINGS, RemoteKey.STOP -> null
     }
 }
 

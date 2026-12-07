@@ -2,6 +2,7 @@ package id.byremote.tv.ui.screens
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -53,10 +54,7 @@ fun TouchpadFullScreen(state: RemoteUiState, settings: Settings, actions: Remote
         Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(Spacing.S.dp)) {
             Box(Modifier.weight(1f).fillMaxWidth()) {
                 TouchpadSurface(settings, mouseMode = mouse && mouseState.enabled, actions = actions, modifier = Modifier.fillMaxSize())
-                EdgeArrow(RemoteKey.UP, ArrowUpIcon, R.string.cd_up, state, settings, actions, Modifier.align(Alignment.TopCenter))
-                EdgeArrow(RemoteKey.DOWN, ArrowDownIcon, R.string.cd_down, state, settings, actions, Modifier.align(Alignment.BottomCenter))
-                EdgeArrow(RemoteKey.LEFT, ArrowLeftIcon, R.string.cd_left, state, settings, actions, Modifier.align(Alignment.CenterStart))
-                EdgeArrow(RemoteKey.RIGHT, ArrowRightIcon, R.string.cd_right, state, settings, actions, Modifier.align(Alignment.CenterEnd))
+                EdgeArrows(state, settings, actions)
             }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.S.dp)) {
                 val left = stringResource(R.string.pad_click_left); val right = stringResource(R.string.pad_click_right)
@@ -65,6 +63,15 @@ fun TouchpadFullScreen(state: RemoteUiState, settings: Settings, actions: Remote
             }
         }
     }
+}
+
+/** Panah atas/bawah/kiri/kanan di tepi bidang touchpad; dipakai juga oleh touchpad di layar Remote. */
+@Composable
+internal fun BoxScope.EdgeArrows(state: RemoteUiState, settings: Settings, actions: RemoteActions) {
+    EdgeArrow(RemoteKey.UP, ArrowUpIcon, R.string.cd_up, state, settings, actions, Modifier.align(Alignment.TopCenter))
+    EdgeArrow(RemoteKey.DOWN, ArrowDownIcon, R.string.cd_down, state, settings, actions, Modifier.align(Alignment.BottomCenter))
+    EdgeArrow(RemoteKey.LEFT, ArrowLeftIcon, R.string.cd_left, state, settings, actions, Modifier.align(Alignment.CenterStart))
+    EdgeArrow(RemoteKey.RIGHT, ArrowRightIcon, R.string.cd_right, state, settings, actions, Modifier.align(Alignment.CenterEnd))
 }
 
 @Composable
