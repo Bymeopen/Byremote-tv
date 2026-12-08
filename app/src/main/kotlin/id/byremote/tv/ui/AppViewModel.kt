@@ -381,13 +381,21 @@ class AppViewModel(application: Application) : AndroidViewModel(application), Re
 
     fun selectTv(id: Long) = viewModelScope.launch { container.database.tvs().get(id)?.let { activate(it) } }
 
+    /** Memindahkan TV ke urutan teratas daftar (hanya mengubah waktu pakai; tidak menghapus atau mengubah data lain). */
+    fun moveTvToTop(id: Long) = viewModelScope.launch {
+        container.database.tvs().touch(id, System.currentTimeMillis())
+        container.log.log("tv_moved_top", mapOf("tv" to id), LogLevel.INFO)
+    }
+
     fun renameTv(id: Long, name: String) = viewModelScope.launch {
         val tv = container.database.tvs().get(id) ?: return@launch
+        container.log.log("tv_renamed", mapOf("tv" to id), LogLevel.INFO)
         container.database.tvs().update(tv.copy(name = name))
         if (activeTv?.id == id) { mutableTvName.value = name; activeTv = tv.copy(name = name) } // entitas aktif ikut diperbarui, kalau tidak activate() mengembalikan nama lama
     }
 
     fun forgetTv(id: Long) = viewModelScope.launch {
+        container.log.log("tv_forget_requested", mapOf("tv" to id, "saved" to container.database.tvs().count()), LogLevel.WARN)
         val wasActive = activeTv?.id == id
         if (!forgetSafely(id)) return@launch // gagal: TV tetap ada, pengguna diberi tahu
         if (wasActive) {
@@ -409,7 +417,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application), Re
             val db = container.database
             val rooms = db.rooms().all()
             emit(rooms.map { r ->
-                PickerRoom(r.name, db.tvs().byRoom(r.id).map { tv ->
+                PickerRoom(r.name, db.tvs().byRoomRecent(r.id).map { tv ->
                     PickerTv(tv.id, tv.name, db.channels().forTv(tv.id).mapNotNull { c -> ChannelType.entries.firstOrNull { it.name == c.type } }, null, tv.id == activeTv?.id)
                 })
             }.filter { it.tvs.isNotEmpty() })

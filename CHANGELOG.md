@@ -1,6 +1,11 @@
 # Changelog
 Format mengikuti Keep a Changelog; versi mengikuti SemVer.
 
+## Byremote 72 / Probe 0.14
+- Pilih TV: menu baris punya "Pindah ke atas"; daftar kini diurutkan menurut terakhir dipakai (nama bila sama). Hanya mengubah waktu pakai, tidak ada data yang dihapus atau diubah.
+- Log: `tv_moved_top`, `tv_renamed`, `tv_forget_requested` (hanya id dan jumlah TV tersimpan, tanpa nama). Hapus tetap meminta konfirmasi.
+- Probe 0.14: penyamaan versi.
+
 ## Byremote 71 / Probe 0.13
 - Pusat Input > Keyboard: tata letak lanskap dua kolom (ketik, pengubah, penyuntingan | panah, F1-F12 dalam dua baris, pintasan); potret tetap satu kolom bergulir.
 - Keyboard lewat Wi-Fi (Remote v2): F1-F12, Esc, Tab, Backspace, Delete, Home, End, PgUp, PgDn, Insert, panah, Enter, dan teks lewat tombol Android. Pengubah (Ctrl/Alt/Shift/Win) tidak bisa lewat Wi-Fi dan diberi pesan. Mouse, gamepad, media tetap hanya Bluetooth HID.

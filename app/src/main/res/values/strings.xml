@@ -8,6 +8,7 @@
     <string name="action_done">Selesai</string>
     <string name="action_forget">Hapus TV</string>
     <string name="action_pair">Pasangkan</string>
+    <string name="action_move_top">Pindah ke atas</string>
     <string name="action_rename">Ganti nama</string>
     <string name="action_repair">Pasangkan ulang</string>
     <string name="action_retry">Coba lagi</string>

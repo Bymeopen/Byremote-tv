@@ -54,6 +54,15 @@ class AppDatabaseTest {
         assertEquals(listOf(new, old), db.tvs().bluetoothOnly().map { it.id })
     }
 
+    @Test fun byRoomRecentPutsMostRecentlyTouchedFirstAndKeepsAllRows() = runBlocking {
+        val room = db.rooms().insert(RoomEntity(name = "R"))
+        val a = db.tvs().insert(tv(room, "A", used = 1)); val b = db.tvs().insert(tv(room, "B", used = 2)); val c = db.tvs().insert(tv(room, "C", used = 0))
+        assertEquals(listOf(b, a, c), db.tvs().byRoomRecent(room).map { it.id })
+        db.tvs().touch(c, 99) // "Pindah ke atas"
+        assertEquals(listOf(c, b, a), db.tvs().byRoomRecent(room).map { it.id })
+        assertEquals(3, db.tvs().byRoom(room).size) // memindahkan tidak menghapus atau mengubah baris lain
+    }
+
     @Test fun upsertReplacesTheSameChannelOfATv() = runBlocking {
         val room = db.rooms().insert(RoomEntity(name = "R")); val a = db.tvs().insert(tv(room, "A"))
         db.channels().upsert(channel(a, "IR", 2)); db.channels().upsert(channel(a, "IR", 0).copy(failCount = 3))

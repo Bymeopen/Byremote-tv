@@ -24,8 +24,11 @@ interface TvDao {
     @Query("SELECT * FROM tv WHERE id = :id") suspend fun get(id: Long): TvEntity?
     @Query("SELECT * FROM tv WHERE roomId = :roomId ORDER BY name") fun observeByRoom(roomId: Long): Flow<List<TvEntity>>
     @Query("SELECT * FROM tv WHERE roomId = :roomId ORDER BY name") suspend fun byRoom(roomId: Long): List<TvEntity>
+    /** Daftar Pilih TV: yang terakhir dipakai atau dipindah ke atas tampil paling atas; nama menentukan urutan bila waktunya sama. */
+    @Query("SELECT * FROM tv WHERE roomId = :roomId ORDER BY lastUsedAt DESC, name") suspend fun byRoomRecent(roomId: Long): List<TvEntity>
     @Query("SELECT * FROM tv ORDER BY lastUsedAt DESC LIMIT 1") suspend fun mostRecentlyUsed(): TvEntity?
     @Query("UPDATE tv SET lastUsedAt = :at WHERE id = :id") suspend fun touch(id: Long, at: Long)
+    @Query("SELECT COUNT(*) FROM tv") suspend fun count(): Int
     @Query("UPDATE tv SET lastIp = :ip WHERE id = :id") suspend fun updateIp(id: Long, ip: String)
     @Query("DELETE FROM tv WHERE id = :id") suspend fun delete(id: Long)
     /** Entri perangkat Bluetooth murni (tanpa mDNS/sertifikat Wi-Fi), terbaru dipakai di depan. */

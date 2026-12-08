@@ -8,6 +8,7 @@
     <string name="action_done">Done</string>
     <string name="action_forget">Remove TV</string>
     <string name="action_pair">Pair</string>
+    <string name="action_move_top">Move to top</string>
     <string name="action_rename">Rename</string>
     <string name="action_repair">Pair again</string>
     <string name="action_retry">Try again</string>

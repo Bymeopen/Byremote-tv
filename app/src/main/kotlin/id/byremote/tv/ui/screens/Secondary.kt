@@ -363,7 +363,7 @@ class PickerTv(val id: Long, val name: String, val chips: List<ChannelType>, val
 class PickerRoom(val name: String, val tvs: List<PickerTv>)
 
 @Composable
-fun TvPickerScreen(rooms: List<PickerRoom>, onSelect: (Long) -> Unit, onAdd: () -> Unit, onRename: (Long, String) -> Unit, onForget: (Long) -> Unit, onBack: () -> Unit) {
+fun TvPickerScreen(rooms: List<PickerRoom>, onSelect: (Long) -> Unit, onAdd: () -> Unit, onRename: (Long, String) -> Unit, onForget: (Long) -> Unit, onBack: () -> Unit, onMoveTop: (Long) -> Unit = {}) {
     var rename by rememberSaveable { mutableStateOf<Long?>(null) }
     var newName by rememberSaveable { mutableStateOf("") }
     var forget by rememberSaveable { mutableStateOf<Long?>(null) }
@@ -381,6 +381,7 @@ fun TvPickerScreen(rooms: List<PickerRoom>, onSelect: (Long) -> Unit, onAdd: () 
                         androidx.compose.foundation.layout.Box {
                             androidx.compose.material3.IconButton({ menu = true }) { androidx.compose.material3.Icon(id.byremote.tv.ui.components.MoreIcon, stringResource(R.string.cd_more)) }
                             androidx.compose.material3.DropdownMenu(menu, { menu = false }) {
+                                androidx.compose.material3.DropdownMenuItem({ Text(stringResource(R.string.action_move_top)) }, { menu = false; onMoveTop(tv.id) })
                                 androidx.compose.material3.DropdownMenuItem({ Text(stringResource(R.string.action_rename)) }, { menu = false; rename = tv.id; newName = tv.name })
                                 androidx.compose.material3.DropdownMenuItem({ Text(stringResource(R.string.action_forget), color = MaterialTheme.colorScheme.error) }, { menu = false; forget = tv.id })
                             }
