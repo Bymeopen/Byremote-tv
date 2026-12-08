@@ -363,7 +363,7 @@ class PickerTv(val id: Long, val name: String, val chips: List<ChannelType>, val
 class PickerRoom(val name: String, val tvs: List<PickerTv>)
 
 @Composable
-fun TvPickerScreen(rooms: List<PickerRoom>, onSelect: (Long) -> Unit, onAdd: () -> Unit, onRename: (Long, String) -> Unit, onForget: (Long) -> Unit, onBack: () -> Unit, onMoveTop: (Long) -> Unit = {}) {
+fun TvPickerScreen(rooms: List<PickerRoom>, onSelect: (Long) -> Unit, onAdd: () -> Unit, onRename: (Long, String) -> Unit, onForget: (Long) -> Unit, onBack: () -> Unit, onMoveTop: (Long) -> Unit = {}, onExport: (() -> Unit)? = null, onImport: (() -> Unit)? = null) {
     var rename by rememberSaveable { mutableStateOf<Long?>(null) }
     var newName by rememberSaveable { mutableStateOf("") }
     var forget by rememberSaveable { mutableStateOf<Long?>(null) }
@@ -391,6 +391,11 @@ fun TvPickerScreen(rooms: List<PickerRoom>, onSelect: (Long) -> Unit, onAdd: () 
             )
         }
         PrimaryAction(stringResource(R.string.picker_add), onAdd)
+        if (onExport != null || onImport != null) {
+            Hint(stringResource(R.string.tv_backup_hint))
+            onExport?.let { SecondaryAction(stringResource(R.string.tv_export), it, Modifier.fillMaxWidth()) }
+            onImport?.let { SecondaryAction(stringResource(R.string.tv_import), it, Modifier.fillMaxWidth()) }
+        }
     }
     rename?.let { id ->
         AlertDialog(

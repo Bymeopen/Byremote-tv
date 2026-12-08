@@ -381,6 +381,30 @@ class AppViewModel(application: Application) : AndroidViewModel(application), Re
 
     fun selectTv(id: Long) = viewModelScope.launch { container.database.tvs().get(id)?.let { activate(it) } }
 
+    /** Ekspor daftar TV ke [uri] (dokumen yang dipilih pengguna). Isi tidak dicatat di log; hanya jumlah. */
+    fun exportTvs(uri: android.net.Uri) = viewModelScope.launch {
+        try {
+            val (json, count) = id.byremote.tv.data.TvBackup.export(container.database)
+            withContext(kotlinx.coroutines.Dispatchers.IO) { ctx.contentResolver.openOutputStream(uri, "wt")?.use { it.write(json.toByteArray(Charsets.UTF_8)) } ?: throw java.io.IOException("stream null") }
+            container.log.log("tv_export", mapOf("count" to count), LogLevel.INFO)
+            message(R.string.tv_export_done, count)
+        } catch (e: java.io.IOException) { container.log.log("tv_export_failed", mapOf("type" to e::class.simpleName), LogLevel.WARN); message(R.string.tv_export_failed) }
+        catch (e: SecurityException) { container.log.log("tv_export_failed", mapOf("type" to e::class.simpleName), LogLevel.WARN); message(R.string.tv_export_failed) }
+    }
+
+    fun importTvs(uri: android.net.Uri) = viewModelScope.launch {
+        try {
+            val text = withContext(kotlinx.coroutines.Dispatchers.IO) {
+                ctx.contentResolver.openInputStream(uri)?.use { s -> val b = s.readNBytes(id.byremote.tv.data.TvBackup.MAX_BYTES + 1); String(b, Charsets.UTF_8) } ?: throw java.io.IOException("stream null")
+            }
+            val r = id.byremote.tv.data.TvBackup.import(container.database, text)
+            container.log.log("tv_import", mapOf("added" to r.added, "skipped" to r.skipped), LogLevel.INFO)
+            message(R.string.tv_import_done, r.added, r.skipped)
+        } catch (e: id.byremote.tv.data.TvBackup.InvalidBackup) { container.log.log("tv_import_rejected", mapOf("reason" to "format"), LogLevel.WARN); message(R.string.tv_import_failed) }
+        catch (e: java.io.IOException) { container.log.log("tv_import_rejected", mapOf("reason" to "io"), LogLevel.WARN); message(R.string.tv_import_failed) }
+        catch (e: SecurityException) { container.log.log("tv_import_rejected", mapOf("reason" to "izin"), LogLevel.WARN); message(R.string.tv_import_failed) }
+    }
+
     /** Memindahkan TV ke urutan teratas daftar (hanya mengubah waktu pakai; tidak menghapus atau mengubah data lain). */
     fun moveTvToTop(id: Long) = viewModelScope.launch {
         container.database.tvs().touch(id, System.currentTimeMillis())

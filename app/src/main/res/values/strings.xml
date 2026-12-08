@@ -8,6 +8,13 @@
     <string name="action_done">Selesai</string>
     <string name="action_forget">Hapus TV</string>
     <string name="action_pair">Pasangkan</string>
+    <string name="tv_export">Ekspor daftar TV</string>
+    <string name="tv_import">Impor daftar TV</string>
+    <string name="tv_backup_hint">Berkas cadangan berisi nama, alamat IP dan MAC TV. Simpan di tempat aman. Pasangan Wi-Fi tidak ikut: pasangkan ulang TV Wi-Fi setelah impor. Impor hanya menambah, tidak menimpa atau menghapus</string>
+    <string name="tv_export_done">Daftar diekspor: %1$d TV</string>
+    <string name="tv_export_failed">Gagal menulis berkas cadangan</string>
+    <string name="tv_import_done">Impor selesai: %1$d ditambah, %2$d dilewati (sudah ada)</string>
+    <string name="tv_import_failed">Berkas bukan cadangan Byremote yang sah. Tidak ada yang diubah</string>
     <string name="action_move_top">Pindah ke atas</string>
     <string name="action_rename">Ganti nama</string>
     <string name="action_repair">Pasangkan ulang</string>

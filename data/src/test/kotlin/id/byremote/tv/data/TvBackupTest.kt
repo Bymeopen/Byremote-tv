@@ -1,0 +1,72 @@
+package id.byremote.tv.data
+
+import android.content.Context
+import androidx.room.Room
+import androidx.test.core.app.ApplicationProvider
+import kotlinx.coroutines.runBlocking
+import org.junit.After
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
+import kotlin.test.assertFalse
+import kotlin.test.assertNull
+
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [34])
+class TvBackupTest {
+    private lateinit var db: AppDatabase
+    private lateinit var other: AppDatabase
+    private fun open() = Room.inMemoryDatabaseBuilder(ApplicationProvider.getApplicationContext<Context>(), AppDatabase::class.java).allowMainThreadQueries().build()
+    @Before fun setUp() { db = open(); other = open() }
+    @After fun tearDown() { db.close(); other.close() }
+
+    private fun tv(room: Long, name: String, mdns: String? = null, fp: String? = "SECRET") =
+        TvEntity(roomId = room, name = name, brand = "B", os = "ATV", lastIp = "192.168.1.5", macWifi = null, macLan = null, mdnsId = mdns, certFingerprint = fp, lastUsedAt = 7)
+
+    private suspend fun seed() {
+        val room = db.rooms().insert(RoomEntity(name = "Ruang Tamu"))
+        val a = db.tvs().insert(tv(room, "310 Polytron", mdns = "poly"))
+        db.channels().upsert(ChannelEntity(a, "REMOTE_V2", 0, true, 123, 2, null))
+        val b = db.tvs().insert(tv(room, "Bluetooth", fp = null))
+        db.channels().upsert(ChannelEntity(b, "BT_HID", 1, true, null, 0, "mac=AA:BB:CC:DD:EE:FF"))
+    }
+
+    @Test fun exportThenImportRestoresEverythingButPairingSecrets() = runBlocking {
+        seed()
+        val (json, count) = TvBackup.export(db)
+        assertEquals(2, count)
+        assertFalse("SECRET" in json)
+        val r = TvBackup.import(other, json)
+        assertEquals(2, r.added); assertEquals(0, r.skipped)
+        val room = other.rooms().all().single()
+        val tvs = other.tvs().byRoom(room.id)
+        assertEquals(listOf("310 Polytron", "Bluetooth"), tvs.map { it.name }.sorted())
+        assertNull(tvs.first { it.name == "310 Polytron" }.certFingerprint)
+        assertEquals("mac=AA:BB:CC:DD:EE:FF", other.channels().forTv(tvs.first { it.name == "Bluetooth" }.id).single().config)
+    }
+
+    @Test fun importingTwiceNeverDuplicatesOrOverwrites() = runBlocking {
+        seed()
+        val (json, _) = TvBackup.export(db)
+        val r = TvBackup.import(db, json) // ke database yang sama
+        assertEquals(0, r.added); assertEquals(2, r.skipped)
+        assertEquals(2, db.tvs().count())
+        assertEquals("SECRET", db.tvs().byRoom(db.rooms().all().single().id).first { it.name == "310 Polytron" }.certFingerprint)
+    }
+
+    @Test fun invalidFilesAreRejectedWithoutWritingAnything() = runBlocking {
+        assertFailsWith<TvBackup.InvalidBackup> { TvBackup.import(other, "bukan json") }
+        assertFailsWith<TvBackup.InvalidBackup> { TvBackup.import(other, """{"format":"lain","version":1,"rooms":[]}""") }
+        assertFailsWith<TvBackup.InvalidBackup> { TvBackup.import(other, """{"format":"byremote-tv-backup","version":9,"rooms":[]}""") }
+        // TV kedua rusak (tanpa nama): TV pertama yang sah tidak boleh ikut tertulis.
+        val bad = """{"format":"byremote-tv-backup","version":1,"rooms":[{"name":"R","tvs":[{"name":"OK","channels":[]},{"channels":[]}]}]}"""
+        assertFailsWith<TvBackup.InvalidBackup> { TvBackup.import(other, bad) }
+        assertEquals(0, other.tvs().count()); assertEquals(0, other.rooms().all().size)
+        assertFailsWith<TvBackup.InvalidBackup> { TvBackup.import(other, """{"format":"byremote-tv-backup","version":1,"rooms":[{"name":"R","tvs":[{"name":"X","channels":[{"type":"RACUN"}]}]}]}""") }
+        Unit
+    }
+}

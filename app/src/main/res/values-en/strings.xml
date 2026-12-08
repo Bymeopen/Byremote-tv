@@ -8,6 +8,13 @@
     <string name="action_done">Done</string>
     <string name="action_forget">Remove TV</string>
     <string name="action_pair">Pair</string>
+    <string name="tv_export">Export TV list</string>
+    <string name="tv_import">Import TV list</string>
+    <string name="tv_backup_hint">The backup file holds TV names, IP and MAC addresses. Keep it somewhere safe. Wi-Fi pairing is not included: pair Wi-Fi TVs again after importing. Import only adds, it never overwrites or deletes</string>
+    <string name="tv_export_done">List exported: %1$d TVs</string>
+    <string name="tv_export_failed">Could not write the backup file</string>
+    <string name="tv_import_done">Import done: %1$d added, %2$d skipped (already present)</string>
+    <string name="tv_import_failed">Not a valid Byremote backup. Nothing was changed</string>
     <string name="action_move_top">Move to top</string>
     <string name="action_rename">Rename</string>
     <string name="action_repair">Pair again</string>

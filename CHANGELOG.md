@@ -1,6 +1,10 @@
 # Changelog
 Format mengikuti Keep a Changelog; versi mengikuti SemVer.
 
+## Byremote 73 / Probe 0.15
+- Pilih TV: **Ekspor daftar TV** (JSON lewat pemilih berkas) dan **Impor daftar TV**. Isi: ruang, TV, saluran; tanpa sidik jari sertifikat dan kunci pasangan Wi-Fi (pasangkan ulang TV Wi-Fi setelah impor). Impor memvalidasi seluruh berkas dulu, hanya menambah, melewati TV yang sudah ada, dan tidak pernah menimpa atau menghapus. Log hanya jumlah.
+- Probe 0.15: penyamaan versi.
+
 ## Byremote 72 / Probe 0.14
 - Pilih TV: menu baris punya "Pindah ke atas"; daftar kini diurutkan menurut terakhir dipakai (nama bila sama). Hanya mengubah waktu pakai, tidak ada data yang dihapus atau diubah.
 - Log: `tv_moved_top`, `tv_renamed`, `tv_forget_requested` (hanya id dan jumlah TV tersimpan, tanpa nama). Hapus tetap meminta konfirmasi.
