@@ -1,6 +1,10 @@
 # Changelog
 Format mengikuti Keep a Changelog; versi mengikuti SemVer.
 
+## Byremote 75 / Probe 0.17
+- Probe: `createBond(TRANSPORT_LE)` dijaga dengan API 37 (sebelumnya API 33; lint `NewApi` menandainya error). Di bawah API 37 pemasangan tetap otomatis (AUTO), jadi jalur "paksa LE" belum berlaku di Android 16.
+- `lintDebug` kini lulus (exit 0).
+
 ## Byremote 74 / Probe 0.16
 Perbaikan dari peninjauan independen yang diverifikasi di kode:
 - Impor TV tidak lagi crash di Android 9-12 (`readNBytes` baru ada di API 33; diganti pembacaan berbatas manual).
