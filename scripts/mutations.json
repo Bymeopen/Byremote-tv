@@ -1,338 +1,338 @@
 [
- {
-  "id": "hid-proxylost-gen",
-  "file": "driver-bthid/src/main/kotlin/id/byremote/tv/driver/bthid/BtHidManager.kt",
-  "from": "is Input.ProxyLost -> if (input.gen == bindGen &&",
-  "to": "is Input.ProxyLost -> if (input.gen == generation &&",
-  "task": ":driver-bthid:test",
-  "note": "H-1: ProxyLost dibandingkan dengan generasi registrasi"
- },
- {
-  "id": "hid-backoff-index",
-  "file": "driver-bthid/src/main/kotlin/id/byremote/tv/driver/bthid/BtHidManager.kt",
-  "from": "        retryIndex++\n",
-  "to": "",
-  "task": ":driver-bthid:test",
-  "note": "H-2: indeks backoff tidak maju (2,2,2)"
- },
- {
-  "id": "atv-holdkey-start",
-  "file": "driver-atv/src/main/kotlin/id/byremote/tv/driver/atv/ControlSession.kt",
-  "from": "            mayBeHeld = true // dianggap tertekan sebelum menulis: tulis yang dibatalkan bisa saja sudah sampai\n",
-  "to": "",
-  "task": ":driver-atv:test",
-  "note": "P-01: START yang dibatalkan setelah terkirim tidak di-keyup"
- },
- {
-  "id": "atv-read-runtime",
-  "file": "driver-atv/src/main/kotlin/id/byremote/tv/driver/atv/Tls.kt",
-  "from": "    } catch (e: RuntimeException) {\n        resumeWithException(IOException(",
-  "to": "    } catch (e: ArithmeticException) {\n        resumeWithException(IOException(",
-  "task": ":driver-atv:test",
-  "note": "P-02: RuntimeException tidak dibungkus"
- },
- {
-  "id": "lan-ipv4-scope",
-  "file": "core-protocol/src/main/kotlin/id/byremote/tv/protocol/LanAddress.kt",
-  "from": "is Inet4Address -> scope == null && (",
-  "to": "is Inet4Address -> (",
-  "task": ":core-protocol:test",
-  "note": "P-03: % pada IPv4 diterima"
- },
- {
-  "id": "lan-bad-scope",
-  "file": "core-protocol/src/main/kotlin/id/byremote/tv/protocol/LanAddress.kt",
-  "from": "        if (scope != null && !SCOPE.matches(scope)) return null",
-  "to": "",
-  "task": ":core-protocol:test",
-  "note": "P-03: scope mencurigakan diterima"
- },
- {
-  "id": "probe-raw-host",
-  "file": "driver-atv/src/main/kotlin/id/byremote/tv/driver/atv/Discovery.kt",
-  "from": "Socket().use { it.connect(InetSocketAddress(address, port), timeoutMs) }",
-  "to": "Socket().use { it.connect(InetSocketAddress(host, port), timeoutMs) }",
-  "task": ":driver-atv:test",
-  "note": "P-03: TcpProbe menyambung ke string asli"
- },
- {
-  "id": "ui-mic-a11y",
-  "file": "app/src/main/kotlin/id/byremote/tv/ui/components/Components.kt",
-  "from": "if (enabled) (a11yOnClick ?: onClick)() else onDisabledTap()",
-  "to": "if (enabled) onClick() else onDisabledTap()",
-  "task": ":app:testDebugUnitTest",
-  "note": "U-07: aksi semantik mikrofon tidak toggle"
- },
- {
-  "id": "ui-touchpad-entry",
-  "file": "app/src/main/kotlin/id/byremote/tv/ui/screens/RemoteScreen.kt",
-  "from": "if (nav == NavMode.TOUCHPAD) KeyButton(null, stringResource(R.string.cd_touchpad_fullscreen)",
-  "to": "if (false) KeyButton(null, stringResource(R.string.cd_touchpad_fullscreen)",
-  "task": ":app:testDebugUnitTest",
-  "note": "U-03: tombol layar penuh hilang"
- },
- {
-  "id": "ui-highcontrast-theme",
-  "file": "app/src/main/kotlin/id/byremote/tv/ui/theme/Theme.kt",
-  "from": "Themes.scheme(settings.theme, dark, settings.highContrast)",
-  "to": "Themes.scheme(settings.theme, dark, false)",
-  "task": ":app:testDebugUnitTest",
-  "note": "U-02: sakelar kontras tinggi tak berefek"
- },
- {
-  "id": "ui-peek-ime-send",
-  "file": "app/src/main/kotlin/id/byremote/tv/ui/screens/KeyboardSheet.kt",
-  "from": "keyboardActions = androidx.compose.foundation.text.KeyboardActions(onSend = { send() }),",
-  "to": "",
-  "task": ":app:testDebugUnitTest",
-  "note": "U-05: ImeAction.Send hilang"
- },
- {
-  "id": "ui-peek-send-button",
-  "file": "app/src/main/kotlin/id/byremote/tv/ui/screens/KeyboardSheet.kt",
-  "from": "trailingIcon = if (compact) (",
-  "to": "trailingIcon = if (false) (",
-  "task": ":app:testDebugUnitTest",
-  "note": "U-05: tombol kirim PEEK hilang"
- },
- {
-  "id": "ui-tab-expand",
-  "file": "app/src/main/kotlin/id/byremote/tv/ui/screens/KeyboardSheet.kt",
-  "from": "model.onNonKeyboardTabSelected(); recompose++",
-  "to": "recompose++",
-  "task": ":app:testDebugUnitTest",
-  "note": "U-06: tab non-keyboard tidak menaikkan panel"
- },
- {
-  "id": "ui-compact-scroll",
-  "file": "app/src/main/kotlin/id/byremote/tv/ui/screens/RemoteScreen.kt",
-  "from": "val compact = maxHeight < (if (twoPane) COMPACT_HEIGHT_DP else REMOTE_FIXED_ROWS_DP + DPAD_MIN_DP + SHEET_MIN_DP).dp || LocalDensity.current.fontScale >= COMPACT_FONT_SCALE",
-  "to": "val compact = false",
-  "task": ":app:testDebugUnitTest",
-  "note": "U-04: layar pendek tidak digulir"
- },
- {
-  "id": "ctl-remote-placeholder",
-  "file": "controller/src/main/kotlin/id/byremote/tv/controller/ui/Recovery.kt",
-  "from": "ui ?: if (hasTv == true)",
-  "to": "ui ?: if (false)",
-  "task": ":controller:test",
-  "note": "B1: layar Remote kosong saat sesi dinonaktifkan"
- },
- {
-  "id": "ctl-pair-restart",
-  "file": "controller/src/main/kotlin/id/byremote/tv/controller/ui/Recovery.kt",
-  "from": "if (codeSubmitted) Action.RESTART_SESSION else Action.OFFER_RETRY",
-  "to": "Action.RESTART_SESSION",
-  "task": ":controller:test",
-  "note": "B2: restart otomatis tanpa kode → putaran tanpa henti"
- },
- {
-  "id": "ctl-reactivate",
-  "file": "controller/src/main/kotlin/id/byremote/tv/controller/ui/Recovery.kt",
-  "from": "activeTvId == null && hasKnownTv",
-  "to": "hasKnownTv",
-  "task": ":controller:test",
-  "note": "B1: reaktivasi menimpa sesi aktif"
- },
- {
-  "id": "atv-voice-factory",
-  "file": "driver-atv/src/main/kotlin/id/byremote/tv/driver/atv/ControlSession.kt",
-  "from": "ControlSession(scope, enableVoice = true, enableIme = true, log = log)",
-  "to": "ControlSession(scope, enableVoice = false, enableIme = true, log = log)",
-  "task": ":driver-atv:test",
-  "note": "B3: suara v2 tidak dinegosiasikan"
- },
- {
-  "id": "ctl-hc-palette",
-  "file": "controller/src/main/kotlin/id/byremote/tv/controller/ui/DesignTokens.kt",
-  "from": "success = 0xFF0B5A2A, warning = 0xFF6B3F00, outline = 0xFF000000,",
-  "to": "success = 0xFF0B5A2A, warning = 0xFFB08000, outline = 0xFF000000,",
-  "task": ":controller:test",
-  "note": "U-02: warna peringatan HC di bawah 7:1"
- },
- {
-  "id": "ctl-sheet-nonkb",
-  "file": "controller/src/main/kotlin/id/byremote/tv/controller/ui/KeyboardSheetModel.kt",
-  "from": "fun onNonKeyboardTabSelected() { if (position == SheetPosition.PEEK) position = SheetPosition.EXPANDED }",
-  "to": "fun onNonKeyboardTabSelected() { position = SheetPosition.EXPANDED }",
-  "task": ":controller:test",
-  "note": "U-06: HIDDEN ikut dinaikkan"
- },
- {
-  "id": "ctl-forget-order",
-  "file": "controller/src/main/kotlin/id/byremote/tv/controller/ui/Recovery.kt",
-  "from": "        if (isActive) deactivate()\n        return try {",
-  "to": "        return try {",
-  "task": ":controller:test",
-  "note": "T-02: forget tanpa deactivate lebih dulu"
- },
- {
-  "id": "ctl-forget-cancel",
-  "file": "controller/src/main/kotlin/id/byremote/tv/controller/ui/Recovery.kt",
-  "from": "        } catch (e: kotlinx.coroutines.CancellationException) {\n            throw e\n        } catch (e: IllegalStateException) {",
-  "to": "        } catch (e: IllegalStateException) {",
-  "task": ":controller:test",
-  "note": "T-02: CancellationException tertelan sebagai kegagalan"
- },
- {
-  "id": "ctl-forget-fail",
-  "file": "controller/src/main/kotlin/id/byremote/tv/controller/ui/Recovery.kt",
-  "from": "        } catch (e: java.security.GeneralSecurityException) {\n            onFailure(e); false",
-  "to": "        } catch (e: java.security.GeneralSecurityException) {\n            throw e",
-  "task": ":controller:test",
-  "note": "T-02: galat Keystore menjatuhkan aplikasi"
- },
- {
-  "id": "ui-kind-log",
-  "file": "app/src/main/kotlin/id/byremote/tv/ui/screens/Onboarding.kt",
-  "from": "FooterLink(stringResource(R.string.log_title), onLog)",
-  "to": "FooterLink(stringResource(R.string.log_title), onSettings)",
-  "task": ":app:testDebugUnitTest",
-  "note": "layar awal: tombol Log sistem salah sambung"
- },
- {
-  "id": "ui-kind-continue",
-  "file": "app/src/main/kotlin/id/byremote/tv/ui/screens/Onboarding.kt",
-  "from": "PrimaryAction(stringResource(R.string.action_continue), { onChoose(current) }",
-  "to": "PrimaryAction(stringResource(R.string.action_continue), { onChoose(cards.first()) }",
-  "task": ":app:testDebugUnitTest",
-  "note": "layar awal: Lanjut mengabaikan kartu terpilih"
- },
- {
-  "id": "ctl-steps-total",
-  "file": "controller/src/main/kotlin/id/byremote/tv/controller/ui/OnboardingModel.kt",
-  "from": "TvKind.SAMSUNG_LG, TvKind.NON_SMART -> 2",
-  "to": "TvKind.SAMSUNG_LG, TvKind.NON_SMART -> 3",
-  "task": ":controller:test",
-  "note": "indikator langkah tidak jujur untuk jalur IR/Bluetooth"
- },
- {
-  "id": "ctl-keypad-order",
-  "file": "controller/src/main/kotlin/id/byremote/tv/controller/ui/PairingCodeModel.kt",
-  "from": "\"123A456B789CDEF0\".toList()",
-  "to": "\"0123456789ABCDEF\".toList()",
-  "task": ":controller:test",
-  "note": "keypad kode tidak sesuai contoh desain"
- },
- {
-  "id": "ctl-nav-direction",
-  "file": "controller/src/main/kotlin/id/byremote/tv/controller/ui/DesignTokens.kt",
-  "from": "toDepth > fromDepth -> FORWARD",
-  "to": "toDepth > fromDepth -> BACK",
-  "task": ":controller:test",
-  "note": "transisi layar: arah maju/mundur tertukar"
- },
- {
-  "id": "ctl-motion-cap",
-  "file": "controller/src/main/kotlin/id/byremote/tv/controller/ui/DesignTokens.kt",
-  "from": "const val MEDIUM_MS = 200",
-  "to": "const val MEDIUM_MS = 400",
-  "task": ":controller:test",
-  "note": "gerak melebihi batas 200 ms"
- },
- {
-  "id": "ctl-trim-level",
-  "file": "controller/src/main/kotlin/id/byremote/tv/controller/MemoryTrim.kt",
-  "from": "trimLevel == 10 || trimLevel == 15 -> LogLevel.WARN",
-  "to": "trimLevel >= 10 -> LogLevel.WARN",
-  "task": ":controller:test",
-  "note": "UI_HIDDEN/BACKGROUND kembali dicatat sebagai peringatan"
- },
- {
-  "id": "log-filter-min-level",
-  "file": "controller/src/main/kotlin/id/byremote/tv/controller/ui/LogView.kt",
-  "from": "level >= min &&",
-  "to": "level > min &&",
-  "task": ":controller:test",
-  "note": "F: filter level minimum harus inklusif"
- },
- {
-  "id": "log-category-ir-prefix",
-  "file": "controller/src/main/kotlin/id/byremote/tv/controller/LogCategory.kt",
-  "from": "Regex(\"^ir_\") to IR",
-  "to": "Regex(\"^ir_x\") to IR",
-  "task": ":controller:test",
-  "note": "F: kategori IR dari awalan ir_"
- },
- {
-  "id": "log-percentile-ceil",
-  "file": "controller/src/main/kotlin/id/byremote/tv/controller/LogCategory.kt",
-  "from": "kotlin.math.ceil(it).toInt()",
-  "to": "kotlin.math.floor(it).toInt()",
-  "task": ":controller:test",
-  "note": "F: p95 memakai nearest-rank (ceil)"
- },
- {
-  "id": "atv-log-digit-mask",
-  "file": "driver-atv/src/main/kotlin/id/byremote/tv/driver/atv/ControlSession.kt",
-  "from": "\"KEYCODE_[0-9]\"))) \"DIGIT\" else code.name",
-  "to": "\"KEYCODE_[0-9]\"))) code.name else code.name",
-  "task": ":driver-atv:test",
-  "note": "F: digit (bisa PIN) tidak boleh tercatat per angka"
- },
- {
-  "id": "ui-ring-corner-axis",
-  "file": "app/src/main/kotlin/id/byremote/tv/ui/components/Dpad.kt",
-  "from": "if (kotlin.math.abs(v.x) > kotlin.math.abs(v.y)) (if (v.x > 0) right else left)",
-  "to": "if (kotlin.math.abs(v.x) < kotlin.math.abs(v.y)) (if (v.x > 0) right else left)",
-  "task": ":app:testDebugUnitTest --tests *RemoteScreenTest*",
-  "note": "UXR-106: sudut cincin menekan arah terdekat dari sudut sentuh"
- },
- {
-  "id": "tok-light-dim-contrast",
-  "file": "controller/src/main/kotlin/id/byremote/tv/controller/ui/DesignTokens.kt",
-  "from": "fieldText = 0xFF54504A, textDim = 0xFF5C584F,",
-  "to": "fieldText = 0xFF54504A, textDim = 0xFF9A9589,",
-  "task": ":controller:test",
-  "note": "UXR-111: teks redup mode terang wajib >=4,5:1"
- },
- {
-  "id": "tok-hc-flat",
-  "file": "controller/src/main/kotlin/id/byremote/tv/controller/ui/DesignTokens.kt",
-  "from": "    val HC_LIGHT = Tactile(\n        raised = false,",
-  "to": "    val HC_LIGHT = Tactile(\n        raised = true,",
-  "task": ":controller:test",
-  "note": "UXR-111: kontras tinggi tanpa bayangan/gradien sebagai pembeda"
- },
- {
-  "id": "onb-step-ir-total",
-  "file": "controller/src/main/kotlin/id/byremote/tv/controller/ui/OnboardingModel.kt",
-  "from": "OnboardingStep.IR_WIZARD, OnboardingStep.BLUETOOTH_GUIDE -> total to total",
-  "to": "OnboardingStep.IR_WIZARD, OnboardingStep.BLUETOOTH_GUIDE -> 1 to total",
-  "task": ":controller:test",
-  "note": "UXR-123: nomor langkah IR/Bluetooth = langkah terakhir jalur"
- },
- {
-  "id": "env-dedup-volatile",
-  "file": "controller/src/main/kotlin/id/byremote/tv/controller/EnvDedup.kt",
-  "from": "val VOLATILE = setOf(\"uptime_ms\", \"process_age_ms\", \"mem_avail_mb\", \"wifi_rssi_bucket\", \"wifi_link_mbps\", \"reason\")",
-  "to": "val VOLATILE = setOf(\"reason\")",
-  "task": ":controller:test",
-  "note": "UXR-135: kolom yang selalu berubah tidak boleh memicu pencatatan ulang"
- },
- {
-  "id": "health-visible-filter",
-  "file": "controller/src/main/kotlin/id/byremote/tv/controller/ui/HealthChecks.kt",
-  "from": "channelOf(r.item).let { it == null || it in channels }",
-  "to": "channelOf(r.item).let { it == null || true }",
-  "task": ":controller:test",
-  "note": "UXR-125: baris Kesehatan hanya yang relevan bagi saluran aktif"
- },
- {
-  "id": "ui-hold-indicator-ms",
-  "file": "app/src/main/kotlin/id/byremote/tv/ui/components/Tactile.kt",
-  "from": "const val HOLD_INDICATOR_MS = 400L",
-  "to": "const val HOLD_INDICATOR_MS = 60_000L",
-  "task": ":app:testDebugUnitTest --tests *UxPolishTest*",
-  "note": "UXR-131: penanda mengulang muncul setelah tahan 400 ms"
- },
- {
-  "id": "tok-touchpad-repeat-cap",
-  "file": "controller/src/main/kotlin/id/byremote/tv/controller/ui/TouchpadGestureModel.kt",
-  "from": ".toInt().coerceAtMost(MAX_REPEATS)",
-  "to": ".toInt()",
-  "task": ":controller:test",
-  "note": "UXR-131: batas pengulangan sapuan panjang"
- }
+  {
+    "id": "hid-proxylost-gen",
+    "file": "driver-bthid/src/main/kotlin/id/byremote/tv/driver/bthid/BtHidManager.kt",
+    "from": "is Input.ProxyLost -> if (input.gen == bindGen &&",
+    "to": "is Input.ProxyLost -> if (input.gen == generation &&",
+    "task": ":driver-bthid:test",
+    "note": "H-1: ProxyLost dibandingkan dengan generasi registrasi"
+  },
+  {
+    "id": "hid-backoff-index",
+    "file": "driver-bthid/src/main/kotlin/id/byremote/tv/driver/bthid/BtHidManager.kt",
+    "from": "        retryIndex++\n",
+    "to": "",
+    "task": ":driver-bthid:test",
+    "note": "H-2: indeks backoff tidak maju (2,2,2)"
+  },
+  {
+    "id": "atv-holdkey-start",
+    "file": "driver-atv/src/main/kotlin/id/byremote/tv/driver/atv/ControlSession.kt",
+    "from": "            mayBeHeld = true // dianggap tertekan sebelum menulis: tulis yang dibatalkan bisa saja sudah sampai\n",
+    "to": "",
+    "task": ":driver-atv:test",
+    "note": "P-01: START yang dibatalkan setelah terkirim tidak di-keyup"
+  },
+  {
+    "id": "atv-read-runtime",
+    "file": "driver-atv/src/main/kotlin/id/byremote/tv/driver/atv/Tls.kt",
+    "from": "    } catch (e: RuntimeException) {\n        resumeWithException(IOException(",
+    "to": "    } catch (e: ArithmeticException) {\n        resumeWithException(IOException(",
+    "task": ":driver-atv:test",
+    "note": "P-02: RuntimeException tidak dibungkus"
+  },
+  {
+    "id": "lan-ipv4-scope",
+    "file": "core-protocol/src/main/kotlin/id/byremote/tv/protocol/LanAddress.kt",
+    "from": "is Inet4Address -> scope == null && (",
+    "to": "is Inet4Address -> (",
+    "task": ":core-protocol:test",
+    "note": "P-03: % pada IPv4 diterima"
+  },
+  {
+    "id": "lan-bad-scope",
+    "file": "core-protocol/src/main/kotlin/id/byremote/tv/protocol/LanAddress.kt",
+    "from": "        if (scope != null && !SCOPE.matches(scope)) return null",
+    "to": "",
+    "task": ":core-protocol:test",
+    "note": "P-03: scope mencurigakan diterima"
+  },
+  {
+    "id": "probe-raw-host",
+    "file": "driver-atv/src/main/kotlin/id/byremote/tv/driver/atv/Discovery.kt",
+    "from": "Socket().use { TlsConnector.socketBinder?.invoke(it); it.connect(InetSocketAddress(address, port), timeoutMs) }\n                true",
+    "to": "Socket().use { TlsConnector.socketBinder?.invoke(it); it.connect(InetSocketAddress(host, port), timeoutMs) }\n                true",
+    "task": ":driver-atv:test",
+    "note": "P-03: TcpProbe menyambung ke string asli"
+  },
+  {
+    "id": "ui-mic-a11y",
+    "file": "app/src/main/kotlin/id/byremote/tv/ui/components/Components.kt",
+    "from": "if (enabled) (a11yOnClick ?: onClick)() else onDisabledTap()",
+    "to": "if (enabled) onClick() else onDisabledTap()",
+    "task": ":app:testDebugUnitTest",
+    "note": "U-07: aksi semantik mikrofon tidak toggle"
+  },
+  {
+    "id": "ui-touchpad-entry",
+    "file": "app/src/main/kotlin/id/byremote/tv/ui/screens/RemoteScreen.kt",
+    "from": "if (nav == NavMode.TOUCHPAD) KeyButton(null, stringResource(R.string.cd_touchpad_fullscreen)",
+    "to": "if (false) KeyButton(null, stringResource(R.string.cd_touchpad_fullscreen)",
+    "task": ":app:testDebugUnitTest",
+    "note": "U-03: tombol layar penuh hilang"
+  },
+  {
+    "id": "ui-highcontrast-theme",
+    "file": "app/src/main/kotlin/id/byremote/tv/ui/theme/Theme.kt",
+    "from": "Themes.scheme(settings.theme, dark, settings.highContrast)",
+    "to": "Themes.scheme(settings.theme, dark, false)",
+    "task": ":app:testDebugUnitTest",
+    "note": "U-02: sakelar kontras tinggi tak berefek"
+  },
+  {
+    "id": "ui-peek-ime-send",
+    "file": "app/src/main/kotlin/id/byremote/tv/ui/screens/KeyboardSheet.kt",
+    "from": "keyboardActions = androidx.compose.foundation.text.KeyboardActions(onSend = { send() }),",
+    "to": "",
+    "task": ":app:testDebugUnitTest",
+    "note": "U-05: ImeAction.Send hilang"
+  },
+  {
+    "id": "ui-peek-send-button",
+    "file": "app/src/main/kotlin/id/byremote/tv/ui/screens/KeyboardSheet.kt",
+    "from": "trailingIcon = if (compact) (",
+    "to": "trailingIcon = if (false) (",
+    "task": ":app:testDebugUnitTest",
+    "note": "U-05: tombol kirim PEEK hilang"
+  },
+  {
+    "id": "ui-tab-expand",
+    "file": "app/src/main/kotlin/id/byremote/tv/ui/screens/KeyboardSheet.kt",
+    "from": "model.onNonKeyboardTabSelected(); recompose++",
+    "to": "recompose++",
+    "task": ":app:testDebugUnitTest",
+    "note": "U-06: tab non-keyboard tidak menaikkan panel"
+  },
+  {
+    "id": "ui-compact-scroll",
+    "file": "app/src/main/kotlin/id/byremote/tv/ui/screens/RemoteScreen.kt",
+    "from": "val compact = maxHeight < (if (twoPane) COMPACT_HEIGHT_DP else REMOTE_FIXED_ROWS_DP + DPAD_MIN_DP + SHEET_MIN_DP).dp || LocalDensity.current.fontScale >= COMPACT_FONT_SCALE",
+    "to": "val compact = false",
+    "task": ":app:testDebugUnitTest",
+    "note": "U-04: layar pendek tidak digulir"
+  },
+  {
+    "id": "ctl-remote-placeholder",
+    "file": "controller/src/main/kotlin/id/byremote/tv/controller/ui/Recovery.kt",
+    "from": "ui ?: if (hasTv == true)",
+    "to": "ui ?: if (false)",
+    "task": ":controller:test",
+    "note": "B1: layar Remote kosong saat sesi dinonaktifkan"
+  },
+  {
+    "id": "ctl-pair-restart",
+    "file": "controller/src/main/kotlin/id/byremote/tv/controller/ui/Recovery.kt",
+    "from": "if (codeSubmitted) Action.RESTART_SESSION else Action.OFFER_RETRY",
+    "to": "Action.RESTART_SESSION",
+    "task": ":controller:test",
+    "note": "B2: restart otomatis tanpa kode → putaran tanpa henti"
+  },
+  {
+    "id": "ctl-reactivate",
+    "file": "controller/src/main/kotlin/id/byremote/tv/controller/ui/Recovery.kt",
+    "from": "activeTvId == null && hasKnownTv",
+    "to": "hasKnownTv",
+    "task": ":controller:test",
+    "note": "B1: reaktivasi menimpa sesi aktif"
+  },
+  {
+    "id": "atv-voice-factory",
+    "file": "driver-atv/src/main/kotlin/id/byremote/tv/driver/atv/ControlSession.kt",
+    "from": "ControlSession(scope, enableVoice = true, enableIme = true, log = log)",
+    "to": "ControlSession(scope, enableVoice = false, enableIme = true, log = log)",
+    "task": ":driver-atv:test",
+    "note": "B3: suara v2 tidak dinegosiasikan"
+  },
+  {
+    "id": "ctl-hc-palette",
+    "file": "controller/src/main/kotlin/id/byremote/tv/controller/ui/DesignTokens.kt",
+    "from": "success = 0xFF0B5A2A, warning = 0xFF6B3F00, outline = 0xFF000000,",
+    "to": "success = 0xFF0B5A2A, warning = 0xFFB08000, outline = 0xFF000000,",
+    "task": ":controller:test",
+    "note": "U-02: warna peringatan HC di bawah 7:1"
+  },
+  {
+    "id": "ctl-sheet-nonkb",
+    "file": "controller/src/main/kotlin/id/byremote/tv/controller/ui/KeyboardSheetModel.kt",
+    "from": "fun onNonKeyboardTabSelected() { if (position == SheetPosition.PEEK) position = SheetPosition.EXPANDED }",
+    "to": "fun onNonKeyboardTabSelected() { position = SheetPosition.EXPANDED }",
+    "task": ":controller:test",
+    "note": "U-06: HIDDEN ikut dinaikkan"
+  },
+  {
+    "id": "ctl-forget-order",
+    "file": "controller/src/main/kotlin/id/byremote/tv/controller/ui/Recovery.kt",
+    "from": "        if (isActive) deactivate()\n        return try {",
+    "to": "        return try {",
+    "task": ":controller:test",
+    "note": "T-02: forget tanpa deactivate lebih dulu"
+  },
+  {
+    "id": "ctl-forget-cancel",
+    "file": "controller/src/main/kotlin/id/byremote/tv/controller/ui/Recovery.kt",
+    "from": "        } catch (e: kotlinx.coroutines.CancellationException) {\n            throw e\n        } catch (e: IllegalStateException) {",
+    "to": "        } catch (e: IllegalStateException) {",
+    "task": ":controller:test",
+    "note": "T-02: CancellationException tertelan sebagai kegagalan"
+  },
+  {
+    "id": "ctl-forget-fail",
+    "file": "controller/src/main/kotlin/id/byremote/tv/controller/ui/Recovery.kt",
+    "from": "        } catch (e: java.security.GeneralSecurityException) {\n            onFailure(e); false",
+    "to": "        } catch (e: java.security.GeneralSecurityException) {\n            throw e",
+    "task": ":controller:test",
+    "note": "T-02: galat Keystore menjatuhkan aplikasi"
+  },
+  {
+    "id": "ui-kind-log",
+    "file": "app/src/main/kotlin/id/byremote/tv/ui/screens/Onboarding.kt",
+    "from": "FooterLink(stringResource(R.string.log_title), onLog)",
+    "to": "FooterLink(stringResource(R.string.log_title), onSettings)",
+    "task": ":app:testDebugUnitTest",
+    "note": "layar awal: tombol Log sistem salah sambung"
+  },
+  {
+    "id": "ui-kind-continue",
+    "file": "app/src/main/kotlin/id/byremote/tv/ui/screens/Onboarding.kt",
+    "from": "PrimaryAction(stringResource(R.string.action_continue), { onChoose(current) }",
+    "to": "PrimaryAction(stringResource(R.string.action_continue), { onChoose(cards.first()) }",
+    "task": ":app:testDebugUnitTest",
+    "note": "layar awal: Lanjut mengabaikan kartu terpilih"
+  },
+  {
+    "id": "ctl-steps-total",
+    "file": "controller/src/main/kotlin/id/byremote/tv/controller/ui/OnboardingModel.kt",
+    "from": "TvKind.SAMSUNG_LG, TvKind.NON_SMART, TvKind.BLUETOOTH -> 2",
+    "to": "TvKind.SAMSUNG_LG, TvKind.NON_SMART, TvKind.BLUETOOTH -> 3",
+    "task": ":controller:test",
+    "note": "indikator langkah tidak jujur untuk jalur IR/Bluetooth"
+  },
+  {
+    "id": "ctl-keypad-order",
+    "file": "controller/src/main/kotlin/id/byremote/tv/controller/ui/PairingCodeModel.kt",
+    "from": "\"123A456B789CDEF0\".toList()",
+    "to": "\"0123456789ABCDEF\".toList()",
+    "task": ":controller:test",
+    "note": "keypad kode tidak sesuai contoh desain"
+  },
+  {
+    "id": "ctl-nav-direction",
+    "file": "controller/src/main/kotlin/id/byremote/tv/controller/ui/DesignTokens.kt",
+    "from": "toDepth > fromDepth -> FORWARD",
+    "to": "toDepth > fromDepth -> BACK",
+    "task": ":controller:test",
+    "note": "transisi layar: arah maju/mundur tertukar"
+  },
+  {
+    "id": "ctl-motion-cap",
+    "file": "controller/src/main/kotlin/id/byremote/tv/controller/ui/DesignTokens.kt",
+    "from": "const val MEDIUM_MS = 200",
+    "to": "const val MEDIUM_MS = 400",
+    "task": ":controller:test",
+    "note": "gerak melebihi batas 200 ms"
+  },
+  {
+    "id": "ctl-trim-level",
+    "file": "controller/src/main/kotlin/id/byremote/tv/controller/MemoryTrim.kt",
+    "from": "trimLevel == 10 || trimLevel == 15 -> LogLevel.WARN",
+    "to": "trimLevel >= 10 -> LogLevel.WARN",
+    "task": ":controller:test",
+    "note": "UI_HIDDEN/BACKGROUND kembali dicatat sebagai peringatan"
+  },
+  {
+    "id": "log-filter-min-level",
+    "file": "controller/src/main/kotlin/id/byremote/tv/controller/ui/LogView.kt",
+    "from": "level >= min &&",
+    "to": "level > min &&",
+    "task": ":controller:test",
+    "note": "F: filter level minimum harus inklusif"
+  },
+  {
+    "id": "log-category-ir-prefix",
+    "file": "controller/src/main/kotlin/id/byremote/tv/controller/LogCategory.kt",
+    "from": "Regex(\"^ir_\") to IR",
+    "to": "Regex(\"^ir_x\") to IR",
+    "task": ":controller:test",
+    "note": "F: kategori IR dari awalan ir_"
+  },
+  {
+    "id": "log-percentile-ceil",
+    "file": "controller/src/main/kotlin/id/byremote/tv/controller/LogCategory.kt",
+    "from": "kotlin.math.ceil(it).toInt()",
+    "to": "kotlin.math.floor(it).toInt()",
+    "task": ":controller:test",
+    "note": "F: p95 memakai nearest-rank (ceil)"
+  },
+  {
+    "id": "atv-log-digit-mask",
+    "file": "driver-atv/src/main/kotlin/id/byremote/tv/driver/atv/ControlSession.kt",
+    "from": "\"KEYCODE_[0-9]\"))) \"DIGIT\" else code.name",
+    "to": "\"KEYCODE_[0-9]\"))) code.name else code.name",
+    "task": ":driver-atv:test",
+    "note": "F: digit (bisa PIN) tidak boleh tercatat per angka"
+  },
+  {
+    "id": "ui-ring-corner-axis",
+    "file": "app/src/main/kotlin/id/byremote/tv/ui/components/Dpad.kt",
+    "from": "if (kotlin.math.abs(v.x) > kotlin.math.abs(v.y)) (if (v.x > 0) right else left)",
+    "to": "if (kotlin.math.abs(v.x) < kotlin.math.abs(v.y)) (if (v.x > 0) right else left)",
+    "task": ":app:testDebugUnitTest --tests *RemoteScreenTest*",
+    "note": "UXR-106: sudut cincin menekan arah terdekat dari sudut sentuh"
+  },
+  {
+    "id": "tok-light-dim-contrast",
+    "file": "controller/src/main/kotlin/id/byremote/tv/controller/ui/DesignTokens.kt",
+    "from": "fieldText = 0xFF54504A, textDim = 0xFF5C584F,",
+    "to": "fieldText = 0xFF54504A, textDim = 0xFF9A9589,",
+    "task": ":controller:test",
+    "note": "UXR-111: teks redup mode terang wajib >=4,5:1"
+  },
+  {
+    "id": "tok-hc-flat",
+    "file": "controller/src/main/kotlin/id/byremote/tv/controller/ui/DesignTokens.kt",
+    "from": "    val HC_LIGHT = Tactile(\n        raised = false,",
+    "to": "    val HC_LIGHT = Tactile(\n        raised = true,",
+    "task": ":controller:test",
+    "note": "UXR-111: kontras tinggi tanpa bayangan/gradien sebagai pembeda"
+  },
+  {
+    "id": "onb-step-ir-total",
+    "file": "controller/src/main/kotlin/id/byremote/tv/controller/ui/OnboardingModel.kt",
+    "from": "OnboardingStep.IR_WIZARD, OnboardingStep.BLUETOOTH_GUIDE -> total to total",
+    "to": "OnboardingStep.IR_WIZARD, OnboardingStep.BLUETOOTH_GUIDE -> 1 to total",
+    "task": ":controller:test",
+    "note": "UXR-123: nomor langkah IR/Bluetooth = langkah terakhir jalur"
+  },
+  {
+    "id": "env-dedup-volatile",
+    "file": "controller/src/main/kotlin/id/byremote/tv/controller/EnvDedup.kt",
+    "from": "val VOLATILE = setOf(\"uptime_ms\", \"process_age_ms\", \"mem_avail_mb\", \"wifi_rssi_bucket\", \"wifi_link_mbps\", \"reason\")",
+    "to": "val VOLATILE = setOf(\"reason\")",
+    "task": ":controller:test",
+    "note": "UXR-135: kolom yang selalu berubah tidak boleh memicu pencatatan ulang"
+  },
+  {
+    "id": "health-visible-filter",
+    "file": "controller/src/main/kotlin/id/byremote/tv/controller/ui/HealthChecks.kt",
+    "from": "channelOf(r.item).let { it == null || it in channels }",
+    "to": "channelOf(r.item).let { it == null || true }",
+    "task": ":controller:test",
+    "note": "UXR-125: baris Kesehatan hanya yang relevan bagi saluran aktif"
+  },
+  {
+    "id": "ui-hold-indicator-ms",
+    "file": "app/src/main/kotlin/id/byremote/tv/ui/components/Tactile.kt",
+    "from": "const val HOLD_INDICATOR_MS = 400L",
+    "to": "const val HOLD_INDICATOR_MS = 60_000L",
+    "task": ":app:testDebugUnitTest --tests *UxPolishTest*",
+    "note": "UXR-131: penanda mengulang muncul setelah tahan 400 ms"
+  },
+  {
+    "id": "tok-touchpad-repeat-cap",
+    "file": "controller/src/main/kotlin/id/byremote/tv/controller/ui/TouchpadGestureModel.kt",
+    "from": ".toInt().coerceAtMost(MAX_REPEATS)",
+    "to": ".toInt()",
+    "task": ":controller:test",
+    "note": "UXR-131: batas pengulangan sapuan panjang"
+  }
 ]
