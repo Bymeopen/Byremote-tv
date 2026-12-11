@@ -9,6 +9,7 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -133,10 +134,11 @@ private fun MouseTab(settings: Settings, input: InputActions, usable: Boolean) {
     var locked by rememberSaveable { mutableStateOf(false) }
     val sens = SENS[(settings.touchpadSensitivity - 1).coerceIn(0, 2)]
     val hint = stringResource(R.string.ic_mouse_hint)
-    Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(Spacing.S.dp)) {
+    val landscape = androidx.compose.ui.platform.LocalConfiguration.current.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE
+    @Composable fun Pad(padMod: Modifier) {
         val shape = androidx.compose.foundation.shape.RoundedCornerShape(id.byremote.tv.controller.ui.Radius.XL.dp)
         Box(
-            Modifier.weight(1f).fillMaxWidth().background(MaterialTheme.colorScheme.surface, shape).hcBorder(shape)
+            padMod.background(MaterialTheme.colorScheme.surface, shape).hcBorder(shape)
                 .semantics { contentDescription = hint }
                 .pointerInput(usable, sens, locked) {
                     if (!usable) return@pointerInput
@@ -178,6 +180,8 @@ private fun MouseTab(settings: Settings, input: InputActions, usable: Boolean) {
                 },
             contentAlignment = Alignment.Center,
         ) { Text(hint, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(Spacing.L.dp)) }
+    }
+    @Composable fun Buttons() {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.S.dp)) {
             val left = stringResource(R.string.pad_click_left); val mid = stringResource(R.string.ic_click_middle); val right = stringResource(R.string.pad_click_right)
             KeyButton(left, left, null, usable, { input.inputMouseClick(1) }, {}, Modifier.weight(1f), Sizes.KEY_HEIGHT.dp, settings.haptics)
@@ -196,6 +200,18 @@ private fun MouseTab(settings: Settings, input: InputActions, usable: Boolean) {
             KeyButton(null, down, ArrowDownIcon, usable, { input.inputScroll(-1, 0) }, {}, Modifier.weight(1f), Sizes.MIN_TOUCH.dp, settings.haptics)
             KeyButton(null, stringResource(R.string.ic_scroll_left), ArrowLeftIcon, usable, { input.inputScroll(0, -1) }, {}, Modifier.weight(1f), Sizes.MIN_TOUCH.dp, settings.haptics)
             KeyButton(null, stringResource(R.string.ic_scroll_right), ArrowRightIcon, usable, { input.inputScroll(0, 1) }, {}, Modifier.weight(1f), Sizes.MIN_TOUCH.dp, settings.haptics)
+        }
+    }
+    if (landscape) {
+        // Lanskap: touchpad di kiri, tombol di kanan, agar touchpad tidak tertekan jadi pita tipis.
+        Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(Spacing.S.dp)) {
+            Pad(Modifier.weight(1.4f).fillMaxHeight())
+            Column(Modifier.weight(1f).fillMaxHeight().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(Spacing.S.dp)) { Buttons() }
+        }
+    } else {
+        Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(Spacing.S.dp)) {
+            Pad(Modifier.weight(1f).fillMaxWidth())
+            Buttons()
         }
     }
 }
@@ -438,9 +454,10 @@ private fun MediaTab(settings: Settings, input: InputActions, usable: Boolean) {
         R.string.ic_m_calc to ConsumerUsage.CALCULATOR,
     )
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(Spacing.S.dp)) {
-        for (row in items.chunked(3)) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.S.dp)) {
+        val per = if (androidx.compose.ui.platform.LocalConfiguration.current.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE) 6 else 3
+        for (row in items.chunked(per)) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.S.dp)) {
             for ((res, usage) in row) { val l = stringResource(res); KeyButton(l, l, null, usable, { input.inputConsumer(usage) }, {}, Modifier.weight(1f), Sizes.KEY_HEIGHT.dp, settings.haptics, labelStyle = MaterialTheme.typography.labelMedium, monoCaps = false) }
-            repeat(3 - row.size) { Box(Modifier.weight(1f)) }
+            repeat(per - row.size) { Box(Modifier.weight(1f)) }
         }
     }
 }

@@ -1,6 +1,10 @@
 # Changelog
 Format mengikuti Keep a Changelog; versi mengikuti SemVer.
 
+## Byremote 76 / Probe 0.18
+- Pusat Input lanskap: tab Mouse menaruh touchpad di kiri dan tombol di kanan (tidak lagi menjadi pita tipis); tab Media 6 tombol per baris. Gamepad sudah bergulir.
+- Pemeriksaan dependensi (Maven, 2026-12-11): Compose BOM 2026.12.00 tersedia (kini 2026.09.00) tetapi tidak bisa diunduh di lingkungan ini, jadi tidak dinaikkan. Kotlin 2.5.0 tersedia; naik butuh KSP/AGP selaras, belum dicoba. protobuf 5.38.0-RC1, Robolectric 4.19-beta-1, lifecycle 2.12 alpha: bukan stabil, dilewati. Room 2.8.5, activity 1.13.0, coroutines 1.11.0, BouncyCastle 1.87, JUnit 4.13.2 sudah terbaru.
+
 ## Byremote 75 / Probe 0.17
 - Probe: `createBond(TRANSPORT_LE)` dijaga dengan API 37 (sebelumnya API 33; lint `NewApi` menandainya error). Di bawah API 37 pemasangan tetap otomatis (AUTO), jadi jalur "paksa LE" belum berlaku di Android 16.
 - `lintDebug` kini lulus (exit 0).
