@@ -1,6 +1,10 @@
 # Changelog
 Format mengikuti Keep a Changelog; versi mengikuti SemVer.
 
+## Byremote 77 / Probe 0.19
+- Bluetooth HID: tombol Rewind, Fast-forward, dan Stop di layar Remote kini terkirim (Consumer 0x00B4/0x00B3/0x00B7, sudah ada di deskriptor; sebelumnya tidak dipetakan sehingga mati). Channel, Guide, Info, Input, Settings dan tombol warna tetap tidak didukung (belum ada bukti host Android menerimanya).
+- Tes baru `transportKeysMapToConsumerUsages`.
+
 ## Byremote 76 / Probe 0.18
 - Pusat Input lanskap: tab Mouse menaruh touchpad di kiri dan tombol di kanan (tidak lagi menjadi pita tipis); tab Media 6 tombol per baris. Gamepad sudah bergulir.
 - Pemeriksaan dependensi (Maven, 2026-12-11): Compose BOM 2026.12.00 tersedia (kini 2026.09.00) tetapi tidak bisa diunduh di lingkungan ini, jadi tidak dinaikkan. Kotlin 2.5.0 tersedia; naik butuh KSP/AGP selaras, belum dicoba. protobuf 5.38.0-RC1, Robolectric 4.19-beta-1, lifecycle 2.12 alpha: bukan stabil, dilewati. Room 2.8.5, activity 1.13.0, coroutines 1.11.0, BouncyCastle 1.87, JUnit 4.13.2 sudah terbaru.

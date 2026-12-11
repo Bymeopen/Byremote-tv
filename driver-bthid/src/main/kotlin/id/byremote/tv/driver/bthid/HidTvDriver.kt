@@ -54,6 +54,9 @@ object HidKeyMap {
         RemoteKey.PLAY_PAUSE -> Target.Consumer(ConsumerUsage.PLAY_PAUSE)
         RemoteKey.NEXT -> Target.Consumer(ConsumerUsage.NEXT)
         RemoteKey.PREVIOUS -> Target.Consumer(ConsumerUsage.PREVIOUS)
+        RemoteKey.REWIND -> Target.Consumer(ConsumerUsage.REWIND)
+        RemoteKey.FAST_FORWARD -> Target.Consumer(ConsumerUsage.FAST_FORWARD)
+        RemoteKey.STOP -> Target.Consumer(ConsumerUsage.STOP)
         RemoteKey.UP -> Target.Keyboard(KEY_UP)
         RemoteKey.DOWN -> Target.Keyboard(KEY_DOWN)
         RemoteKey.LEFT -> Target.Keyboard(KEY_LEFT)
@@ -71,8 +74,8 @@ object HidKeyMap {
         RemoteKey.DIGIT_8 -> HidKeyboardText.strokeFor('8')?.let { Target.Keyboard(it.keyCode) }
         RemoteKey.DIGIT_9 -> HidKeyboardText.strokeFor('9')?.let { Target.Keyboard(it.keyCode) }
         // Tidak ada usage consumer yang dipakai v1 untuk tombol berikut; UI menampilkannya nonaktif dengan alasan.
-        RemoteKey.CHANNEL_UP, RemoteKey.CHANNEL_DOWN, RemoteKey.REWIND, RemoteKey.FAST_FORWARD,
-        RemoteKey.GUIDE, RemoteKey.INPUT, RemoteKey.INFO, RemoteKey.RED, RemoteKey.GREEN, RemoteKey.YELLOW, RemoteKey.BLUE, RemoteKey.SETTINGS, RemoteKey.STOP -> null
+        RemoteKey.CHANNEL_UP, RemoteKey.CHANNEL_DOWN,
+        RemoteKey.GUIDE, RemoteKey.INPUT, RemoteKey.INFO, RemoteKey.RED, RemoteKey.GREEN, RemoteKey.YELLOW, RemoteKey.BLUE, RemoteKey.SETTINGS -> null
     }
 }
 
