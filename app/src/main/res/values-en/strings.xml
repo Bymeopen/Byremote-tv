@@ -172,6 +172,7 @@
     <string name="ic_scroll_up">Scroll up</string>
     <string name="ic_scroll_down">Scroll down</string>
     <string name="ic_wifi_no_modifier">Over Wi-Fi only single keys are sent. Ctrl, Alt, Shift and Win need Bluetooth HID</string>
+    <string name="ic_need_bt">This tab needs Bluetooth HID. Over Wi-Fi only the Keyboard tab is available</string>
     <string name="ic_scroll_left">Scroll left</string>
     <string name="ic_scroll_right">Scroll right</string>
     <string name="ic_type_here">Type here, sent live</string>

@@ -57,15 +57,15 @@ object TvBackup {
                 val existing = db.rooms().all().firstOrNull { it.name == r.name }
                 val roomId = existing?.id ?: db.rooms().insert(RoomEntity(name = r.name))
                 for (t in r.tvs) {
-                    val have = db.tvs().byRoom(roomId)
+                    val everyTv = db.rooms().all().flatMap { db.tvs().byRoom(it.id) } // identitas (mDNS, MAC) berlaku lintas ruang
                     val btMacs = t.channels.filter { it.type == "BT_HID" }.mapNotNull { it.config?.takeIf { c -> c.startsWith("mac=") } }
-                    val dup = have.any { h ->
+                    val dup = everyTv.any { h ->
                         (t.mdnsId != null && h.mdnsId == t.mdnsId) ||
-                            (h.name == t.name && h.brand == t.brand) ||
-                            (btMacs.isNotEmpty() && db.channels().forTv(h.id).any { c -> c.type == "BT_HID" && c.config in btMacs })
+                            (btMacs.isNotEmpty() && db.channels().forTv(h.id).any { c -> c.type == "BT_HID" && c.config in btMacs }) ||
+                            (h.roomId == roomId && h.name == t.name && h.brand == t.brand && (t.brand.isNotEmpty() || h.lastIp == t.lastIp))
                     }
                     if (dup) { skipped++; continue }
-                    val id = db.tvs().insert(TvEntity(roomId = roomId, name = t.name, brand = t.brand, os = t.os, lastIp = t.lastIp, macWifi = t.macWifi, macLan = t.macLan, mdnsId = t.mdnsId, certFingerprint = null, lastUsedAt = t.lastUsedAt))
+                    val id = db.tvs().insert(TvEntity(roomId = roomId, name = t.name, brand = t.brand, os = t.os, lastIp = t.lastIp, macWifi = t.macWifi, macLan = t.macLan, mdnsId = t.mdnsId, certFingerprint = null, lastUsedAt = t.lastUsedAt.coerceIn(0, System.currentTimeMillis())))
                     for (c in t.channels) db.channels().upsert(ChannelEntity(id, c.type, c.priority, c.enabled, null, 0, c.config))
                     added++
                 }

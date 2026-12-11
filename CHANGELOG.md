@@ -1,6 +1,16 @@
 # Changelog
 Format mengikuti Keep a Changelog; versi mengikuti SemVer.
 
+## Byremote 74 / Probe 0.16
+Perbaikan dari peninjauan independen yang diverifikasi di kode:
+- Impor TV tidak lagi crash di Android 9-12 (`readNBytes` baru ada di API 33; diganti pembacaan berbatas manual).
+- TV yang dibuka saat aplikasi mulai kini diingat sendiri (id TV terakhir dibuka); "Pindah ke atas" dan impor tidak lagi bisa mengganti TV awal. `lastUsedAt` hasil impor dijepit ke waktu sekarang.
+- Ketikan Wi-Fi di Pusat Input diserialkan (urutan huruf dan Backspace tidak tertukar).
+- Pemicu sambung ulang BLE tidak lagi memutus sambungan baru akibat jadwal dari sambungan lama (stempel per sambungan).
+- Pusat Input lewat Wi-Fi: petunjuk benar ("butuh Bluetooth HID"), dan tombol pengubah/pintasan dinonaktifkan karena Remote v2 tidak membawa Ctrl/Alt/Shift/Win.
+- Impor: duplikat dikenali lintas ruang (mDNS dan MAC Bluetooth); aturan nama+merek kosong ikut IP. Tes baru: lintas ruang, batas ukuran, batas jumlah TV.
+- Probe 0.16: penyamaan versi.
+
 ## Byremote 73 / Probe 0.15
 - Pilih TV: **Ekspor daftar TV** (JSON lewat pemilih berkas) dan **Impor daftar TV**. Isi: ruang, TV, saluran; tanpa sidik jari sertifikat dan kunci pasangan Wi-Fi (pasangkan ulang TV Wi-Fi setelah impor). Impor memvalidasi seluruh berkas dulu, hanya menambah, melewati TV yang sudah ada, dan tidak pernah menimpa atau menghapus. Log hanya jumlah.
 - Probe 0.15: penyamaan versi.

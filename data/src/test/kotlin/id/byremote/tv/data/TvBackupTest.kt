@@ -14,6 +14,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34])
@@ -58,11 +59,32 @@ class TvBackupTest {
         assertEquals("SECRET", db.tvs().byRoom(db.rooms().all().single().id).first { it.name == "310 Polytron" }.certFingerprint)
     }
 
+    @Test fun duplicateIdentityIsDetectedAcrossRoomsAndLastUsedIsClamped() = runBlocking {
+        seed()
+        val (json, _) = TvBackup.export(db)
+        val moved = db.rooms().insert(RoomEntity(name = "Kamar"))
+        val bt = db.tvs().byRoom(db.rooms().all().first { it.name == "Ruang Tamu" }.id).first { it.name == "Bluetooth" }
+        db.tvs().update(bt.copy(roomId = moved)) // TV dipindah ke ruang lain setelah ekspor
+        val r = TvBackup.import(db, json)
+        assertEquals(0, r.added); assertEquals(2, r.skipped) // MAC Bluetooth dan mDNS dikenali lintas ruang
+        val future = """{"format":"byremote-tv-backup","version":1,"rooms":[{"name":"Baru","tvs":[{"name":"Z","brand":"B","channels":[],"lastUsedAt":9999999999999999}]}]}"""
+        TvBackup.import(other, future)
+        assertTrue(other.tvs().mostRecentlyUsed()!!.lastUsedAt <= System.currentTimeMillis())
+    }
+
+    @Test fun oversizedOrTooManyTvsAreRejected() = runBlocking {
+        assertFailsWith<TvBackup.InvalidBackup> { TvBackup.import(other, " ".repeat(TvBackup.MAX_BYTES + 1)) }
+        val tvs = (1..501).joinToString(",") { """{"name":"T$it","channels":[]}""" }
+        assertFailsWith<TvBackup.InvalidBackup> { TvBackup.import(other, """{"format":"byremote-tv-backup","version":1,"rooms":[{"name":"R","tvs":[$tvs]}]}""") }
+        assertEquals(0, other.tvs().count())
+        Unit
+    }
+
     @Test fun invalidFilesAreRejectedWithoutWritingAnything() = runBlocking {
         assertFailsWith<TvBackup.InvalidBackup> { TvBackup.import(other, "bukan json") }
         assertFailsWith<TvBackup.InvalidBackup> { TvBackup.import(other, """{"format":"lain","version":1,"rooms":[]}""") }
         assertFailsWith<TvBackup.InvalidBackup> { TvBackup.import(other, """{"format":"byremote-tv-backup","version":9,"rooms":[]}""") }
-        // TV kedua rusak (tanpa nama): TV pertama yang sah tidak boleh ikut tertulis.
+        // TV kedua rusak (tanpa nama): ditolak saat validasi, sebelum transaksi dibuka (rollback transaksi sendiri tidak diuji di sini).
         val bad = """{"format":"byremote-tv-backup","version":1,"rooms":[{"name":"R","tvs":[{"name":"OK","channels":[]},{"channels":[]}]}]}"""
         assertFailsWith<TvBackup.InvalidBackup> { TvBackup.import(other, bad) }
         assertEquals(0, other.tvs().count()); assertEquals(0, other.rooms().all().size)

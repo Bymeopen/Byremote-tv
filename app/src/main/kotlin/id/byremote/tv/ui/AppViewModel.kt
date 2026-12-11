@@ -187,8 +187,12 @@ class AppViewModel(application: Application) : AndroidViewModel(application), Re
             reconnectAttempt = container.sessions.reconnectInfo.value?.attempt ?: 0, retryAtElapsedMs = container.sessions.reconnectInfo.value?.nextAtMs, phoneOnWifi = container.wifiBinding.hasWifi(), bleTransport = mutableSettings.value.btTransport == "BLE")
     }
 
+    private val statePrefs by lazy { ctx.getSharedPreferences("byremote_state", android.content.Context.MODE_PRIVATE) }
+
     private suspend fun restoreLastTv() {
-        val tv = container.database.tvs().mostRecentlyUsed()
+        // TV yang terakhir DIBUKA, bukan yang waktu pakainya paling baru: "Pindah ke atas" dan impor mengubah lastUsedAt tetapi tidak boleh mengganti TV yang tersambung saat aplikasi dimulai.
+        val lastId = statePrefs.getLong("last_tv", -1L)
+        val tv = (if (lastId >= 0) container.database.tvs().get(lastId) else null) ?: container.database.tvs().mostRecentlyUsed()
         mutableHasTv.value = tv != null
         if (tv == null) { mutableStack.value = listOf(Screen.Kind); return }
         activate(tv)
@@ -313,6 +317,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application), Re
 
     private suspend fun activate(tv: TvEntity) {
         mutableLatency.value = null // hasil uji koneksi milik TV sebelumnya
+        statePrefs.edit().putLong("last_tv", tv.id).apply()
         activeTv = tv
         mutableTvName.value = tv.name
         val channels = container.database.channels().forTv(tv.id)
@@ -392,10 +397,17 @@ class AppViewModel(application: Application) : AndroidViewModel(application), Re
         catch (e: SecurityException) { container.log.log("tv_export_failed", mapOf("type" to e::class.simpleName), LogLevel.WARN); message(R.string.tv_export_failed) }
     }
 
+    /** Membaca paling banyak [max] byte; readNBytes baru ada di API 33 sedangkan minSdk 28. */
+    private fun readAtMost(s: java.io.InputStream, max: Int): ByteArray {
+        val out = java.io.ByteArrayOutputStream(); val buf = ByteArray(8192)
+        while (out.size() < max) { val n = s.read(buf, 0, minOf(buf.size, max - out.size())); if (n < 0) break; out.write(buf, 0, n) }
+        return out.toByteArray()
+    }
+
     fun importTvs(uri: android.net.Uri) = viewModelScope.launch {
         try {
             val text = withContext(kotlinx.coroutines.Dispatchers.IO) {
-                ctx.contentResolver.openInputStream(uri)?.use { s -> val b = s.readNBytes(id.byremote.tv.data.TvBackup.MAX_BYTES + 1); String(b, Charsets.UTF_8) } ?: throw java.io.IOException("stream null")
+                ctx.contentResolver.openInputStream(uri)?.use { s -> readAtMost(s, id.byremote.tv.data.TvBackup.MAX_BYTES + 1).toString(Charsets.UTF_8) } ?: throw java.io.IOException("stream null")
             }
             val r = id.byremote.tv.data.TvBackup.import(container.database, text)
             container.log.log("tv_import", mapOf("added" to r.added, "skipped" to r.skipped), LogLevel.INFO)
@@ -629,12 +641,15 @@ class AppViewModel(application: Application) : AndroidViewModel(application), Re
 
     // ---- Pusat Input: laporan HID langsung. Tiap aksi dijalankan berurutan oleh kunci per Report ID di HidInput.
     /** Saluran teks aktif: BT_HID memakai laporan HID penuh; REMOTE_V2 (Wi-Fi) hanya tombol tunggal tanpa pengubah. */
+    /** Satu per satu: ketikan Wi-Fi yang tumpang tindih membuat urutan huruf dan Backspace tertukar. */
+    private val wifiInputLock = kotlinx.coroutines.sync.Mutex()
+
     private fun inputViaWifi(): Boolean = container.sessions.controller.value?.activeChannel(Cap.TEXT) == ChannelType.REMOTE_V2
 
     override fun inputChord(modifier: Int, keys: List<Int>) {
         if (inputViaWifi()) {
             if (modifier != 0) { message(R.string.ic_wifi_no_modifier); return }
-            viewModelScope.launch { for (k in keys) container.sessions.send(Command(Cap.TEXT, "hidkey", k)) }
+            viewModelScope.launch { wifiInputLock.withLock { for (k in keys) container.sessions.send(Command(Cap.TEXT, "hidkey", k)) } }
             return
         }
         viewModelScope.launch { container.hidInput.tapChord(modifier, keys) }
@@ -642,7 +657,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application), Re
     override fun inputText(text: String, modifier: Int) {
         if (inputViaWifi()) {
             if (modifier != 0) { message(R.string.ic_wifi_no_modifier); return }
-            viewModelScope.launch { container.sessions.send(Command(Cap.TEXT, "keys", text)) }
+            viewModelScope.launch { wifiInputLock.withLock { container.sessions.send(Command(Cap.TEXT, "keys", text)) } }
             return
         }
         viewModelScope.launch {

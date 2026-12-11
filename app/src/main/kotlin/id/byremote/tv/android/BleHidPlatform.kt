@@ -64,6 +64,8 @@ class BleHidPlatform(
     /** Alamat yang sudah membaca layanan HID pada sambungan ini; sambungan terpasang yang diam dipancing menyambung ulang (lihat [scheduleIdleKick]). */
     private val readSeen = ConcurrentHashMap.newKeySet<String>()
     private val kickHandler = android.os.Handler(android.os.Looper.getMainLooper())
+    /** Stempel sambungan per alamat: pemicu dari sambungan lama (putus lalu menyambung lagi) tidak boleh memutus sambungan yang baru. */
+    private val connectStamp = ConcurrentHashMap<String, Long>()
 
     /**
      * Bukti log (3 dan 4 Des): setelah pasangan baru, host menyambung dan terpasang tetapi tidak pernah membaca layanan HID; yang berhasil adalah host
@@ -71,9 +73,11 @@ class BleHidPlatform(
      * sambungan diputus sekali supaya host menyambung ulang sebagai perangkat terpasang. Hanya percobaan, dicatat sebagai ble_idle_kick.
      */
     private fun scheduleIdleKick(dev: BluetoothDevice, tok: Any) {
+        val stamp = System.nanoTime(); connectStamp[dev.address] = stamp
         kickHandler.postDelayed({
             if (token !== tok) return@postDelayed
             val addr = dev.address
+            if (connectStamp[addr] != stamp) return@postDelayed
             val idle = connectedDevices.containsKey(addr) && addr !in readSeen && !reportedConnected.contains(addr)
             val bonded = try { dev.bondState == BluetoothDevice.BOND_BONDED } catch (e: SecurityException) { false }
             log.log("ble_idle_check", mapOf("idle" to idle, "bonded" to bonded), LogLevel.DEBUG)
@@ -198,7 +202,7 @@ class BleHidPlatform(
                     // perangkat BLE lain yang sekadar menyambung ke iklan terbuka tidak dianggap TV.
                     BluetoothProfile.STATE_CONNECTED -> { connectedDevices[device.address] = device; pendingDevice = null; readSeen.remove(device.address); scheduleIdleKick(device, tok) }
                     BluetoothProfile.STATE_DISCONNECTED -> {
-                        connectedDevices.remove(device.address); readSeen.remove(device.address); subscribed.removeAll { it.startsWith(device.address) }
+                        connectedDevices.remove(device.address); readSeen.remove(device.address); connectStamp.remove(device.address); subscribed.removeAll { it.startsWith(device.address) }
                         synchronized(mouseLock) { mouseMerger.clear() }; notifyGate.drainPermits(); notifyGate.release() // callback onNotificationSent yang hilang saat putus tidak boleh mengunci notifikasi untuk sambungan berikutnya
                         if (pendingDevice?.address == device.address) pendingDevice = null
                         if (reportedConnected.remove(device.address)) manager.onConnectionStateChanged(gen, device.address, LinkEvent.DISCONNECTED)
@@ -266,7 +270,7 @@ class BleHidPlatform(
     }
 
     override fun unregister() {
-        kickHandler.removeCallbacksAndMessages(null); readSeen.clear()
+        kickHandler.removeCallbacksAndMessages(null); readSeen.clear(); connectStamp.clear()
         token = null // callback server lama berhenti berlaku sebelum server ditutup
         registered = false
         guarded("stopAdvertising") { advertiser?.stopAdvertising(advCallback) }

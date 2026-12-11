@@ -96,13 +96,14 @@ fun InputCenterScreen(state: RemoteUiState, settings: Settings, input: InputActi
         val textCap = state.cap(Cap.TEXT)
         val wifi = textCap.enabled && textCap.via == id.byremote.tv.controller.ChannelType.REMOTE_V2
         val available = if (wifi) current == InputTab.KEYBOARD else InputAvailability.has(current, settings.btSubclass)
-        if (!connected || (wifi && !available)) Hint(stringResource(R.string.ic_need_connect))
+        if (!connected) Hint(stringResource(R.string.ic_need_connect))
+        else if (wifi && !available) Hint(stringResource(R.string.ic_need_bt))
         else if (!available) Hint(stringResource(R.string.ic_not_in_type))
         val usable = connected && available
         Box(Modifier.fillMaxSize().padding(top = Spacing.S.dp)) {
             when (current) {
                 InputTab.MOUSE -> MouseTab(settings, input, usable)
-                InputTab.KEYBOARD -> KeyboardTab(settings, input, usable)
+                InputTab.KEYBOARD -> KeyboardTab(settings, input, usable, wifi)
                 InputTab.GAMEPAD -> GamepadTab(settings, input, usable)
                 InputTab.MEDIA -> MediaTab(settings, input, usable)
             }
@@ -202,7 +203,8 @@ private fun MouseTab(settings: Settings, input: InputActions, usable: Boolean) {
 // ------------------------------------------------------------------------------------------------ keyboard
 
 @Composable
-private fun KeyboardTab(settings: Settings, input: InputActions, usable: Boolean) {
+private fun KeyboardTab(settings: Settings, input: InputActions, usable: Boolean, wifi: Boolean = false) {
+    val modsOk = usable && !wifi // Remote v2 tidak membawa Ctrl/Alt/Shift/Win
     var ctrl by remember { mutableStateOf(false) }; var alt by remember { mutableStateOf(false) }
     var shift by remember { mutableStateOf(false) }; var gui by remember { mutableStateOf(false) }
     var buffer by remember { mutableStateOf("") }
@@ -211,8 +213,8 @@ private fun KeyboardTab(settings: Settings, input: InputActions, usable: Boolean
     fun key(code: Int) { input.inputChord(mod(), listOf(code)); clearMods() }
     val h = settings.haptics
     @Composable fun K(label: String, code: Int, modifier: Modifier = Modifier) = KeyButton(label, label, null, usable, { key(code) }, {}, modifier, Sizes.MIN_TOUCH.dp, h, labelStyle = MaterialTheme.typography.labelMedium)
-    @Composable fun Chord(label: String, mods: Int, code: Int, modifier: Modifier = Modifier) = KeyButton(label, label, null, usable, { input.inputChord(mods, if (code < 0) emptyList() else listOf(code)) }, {}, modifier, Sizes.MIN_TOUCH.dp, h, labelStyle = MaterialTheme.typography.labelMedium, monoCaps = false)
-    @Composable fun Mod(label: String, on: Boolean, toggle: () -> Unit, modifier: Modifier = Modifier) = KeyButton(if (on) "● $label" else label, label, null, usable, toggle, {}, modifier, Sizes.MIN_TOUCH.dp, h, labelStyle = MaterialTheme.typography.labelMedium)
+    @Composable fun Chord(label: String, mods: Int, code: Int, modifier: Modifier = Modifier) = KeyButton(label, label, null, modsOk, { input.inputChord(mods, if (code < 0) emptyList() else listOf(code)) }, {}, modifier, Sizes.MIN_TOUCH.dp, h, labelStyle = MaterialTheme.typography.labelMedium, monoCaps = false)
+    @Composable fun Mod(label: String, on: Boolean, toggle: () -> Unit, modifier: Modifier = Modifier) = KeyButton(if (on) "● $label" else label, label, null, modsOk, toggle, {}, modifier, Sizes.MIN_TOUCH.dp, h, labelStyle = MaterialTheme.typography.labelMedium)
     val landscape = androidx.compose.ui.platform.LocalConfiguration.current.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE
     val spacing = Arrangement.spacedBy(Spacing.S.dp)
     // Potret: satu kolom bergulir. Lanskap: dua kolom (ketik, pengubah, penyuntingan | panah, F1-F12, pintasan) supaya semua tombol terlihat tanpa menggulir jauh.
