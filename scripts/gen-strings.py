@@ -28,7 +28,7 @@ s("action_vol_up", "Vol +", "Vol +"); s("action_vol_down", "Vol −", "Vol −")
 s("action_play_pause", "Putar/Jeda", "Play/Pause"); s("action_disconnect", "Putuskan", "Disconnect")
 s("action_send_power", "Kirim Power", "Send Power")
 # --- layar Remote
-s("chip_wifi", "Wi-Fi", "Wi-Fi"); s("chip_bluetooth", "Bluetooth", "Bluetooth"); s("chip_ir", "IR", "IR"); s("chip_disconnected", "Terputus", "Disconnected")
+s("chip_wifi", "Wi-Fi", "Wi-Fi"); s("chip_bluetooth", "Bluetooth", "Bluetooth"); s("chip_wifi_bt", "Wi-Fi + BT", "Wi-Fi + BT"); s("chip_ir", "IR", "IR"); s("chip_disconnected", "Terputus", "Disconnected")
 s("banner_no_wifi", "HP tidak terhubung ke Wi-Fi. Sambungkan ke Wi-Fi yang sama dengan TV", "The phone is not on Wi-Fi. Connect it to the same Wi-Fi as the TV"); s("banner_retrying", "Belum terhubung ke TV (percobaan %1$d). Mencoba lagi %2$d dtk", "Not connected to the TV (attempt %1$d). Trying again in %2$d s"); s("banner_disconnected", "Tidak terhubung ke TV. TV mungkin mati atau tidur", "Not connected to the TV. It may be off or asleep")
 s("banner_reconnect", "Sambungkan", "Connect"); s("banner_use_ir", "Pakai IR", "Use IR")
 s("info_current_app", "Aplikasi aktif: %1$s", "Active app: %1$s")

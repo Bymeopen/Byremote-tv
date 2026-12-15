@@ -29,6 +29,7 @@
     <string name="action_send_power">Send Power</string>
     <string name="chip_wifi">Wi-Fi</string>
     <string name="chip_bluetooth">Bluetooth</string>
+    <string name="chip_wifi_bt">Wi-Fi + BT</string>
     <string name="chip_ir">IR</string>
     <string name="chip_disconnected">Disconnected</string>
     <string name="banner_no_wifi">The phone is not on Wi-Fi. Connect it to the same Wi-Fi as the TV</string>

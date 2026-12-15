@@ -1,6 +1,11 @@
 # Changelog
 Format mengikuti Keep a Changelog; versi mengikuti SemVer.
 
+## Byremote 79 / Probe 0.21
+- Satu TV, satu hubungan: bila Wi-Fi (Remote v2) dan Bluetooth HID tersambung bersamaan, chip status di layar Remote menampilkan "Wi-Fi + BT" (sebelumnya hanya satu jalur). Bila salah satu putus, chip menunjukkan jalur yang masih hidup. Tes `oneTvWithBothWifiAndBluetoothShowsOneCombinedLink`.
+- Dari log 15 Des: build 78 tidak crash lagi (3 crash `statePrefs` semuanya dari build 75-77); perintah Home/Menu/Volume berhasil lewat Bluetooth saat Wi-Fi putus (fallback bekerja).
+- Probe 0.21: penyamaan versi.
+
 ## Byremote 78 / Probe 0.20
 - **Perbaikan crash saat aplikasi dibuka** (log Android 15 Des): `NullPointerException` di `AppViewModel.restoreLastTv` karena `statePrefs` dideklarasikan setelah blok `init` yang langsung memakainya. Diperkenalkan di Byremote 74 (fitur ingat TV terakhir). Deklarasi dipindah ke atas `init`.
 - Pemeriksa baru `scripts/check-init-order.py` (dijalankan oleh `build-both.sh`); terbukti gagal pada kode lama. Tes Robolectric tidak bisa membuat `AppContainer` (AndroidKeyStore tidak ada), jadi urutan diperiksa dari sumber.

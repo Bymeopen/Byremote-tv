@@ -132,7 +132,7 @@ class RemoteScreenTest {
 
     @Test fun chipAndAppInfoFollowTheActiveChannel() {
         show(allUp)
-        rule.onNodeWithText(str(R.string.chip_wifi).uppercase()).assertExists().performClick()
+        rule.onNodeWithText(str(R.string.chip_wifi_bt).uppercase()).assertExists().performClick()
         assertTrue("health" in actions.calls)
         rule.onNodeWithText(str(R.string.info_current_app, "com.app")).assertExists()
     }

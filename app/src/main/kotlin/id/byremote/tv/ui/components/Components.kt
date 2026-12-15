@@ -235,7 +235,7 @@ fun StatusChip(kind: ChipKind, text: String, modifier: Modifier = Modifier, onCl
     val colors = LocalStatusColors.current
     val t = LocalTactile.current
     val target = when (kind) {
-        ChipKind.WIFI, ChipKind.BLUETOOTH, ChipKind.IR -> Color(t.led)
+        ChipKind.WIFI, ChipKind.BLUETOOTH, ChipKind.WIFI_BLUETOOTH, ChipKind.IR -> Color(t.led)
         ChipKind.CONNECTING -> colors.warning
         ChipKind.DISCONNECTED -> MaterialTheme.colorScheme.error
     }

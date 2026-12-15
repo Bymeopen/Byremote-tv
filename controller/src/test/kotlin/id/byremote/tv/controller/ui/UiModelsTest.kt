@@ -270,6 +270,16 @@ class RemoteUiStateTest {
     private fun v2(h: Health = Health.OK) = ChannelStatus(ChannelType.REMOTE_V2, all - Cap.MOUSE - Cap.VOICE, RemoteKey.entries.toSet(), h, true)
     private fun ir(h: Health = Health.OK) = ChannelStatus(ChannelType.IR, setOf(Cap.NAV, Cap.VOLUME, Cap.POWER_OFF, Cap.POWER_ON), setOf(RemoteKey.POWER, RemoteKey.VOL_UP), h, true)
 
+    private fun bt(h: Health = Health.OK) = ChannelStatus(ChannelType.BT_HID, setOf(Cap.NAV, Cap.VOLUME, Cap.POWER_OFF), setOf(RemoteKey.HOME, RemoteKey.VOL_UP), h, true)
+
+    @Test fun oneTvWithBothWifiAndBluetoothShowsOneCombinedLink() {
+        assertEquals(ChipKind.WIFI_BLUETOOTH, RemoteUiState.from(listOf(v2(), bt()), ChannelType.REMOTE_V2, null, null).chip)
+        assertEquals(ChipKind.WIFI_BLUETOOTH, RemoteUiState.from(listOf(v2(), bt()), ChannelType.BT_HID, null, null).chip)
+        // Salah satu putus: chip kembali menunjukkan jalur yang masih hidup (jujur), bukan gabungan.
+        assertEquals(ChipKind.BLUETOOTH, RemoteUiState.from(listOf(v2(Health.FAILED), bt()), ChannelType.BT_HID, null, null).chip)
+        assertEquals(ChipKind.WIFI, RemoteUiState.from(listOf(v2(), bt(Health.FAILED)), ChannelType.REMOTE_V2, null, null).chip)
+    }
+
     @Test fun wifiChipAndVolumeBarOnlyWithV2() {
         val s = RemoteUiState.from(listOf(v2(), ir()), ChannelType.REMOTE_V2, VolumeLevel(7, 15, false), "com.app")
         assertEquals(ChipKind.WIFI, s.chip); assertNull(s.banner); assertEquals(VolumeLevel(7, 15, false), s.volume); assertEquals("com.app", s.currentApp)
