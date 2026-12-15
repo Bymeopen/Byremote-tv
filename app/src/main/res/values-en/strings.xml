@@ -38,7 +38,7 @@
     <string name="ac_found">Selected code: %1$s. The buttons send the AC states stored in that file (temperature/mode/fan).</string>
     <string name="ac_reset">Choose another code</string>
     <string name="action_move_top">Move to top</string>
-    <string name="action_merge_bt">Merge into active TV</string>
+    <string name="action_merge_bt">Merge into %1$s</string>
     <string name="action_rename">Rename</string>
     <string name="action_repair">Pair again</string>
     <string name="action_retry">Try again</string>

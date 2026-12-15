@@ -163,14 +163,23 @@ class BleHidPlatform(
             .setTxPowerLevel(AdvertiseSettings.ADVERTISE_TX_POWER_MEDIUM).setConnectable(true).setTimeout(0).build()
         val data = AdvertiseData.Builder().setIncludeDeviceName(false).addServiceUuid(ParcelUuid(u(0x1812))).build()
         val scanResponse = AdvertiseData.Builder().setIncludeDeviceName(true).build()
-        guarded("startAdvertising") { ad.startAdvertising(settings, data, scanResponse, advCallback) }
+        // Log 15 Des: setelah TV memutus, startAdvertising dengan callback LAMA selalu gagal ADVERTISE_FAILED_ALREADY_STARTED (error=3), iklan tidak berjalan,
+        // dan TV baru menyambung >100 dtk kemudian; sambungan langsung jadi (<1 dtk) hanya setelah pendaftaran baru dengan iklan baru. Jadi: hentikan yang lama,
+        // lalu mulai dengan callback BARU, dan ulangi sekali bila gagal.
+        advCb?.let { old -> guarded("stopAdvertising") { ad.stopAdvertising(old) } }
+        val cb = newAdvCallback(); advCb = cb
+        guarded("startAdvertising") { ad.startAdvertising(settings, data, scanResponse, cb) }
     }
 
-    @Volatile private var advertisingRestart = false
+    @Volatile private var advCb: AdvertiseCallback? = null
+    @Volatile private var advRetried = false
 
-    private val advCallback = object : AdvertiseCallback() {
+    @Volatile private var advertisingRestart = false
+    private val ADV_RETRY_MS = 1_000L
+
+    private fun newAdvCallback(): AdvertiseCallback = object : AdvertiseCallback() {
         override fun onStartSuccess(settingsInEffect: AdvertiseSettings) {
-            advertising = true
+            advertising = true; advRetried = false
             log.log("ble_adv_started", mapOf("mode" to settingsInEffect.mode, "connectable" to settingsInEffect.isConnectable))
             if (!registered) { registered = true; manager.onAppStatusChanged(gen, true) }
         }
@@ -179,6 +188,11 @@ class BleHidPlatform(
             log.log("ble_adv_failed", mapOf("error" to errorCode), LogLevel.WARN) // 1 terlalu besar, 2 terlalu banyak pengiklan, 3 sudah berjalan, 4 internal, 5 fitur tidak didukung
             // Kegagalan memulai ulang iklan setelah putus tidak membatalkan pendaftaran (server GATT masih sehat): cukup dicatat, dicoba lagi pada putus berikutnya.
             if (!advertisingRestart && errorCode != AdvertiseCallback.ADVERTISE_FAILED_ALREADY_STARTED) manager.onAppStatusChanged(gen, false)
+            else if (registered && !advRetried) { // mulai ulang gagal: satu percobaan lagi (hentikan lalu mulai) sebelum menyerah sampai putus berikutnya
+                advRetried = true
+                val tok = token
+                kickHandler.postDelayed({ if (token === tok && registered && !advertising) { log.log("ble_adv_retry", level = LogLevel.INFO); startAdvertising(restart = true) } }, ADV_RETRY_MS)
+            }
         }
     }
 
@@ -273,7 +287,7 @@ class BleHidPlatform(
         kickHandler.removeCallbacksAndMessages(null); readSeen.clear(); connectStamp.clear()
         token = null // callback server lama berhenti berlaku sebelum server ditutup
         registered = false
-        guarded("stopAdvertising") { advertiser?.stopAdvertising(advCallback) }
+        guarded("stopAdvertising") { advCb?.let { advertiser?.stopAdvertising(it) } }; advCb = null
         advertising = false
         guarded("closeGattServer") { server?.close() }
         server = null; connectedDevices.clear(); subscribed.clear(); pendingServices.clear(); reportedConnected.clear(); pendingDevice = null

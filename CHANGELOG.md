@@ -1,6 +1,11 @@
 # Changelog
 Format mengikuti Keep a Changelog; versi mengikuti SemVer.
 
+## Byremote 87 / Probe 0.29
+- **Akar putus Bluetooth LE yang tidak mau menyambung lagi (dari log 20:47):** setelah TV memutus, iklan BLE dimulai ulang dengan callback yang sama dan selalu gagal `ble_adv_failed error=3` (ALREADY_STARTED), jadi HP tidak beriklan dan TV baru menyambung >100 dtk kemudian. Sebaliknya, setiap kali pendaftaran HID dibuat baru (iklan baru) TV menyambung <1 dtk (4 kejadian di log: 0,9 dtk, 1 dtk, ...). Perbaikan: iklan lama dihentikan lalu dimulai dengan callback BARU, dan diulang sekali bila gagal (`ble_adv_retry`). Ini kesimpulan dari pola log; **belum diuji di perangkat nyata**.
+- Entri "Bluetooth" (id 43) tetap terpisah dari TV Wi-Fi (42) karena entri lama tidak otomatis digabung. Menu ⋮ **Gabungkan ke <nama TV>** pada entri Bluetooth-saja kini tidak perlu mengaktifkan TV Wi-Fi dulu: tujuannya TV Wi-Fi/IR pertama di daftar.
+- Probe 0.29: penyamaan versi.
+
 ## Byremote 86 / Probe 0.28
 - **Remote AC lewat IR (percobaan)**, tombol "Remote AC (IR)" di panel pintasan layar Remote. Wizard coba-kode: kirim sinyal nyala dari tiap berkas AC (urutan awal Hisense, Tornado/Gree, Daikin, Panasonic; itu hanya dugaan prioritas, bukan bukti protokol Polytron), pengguna menjawab apakah AC merespons; berkas yang cocok disimpan dan seluruh tombolnya (mode/suhu/kipas sesuai isi berkas) ditampilkan. Aplikasi hanya meneruskan sinyal rekaman, bukan encoder terstruktur.
 - Data: 13 berkas AC dari Flipper-IRDB (Lucaslhm, CC0) di `ir-db/ac/`. 156 berkas lama dilewati karena CC0 repositori itu hanya mencakup commit setelah 2319685. Provenance dan hash diperiksa `check-ir-provenance.py`.

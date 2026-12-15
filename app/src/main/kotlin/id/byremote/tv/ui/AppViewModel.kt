@@ -1505,14 +1505,14 @@ class AppViewModel(application: Application) : AndroidViewModel(application), Re
         for (tv in db.tvs().bluetoothOnly()) if (tv.id != hostId && tv.name == autoName && forgetSafely(tv.id)) container.log.log("bt_duplicate_removed", mapOf("tv" to tv.id, "host" to hostId), LogLevel.INFO)
     }
 
-    /** Menu daftar TV: pindahkan saluran Bluetooth dari entri BT-saja ke TV aktif (nama TV aktif dipakai), lalu hapus entri BT-saja. */
-    fun mergeBluetoothIntoActive(btTvId: Long) = viewModelScope.launch {
-        val host = defaultBluetoothHost() ?: return@launch
-        if (host == btTvId) return@launch
+    /** Menu daftar TV: pindahkan saluran Bluetooth dari entri BT-saja ke TV [hostId] (nama TV itu dipakai), lalu hapus entri BT-saja. */
+    fun mergeBluetoothInto(btTvId: Long, hostId: Long) = viewModelScope.launch {
+        if (hostId == btTvId) return@launch
         val db = container.database
+        if (db.tvs().get(hostId) == null || db.channels().forTv(hostId).none { it.type != ChannelType.BT_HID.name }) return@launch
         val bt = db.channels().forTv(btTvId).firstOrNull { it.type == ChannelType.BT_HID.name } ?: return@launch
-        db.channels().upsert(bt.copy(tvId = host))
-        container.log.log("bt_merged_into_host", mapOf("from" to btTvId, "host" to host), LogLevel.INFO)
+        db.channels().upsert(bt.copy(tvId = hostId))
+        container.log.log("bt_merged_into_host", mapOf("from" to btTvId, "host" to hostId), LogLevel.INFO)
         forgetSafely(btTvId)
     }
 

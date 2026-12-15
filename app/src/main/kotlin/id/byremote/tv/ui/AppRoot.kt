@@ -145,7 +145,9 @@ private fun Routes(vm: AppViewModel, screen: Screen, canGoBack: Boolean) {
             val rooms by vm.pickerRooms.collectAsState()
             val exportTvs = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.CreateDocument("application/json")) { uri -> uri?.let(vm::exportTvs) }
             val importTvs = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.OpenDocument()) { uri -> uri?.let(vm::importTvs) }
-            TvPickerScreen(rooms, onSelect = vm::selectTv, onAdd = vm::startAddFlow, onRename = vm::renameTv, onForget = vm::forgetTv, onBack = { vm.goBack() }, onMoveTop = vm::moveTvToTop, onMergeBluetooth = if (rooms.any { r -> r.tvs.any { it.selected && it.chips.any { c -> c != id.byremote.tv.controller.ChannelType.BT_HID } } }) { id -> vm.mergeBluetoothIntoActive(id) } else null, onExport = { exportTvs.launch("byremote-tv-daftar.json") }, onImport = { importTvs.launch(arrayOf("application/json", "text/plain", "*/*")) })
+            // TV Wi-Fi/IR pertama di daftar (terbaru) menjadi tujuan penggabungan entri Bluetooth-saja.
+            val mergeHost = rooms.flatMap { it.tvs }.firstOrNull { tv -> tv.chips.any { it != id.byremote.tv.controller.ChannelType.BT_HID } }
+            TvPickerScreen(rooms, onSelect = vm::selectTv, onAdd = vm::startAddFlow, onRename = vm::renameTv, onForget = vm::forgetTv, onBack = { vm.goBack() }, onMoveTop = vm::moveTvToTop, onMergeBluetooth = mergeHost?.let { h -> { btId: Long -> vm.mergeBluetoothInto(btId, h.id); Unit } }, mergeTargetName = mergeHost?.name, onExport = { exportTvs.launch("byremote-tv-daftar.json") }, onImport = { importTvs.launch(arrayOf("application/json", "text/plain", "*/*")) })
         }
         Screen.Kind -> KindScreen(vm.kindCards(), vm.hasIrEmitter(), vm::chooseKind, onBack = if (canGoBack) ({ vm.goBack() }) else null,
             onSettings = { vm.go(Screen.Settings) }, onLog = { vm.go(Screen.Log) }, onAbout = { vm.go(Screen.About) },

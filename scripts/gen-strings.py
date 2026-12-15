@@ -37,7 +37,7 @@ s("ac_send_trial", "Kirim kode uji", "Send test code"); s("ac_worked", "AC meres
 s("ac_found", "Kode terpilih: %1$s. Tombol di bawah mengirim keadaan AC yang tersimpan di berkas itu (suhu/mode/kipas).", "Selected code: %1$s. The buttons send the AC states stored in that file (temperature/mode/fan).")
 s("ac_reset", "Pilih kode lain", "Choose another code")
 
-s("action_move_top", "Pindah ke atas", "Move to top"); s("action_merge_bt", "Gabungkan ke TV aktif", "Merge into active TV"); s("action_rename", "Ganti nama", "Rename"); s("action_repair", "Pasangkan ulang", "Pair again"); s("action_retry", "Coba lagi", "Try again")
+s("action_move_top", "Pindah ke atas", "Move to top"); s("action_merge_bt", "Gabungkan ke %1$s", "Merge into %1$s"); s("action_rename", "Ganti nama", "Rename"); s("action_repair", "Pasangkan ulang", "Pair again"); s("action_retry", "Coba lagi", "Try again")
 # --- notifikasi (FGS)
 s("notif_channel_name", "Sesi remote", "Remote session"); s("notif_title", "Byremote TV terhubung", "Byremote TV connected")
 s("notif_text", "Remote aktif di latar belakang", "Remote is active in the background")

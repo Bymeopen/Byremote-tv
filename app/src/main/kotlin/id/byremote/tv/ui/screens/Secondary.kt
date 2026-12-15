@@ -365,7 +365,7 @@ class PickerTv(val id: Long, val name: String, val chips: List<ChannelType>, val
 class PickerRoom(val name: String, val tvs: List<PickerTv>)
 
 @Composable
-fun TvPickerScreen(rooms: List<PickerRoom>, onSelect: (Long) -> Unit, onAdd: () -> Unit, onRename: (Long, String) -> Unit, onForget: (Long) -> Unit, onBack: () -> Unit, onMoveTop: (Long) -> Unit = {}, onMergeBluetooth: ((Long) -> Unit)? = null, onExport: (() -> Unit)? = null, onImport: (() -> Unit)? = null) {
+fun TvPickerScreen(rooms: List<PickerRoom>, onSelect: (Long) -> Unit, onAdd: () -> Unit, onRename: (Long, String) -> Unit, onForget: (Long) -> Unit, onBack: () -> Unit, onMoveTop: (Long) -> Unit = {}, onMergeBluetooth: ((Long) -> Unit)? = null, mergeTargetName: String? = null, onExport: (() -> Unit)? = null, onImport: (() -> Unit)? = null) {
     var rename by rememberSaveable { mutableStateOf<Long?>(null) }
     var newName by rememberSaveable { mutableStateOf("") }
     var forget by rememberSaveable { mutableStateOf<Long?>(null) }
@@ -384,7 +384,7 @@ fun TvPickerScreen(rooms: List<PickerRoom>, onSelect: (Long) -> Unit, onAdd: () 
                             androidx.compose.material3.IconButton({ menu = true }) { androidx.compose.material3.Icon(id.byremote.tv.ui.components.MoreIcon, stringResource(R.string.cd_more)) }
                             androidx.compose.material3.DropdownMenu(menu, { menu = false }) {
                                 androidx.compose.material3.DropdownMenuItem({ Text(stringResource(R.string.action_move_top)) }, { menu = false; onMoveTop(tv.id) })
-                                if (onMergeBluetooth != null && !tv.selected && tv.chips == listOf(ChannelType.BT_HID)) androidx.compose.material3.DropdownMenuItem({ Text(stringResource(R.string.action_merge_bt)) }, { menu = false; onMergeBluetooth(tv.id) })
+                                if (onMergeBluetooth != null && mergeTargetName != null && tv.chips == listOf(ChannelType.BT_HID)) androidx.compose.material3.DropdownMenuItem({ Text(stringResource(R.string.action_merge_bt, mergeTargetName)) }, { menu = false; onMergeBluetooth(tv.id) })
                                 androidx.compose.material3.DropdownMenuItem({ Text(stringResource(R.string.action_rename)) }, { menu = false; rename = tv.id; newName = tv.name })
                                 androidx.compose.material3.DropdownMenuItem({ Text(stringResource(R.string.action_forget), color = MaterialTheme.colorScheme.error) }, { menu = false; forget = tv.id })
                             }
