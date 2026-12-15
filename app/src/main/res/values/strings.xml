@@ -37,6 +37,7 @@
     <string name="banner_disconnected">Tidak terhubung ke TV. TV mungkin mati atau tidur</string>
     <string name="banner_reconnect">Sambungkan</string>
     <string name="banner_use_ir">Pakai IR</string>
+    <string name="banner_show_to_tv">Tampil di TV</string>
     <string name="info_current_app">Aplikasi aktif: %1$s</string>
     <string name="cd_up">Atas</string>
     <string name="cd_down">Bawah</string>

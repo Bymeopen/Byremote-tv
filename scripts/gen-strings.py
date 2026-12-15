@@ -30,7 +30,7 @@ s("action_send_power", "Kirim Power", "Send Power")
 # --- layar Remote
 s("chip_wifi", "Wi-Fi", "Wi-Fi"); s("chip_bluetooth", "Bluetooth", "Bluetooth"); s("chip_wifi_bt", "Wi-Fi + BT", "Wi-Fi + BT"); s("chip_ir", "IR", "IR"); s("chip_disconnected", "Terputus", "Disconnected")
 s("banner_no_wifi", "HP tidak terhubung ke Wi-Fi. Sambungkan ke Wi-Fi yang sama dengan TV", "The phone is not on Wi-Fi. Connect it to the same Wi-Fi as the TV"); s("banner_retrying", "Belum terhubung ke TV (percobaan %1$d). Mencoba lagi %2$d dtk", "Not connected to the TV (attempt %1$d). Trying again in %2$d s"); s("banner_disconnected", "Tidak terhubung ke TV. TV mungkin mati atau tidur", "Not connected to the TV. It may be off or asleep")
-s("banner_reconnect", "Sambungkan", "Connect"); s("banner_use_ir", "Pakai IR", "Use IR")
+s("banner_reconnect", "Sambungkan", "Connect"); s("banner_use_ir", "Pakai IR", "Use IR"); s("banner_show_to_tv", "Tampil di TV", "Show to TV")
 s("info_current_app", "Aplikasi aktif: %1$s", "Active app: %1$s")
 s("cd_up", "Atas", "Up"); s("cd_down", "Bawah", "Down"); s("cd_left", "Kiri", "Left"); s("cd_right", "Kanan", "Right"); s("cd_ok", "OK", "OK")
 s("cd_back", "Kembali", "Back"); s("cd_home", "Beranda", "Home"); s("cd_menu", "Menu", "Menu")

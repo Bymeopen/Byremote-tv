@@ -32,6 +32,7 @@ class FakeActions : RemoteActions {
     override fun micDown() { calls += "micDown" }
     override fun micUp() { calls += "micUp" }
     override fun reconnect() { calls += "reconnect" }
+    override fun makeDiscoverable() { calls += "makeDiscoverable" }
     override fun useIr() { calls += "useIr" }
     override fun showReason(reason: DisabledReason) { reasons += reason }
     override fun sendText(text: String) { texts += text }

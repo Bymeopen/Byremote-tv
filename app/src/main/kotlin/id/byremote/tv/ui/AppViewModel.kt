@@ -2,6 +2,7 @@ package id.byremote.tv.ui
 
 import android.Manifest
 import id.byremote.tv.android.EnvSnapshot
+import android.annotation.SuppressLint
 import android.app.Application
 import android.bluetooth.BluetoothAdapter
 import android.content.Intent
@@ -560,6 +561,13 @@ class AppViewModel(application: Application) : AndroidViewModel(application), Re
         activeTv?.let { tv -> viewModelScope.launch { activate(tv) } }
     }
 
+    override fun makeDiscoverable() {
+        container.log.log("ui_make_discoverable")
+        container.hidManager.start() // daftarkan HP sebagai perangkat HID (dan iklan BLE bila transport LE)
+        container.hidManager.onBluetoothStateChanged(container.hidAdapter.isBluetoothEnabled())
+        requestDiscoverable()
+    }
+
     /** "Pakai IR": mematikan sementara saluran lain sampai "Sambungkan ulang". */
     override fun useIr() = updateFlags(mutableFlags.value.withChannel(ChannelType.REMOTE_V2, false).withChannel(ChannelType.BT_HID, false))
 
@@ -1115,6 +1123,9 @@ class AppViewModel(application: Application) : AndroidViewModel(application), Re
     private val mutableHidProblem = MutableStateFlow<HidProblem?>(null)
     val hidProblem: StateFlow<HidProblem?> = mutableHidProblem.asStateFlow()
 
+    @SuppressLint("MissingPermission")
+    private fun isDiscoverableNow(): Boolean = try { ctx.getSystemService(android.bluetooth.BluetoothManager::class.java)?.adapter?.scanMode == BluetoothAdapter.SCAN_MODE_CONNECTABLE_DISCOVERABLE } catch (e: SecurityException) { false }
+
     fun requestDiscoverable() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && !hasPermission(Manifest.permission.BLUETOOTH_CONNECT)) { mutableHidProblem.value = HidProblem.PERMISSION_MISSING; return }
         mutableHidProblem.value = null
@@ -1177,6 +1188,8 @@ class AppViewModel(application: Application) : AndroidViewModel(application), Re
         if (mutableSettings.value.btTransport == "BLE") message(R.string.msg_ble_advertising)
         container.hidManager.start()
         container.hidManager.onBluetoothStateChanged(container.hidAdapter.isBluetoothEnabled())
+        // Klasik: TV yang sedang "Mencari aksesori" hanya melihat perangkat yang terlihat (discoverable). LE memakai iklan, tidak butuh ini.
+        if (mutableSettings.value.btTransport != "BLE" && !isDiscoverableNow()) requestDiscoverable()
         btPairingJob = viewModelScope.launch {
             container.hidManager.state.collect { s ->
                 when (s) {

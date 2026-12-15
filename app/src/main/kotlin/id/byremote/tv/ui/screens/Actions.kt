@@ -19,6 +19,8 @@ interface RemoteActions {
     /** Untuk TalkBack/Switch Access yang tidak bisa menahan: ketuk pertama mulai merekam, ketuk berikutnya berhenti. */
     fun micToggle()
     fun reconnect()
+    /** TV sedang "Mencari aksesori": daftarkan HP sebagai perangkat HID dan minta mode terlihat supaya muncul di daftar TV. */
+    fun makeDiscoverable() {}
     fun useIr()
     fun showReason(reason: DisabledReason)
     fun sendText(text: String)

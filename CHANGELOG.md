@@ -1,6 +1,14 @@
 # Changelog
 Format mengikuti Keep a Changelog; versi mengikuti SemVer.
 
+## Byremote 81 / Probe 0.23
+- TV yang sedang **"Mencari aksesori"** (foto 15 Des) tidak menemukan HP. Dua perubahan, keduanya agar HP terlihat:
+  - Banner terputus di layar Remote punya tombol **Tampil di TV** (bila ada saluran Bluetooth): mendaftarkan HP sebagai perangkat HID dan meminta mode terlihat (dialog sistem).
+  - Pairing Bluetooth klasik kini meminta mode terlihat otomatis saat dimulai (bila belum terlihat); sebelumnya harus mengetuk "Jadikan HP terlihat".
+- **Batas yang belum terbukti:** apakah daftar aksesori TV Polytron menampilkan HP sebagai keyboard/gamepad/remote bergantung pada Class of Device dan appearance, yang tidak bisa diatur dari aplikasi biasa (BleHidPlatform: "Appearance GAP tidak bisa diatur dari aplikasi"). Belum ada log yang membuktikan penyebab sebenarnya. Perlu log Byremote dari saat TV mencari (cari `bt_discoverable_requested`, `hid_state`, `bt_acl`).
+- Tes: `disconnectedWithBluetoothOffersShowToTv`, `showToTvIsHiddenWithoutABluetoothChannel`.
+- Probe 0.23: penyamaan versi.
+
 ## Byremote 80 / Probe 0.22
 - Power kini punya jalur cadangan: bila jalur utama (Wi-Fi) mengembalikan **Failed** (tidak terkirim), perintah diulang SEKALI di jalur berikutnya (Bluetooth, lalu IR). Dasar: log 15 Des, TV mati + Wi-Fi putus, Power gagal tanpa mencoba jalur lain (`fallback=false`). **Timeout tidak diulang**, karena toggle daya bisa terlanjur sampai dan TV akan menyala lalu mati lagi. Tes: `failedPowerOnWifiIsRetriedOnBluetooth`, `failedPowerOnFallsBackToIrWhenWifiIsNotConnected`, `timedOutPowerIsNeverRetried`.
 - Catatan jujur: jalur cadangan hanya membantu bila Bluetooth/IR memang tersambung/tersedia saat itu. Di log 15 Des Bluetooth sedang terputus, jadi kasus itu tetap gagal; dan apakah TV Polytron bisa dinyalakan lewat Bluetooth HID belum teruji.

@@ -116,6 +116,18 @@ class RemoteScreenTest {
         assertEquals(listOf(RemoteKey.VOL_UP), actions.pressed)
     }
 
+    // Foto 15 Des: TV "Mencari aksesori" tetapi HP tidak terlihat. Terputus + ada saluran Bluetooth = tawarkan "Tampil di TV".
+    @Test fun disconnectedWithBluetoothOffersShowToTv() {
+        show(States.ui(States.v2(Health.FAILED), States.hid(Health.FAILED), active = null))
+        rule.onNodeWithText(str(R.string.banner_show_to_tv)).performClick()
+        assertTrue("makeDiscoverable" in actions.calls)
+    }
+
+    @Test fun showToTvIsHiddenWithoutABluetoothChannel() {
+        show(States.ui(States.v2(Health.FAILED), States.ir(Health.FAILED), active = null))
+        rule.onNodeWithText(str(R.string.banner_show_to_tv)).assertDoesNotExist()
+    }
+
     @Test fun disconnectedShowsBannerWithReconnectAndOptionalIrAlternative() {
         show(States.ui(States.v2(Health.FAILED), States.ir(Health.FAILED), active = null))
         rule.onNodeWithText(str(R.string.banner_disconnected)).assertExists()

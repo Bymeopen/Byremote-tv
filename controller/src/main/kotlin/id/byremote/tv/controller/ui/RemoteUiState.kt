@@ -14,7 +14,9 @@ enum class ChipKind { WIFI, BLUETOOTH, WIFI_BLUETOOTH, IR, CONNECTING, DISCONNEC
 /** Banner satu baris saat terputus; [irAlternative] menawarkan "Pakai IR". */
 /** [attempt] = percobaan sambung ulang yang baru gagal (0 = belum ada info); [retryAtElapsedMs] = kapan percobaan berikutnya (SystemClock.elapsedRealtime), null bila tidak diketahui. */
 /** [bleWaiting]: satu-satunya saluran adalah Bluetooth LE yang belum disambung penerima; yang menyambung adalah perangkat penerima, jadi "Sambungkan" (Wi-Fi) tidak berlaku. */
-data class ConnectionBanner(val irAlternative: Boolean, val attempt: Int = 0, val retryAtElapsedMs: Long? = null, val phoneOffWifi: Boolean = false, val bleWaiting: Boolean = false)
+data class ConnectionBanner(val irAlternative: Boolean, val attempt: Int = 0, val retryAtElapsedMs: Long? = null, val phoneOffWifi: Boolean = false, val bleWaiting: Boolean = false,
+    /** Ada saluran Bluetooth HID aktif: tawarkan "Tampil di TV" (HP didaftarkan dan dibuat terlihat bagi TV yang sedang mencari aksesori). */
+    val btDiscoverable: Boolean = false)
 
 data class ControlState(val enabled: Boolean, val reason: DisabledReason?, val via: ChannelType?)
 
@@ -54,7 +56,7 @@ data class RemoteUiState(
                     ChannelType.IR -> ChipKind.IR
                 }
             }
-            val banner = if (connected.isEmpty() && !connecting) ConnectionBanner(attempt = reconnectAttempt, retryAtElapsedMs = retryAtElapsedMs, phoneOffWifi = !phoneOnWifi, bleWaiting = bleTransport && statuses.any { it.type == ChannelType.BT_HID && it.enabled } && statuses.none { it.type != ChannelType.BT_HID && it.enabled && it.capabilities.isNotEmpty() }, irAlternative = statuses.any { it.type == ChannelType.IR && it.enabled && it.capabilities.isNotEmpty() }) else null
+            val banner = if (connected.isEmpty() && !connecting) ConnectionBanner(attempt = reconnectAttempt, retryAtElapsedMs = retryAtElapsedMs, phoneOffWifi = !phoneOnWifi, bleWaiting = bleTransport && statuses.any { it.type == ChannelType.BT_HID && it.enabled } && statuses.none { it.type != ChannelType.BT_HID && it.enabled && it.capabilities.isNotEmpty() }, irAlternative = statuses.any { it.type == ChannelType.IR && it.enabled && it.capabilities.isNotEmpty() }, btDiscoverable = statuses.any { it.type == ChannelType.BT_HID && it.enabled && it.capabilities.isNotEmpty() }) else null
             val v2Connected = connected.any { it.type == ChannelType.REMOTE_V2 }
             return RemoteUiState(chip, banner, keys, caps, volume.takeIf { v2Connected }, currentApp.takeIf { v2Connected })
         }
