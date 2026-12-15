@@ -113,6 +113,20 @@ class BtHidManagerTest {
         assertEquals(HidState.Registered, r.m.state.value)
     }
 
+    // Log 15 Des: BLE tidak bisa disambung dari sisi HP; tidak ada upaya connect, tidak ada ReconnectGaveUp, tetap Registered menunggu TV, dan sambungan dari TV tetap diterima.
+    @Test fun blePeripheralNeverDialsOutAndStillAcceptsTheTv() = runTest {
+        val r = rig()
+        r.p.peerAddressStable = false
+        r.registered()
+        r.m.connect(tv); r.settle()
+        r.advance(10 * 60_000L)
+        assertEquals(0, r.p.count("connect"))
+        assertEquals(emptyList<HidNotice>(), r.notices)
+        assertEquals(HidState.Registered, r.m.state.value)
+        r.m.onConnectionStateChanged(r.p.registerGeneration, tv, LinkEvent.CONNECTED); r.settle()
+        assertEquals(HidState.Connected(tv), r.m.state.value)
+    }
+
     // FR-BT-001: connect() tanpa callback terminal kembali ke REGISTERED setelah 15 detik.
     @Test fun connectWithoutTerminalCallbackFallsBackToRegisteredAfterFifteenSeconds() = runTest {
         val r = rig()

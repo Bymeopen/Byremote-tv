@@ -195,6 +195,12 @@ class BtHidManager(
     private fun attemptConnect() {
         val address = wantedAddress ?: return
         if (state.value != HidState.Registered) return
+        if (!platform.peerAddressStable) {
+            // BLE (peripheral): alamat TV acak dan TV-lah yang menyambung. Log 15 Des: tiap upaya sambung dari HP timeout 15 dtk dan tidak pernah berhasil;
+            // sambungan baru jadi saat TV memulai. Jangan berpura-pura "Menyambung" lalu menyerah; tetap beriklan dan tunggu TV.
+            log?.log("hid_connect_skipped", mapOf("reason" to "ble_peripheral_waits_for_tv"), LogLevel.INFO)
+            return
+        }
         transition(HidState.Connecting(address), timings.connectingMs)
         if (!platform.connect(address)) onConnectFailed()
     }

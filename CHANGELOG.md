@@ -1,6 +1,13 @@
 # Changelog
 Format mengikuti Keep a Changelog; versi mengikuti SemVer.
 
+## Byremote 83 / Probe 0.25
+- Telaah ulang semua putus di log 15 Des (build 80): Wi-Fi 71 sesi → 56 `IO_ERROR` tanpa data sama sekali (27 `EHOSTUNREACH`, 29 `TIMEOUT`; TV mati/tidur atau di luar jangkauan, 9 di antaranya saat HP tanpa Wi-Fi), 11 `IDLE_TIMEOUT`, 4 `LOCAL_CLOSE` (tutup oleh aplikasi). Bluetooth: 1 putus karena pengguna menghapus entri TV 41 (`UserDisconnect`), selebihnya TV memutus lalu HP mencoba menyambung balik.
+- **Bluetooth LE:** HP (peripheral) tidak lagi mencoba menyambung keluar ke TV. Di log tiap upaya timeout 15 dtk ×3 lalu `ReconnectGaveUp` dan tidak pernah berhasil; sambungan baru jadi saat TV memulai. Status tetap "Terdaftar/menunggu TV", beriklan terus, sambungan dari TV tetap diterima (`hid_connect_skipped` di log). Klasik tidak berubah. Tes `blePeripheralNeverDialsOutAndStillAcceptsTheTv`.
+- **Tidak diubah (disengaja):** menggagalkan cepat saat tak ada Wi-Fi akan merusak kasus TV tersambung ke hotspot HP.
+- Koreksi: batas kegagalan sambung BT di log adalah 3 (`max=3`), bukan 5 seperti saya tulis sebelumnya.
+- Probe 0.25: penyamaan versi.
+
 ## Byremote 82 / Probe 0.24
 - **Satu TV, satu entri.** Dari log 15 Des: setiap pairing Bluetooth lewat Pilih TV membuat entri TV baru bernama "Bluetooth" (id 41 dan 43) di samping TV Wi-Fi (id 42). Kini pairing Bluetooth otomatis menaruh saluran Bluetooth **di bawah TV aktif** yang sudah punya saluran Wi-Fi/vendor/IR (nama sama); entri "Bluetooth" bawaan sisa pairing lama dibersihkan. Bila tidak ada TV aktif dengan saluran lain, tetap dibuat entri sendiri.
   - Asumsi yang dicatat: dengan TV aktif berkanal Wi-Fi, pairing BT dianggap untuk TV itu. Untuk TV kedua, pilih/aktifkan TV lain dulu atau tambah TV dulu.
