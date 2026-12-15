@@ -1,6 +1,12 @@
 # Changelog
 Format mengikuti Keep a Changelog; versi mengikuti SemVer.
 
+## Byremote 78 / Probe 0.20
+- **Perbaikan crash saat aplikasi dibuka** (log Android 15 Des): `NullPointerException` di `AppViewModel.restoreLastTv` karena `statePrefs` dideklarasikan setelah blok `init` yang langsung memakainya. Diperkenalkan di Byremote 74 (fitur ingat TV terakhir). Deklarasi dipindah ke atas `init`.
+- Pemeriksa baru `scripts/check-init-order.py` (dijalankan oleh `build-both.sh`); terbukti gagal pada kode lama. Tes Robolectric tidak bisa membuat `AppContainer` (AndroidKeyStore tidak ada), jadi urutan diperiksa dari sumber.
+- Probe 0.20: penyamaan versi.
+- Catatan: APK 74-77 bisa crash saat dibuka; pakai 78.
+
 ## Byremote 77 / Probe 0.19
 - Bluetooth HID: tombol Rewind, Fast-forward, dan Stop di layar Remote kini terkirim (Consumer 0x00B4/0x00B3/0x00B7, sudah ada di deskriptor; sebelumnya tidak dipetakan sehingga mati). Channel, Guide, Info, Input, Settings dan tombol warna tetap tidak didukung (belum ada bukti host Android menerimanya).
 - Tes baru `transportKeysMapToConsumerUsages`.

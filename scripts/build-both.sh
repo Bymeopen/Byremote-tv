@@ -2,6 +2,7 @@
 # Build Byremote dan Probe bersama: tes unit keduanya, APK debug keduanya, salin ke dist/.
 set -euo pipefail
 cd "$(dirname "$0")/.."
+python3 scripts/check-init-order.py
 ./gradlew --offline -q :app:testDebugUnitTest :hidprobe:testDebugUnitTest :data:testDebugUnitTest :driver-bthid:test :driver-atv:test :controller:test :app:assembleDebug :hidprobe:assembleDebug
 code=$(cat app/debug-version-code.txt)
 pv=$(sed -n 's/.*versionName = "\(.*\)"/\1/p' hidprobe/build.gradle.kts | head -1)

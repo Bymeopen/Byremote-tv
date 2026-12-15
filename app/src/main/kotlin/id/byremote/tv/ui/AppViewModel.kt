@@ -169,6 +169,9 @@ class AppViewModel(application: Application) : AndroidViewModel(application), Re
     private var holdJob: Job? = null
     private var suppressNextPress = false
 
+    // Harus dideklarasikan SEBELUM blok init di bawah: init meluncurkan restoreLastTv() di Main.immediate yang langsung memakainya (crash NPE di log 15 Des).
+    private val statePrefs by lazy { ctx.getSharedPreferences("byremote_state", android.content.Context.MODE_PRIVATE) }
+
     init {
         container.sessions.flags = mutableFlags.value
         container.log.minLevel = if (mutableSettings.value.verboseLog) LogLevel.DEBUG else LogLevel.INFO
@@ -186,8 +189,6 @@ class AppViewModel(application: Application) : AndroidViewModel(application), Re
         return RemoteUiState.from(statuses, controller.activeChannel(Cap.NAV), volume, remote?.currentApp?.takeIf { it.isNotEmpty() }, connecting = container.sessions.connecting.value,
             reconnectAttempt = container.sessions.reconnectInfo.value?.attempt ?: 0, retryAtElapsedMs = container.sessions.reconnectInfo.value?.nextAtMs, phoneOnWifi = container.wifiBinding.hasWifi(), bleTransport = mutableSettings.value.btTransport == "BLE")
     }
-
-    private val statePrefs by lazy { ctx.getSharedPreferences("byremote_state", android.content.Context.MODE_PRIVATE) }
 
     private suspend fun restoreLastTv() {
         // TV yang terakhir DIBUKA, bukan yang waktu pakainya paling baru: "Pindah ke atas" dan impor mengubah lastUsedAt tetapi tidak boleh mengganti TV yang tersambung saat aplikasi dimulai.
