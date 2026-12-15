@@ -152,6 +152,20 @@ class ControlSessionTest {
         s.close()
     }
 
+    // Log 16 Des: TV tidak mengirim ping saat perintah mengalir; rentetan tombol lalu jeda tidak boleh dihitung idle.
+    @Test fun clientActivityKeepsTheSessionAliveWhileTheTvIsSilent() = run {
+        val s = ControlSession(scope, idleLimitMs = 700, pollMs = 100).also { it.connect() }
+        repeat(12) { s.pressKey(remote.Remotemessage.RemoteKeyCode.KEYCODE_DPAD_RIGHT); kotlinx.coroutines.delay(150) } // 1,8 dtk ≫ batas 0,7 dtk
+        assertEquals(LinkState.Ready, s.link.value)
+        s.close()
+    }
+
+    @Test fun silenceInBothDirectionsClosesAsIdle() = run {
+        val s = ControlSession(scope, idleLimitMs = 600, pollMs = 100).also { it.connect() }
+        val closed = withTimeout(5_000) { s.link.first { it is LinkState.Closed } }
+        assertEquals(LinkState.Closed(CloseCause.IDLE_TIMEOUT), closed)
+    }
+
     @Test fun volumeAndAppEventsReachCollectors() = run {
         tv.imeCounter = 1; tv.imeFieldCounter = 1
         val s = session()

@@ -1,6 +1,12 @@
 # Changelog
 Format mengikuti Keep a Changelog; versi mengikuti SemVer.
 
+## Byremote 93 / Probe 0.35
+- **Riset hubungan remote ↔ TV** (`docs/riset-hubungan-remote-tv.md`): perbandingan baris-demi-baris dengan pustaka referensi androidtvremote2.
+- **Cacat Wi-Fi ditemukan:** deteksi idle hanya menghitung pesan dari TV dengan batas 10 dtk. Referensi memakai 16 dtk dan menghitung aktivitas KLIEN juga, karena TV tidak mengirim ping saat perintah mengalir. Log Oppo: ping terakhir 1797357907, tombol dikirim 909–915, lalu `atv_idle_timeout` 917 → putus palsu setelah rentetan tombol. Kini batas 16 dtk, pembaca bangun tiap 4 dtk, dan tulis/baca sama-sama menunda idle (`ControlSession.idleLimitMs`/`pollMs`). Tes: `clientActivityKeepsTheSessionAliveWhileTheTvIsSilent`, `silenceInBothDirectionsClosesAsIdle`.
+- **Layar Remote:** nama TV tidak lagi terpotong jadi "1…" di layar 360 dp (chip koneksi pindah ke baris info saat terhubung; tetap di atas saat terputus); "Aplikasi aktif" menampilkan nama ramah (YouTube, Play Store, Beranda, Netflix, …) bukan nama paket (`TvAppNames`, tes `TvAppNamesTest`).
+- Probe 0.35: penyamaan versi.
+
 ## Byremote 92 / Probe 0.34
 - **Log 01:34 (build 91):** pairing ulang Wi-Fi berhasil (`pairing_lost_prompt` → `tv_forgotten` → `pair_result outcome=Paired`) dan Wi-Fi kembali `OK`; ini membenarkan dugaan pairing hilang di TV. Sesi itu juga memuat uji Remote AC: 13 kode Flipper terkirim benar (`ir_send result=Sent`, durasi sesuai) tetapi tidak satu pun membuat AC merespons; jadi bukan masalah pemancar IR, melainkan kodenya tidak cocok.
 - **Remote AC ditulis ulang dengan basis data SmartIR (MIT, 396 model Broadlink):** merek Hisense, Midea, Gree, Chigo, AUX, TCL, Haier, Daikin, Panasonic, LG, Samsung, dst. (`ir-db/ac-smartir/`, provenance + hash diperiksa). Alur: pilih merek (atau semua) → **pindai otomatis** (satu kode uji tiap 3 detik, kode identik hanya sekali) → tekan Berhenti saat AC berbunyi → Pakai kode ini → papan kontrol dengan **suhu − / +, mode (dingin/panas/kering/kipas/otomatis), kipas, Nyalakan, Matikan**; setiap perubahan mengirim keadaan lengkap lewat IR; pilihan model dan keadaan disimpan. Pindai berhenti otomatis saat layar ditinggalkan.

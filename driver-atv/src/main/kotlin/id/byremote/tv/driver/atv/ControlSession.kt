@@ -99,7 +99,15 @@ class ControlSession(
     enableIme: Boolean = true,
     private val writeTimeoutMs: Long = TlsConnector.WRITE_TIMEOUT_MS,
     private val log: DiagLog? = null,
+    /** Diam (tanpa pesan dari TV DAN tanpa kiriman klien) selama ini = koneksi dianggap mati. Referensi androidtvremote2: 16 dtk; TV baru memutus setelah 3 ping tak terjawab (≈15 dtk). */
+    private val idleLimitMs: Int = IDLE_TIMEOUT_MS,
+    /** Interval bangun pembaca untuk memeriksa idle; soket tidak boleh memblokir lebih lama dari ini. */
+    private val pollMs: Int = IDLE_POLL_MS,
 ) {
+    /** Terakhir ada lalu lintas (baca atau tulis). TV hanya mengirim ping saat TIDAK ada perintah (log 16 Des: diam 10 dtk setelah rentetan tombol bukan tanda mati). */
+    @Volatile private var lastActivityNanos = System.nanoTime()
+    private fun touch() { lastActivityNanos = System.nanoTime() }
+
     // Penghitung untuk log penutupan: ringkas, tanpa isi pesan.
     private val rxBytes = java.util.concurrent.atomic.AtomicLong(); private val rxFrames = java.util.concurrent.atomic.AtomicInteger()
     private val txFrames = java.util.concurrent.atomic.AtomicInteger(); private val eventCount = java.util.concurrent.atomic.AtomicInteger()
@@ -134,7 +142,7 @@ class ControlSession(
         openedAtNanos = System.nanoTime()
         log?.log("atv_open_start", mapOf("host" to host, "port" to port, "features_requested" to requestedFeatures))
         val conn = try {
-            TlsConnector.connect(host, port, identity, PinningTrustManager(pinnedFingerprint, allowFirstUse = false), IDLE_TIMEOUT_MS, writeTimeoutMs, log)
+            TlsConnector.connect(host, port, identity, PinningTrustManager(pinnedFingerprint, allowFirstUse = false), pollMs, writeTimeoutMs, log)
         } catch (e: TvIdentityChangedException) {
             log?.log("atv_identity_changed", level = LogLevel.ERROR) // sertifikat TV berbeda dari pin: koneksi ditolak (FR-SEC-002)
             return close(CloseCause.IDENTITY_CHANGED)
@@ -184,17 +192,20 @@ class ControlSession(
         val buffer = ByteArray(READ_BUFFER_BYTES)
         try {
             while (true) {
-                val n = conn.read(buffer)
+                val n = try { conn.read(buffer) } catch (e: SocketTimeoutException) {
+                    val idleMs = (System.nanoTime() - lastActivityNanos) / 1_000_000
+                    if (idleMs < idleLimitMs) continue // masih ada aktivitas klien baru-baru ini; TV memang tidak mengirim ping saat perintah mengalir
+                    log?.log("atv_idle_timeout", mapOf("after_ms" to idleMs, "limit_ms" to idleLimitMs), LogLevel.WARN)
+                    close(CloseCause.IDLE_TIMEOUT); return
+                }
                 if (n < 0) { close(CloseCause.PEER_CLOSED); return }
+                touch()
                 rxBytes.addAndGet(n.toLong())
                 for (frame in decoder.feed(buffer.copyOf(n))) { rxFrames.incrementAndGet(); handle(conn, frame) }
             }
         } catch (e: CancellationException) {
             close(CloseCause.LOCAL_CLOSE) // pembatalan scope tidak boleh meninggalkan soket terbuka (no-op bila sudah Closed)
             throw e
-        } catch (e: SocketTimeoutException) {
-            log?.log("atv_idle_timeout", mapOf("after_ms" to IDLE_TIMEOUT_MS), LogLevel.WARN)
-            close(CloseCause.IDLE_TIMEOUT) // TV mengirim ping tiap ±5 detik (p90 5,2 dtk di log nyata); diam 10 detik = satu ping terlewat + jeda, anggap mati
         } catch (e: IOException) {
             log?.log("atv_read_failed", mapOf("type" to e::class.simpleName), LogLevel.WARN)
             close(if (e is javax.net.ssl.SSLException && rxFrames.get() == 0) CloseCause.PAIRING_REJECTED else CloseCause.IO_ERROR)
@@ -247,7 +258,7 @@ class ControlSession(
         val conn = synchronized(closeLock) { if (mutableLink.value == LinkState.Ready) connection else null } ?: return false
         return try {
             conn.write(Framing.encode(message.toByteArray()))
-            txFrames.incrementAndGet()
+            txFrames.incrementAndGet(); touch()
             true
         } catch (e: IOException) {
             log?.log("atv_send_failed", mapOf("type" to e::class.simpleName), LogLevel.WARN)
@@ -393,7 +404,8 @@ class ControlSession(
          * didahului 16 detik sunyi saat tombol terkirim ke sambungan mati. 10 detik = satu ping terlewat dengan sisa jeda; salah deteksi hanya
          * memicu sambung ulang ±1-3 detik.
          */
-        const val IDLE_TIMEOUT_MS: Int = 10_000
+        const val IDLE_TIMEOUT_MS: Int = 16_000
+        const val IDLE_POLL_MS: Int = 4_000
         const val START_TIMEOUT_MS: Long = 5_000
         const val VOICE_BEGIN_TIMEOUT_MS: Long = 2_000
         private const val READ_BUFFER_BYTES = 16 * 1024

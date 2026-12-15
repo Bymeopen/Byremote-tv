@@ -145,9 +145,11 @@ fun RemoteScreen(
                     if (stack) Column(Modifier.fillMaxWidth()) { message(Modifier.fillMaxWidth()); Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S.dp), verticalAlignment = Alignment.CenterVertically) { actionsRow() } }
                     else { message(Modifier.weight(1f)); actionsRow() }
                 } else {
+                    // Chip koneksi di baris ini (bukan di bilah atas): nama TV mendapat sisa lebar dan tidak terpotong jadi "1…" di layar 360 dp.
+                    StatusChip(state.chip, chipText(state.chip), onClick = actions::openHealth)
                     val info = when {
                         state.chip == ChipKind.IR -> stringResource(R.string.info_ir_oneway)
-                        state.currentApp != null -> stringResource(R.string.info_current_app, state.currentApp.orEmpty())
+                        state.currentApp != null -> stringResource(R.string.info_current_app, id.byremote.tv.ui.TvAppNames.friendly(state.currentApp) ?: state.currentApp.orEmpty())
                         else -> null
                     }
                     Box(Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
@@ -199,7 +201,7 @@ private fun TopBar(tvName: String, state: RemoteUiState, settings: Settings, act
             Text(tvName, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onPrimaryContainer, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
             androidx.compose.material3.Icon(DropDownIcon, null, tint = MaterialTheme.colorScheme.onPrimaryContainer)
         }
-        StatusChip(state.chip, chipText(state.chip), onClick = actions::openHealth)
+        if (state.banner != null) StatusChip(state.chip, chipText(state.chip), onClick = actions::openHealth) // terputus: banner memakai seluruh baris info, chip tetap di bilah atas
         val power = state.key(RemoteKey.POWER); val powerOn = state.cap(Cap.POWER_ON)
         val enabled = power.enabled || powerOn.enabled
         PowerHoldButton(

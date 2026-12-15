@@ -57,4 +57,12 @@ class ScreenshotDumpTest {
             PickerTv(43, "Bluetooth", listOf(ChannelType.BT_HID), null, false)))), {}, {}, { _, _ -> }, {}, {}, onMergeBluetooth = {}, mergeTargetName = "102 Polytron TV") } }
         shot("07-pilih-tv")
     }
+
+    private fun remote(sheet: id.byremote.tv.controller.ui.KeyboardSheetModel, name: String, state: id.byremote.tv.controller.ui.RemoteUiState = States.ui(States.v2(), States.hid(), States.ir(), volume = id.byremote.tv.controller.ui.VolumeLevel(7, 15, false), app = "com.google.android.youtube.tv")) {
+        rule.setContent { Themed(Settings()) { id.byremote.tv.ui.screens.RemoteScreen("102 Polytron TV", state, Settings(), id.byremote.tv.controller.ui.NavMode.DPAD, false, 0, FakeActions(), sheetModel = sheet) } }
+        shot(name)
+    }
+    @Test fun remoteMain() { remote(id.byremote.tv.controller.ui.KeyboardSheetModel(), "10-remote") }
+    @Test fun remoteKeyboard() { remote(id.byremote.tv.controller.ui.KeyboardSheetModel().also { it.onHandleTap(); it.onHandleTap() }, "11-remote-keyboard") }
+    @Test fun remoteWifiOnly() { remote(id.byremote.tv.controller.ui.KeyboardSheetModel(), "12-remote-wifi", States.ui(States.v2(), volume = id.byremote.tv.controller.ui.VolumeLevel(7, 15, false))) }
 }
