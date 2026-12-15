@@ -143,6 +143,15 @@ class ControlSessionTest {
         s.close()
     }
 
+    // Log 16 Des: huruf lewat kode tombol tidak muncul di kolom pencarian TV; dengan kolom aktif, ketik langsung harus lewat IME.
+    @Test fun typeLiveUsesImeWhenTvAnnouncedAField() = run {
+        tv.imeCounter = 3; tv.imeFieldCounter = 7
+        val s = session().also { it.connect() }
+        assertTrue(s.typeLive("a"))
+        assertEquals(Triple("a", 3, 7), tv.texts.poll(3, java.util.concurrent.TimeUnit.SECONDS))
+        s.close()
+    }
+
     @Test fun volumeAndAppEventsReachCollectors() = run {
         tv.imeCounter = 1; tv.imeFieldCounter = 1
         val s = session()

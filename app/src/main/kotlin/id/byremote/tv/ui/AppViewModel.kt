@@ -596,7 +596,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application), Re
             for ((chunk, at) in typeQueue) {
                 if (android.os.SystemClock.elapsedRealtime() - at > TYPE_STALE_MS) { container.log.log("type_stale", level = LogLevel.INFO); continue } // jangan mengetik terlambat ke layar/TV yang sudah berganti
                 // "\b" = Backspace dari papan ketik aplikasi: lewat antrean yang sama supaya urutan terhadap huruf terjaga.
-                val d = if (chunk == BACKSPACE_TOKEN) container.sessions.press(RemoteKey.BACKSPACE) else container.sessions.send(Command(Cap.TEXT, "keys", chunk))
+                val d = if (chunk == BACKSPACE_TOKEN) container.sessions.press(RemoteKey.BACKSPACE) else container.sessions.send(Command(Cap.TEXT, "live", chunk))
                 if (d == null || d.result is CommandResult.Failed || d.result is CommandResult.Timeout) {
                     val now = android.os.SystemClock.elapsedRealtime()
                     if (now - lastTypeFailureAt > TYPE_FAILURE_MSG_GAP_MS) { lastTypeFailureAt = now; message(R.string.msg_send_failed) } // satu pesan, bukan satu per huruf

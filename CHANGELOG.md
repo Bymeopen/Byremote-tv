@@ -1,6 +1,12 @@
 # Changelog
 Format mengikuti Keep a Changelog; versi mengikuti SemVer.
 
+## Byremote 89 / Probe 0.31
+- **Keyboard aplikasi kini mengetik langsung seperti keyboard Android TV (Wi-Fi):** log Oppo 16 Des menunjukkan 14 huruf terkirim sebagai kode tombol (`mode=keys`, tanpa galat) tetapi tidak muncul di kolom pencarian YouTube/Play Store, sementara Backspace (DEL) bekerja. Papan ketik aplikasi sekarang memakai perintah `live`: bila TV sudah mengumumkan kolom teks aktif (counter IME dari `ime_key_inject`/`show_request`), teks disisipkan lewat IME seperti pustaka referensi androidtvremote2 (`atv_type_live`); tanpa kolom aktif jatuh ke kode tombol. Tes `typeLiveUsesImeWhenTvAnnouncedAField`. **Belum terbukti di TV Polytron/HKC**; kalau masih gagal, kirim log: cari `atv_type_live` dan nilai `ime_counter`/`field_counter` di `atv_text_send`.
+- **Menu dirapikan:** Pengaturan kini diawali bagian **Menu** (Pilih TV, Pusat Input, Remote AC (IR), Kirim berkas ke TV, Pintasan aplikasi), masing-masing halaman sendiri. Tombol AC dan Kirim berkas dihapus dari panel Remote. Pengaturan Bluetooth (pairing, jenis perangkat, jalur LE/klasik, cek dukungan) dipindah ke halaman **Bluetooth** sendiri.
+- Log Oppo: 64 `strictmode_thread` berasal dari kerangka ColorOS (`ActivityThread$AndroidOs`), bukan kode aplikasi; 2 `atv_idle_timeout` = TV diam >10 dtk. `emitter_ir=false` dan izin `BLUETOOTH_CONNECT=tidak`: HP Oppo itu tidak punya pemancar IR dan izin Bluetooth belum diberikan, jadi Bluetooth/IR tidak bisa dipakai di sana.
+- Probe 0.31: penyamaan versi.
+
 ## Byremote 88 / Probe 0.30
 - Telaah menyeluruh log 20:47 (5.176 baris, 3 build berbeda di dalamnya). Rekap WARN/ERROR: 3 `crash` NPE `getStatePrefs` hanya dari build lama (sudah diperbaiki di build 78); `strictmode_thread` DiskReadViolation: `restoreLastTv` membaca SharedPreferences di main thread, kini di `Dispatchers.IO` (juga pembacaan pilihan kode AC); `svc_idle_stop` 300 dtk = layanan berhenti sendiri saat tidak dipakai (disengaja); `tls_failed`/`atv_open_failed`/`reconnect_failed` = TV Wi-Fi tidak terjangkau (EHOSTUNREACH/TIMEOUT), pemulihan bertahap bekerja.
 - **Tidak diubah (tidak terbukti perlu):** 39 `strictmode_vm` UntaggedSocket (peringatan StrictMode build debug, tidak memengaruhi fungsi) dan `IDLE_TIMEOUT` pendek (TV diam setelah handshake; menaikkan batas hanya menunda deteksi putus).

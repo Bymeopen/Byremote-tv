@@ -37,6 +37,12 @@
     <string name="ac_next">No response: next code</string>
     <string name="ac_found">Selected code: %1$s. The buttons send the AC states stored in that file (temperature/mode/fan).</string>
     <string name="ac_reset">Choose another code</string>
+    <string name="set_menu">Menu</string>
+    <string name="set_menu_input_sub">Keyboard, mouse, gamepad, and media for laptop/TV over Bluetooth</string>
+    <string name="set_menu_ac_sub">Control an AC over infrared (experimental)</string>
+    <string name="set_menu_file_sub">Send photos, videos, or files to the TV over Wi-Fi or Bluetooth</string>
+    <string name="set_menu_shortcuts_sub">Edit the app shortcut buttons on the Remote screen</string>
+    <string name="set_menu_bt_sub">Pairing, device type, LE/classic path, and support check</string>
     <string name="action_move_top">Move to top</string>
     <string name="action_merge_bt">Merge into %1$s</string>
     <string name="action_rename">Rename</string>

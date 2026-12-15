@@ -16,6 +16,7 @@ sealed interface Screen {
     data object Shortcuts : Screen
     data object SendFile : Screen
     data object AcRemote : Screen
+    data object BluetoothSettings : Screen
     data object Kind : Screen
     data object Discovery : Screen
     data object Pairing : Screen

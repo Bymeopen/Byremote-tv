@@ -318,8 +318,6 @@ private fun AppsPanel(state: RemoteUiState, actions: RemoteActions, shortcuts: L
     }
     if (apps.enabled) Hint(stringResource(R.string.shortcuts_sent_hint))
     SecondaryAction(stringResource(R.string.shortcuts_edit), actions::openShortcuts, Modifier.fillMaxWidth())
-    SecondaryAction(stringResource(R.string.send_file_open), actions::openSendFile, Modifier.fillMaxWidth())
-    SecondaryAction(stringResource(R.string.send_ac_open), actions::openAcRemote, Modifier.fillMaxWidth())
 }
 
 /** Pada skala font ini ke atas tab panel bawah hanya menampilkan ikon. */

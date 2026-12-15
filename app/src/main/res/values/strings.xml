@@ -37,6 +37,12 @@
     <string name="ac_next">Tidak merespons — kode berikutnya</string>
     <string name="ac_found">Kode terpilih: %1$s. Tombol di bawah mengirim keadaan AC yang tersimpan di berkas itu (suhu/mode/kipas).</string>
     <string name="ac_reset">Pilih kode lain</string>
+    <string name="set_menu">Menu</string>
+    <string name="set_menu_input_sub">Keyboard, mouse, gamepad, dan media untuk laptop/TV lewat Bluetooth</string>
+    <string name="set_menu_ac_sub">Kendalikan AC lewat inframerah (percobaan)</string>
+    <string name="set_menu_file_sub">Kirim foto, video, atau berkas ke TV lewat Wi-Fi atau Bluetooth</string>
+    <string name="set_menu_shortcuts_sub">Atur tombol pintasan aplikasi di layar Remote</string>
+    <string name="set_menu_bt_sub">Pairing, jenis perangkat, jalur LE/klasik, dan cek dukungan</string>
     <string name="action_move_top">Pindah ke atas</string>
     <string name="action_merge_bt">Gabungkan ke %1$s</string>
     <string name="action_rename">Ganti nama</string>

@@ -308,6 +308,19 @@ class ControlSession(
         return TypeResult(dropped, failed)
     }
 
+    /**
+     * Ketik langsung seperti papan ketik Android TV: bila TV sudah mengumumkan kolom teks aktif (counter dari `ime_key_inject`/`show_request`),
+     * teks disisipkan lewat IME (satu-satunya jalur yang diterima kolom pencarian YouTube/Play Store; log 16 Des: kode tombol huruf tidak muncul
+     * di TV sementara DEL bekerja). Tanpa kolom aktif jatuh ke kode tombol. @return true bila terkirim.
+     */
+    suspend fun typeLive(text: String): Boolean {
+        val st = remote.value
+        val ime = st.imeFieldCounter != 0 || st.imeCounter != 0
+        if (!ime) return !typeByKeys(text).failed
+        log?.log("atv_type_live", mapOf("chars" to text.length, "path" to "ime"), LogLevel.DEBUG)
+        return sendText(text)
+    }
+
     suspend fun launchApp(appLink: String): Boolean { log?.log("atv_app_launch", mapOf("scheme" to appLink.substringBefore(':', "?").take(24)), LogLevel.DEBUG); return send(RemoteCommands.launchApp(appLink)) } // tautan tidak dicatat
 
     /** FR-PWR-001: POWER hanya dikirim bila TV tidur. */

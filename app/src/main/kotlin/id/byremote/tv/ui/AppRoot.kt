@@ -193,8 +193,11 @@ private fun Routes(vm: AppViewModel, screen: Screen, canGoBack: Boolean) {
             val flags by vm.flags.collectAsState()
             SettingsScreen(settings, ChannelType.entries.filter { it != ChannelType.VENDOR_LAN || vm.activeChannelTypes()?.contains(ChannelType.VENDOR_LAN) == true }.map { ChannelSwitch(it, flags.isEnabled(it)) },
                 vm::updateSettings, vm::setChannelEnabled, vm::forgetAll, onAbout = { vm.go(Screen.About) }, onLog = { vm.go(Screen.Log) }, onBack = { vm.goBack() },
-                onDemo = if (vm.demoEnabled) ({ vm.go(Screen.Demo) }) else null, onBluetoothSetup = vm::startBluetoothForActiveTv, onHidSupport = { vm.resetHidSupport(); vm.go(Screen.HidSupport) })
+                onDemo = if (vm.demoEnabled) ({ vm.go(Screen.Demo) }) else null,
+                onTvList = vm::openTvPicker, onInputCenter = vm::openInputCenter, onAc = vm::openAcRemote, onSendFile = vm::openSendFile, onShortcuts = vm::openShortcuts,
+                onBluetoothSettings = { vm.go(Screen.BluetoothSettings) })
         }
+        Screen.BluetoothSettings -> id.byremote.tv.ui.screens.BluetoothSettingsScreen(settings, vm::updateSettings, onBluetoothSetup = vm::startBluetoothForActiveTv, onHidSupport = { vm.resetHidSupport(); vm.go(Screen.HidSupport) }, onBack = { vm.goBack() })
         Screen.HidSupport -> {
             val ui by vm.hidSupport.collectAsState()
             val rootUi by vm.rootUi.collectAsState()

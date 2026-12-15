@@ -37,6 +37,13 @@ s("ac_send_trial", "Kirim kode uji", "Send test code"); s("ac_worked", "AC meres
 s("ac_found", "Kode terpilih: %1$s. Tombol di bawah mengirim keadaan AC yang tersimpan di berkas itu (suhu/mode/kipas).", "Selected code: %1$s. The buttons send the AC states stored in that file (temperature/mode/fan).")
 s("ac_reset", "Pilih kode lain", "Choose another code")
 
+s("set_menu", "Menu", "Menu")
+s("set_menu_input_sub", "Keyboard, mouse, gamepad, dan media untuk laptop/TV lewat Bluetooth", "Keyboard, mouse, gamepad, and media for laptop/TV over Bluetooth")
+s("set_menu_ac_sub", "Kendalikan AC lewat inframerah (percobaan)", "Control an AC over infrared (experimental)")
+s("set_menu_file_sub", "Kirim foto, video, atau berkas ke TV lewat Wi-Fi atau Bluetooth", "Send photos, videos, or files to the TV over Wi-Fi or Bluetooth")
+s("set_menu_shortcuts_sub", "Atur tombol pintasan aplikasi di layar Remote", "Edit the app shortcut buttons on the Remote screen")
+s("set_menu_bt_sub", "Pairing, jenis perangkat, jalur LE/klasik, dan cek dukungan", "Pairing, device type, LE/classic path, and support check")
+
 s("action_move_top", "Pindah ke atas", "Move to top"); s("action_merge_bt", "Gabungkan ke %1$s", "Merge into %1$s"); s("action_rename", "Ganti nama", "Rename"); s("action_repair", "Pasangkan ulang", "Pair again"); s("action_retry", "Coba lagi", "Try again")
 # --- notifikasi (FGS)
 s("notif_channel_name", "Sesi remote", "Remote session"); s("notif_title", "Byremote TV terhubung", "Byremote TV connected")

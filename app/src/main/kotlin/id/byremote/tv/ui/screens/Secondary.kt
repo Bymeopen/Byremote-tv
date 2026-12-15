@@ -273,9 +273,21 @@ private fun ThemeSwatch(mode: ThemeMode) {
 }
 
 @Composable
-fun SettingsScreen(settings: Settings, channels: List<ChannelSwitch>, onChange: (Settings) -> Unit, onChannel: (ChannelType, Boolean) -> Unit, onForgetAll: () -> Unit, onAbout: () -> Unit, onLog: () -> Unit, onBack: () -> Unit, onDemo: (() -> Unit)? = null, onBluetoothSetup: (() -> Unit)? = null, onHidSupport: (() -> Unit)? = null) {
+fun SettingsScreen(settings: Settings, channels: List<ChannelSwitch>, onChange: (Settings) -> Unit, onChannel: (ChannelType, Boolean) -> Unit, onForgetAll: () -> Unit, onAbout: () -> Unit, onLog: () -> Unit, onBack: () -> Unit, onDemo: (() -> Unit)? = null, onBluetoothSetup: (() -> Unit)? = null, onHidSupport: (() -> Unit)? = null,
+    onTvList: (() -> Unit)? = null, onInputCenter: (() -> Unit)? = null, onAc: (() -> Unit)? = null, onSendFile: (() -> Unit)? = null, onShortcuts: (() -> Unit)? = null, onBluetoothSettings: (() -> Unit)? = null) {
     var confirm by rememberSaveable { mutableStateOf(false) }
     ScreenScaffold(stringResource(R.string.settings_title), onBack) {
+        // Menu fitur: tiap fitur punya halaman sendiri (tidak lagi ditumpuk di panel Remote).
+        if (onTvList != null || onInputCenter != null || onAc != null || onSendFile != null || onShortcuts != null) {
+            SectionLabel(stringResource(R.string.set_menu))
+            GroupCard {
+                onTvList?.let { NavRow(stringResource(R.string.picker_title), it) }
+                onInputCenter?.let { NavRow(stringResource(R.string.ic_title), it, stringResource(R.string.set_menu_input_sub)) }
+                onAc?.let { NavRow(stringResource(R.string.send_ac_open), it, stringResource(R.string.set_menu_ac_sub)) }
+                onSendFile?.let { NavRow(stringResource(R.string.send_file_open), it, stringResource(R.string.set_menu_file_sub)) }
+                onShortcuts?.let { NavRow(stringResource(R.string.shortcuts_edit), it, stringResource(R.string.set_menu_shortcuts_sub)) }
+            }
+        }
         SectionLabel(stringResource(R.string.set_remote))
         GroupCard {
             ChoiceRow(stringResource(R.string.set_nav_default), listOf(NavMode.DPAD to stringResource(R.string.nav_dpad), NavMode.TOUCHPAD to stringResource(R.string.nav_touchpad)), settings.defaultNav) { onChange(settings.copy(defaultNav = it)) }
@@ -297,16 +309,7 @@ fun SettingsScreen(settings: Settings, channels: List<ChannelSwitch>, onChange: 
         GroupCard { for (c in channels) SwitchRow(stringResource(channelName(c.type)), c.enabled, { onChannel(c.type, it) }) }
         SectionLabel(stringResource(R.string.set_voice))
         GroupCard { SwitchRow(stringResource(R.string.set_voice_phone), settings.voicePhone, { onChange(settings.copy(voicePhone = it)) }, stringResource(R.string.set_voice_phone_sub)) }
-        SectionLabel(stringResource(R.string.set_bluetooth))
-        if (onBluetoothSetup != null) id.byremote.tv.ui.components.SecondaryAction(stringResource(R.string.set_bt_setup), onBluetoothSetup, Modifier.fillMaxWidth())
-        if (onHidSupport != null) id.byremote.tv.ui.components.SecondaryAction(stringResource(R.string.hidsup_title), onHidSupport, Modifier.fillMaxWidth())
-        GroupCard { ChoiceRow(stringResource(R.string.set_bt_subclass), listOf("REMOTE" to stringResource(R.string.bt_sub_remote), "ALL" to stringResource(R.string.bt_sub_all), "COMBO" to stringResource(R.string.bt_sub_combo), "KEYBOARD" to stringResource(R.string.bt_sub_keyboard), "UNCATEGORIZED" to stringResource(R.string.bt_sub_none), "GAMEPAD" to stringResource(R.string.bt_sub_gamepad), "TOUCHPAD" to stringResource(R.string.bt_sub_touchpad)), settings.btSubclass) { onChange(settings.copy(btSubclass = it)) } }
-        Hint(stringResource(R.string.set_bt_subclass_sub))
-        if (settings.btSubclass == "GAMEPAD") Hint(stringResource(R.string.set_bt_gamepad_sub))
-        GroupCard { ChoiceRow(stringResource(R.string.set_bt_transport), listOf("CLASSIC" to stringResource(R.string.bt_tr_classic), "BLE" to stringResource(R.string.bt_tr_ble)), settings.btTransport) { onChange(settings.copy(btTransport = it)) } }
-        Hint(stringResource(R.string.set_bt_transport_sub))
-        GroupCard { SwitchRow(stringResource(R.string.set_bt_host), settings.btHostConnect, { onChange(settings.copy(btHostConnect = it)) }, stringResource(R.string.set_bt_host_sub)) }
-        GroupCard { SwitchRow(stringResource(R.string.set_bt_compat), settings.btCompat, { onChange(settings.copy(btCompat = it)) }, stringResource(R.string.set_bt_compat_sub)) }
+        if (onBluetoothSettings != null) { SectionLabel(stringResource(R.string.set_bluetooth)); GroupCard { NavRow(stringResource(R.string.set_bluetooth), onBluetoothSettings, stringResource(R.string.set_menu_bt_sub)) } }
         SectionLabel(stringResource(R.string.set_diagnostics))
         GroupCard {
             SwitchRow(stringResource(R.string.set_verbose_log), settings.verboseLog, { onChange(settings.copy(verboseLog = it)) }, stringResource(R.string.set_verbose_log_sub))
@@ -325,6 +328,21 @@ fun SettingsScreen(settings: Settings, channels: List<ChannelSwitch>, onChange: 
         confirmButton = { TextButton({ confirm = false; onForgetAll() }) { Text(stringResource(R.string.action_delete), color = MaterialTheme.colorScheme.error) } },
         dismissButton = { TextButton({ confirm = false }) { Text(stringResource(R.string.action_cancel)) } },
     )
+}
+
+@Composable
+fun BluetoothSettingsScreen(settings: Settings, onChange: (Settings) -> Unit, onBluetoothSetup: (() -> Unit)?, onHidSupport: (() -> Unit)?, onBack: () -> Unit) {
+    ScreenScaffold(stringResource(R.string.set_bluetooth), onBack) {
+        if (onBluetoothSetup != null) id.byremote.tv.ui.components.SecondaryAction(stringResource(R.string.set_bt_setup), onBluetoothSetup, Modifier.fillMaxWidth())
+        if (onHidSupport != null) id.byremote.tv.ui.components.SecondaryAction(stringResource(R.string.hidsup_title), onHidSupport, Modifier.fillMaxWidth())
+        GroupCard { ChoiceRow(stringResource(R.string.set_bt_subclass), listOf("REMOTE" to stringResource(R.string.bt_sub_remote), "ALL" to stringResource(R.string.bt_sub_all), "COMBO" to stringResource(R.string.bt_sub_combo), "KEYBOARD" to stringResource(R.string.bt_sub_keyboard), "UNCATEGORIZED" to stringResource(R.string.bt_sub_none), "GAMEPAD" to stringResource(R.string.bt_sub_gamepad), "TOUCHPAD" to stringResource(R.string.bt_sub_touchpad)), settings.btSubclass) { onChange(settings.copy(btSubclass = it)) } }
+        Hint(stringResource(R.string.set_bt_subclass_sub))
+        if (settings.btSubclass == "GAMEPAD") Hint(stringResource(R.string.set_bt_gamepad_sub))
+        GroupCard { ChoiceRow(stringResource(R.string.set_bt_transport), listOf("CLASSIC" to stringResource(R.string.bt_tr_classic), "BLE" to stringResource(R.string.bt_tr_ble)), settings.btTransport) { onChange(settings.copy(btTransport = it)) } }
+        Hint(stringResource(R.string.set_bt_transport_sub))
+        GroupCard { SwitchRow(stringResource(R.string.set_bt_host), settings.btHostConnect, { onChange(settings.copy(btHostConnect = it)) }, stringResource(R.string.set_bt_host_sub)) }
+        GroupCard { SwitchRow(stringResource(R.string.set_bt_compat), settings.btCompat, { onChange(settings.copy(btCompat = it)) }, stringResource(R.string.set_bt_compat_sub)) }
+    }
 }
 
 fun channelName(t: ChannelType): Int = when (t) { ChannelType.REMOTE_V2, ChannelType.VENDOR_LAN -> R.string.chip_wifi; ChannelType.BT_HID -> R.string.chip_bluetooth; ChannelType.IR -> R.string.chip_ir }

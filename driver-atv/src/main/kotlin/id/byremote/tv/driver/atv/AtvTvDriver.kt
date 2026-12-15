@@ -116,7 +116,7 @@ class AtvTvDriver(private val scope: CoroutineScope, private val log: DiagLog? =
                     return if (s.pressKey(code)) CommandResult.Ok else CommandResult.Failed("sesi tidak siap")
                 }
                 val text = command.payload as? String ?: return CommandResult.Unsupported
-                if (command.name == "keys") !s.typeByKeys(text).failed else s.sendText(text)
+                when (command.name) { "keys" -> !s.typeByKeys(text).failed; "live" -> s.typeLive(text); else -> s.sendText(text) }
             }
             Cap.APP_LAUNCH -> s.launchApp(command.payload as? String ?: return CommandResult.Unsupported)
             Cap.STATUS -> s.link.value == LinkState.Ready
