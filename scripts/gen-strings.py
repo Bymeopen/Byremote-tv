@@ -44,6 +44,9 @@ s("set_menu_file_sub", "Kirim foto, video, atau berkas ke TV lewat Wi-Fi atau Bl
 s("set_menu_shortcuts_sub", "Atur tombol pintasan aplikasi di layar Remote", "Edit the app shortcut buttons on the Remote screen")
 s("set_menu_bt_sub", "Pairing, jenis perangkat, jalur LE/klasik, dan cek dukungan", "Pairing, device type, LE/classic path, and support check")
 
+s("pairing_lost_title", "TV tidak mengenali HP ini", "The TV no longer recognizes this phone")
+s("pairing_lost_body", "%1$s memutus sambungan setiap kali setelah terhubung. Biasanya pairing HP ini hilang di TV (mis. TV direset atau daftar perangkat dihapus). Pasangkan ulang untuk memakai remote Wi-Fi lagi; entri TV lama akan dihapus.", "%1$s drops the connection right after connecting every time. Usually this phone's pairing was lost on the TV (for example the TV was reset or its device list cleared). Pair again to use the Wi-Fi remote; the old TV entry will be removed.")
+
 s("action_move_top", "Pindah ke atas", "Move to top"); s("action_merge_bt", "Gabungkan ke %1$s", "Merge into %1$s"); s("action_rename", "Ganti nama", "Rename"); s("action_repair", "Pasangkan ulang", "Pair again"); s("action_retry", "Coba lagi", "Try again")
 # --- notifikasi (FGS)
 s("notif_channel_name", "Sesi remote", "Remote session"); s("notif_title", "Byremote TV terhubung", "Byremote TV connected")

@@ -116,6 +116,8 @@ fun AppRoot(vm: AppViewModel, onEvent: (UiEvent) -> Unit) {
                 SnackbarHost(snackbar, Modifier.align(Alignment.TopCenter).windowInsetsPadding(WindowInsets.safeDrawing).padding(top = 112.dp))
                 val changed by vm.identityChanged.collectAsState()
                 changed?.let { IdentityChangedDialog(it.name, onRepair = vm::repairIdentity, onDismiss = vm::dismissIdentityChanged) }
+                val lost by vm.pairingLost.collectAsState()
+                lost?.let { id.byremote.tv.ui.screens.PairingLostDialog(it.name, onRepair = vm::repairPairingLost, onDismiss = vm::dismissPairingLost) }
                 val micDisclosure by vm.micDisclosure.collectAsState()
                 if (micDisclosure) MicDisclosureDialog(onContinue = vm::confirmMicDisclosure, onDismiss = vm::dismissMicDisclosure)
             }

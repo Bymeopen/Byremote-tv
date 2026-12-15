@@ -97,11 +97,16 @@ class TvSessionManager(private val c: AppContainer) {
             val r = Reconnector(now = SystemClock::elapsedRealtime, log = c.log, maxWaitMs = { if (c.uiVisible) UI_MAX_WAIT_MS else Long.MAX_VALUE },
                 onWait = { n, ms -> mutableReconnect.value = ReconnectInfo(n, SystemClock.elapsedRealtime() + ms) })
             reconnector = r
-            loop = c.scope.launch { try { r.run { attempt(tv, atv) } } finally { if (generation == myGen) mutableReconnect.value = null } }
+            loop = c.scope.launch { try { val cause = r.run { attempt(tv, atv) }; if (cause == CloseCause.PAIRING_REJECTED && generation == myGen) mutablePairingLost.value = tv.id } finally { if (generation == myGen) mutableReconnect.value = null } }
         }
     }
 
     @Volatile private var reconnector: Reconnector? = null
+
+    /** TV yang menolak sertifikat HP berulang kali (pairing hilang); UI menawarkan pasang ulang lalu [clearPairingLost]. */
+    private val mutablePairingLost = kotlinx.coroutines.flow.MutableStateFlow<Long?>(null)
+    val pairingLost: kotlinx.coroutines.flow.StateFlow<Long?> get() = mutablePairingLost
+    fun clearPairingLost() { mutablePairingLost.value = null }
     @Volatile private var vendorDriverRef: VendorTvDriver? = null
 
     /** Percobaan sambung berikutnya sekarang juga (jeda dipotong). Aman dipanggil kapan saja. */

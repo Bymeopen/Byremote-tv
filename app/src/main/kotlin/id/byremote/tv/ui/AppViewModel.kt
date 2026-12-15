@@ -164,6 +164,8 @@ class AppViewModel(application: Application) : AndroidViewModel(application), Re
     fun dismissMicDisclosure() { mutableMicDisclosure.value = false }
     private val mutableIdentityChanged = MutableStateFlow<TvEntity?>(null)
     val identityChanged: StateFlow<TvEntity?> = mutableIdentityChanged.asStateFlow()
+    private val mutablePairingLost = MutableStateFlow<TvEntity?>(null)
+    val pairingLost: StateFlow<TvEntity?> = mutablePairingLost.asStateFlow()
     private val mutableHasTv = MutableStateFlow<Boolean?>(null)
     val hasTv: StateFlow<Boolean?> = mutableHasTv.asStateFlow()
 
@@ -180,6 +182,16 @@ class AppViewModel(application: Application) : AndroidViewModel(application), Re
         // Status kontrol diturunkan dari kesehatan driver; polling ringan lebih sederhana daripada menggabung banyak StateFlow.
         flow { while (true) { emit(snapshot()); delay(UI_POLL_MS) } }.distinctUntilChanged().onEach { mutableRemoteUi.value = it }.launchIn(viewModelScope)
         viewModelScope.launch { restoreLastTv() }
+        viewModelScope.launch {
+            container.sessions.pairingLost.collect { id ->
+                if (id != null) {
+                    container.sessions.clearPairingLost()
+                    val tv = activeTv?.takeIf { it.id == id } ?: container.database.tvs().get(id)
+                    container.log.log("pairing_lost_prompt", mapOf("tv" to id), LogLevel.WARN)
+                    mutablePairingLost.value = tv
+                }
+            }
+        }
     }
 
     private fun snapshot(): RemoteUiState? {
@@ -386,6 +398,9 @@ class AppViewModel(application: Application) : AndroidViewModel(application), Re
         deactivate = { container.sessions.deactivate() }, forget = ::forget,
         onFailure = { e -> container.log.log("forget_failed", mapOf("type" to e::class.simpleName), LogLevel.WARN); message(R.string.msg_forget_failed) })
     fun dismissIdentityChanged() { mutableIdentityChanged.value = null }
+    fun dismissPairingLost() { mutablePairingLost.value = null }
+    /** TV menolak pairing: hapus entri lama dan mulai tambah TV (alur sama dengan sertifikat berubah). */
+    fun repairPairingLost() { mutablePairingLost.value?.let { mutableIdentityChanged.value = it }; mutablePairingLost.value = null; repairIdentity() }
 
     fun selectTv(id: Long) = viewModelScope.launch { container.database.tvs().get(id)?.let { activate(it) } }
 

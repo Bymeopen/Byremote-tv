@@ -46,6 +46,7 @@ class Reconnector(
     suspend fun run(attempt: suspend () -> Attempt): CloseCause {
         var failures = 0
         var attempts = 0
+        var rejected = 0
         while (true) {
             attempts++
             log?.log("reconnect_attempt", mapOf("n" to attempts, "failures" to failures), LogLevel.DEBUG)
@@ -59,10 +60,16 @@ class Reconnector(
                     if (stable) failures = 0
                     log?.log("reconnect_dropped", mapOf("cause" to cause, "uptime_ms" to uptime, "stable" to stable, "terminal" to cause.isTerminal))
                     if (cause.isTerminal) return cause
+                    rejected = if (cause == CloseCause.PAIRING_REJECTED) rejected + 1 else 0
                 }
                 is Attempt.Failed -> {
                     log?.log("reconnect_failed", mapOf("cause" to result.cause, "terminal" to result.cause.isTerminal), LogLevel.WARN)
                     if (result.cause.isTerminal) return result.cause
+                    rejected = if (result.cause == CloseCause.PAIRING_REJECTED) rejected + 1 else 0
+                    if (rejected >= PAIRING_REJECTED_LIMIT) { // 88 percobaan sia-sia di log 16 Des: berhenti dan minta pasang ulang
+                        log?.log("reconnect_pairing_lost", mapOf("attempts" to rejected), LogLevel.WARN)
+                        return result.cause
+                    }
                 }
             }
             val wait = minOf(policy.delayMs(failures), maxWaitMs())
@@ -77,3 +84,6 @@ class Reconnector(
         const val STABLE_AFTER_MS: Long = 30_000
     }
 }
+
+/** Jumlah penolakan pairing beruntun sebelum pengguna diminta memasangkan ulang. */
+const val PAIRING_REJECTED_LIMIT = 3

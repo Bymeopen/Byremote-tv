@@ -22,6 +22,23 @@ class ReconnectTest {
         }
     }
 
+    // Log 16 Des: TV menutup tepat setelah TLS 88 kali berturut-turut (pairing hilang); berhenti setelah 3 dan lapor penyebabnya.
+    @Test fun repeatedPairingRejectionStopsReconnectingAndReportsTheCause() = runTest {
+        var attempts = 0
+        val cause = Reconnector(BackoffPolicy(Random(4)), now = { currentTime }).run { attempts++; Attempt.Failed(CloseCause.PAIRING_REJECTED) }
+        assertEquals(CloseCause.PAIRING_REJECTED, cause)
+        assertEquals(PAIRING_REJECTED_LIMIT, attempts)
+    }
+
+    @Test fun anOtherFailureBetweenRejectionsResetsThePairingCounter() = runTest {
+        val script = ArrayDeque<Attempt>(listOf(
+            Attempt.Failed(CloseCause.PAIRING_REJECTED), Attempt.Failed(CloseCause.PAIRING_REJECTED), Attempt.Failed(CloseCause.IO_ERROR),
+            Attempt.Failed(CloseCause.PAIRING_REJECTED), Attempt.Failed(CloseCause.PAIRING_REJECTED), Attempt.Connected { CloseCause.LOCAL_CLOSE },
+        ))
+        assertEquals(CloseCause.LOCAL_CLOSE, Reconnector(BackoffPolicy(Random(5)), now = { currentTime }).run { script.removeFirst() })
+        assertTrue(script.isEmpty())
+    }
+
     @Test fun jitterActuallyVaries() {
         val policy = BackoffPolicy(Random(2))
         assertTrue((1..50).map { policy.delayMs(3) }.toSet().size > 10)

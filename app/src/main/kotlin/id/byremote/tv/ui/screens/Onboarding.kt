@@ -391,6 +391,18 @@ fun IdentityChangedDialog(tvName: String, onRepair: () -> Unit, onDismiss: () ->
     )
 }
 
+/** TV memutus tepat setelah TLS berulang kali: pairing HP ini hilang di TV (mis. TV direset). Tawarkan pasang ulang. */
+@Composable
+fun PairingLostDialog(tvName: String, onRepair: () -> Unit, onDismiss: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.pairing_lost_title)) },
+        text = { Text(stringResource(R.string.pairing_lost_body, tvName)) },
+        confirmButton = { TextButton(onRepair) { Text(stringResource(R.string.action_repair)) } },
+        dismissButton = { TextButton(onDismiss) { Text(stringResource(R.string.action_cancel)) } },
+    )
+}
+
 /** Penjelasan mikrofon sebelum dialog izin sistem. */
 @Composable
 fun MicDisclosureDialog(onContinue: () -> Unit, onDismiss: () -> Unit) {

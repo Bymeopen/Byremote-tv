@@ -43,6 +43,8 @@
     <string name="set_menu_file_sub">Send photos, videos, or files to the TV over Wi-Fi or Bluetooth</string>
     <string name="set_menu_shortcuts_sub">Edit the app shortcut buttons on the Remote screen</string>
     <string name="set_menu_bt_sub">Pairing, device type, LE/classic path, and support check</string>
+    <string name="pairing_lost_title">The TV no longer recognizes this phone</string>
+    <string name="pairing_lost_body">%1$s drops the connection right after connecting every time. Usually this phone\'s pairing was lost on the TV (for example the TV was reset or its device list cleared). Pair again to use the Wi-Fi remote; the old TV entry will be removed.</string>
     <string name="action_move_top">Move to top</string>
     <string name="action_merge_bt">Merge into %1$s</string>
     <string name="action_rename">Rename</string>

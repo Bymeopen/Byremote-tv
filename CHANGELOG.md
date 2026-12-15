@@ -1,6 +1,11 @@
 # Changelog
 Format mengikuti Keep a Changelog; versi mengikuti SemVer.
 
+## Byremote 91 / Probe 0.33
+- **Log 01:21 (build 89), Wi-Fi TV 42 tidak bisa tersambung:** 88 kali TLS selesai (`tls_connected`, TLSv1.3) lalu TV langsung memutus (`atv_read_failed SSLProtocolException`, `rx_frames=0`, 80–350 ms), dengan percobaan tak berujung (≥18 kegagalan beruntun) dan tanpa petunjuk ke pengguna. Pola ini cocok dengan TV yang tidak lagi mengenali sertifikat klien HP (pairing hilang di TV, mis. direset); itu kesimpulan dari pola log, bukan terbukti. Sesi yang sama sebelumnya bekerja (`atv_ready`), jadi aplikasi tidak rusak; yang hilang adalah pairing di sisi TV.
+- Perbaikan: penyebab baru `PAIRING_REJECTED` (SSLException tanpa satu frame pun). Setelah 3 penolakan beruntun aplikasi berhenti mencoba (`reconnect_pairing_lost`) dan menampilkan dialog **TV tidak mengenali HP ini** dengan tombol **Pasangkan ulang** (menghapus entri TV lama dan memulai tambah TV). Tes `repeatedPairingRejectionStopsReconnectingAndReportsTheCause` dan `anOtherFailureBetweenRejectionsResetsThePairingCounter`.
+- Probe 0.33: penyamaan versi.
+
 ## Byremote 90 / Probe 0.32
 - **Wi-Fi dan Bluetooth satu TV kini entri TERPISAH lagi** (permintaan 16 Des: digabung memicu galat). Ini membalik permintaan sebelumnya (build 82 menggabung); pairing Bluetooth tidak lagi menempel ke TV Wi-Fi aktif dan menu "Gabungkan ke ..." dihapus. Entri Bluetooth baru diberi nama "<nama TV aktif> (Bluetooth)" supaya mudah dibedakan; pairing ulang memakai entri Bluetooth yang sudah ada (tidak membuat duplikat). TV yang sudah punya kedua saluran dari build lama tetap utuh.
 - **Konsekuensi:** tanpa penggabungan, tidak ada fallback otomatis Wi-Fi → Bluetooth (mis. Power/Volume saat Wi-Fi putus) antar dua entri; pilih entri Bluetooth secara manual bila Wi-Fi TV mati.

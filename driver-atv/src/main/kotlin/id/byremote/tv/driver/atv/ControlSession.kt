@@ -37,7 +37,9 @@ import java.net.SocketTimeoutException
 import java.util.concurrent.atomic.AtomicBoolean
 
 enum class CloseCause {
-    IDENTITY_CHANGED, IO_ERROR, IDLE_TIMEOUT, PEER_CLOSED, LOCAL_CLOSE, PROTOCOL_ERROR, HANDSHAKE_TIMEOUT;
+    IDENTITY_CHANGED, IO_ERROR, IDLE_TIMEOUT, PEER_CLOSED, LOCAL_CLOSE, PROTOCOL_ERROR, HANDSHAKE_TIMEOUT,
+    /** TLS selesai tetapi TV langsung memutus tanpa satu frame pun (SSLException, rx=0): ciri TV tidak lagi mengenali sertifikat klien HP ini (pairing hilang, mis. TV direset). */
+    PAIRING_REJECTED;
 
     /** Penyebab yang tidak boleh memicu reconnect otomatis. */
     val isTerminal: Boolean get() = this == LOCAL_CLOSE || this == IDENTITY_CHANGED
@@ -195,7 +197,7 @@ class ControlSession(
             close(CloseCause.IDLE_TIMEOUT) // TV mengirim ping tiap ±5 detik (p90 5,2 dtk di log nyata); diam 10 detik = satu ping terlewat + jeda, anggap mati
         } catch (e: IOException) {
             log?.log("atv_read_failed", mapOf("type" to e::class.simpleName), LogLevel.WARN)
-            close(CloseCause.IO_ERROR)
+            close(if (e is javax.net.ssl.SSLException && rxFrames.get() == 0) CloseCause.PAIRING_REJECTED else CloseCause.IO_ERROR)
         } catch (e: FrameCorruptException) {
             log?.log("atv_frame_corrupt", level = LogLevel.ERROR)
             close(CloseCause.PROTOCOL_ERROR)
