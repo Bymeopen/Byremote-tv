@@ -1,6 +1,14 @@
 # Changelog
 Format mengikuti Keep a Changelog; versi mengikuti SemVer.
 
+## Byremote 82 / Probe 0.24
+- **Satu TV, satu entri.** Dari log 15 Des: setiap pairing Bluetooth lewat Pilih TV membuat entri TV baru bernama "Bluetooth" (id 41 dan 43) di samping TV Wi-Fi (id 42). Kini pairing Bluetooth otomatis menaruh saluran Bluetooth **di bawah TV aktif** yang sudah punya saluran Wi-Fi/vendor/IR (nama sama); entri "Bluetooth" bawaan sisa pairing lama dibersihkan. Bila tidak ada TV aktif dengan saluran lain, tetap dibuat entri sendiri.
+  - Asumsi yang dicatat: dengan TV aktif berkanal Wi-Fi, pairing BT dianggap untuk TV itu. Untuk TV kedua, pilih/aktifkan TV lain dulu atau tambah TV dulu.
+  - Menu ⋮ di Pilih TV: **Gabungkan ke TV aktif** untuk entri BT-saja yang sudah ada.
+- **Mode mouse:** gerak jari tidak lagi dipotong per peristiwa (log menunjukkan `hid_mouse_move dx=0 dy=0`); sisa pecahan disimpan dan ada akselerasi berbasis kecepatan (pelan ≈1×, cepat sampai 3×). Dipakai di touchpad Remote dan Pusat Input. Tes `PointerMotionTest`.
+- **Belum dikerjakan/tak terbukti:** log menunjukkan sambungan BLE baru jadi ketika TV sendiri memulai koneksi; upaya sambung dari sisi HP berulang kali timeout (dugaan, belum terbukti penuh). Perilaku itu tidak diubah di rilis ini; belum diuji pada perangkat nyata.
+- Probe 0.24: penyamaan versi.
+
 ## Byremote 81 / Probe 0.23
 - TV yang sedang **"Mencari aksesori"** (foto 15 Des) tidak menemukan HP. Dua perubahan, keduanya agar HP terlihat:
   - Banner terputus di layar Remote punya tombol **Tampil di TV** (bila ada saluran Bluetooth): mendaftarkan HP sebagai perangkat HID dan meminta mode terlihat (dialog sistem).

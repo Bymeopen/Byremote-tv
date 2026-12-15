@@ -148,7 +148,7 @@ private fun MouseTab(settings: Settings, input: InputActions, usable: Boolean) {
                         val startMs = down.uptimeMillis
                         val dragMode = !locked && startMs - lastTapEnd in 1..DOUBLE_TAP_MS // ketuk lalu sentuh-geser = seret
                         if (dragMode) input.inputMouseButtons(1)
-                        val moveX = PointerAccumulator(1f); val moveY = PointerAccumulator(1f); val wheel = PointerAccumulator(SCROLL_STEP_DP * density); val pan = PointerAccumulator(SCROLL_STEP_DP * density)
+                        val motion = PointerMotion(sens); val wheel = PointerAccumulator(SCROLL_STEP_DP * density); val pan = PointerAccumulator(SCROLL_STEP_DP * density)
                         var maxPointers = 1; var travel = 0f; var endMs = startMs
                         do {
                             val event = awaitPointerEvent()
@@ -164,8 +164,8 @@ private fun MouseTab(settings: Settings, input: InputActions, usable: Boolean) {
                             } else if (pressed.size == 1) {
                                 val c = pressed[0].positionChange()
                                 travel += abs(c.x) + abs(c.y)
-                                val ix = moveX.add(c.x * sens / density); val iy = moveY.add(c.y * sens / density)
-                                if (ix != 0 || iy != 0) input.inputMouseMove(ix, iy)
+                                val st = motion.move(c.x / density, c.y / density, pressed[0].uptimeMillis - pressed[0].previousUptimeMillis)
+                                if (st.dx != 0 || st.dy != 0) input.inputMouseMove(st.dx, st.dy)
                             }
                             event.changes.forEach { it.consume() }
                         } while (event.changes.any { it.pressed })

@@ -1371,13 +1371,41 @@ class AppViewModel(application: Application) : AndroidViewModel(application), Re
         go(Screen.BluetoothGuide)
     }
 
+    /** TV aktif bila sudah punya saluran selain Bluetooth (mis. Wi-Fi); null bila tidak ada, sehingga pairing BT murni tetap membuat entri sendiri. */
+    private suspend fun defaultBluetoothHost(): Long? {
+        val id = container.sessions.activeTvId ?: return null
+        val db = container.database
+        if (db.tvs().get(id) == null) return null
+        return id.takeIf { db.channels().forTv(id).any { it.type != ChannelType.BT_HID.name } }
+    }
+
+    /** Entri BT-saja bernama bawaan ("Bluetooth") sisa pairing lama dibersihkan setelah salurannya pindah ke TV induk; nama buatan pengguna tidak disentuh. */
+    private suspend fun dropAutoNamedBluetoothEntries(hostId: Long) {
+        val db = container.database
+        val autoName = ctx.getString(R.string.chip_bluetooth)
+        for (tv in db.tvs().bluetoothOnly()) if (tv.id != hostId && tv.name == autoName && forgetSafely(tv.id)) container.log.log("bt_duplicate_removed", mapOf("tv" to tv.id, "host" to hostId), LogLevel.INFO)
+    }
+
+    /** Menu daftar TV: pindahkan saluran Bluetooth dari entri BT-saja ke TV aktif (nama TV aktif dipakai), lalu hapus entri BT-saja. */
+    fun mergeBluetoothIntoActive(btTvId: Long) = viewModelScope.launch {
+        val host = defaultBluetoothHost() ?: return@launch
+        if (host == btTvId) return@launch
+        val db = container.database
+        val bt = db.channels().forTv(btTvId).firstOrNull { it.type == ChannelType.BT_HID.name } ?: return@launch
+        db.channels().upsert(bt.copy(tvId = host))
+        container.log.log("bt_merged_into_host", mapOf("from" to btTvId, "host" to host), LogLevel.INFO)
+        forgetSafely(btTvId)
+    }
+
     fun connectBluetooth(mac: String) = viewModelScope.launch {
         val db = container.database
-        val attach = btAttachTvId
+        // Satu TV = satu entri: tanpa pilihan eksplisit, Bluetooth ditaruh di bawah TV aktif yang sudah punya saluran Wi-Fi/vendor/IR (nama sama), bukan entri baru "Bluetooth".
+        val attach = btAttachTvId ?: defaultBluetoothHost()
         btAttachTvId = null
         if (attach != null && db.tvs().get(attach) != null) {
             db.channels().upsert(ChannelEntity(attach, ChannelType.BT_HID.name, 1, true, null, 0, "mac=$mac"))
             container.log.log("bt_channel_attached")
+            dropAutoNamedBluetoothEntries(attach)
             pendingTvId = attach
             finishOnboarding()
             openTouchpadIfTouchpadType()

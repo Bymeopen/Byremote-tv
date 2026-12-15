@@ -65,12 +65,15 @@ fun TouchpadSurface(settings: Settings, mouseMode: Boolean, actions: RemoteActio
             .semantics { contentDescription = description; customActions = labels.map { (k, l) -> CustomAccessibilityAction(l) { actions.press(k); true } } }
             .pointerInput(mouseMode, settings.touchpadSensitivity) {
                 var dx = 0f; var dy = 0f
+                val motion = PointerMotion(SENSITIVITY[(settings.touchpadSensitivity - 1).coerceIn(0, 2)])
                 detectDragGestures(
-                    onDragStart = { dx = 0f; dy = 0f },
+                    onDragStart = { dx = 0f; dy = 0f; motion.reset() },
                     onDrag = { change, drag ->
                         change.consume()
-                        if (mouseMode) actions.mouseMove((drag.x * SENSITIVITY[settings.touchpadSensitivity - 1] / density).toInt(), (drag.y * SENSITIVITY[settings.touchpadSensitivity - 1] / density).toInt())
-                        else {
+                        if (mouseMode) {
+                            val st = motion.move(drag.x / density, drag.y / density, change.uptimeMillis - change.previousUptimeMillis)
+                            if (st.dx != 0 || st.dy != 0) actions.mouseMove(st.dx, st.dy)
+                        } else {
                             // Kontinu seperti remote touchpad Google TV: tiap melewati ambang saat jari MASIH bergerak satu panah terkirim
                             // (dulu hanya satu panah setelah jari diangkat, jadi menggulir daftar panjang terasa lambat).
                             val s = TouchpadGestureModel.steps(dx + drag.x / density, dy + drag.y / density, settings.swipeThresholdDp)

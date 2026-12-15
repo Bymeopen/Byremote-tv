@@ -16,6 +16,7 @@
     <string name="tv_import_done">Impor selesai: %1$d ditambah, %2$d dilewati (sudah ada)</string>
     <string name="tv_import_failed">Berkas bukan cadangan Byremote yang sah. Tidak ada yang diubah</string>
     <string name="action_move_top">Pindah ke atas</string>
+    <string name="action_merge_bt">Gabungkan ke TV aktif</string>
     <string name="action_rename">Ganti nama</string>
     <string name="action_repair">Pasangkan ulang</string>
     <string name="action_retry">Coba lagi</string>
