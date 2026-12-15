@@ -31,10 +31,8 @@ s("msg_share_failed", "Berkas tidak bisa dibuka atau dibagikan.", "The file coul
 s("ac_title", "Remote AC (IR)", "AC remote (IR)"); s("send_ac_open", "Remote AC (IR)", "AC remote (IR)")
 s("ac_no_emitter", "HP ini tidak punya pemancar IR, jadi remote AC tidak bisa dipakai di sini.", "This phone has no IR emitter, so the AC remote cannot be used here.")
 s("ac_empty", "Tidak ada berkas kode AC di aplikasi.", "No AC code files are bundled in the app.")
-s("ac_trial_hint", "Arahkan pemancar IR HP ke AC (dekat jendela IR-nya), tekan Kirim kode uji, lalu lihat apakah AC berbunyi atau menyala. Percobaan: hanya kode yang cocok dengan merek/model AC yang berhasil.", "Point the phone's IR emitter at the AC, press Send test code, and see whether the AC beeps or turns on. Experimental: only a code that matches the AC brand/model works.")
 s("ac_trial_progress", "Kode %1$d dari %2$d: %3$s", "Code %1$d of %2$d: %3$s")
 s("ac_send_trial", "Kirim kode uji", "Send test code"); s("ac_worked", "AC merespons — pakai kode ini", "The AC responded: use this code"); s("ac_next", "Tidak merespons — kode berikutnya", "No response: next code")
-s("ac_found", "Kode terpilih: %1$s. Tombol di bawah mengirim keadaan AC yang tersimpan di berkas itu (suhu/mode/kipas).", "Selected code: %1$s. The buttons send the AC states stored in that file (temperature/mode/fan).")
 s("ac_reset", "Pilih kode lain", "Choose another code")
 
 s("set_menu", "Menu", "Menu")
@@ -46,6 +44,18 @@ s("set_menu_bt_sub", "Pairing, jenis perangkat, jalur LE/klasik, dan cek dukunga
 
 s("pairing_lost_title", "TV tidak mengenali HP ini", "The TV no longer recognizes this phone")
 s("pairing_lost_body", "%1$s memutus sambungan setiap kali setelah terhubung. Biasanya pairing HP ini hilang di TV (mis. TV direset atau daftar perangkat dihapus). Pasangkan ulang untuk memakai remote Wi-Fi lagi; entri TV lama akan dihapus.", "%1$s drops the connection right after connecting every time. Usually this phone's pairing was lost on the TV (for example the TV was reset or its device list cleared). Pair again to use the Wi-Fi remote; the old TV entry will be removed.")
+
+s("ac_brands_hint", "Pilih merek AC. Aplikasi menguji kode dari basis data (SmartIR, 396 model) satu per satu sampai AC merespons. Matikan AC dulu (siaga) dan arahkan pemancar IR HP ke AC.", "Pick the AC brand. The app tries codes from the database (SmartIR, 396 models) one by one until the AC responds. Turn the AC off (standby) first and point the phone's IR emitter at it.")
+s("ac_all_brands", "Coba semua merek", "Try all brands")
+s("ac_scan_hint", "Tekan Mulai pindai: kode dikirim tiap 3 detik. Saat AC berbunyi atau menyala, tekan Berhenti, lalu gunakan Kode sebelumnya bila perlu (AC merespons kode yang baru dikirim) dan pilih Pakai kode ini.", "Press Start scan: a code is sent every 3 seconds. When the AC beeps or turns on, press Stop, use Previous code if needed (the AC reacts to the code just sent) and choose Use this code.")
+s("ac_scan_start", "Mulai pindai", "Start scan"); s("ac_scan_stop", "Berhenti — AC merespons!", "Stop: the AC responded!")
+s("ac_scan_running", "Memindai… perhatikan AC.", "Scanning… watch the AC.")
+s("ac_prev", "Kode sebelumnya", "Previous code"); s("ac_back_brands", "Pilih merek lain", "Choose another brand")
+s("ac_mode", "Mode", "Mode"); s("ac_fan", "Kipas", "Fan")
+s("ac_mode_cool", "Dingin", "Cool"); s("ac_mode_heat", "Panas", "Heat"); s("ac_mode_dry", "Kering", "Dry"); s("ac_mode_fan", "Kipas", "Fan only"); s("ac_mode_auto", "Otomatis", "Auto"); s("ac_mode_other", "Lainnya", "Other")
+s("ac_fan_auto", "Otomatis", "Auto"); s("ac_fan_low", "Pelan", "Low"); s("ac_fan_mid", "Sedang", "Medium"); s("ac_fan_high", "Kencang", "High"); s("ac_fan_turbo", "Turbo", "Turbo"); s("ac_fan_other", "Lainnya", "Other")
+s("ac_power_on", "Nyalakan / kirim", "Power on / send"); s("ac_power_off", "Matikan", "Power off")
+s("ac_control_hint", "Setiap perubahan mengirim keadaan lengkap AC (mode, kipas, suhu) lewat IR.", "Every change sends the full AC state (mode, fan, temperature) over IR.")
 
 s("action_move_top", "Pindah ke atas", "Move to top"); s("action_merge_bt", "Gabungkan ke %1$s", "Merge into %1$s"); s("action_rename", "Ganti nama", "Rename"); s("action_repair", "Pasangkan ulang", "Pair again"); s("action_retry", "Coba lagi", "Try again")
 # --- notifikasi (FGS)

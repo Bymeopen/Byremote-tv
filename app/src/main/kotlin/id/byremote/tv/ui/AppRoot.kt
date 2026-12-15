@@ -227,7 +227,9 @@ private fun Routes(vm: AppViewModel, screen: Screen, canGoBack: Boolean) {
         }
         Screen.AcRemote -> {
             val ac by vm.acUi.collectAsState()
-            id.byremote.tv.ui.screens.AcRemoteScreen(ac, onSendTrial = vm::acSendTrial, onWorked = vm::acWorked, onNext = vm::acNext, onButton = vm::acButton, onReset = vm::acReset, onBack = { vm.goBack() })
+            id.byremote.tv.ui.screens.AcRemoteScreen(ac, id.byremote.tv.ui.screens.AcActions(
+                onPickBrand = vm::acPickBrand, onToggleScan = vm::acToggleScan, onSendTrial = vm::acSendTrial, onStep = vm::acStep, onWorked = vm::acWorked, onBrands = vm::acBackToBrands,
+                onMode = vm::acMode, onFan = vm::acFan, onTemp = vm::acTemp, onSendState = vm::acSendState, onOff = vm::acOff, onReset = vm::acReset), onBack = { vm.goBack() })
         }
         Screen.About -> AboutScreen("${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})", onBack = { vm.goBack() })
     }

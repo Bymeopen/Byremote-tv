@@ -1,94 +1,2775 @@
 {
- "ac/Daikin/Daikin_ARC480A41.ir": {
-  "commit": "6cdaafc157770e75dce5ee7b3b2c06a8abb96104",
-  "license": "CC0-1.0",
-  "path": "ACs/Daikin/Daikin_ARC480A41.ir",
-  "sha256": "3e5ecd912abcfa1fecb5da0670ef7cef64a24458aff8d9b49400b8af31b9c448",
-  "source": "https://github.com/Lucaslhm/Flipper-IRDB"
+ "ac-smartir/AEG/2720.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/2720.json",
+  "sha256": "66ac4782a3c8493f1225a5f4121ca0c2cc0689a009ba43a89e5268031c8c0794",
+  "source": "https://github.com/smartHomeHub/SmartIR"
  },
- "ac/DeLonghi/Pinguino_PAC_EX398VUVC.ir": {
-  "commit": "00cfee7968016e49e74d85a1cf09368493294633",
-  "license": "CC0-1.0",
-  "path": "ACs/DeLonghi/Pinguino_PAC_EX398VUVC.ir",
-  "sha256": "8639318e985deae6a981c03848a4b31fb02641e85729e682852ad541b1c9d252",
-  "source": "https://github.com/Lucaslhm/Flipper-IRDB"
+ "ac-smartir/AUX/1960.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/1960.json",
+  "sha256": "36f8a6cf381b1ee7f5624ee0262041e3ed8393fe59732c6a01fe87b103d0d639",
+  "source": "https://github.com/smartHomeHub/SmartIR"
  },
- "ac/Hantech/Hantech_A018-12KR2A.ir": {
-  "commit": "fc5dc7814f8697d382ea346fc9f7a931d5a36a0a",
-  "license": "CC0-1.0",
-  "path": "ACs/Hantech/Hantech_A018-12KR2A.ir",
-  "sha256": "cd161785754d5bb36260ba70ed46426ebc7ec5dc430eaf9a4f0014b595893742",
-  "source": "https://github.com/Lucaslhm/Flipper-IRDB"
+ "ac-smartir/AUX/1961.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/1961.json",
+  "sha256": "42c505a131426e6d9e86754cf4dfbf0056f942e8ec7b25d06c90c2d4f01e2e58",
+  "source": "https://github.com/smartHomeHub/SmartIR"
  },
- "ac/Hisense/Hisense_DG11R1-01.ir": {
-  "commit": "18b77f31de401490fc12f339316870ca87452e65",
-  "license": "CC0-1.0",
-  "path": "ACs/Hisense/Hisense_DG11R1-01.ir",
-  "sha256": "901150e7f872a6d5043e3a51ce0d897b6eb22dfc36c4dd99a5274042ff5ff6da",
-  "source": "https://github.com/Lucaslhm/Flipper-IRDB"
+ "ac-smartir/AUX/1962.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/1962.json",
+  "sha256": "b6abdc0cceded47a3b43d14c5e016022bfeb938542d2fd14339e3e5e45d2cb18",
+  "source": "https://github.com/smartHomeHub/SmartIR"
  },
- "ac/Igenix/Igenix_IG9901.ir": {
-  "commit": "d4a3ffbf8944c1ce509c5b1cdb4e0cfab5cd77a1",
-  "license": "CC0-1.0",
-  "path": "ACs/Igenix/Igenix_IG9901.ir",
-  "sha256": "d2b64a56a29695336f21a7bb380816ce3cdfd1036ebf8f949fc7249855f33f8b",
-  "source": "https://github.com/Lucaslhm/Flipper-IRDB"
+ "ac-smartir/AUX/1963.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/1963.json",
+  "sha256": "7172337ecc2849ec2c3bc1f883d718e1d5843fdd5361bf0b38899e616a0995b5",
+  "source": "https://github.com/smartHomeHub/SmartIR"
  },
- "ac/Lloyd/Lloyd_GLS12I3FWSBV.ir": {
-  "commit": "ec3434df94029c5f7b78cefa543ff15815fc1784",
-  "license": "CC0-1.0",
-  "path": "ACs/Lloyd/Lloyd_GLS12I3FWSBV.ir",
-  "sha256": "680fd892a993d84d448603b663144f0d52a3bc96917480407b1dc9792b2659f2",
-  "source": "https://github.com/Lucaslhm/Flipper-IRDB"
+ "ac-smartir/AUX/1964.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/1964.json",
+  "sha256": "9fa190d34e3b82f9f48ab2621aca409e34a98cbde12b7636c596e07888d42c2f",
+  "source": "https://github.com/smartHomeHub/SmartIR"
  },
- "ac/Mastercool/Mastercool_MCP59.ir": {
-  "commit": "c8bafc844d3a2998ea533492c9c43e4f50ec7cfc",
-  "license": "CC0-1.0",
-  "path": "ACs/Mastercool/Mastercool_MCP59.ir",
-  "sha256": "2b746f6a929353e91a73b51db5dad8815a003a833f4724ea273acf2bce511b5c",
-  "source": "https://github.com/Lucaslhm/Flipper-IRDB"
+ "ac-smartir/Actron/1140.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/1140.json",
+  "sha256": "d2dd618aba70bd351ba3ddca9fd7dca023a6c8a1907f963be9bf65abfc9bcade",
+  "source": "https://github.com/smartHomeHub/SmartIR"
  },
- "ac/Ocean_Breeze/Ocean_Breeze_OBZ-06CR.ir": {
-  "commit": "8528646b225880a4d488d95e3c29e086653ae802",
-  "license": "CC0-1.0",
-  "path": "ACs/Ocean Breeze/Ocean Breeze OBZ-06CR.ir",
-  "sha256": "00949e6947e7862d3bc205b0650b399fc7469df0293a397b3166d6739c618dff",
-  "source": "https://github.com/Lucaslhm/Flipper-IRDB"
+ "ac-smartir/Aeronik/2000.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/2000.json",
+  "sha256": "19057cdb9f39758e85a42d74471dcbde13bc1d749dc9e9467b1165f344bbe87f",
+  "source": "https://github.com/smartHomeHub/SmartIR"
  },
- "ac/Ocean_Breeze/Ocean_Breeze_OBZ-08CR.ir": {
-  "commit": "0b2844c276c9a16fb0a3077d9a4299497ea66fae",
-  "license": "CC0-1.0",
-  "path": "ACs/Ocean Breeze/Ocean Breeze OBZ-08CR.ir",
-  "sha256": "ee9fb10b634b9883ced0e3b6854227c12db298ecd1c8d6b204d8ebfe99a54f39",
-  "source": "https://github.com/Lucaslhm/Flipper-IRDB"
+ "ac-smartir/Agratto/2980.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/2980.json",
+  "sha256": "81bcab4f06d05a014143a51a3b4964c949e3a20476e4fa008743afea1d4527b8",
+  "source": "https://github.com/smartHomeHub/SmartIR"
  },
- "ac/Panasonic/Panasonic_CS-UE12RKE.ir": {
-  "commit": "e75128fda9c151a575eda435d826c3e54f2cd885",
-  "license": "CC0-1.0",
-  "path": "ACs/Panasonic/Panasonic_CS-UE12RKE.ir",
-  "sha256": "6cfc483d223ee1340da1058e0fb166a6234972732f2cdf7d8e9d2ed7f34dbb8e",
-  "source": "https://github.com/Lucaslhm/Flipper-IRDB"
+ "ac-smartir/Akai/1440.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/1440.json",
+  "sha256": "dba9e223ad525cd983fa748007cabccef5801e13baa3729f203b7cda5ceac1cc",
+  "source": "https://github.com/smartHomeHub/SmartIR"
  },
- "ac/Remko/Remko_SKM260_Eco.ir": {
-  "commit": "edcc907c0695cc913fad378e2c3e1e204f13759f",
-  "license": "CC0-1.0",
-  "path": "ACs/Remko/Remko_SKM260_Eco.ir",
-  "sha256": "2818fe0553686a435392202b52c2358f6cf3ed857428614772b7e6bbff88f33b",
-  "source": "https://github.com/Lucaslhm/Flipper-IRDB"
+ "ac-smartir/Akai/1441.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/1441.json",
+  "sha256": "bef6a1e8812b7b108115e0c3049ef1b18dd90bf6bb6f2f0f623fde408f61203d",
+  "source": "https://github.com/smartHomeHub/SmartIR"
  },
- "ac/Thorben/Thor_4_in_1_WiFi.ir": {
-  "commit": "5f0d272e0fb20be5e04a0456cc50d6fb489be76c",
-  "license": "CC0-1.0",
-  "path": "ACs/Thorben/Thor_4_in_1_WiFi.ir",
-  "sha256": "eed3300a4533342875d67705819b418cb663d41102091f6badcfdf564faaa7c4",
-  "source": "https://github.com/Lucaslhm/Flipper-IRDB"
+ "ac-smartir/Alliance/1460.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/1460.json",
+  "sha256": "9f6902e988130b59f351465ce45420164161f96cb3e7f98a1c709bf602e13449",
+  "source": "https://github.com/smartHomeHub/SmartIR"
  },
- "ac/Tornado/Tornado_AC_Gree.ir": {
-  "commit": "189998a9cdada2c11271268ffa24bdbb08b2018f",
-  "license": "CC0-1.0",
-  "path": "ACs/Tornado/Tornado_AC_Gree.ir",
-  "sha256": "0c0d0dc6b9dd1cef14ac2d1581d2d4aea9fff62cc989a54a25db21b9b615117d",
-  "source": "https://github.com/Lucaslhm/Flipper-IRDB"
+ "ac-smartir/Aokesi/1920.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/1920.json",
+  "sha256": "a51e16a5169644203632ffcc07950642123229d022894566b133c6418a340677",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/Apton/2680.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/2680.json",
+  "sha256": "7f118cb7707a8fafaceb44002b6b9ac5a32299d390e8d6ecf4ff87a80af3da34",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/AquaThermal/3160.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/3160.json",
+  "sha256": "a123bae546a0bdb7db22d80286baacc2d0d95f7ae17dddd33b6cabd4d0505ba0",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/Argo/3140.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/3140.json",
+  "sha256": "5c616de9d30564ddb0b5af425db8b749cf7952cb4e9ef89208bbe8ce30131438",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/Ariston/2020.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/2020.json",
+  "sha256": "0196f3e721ada90f688a2cf614d1296f87697609a40fe26faea4ea8da4459d30",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/Audinac/2540.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/2540.json",
+  "sha256": "1114cb512879d8be191b00769f6245b43b53d2e11b4769be3f51ac531605b6f2",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/BAXI/2380.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/2380.json",
+  "sha256": "5d3fc2df463766d64f05aca45958db4f7cbc8a019519508878f3b189a2758eca",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/Ballu/1800.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/1800.json",
+  "sha256": "47f7b3ad037dd798fe57fae8ca6d1709dc9944d6fd563f03843bc4a4190af335",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/Ballu/1801.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/1801.json",
+  "sha256": "389074a72aff3d8f36006ba82b991086895d81d393a6eefaaa13023ca4e42095",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/Beko/1600.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/1600.json",
+  "sha256": "b1fe2338a9ae2206e11dde77b2300282870f5e43d8cc7603a63e4715328cb258",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/Beko/1601.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/1601.json",
+  "sha256": "552b21f7da9d4641ec7728f7499d04b0c4ea9b4288a9e0d8939e4f0ada5ef7ba",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/Beko/1602.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/1602.json",
+  "sha256": "06a6c0cf9613593032de2cf17c5b7fd8943ec1c2242af9576fdd1142cc24d079",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/Beko/1603.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/1603.json",
+  "sha256": "be4e0ad7496a0e92e707b10e08be65c0c2a1dd9c357cc2d0486ff13462f64aae",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/Beko/1604.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/1604.json",
+  "sha256": "92d9af82925890e89d3fe01f2c7f2b9246e19a6d33f8631927daa1862363f3e9",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/Best/2920.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/2920.json",
+  "sha256": "25c34e27561859459436e45484f21afa8a279d32c78db71911d9441403a4b27b",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/Blueridge/2220.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/2220.json",
+  "sha256": "bcf6e28e84f8d73f90c43f6f01a5e6db3cef1f360b0d011577e044868673cdbc",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/Bora/2880.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/2880.json",
+  "sha256": "460c07e711f12d59c0918c72ff39c11a6a2f717ddafb079657fbc61dac7c6e14",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/Bosch/2740.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/2740.json",
+  "sha256": "583d1120755e2c45106b43a67664f00557038cab637b9cd75f37a089fa49bd49",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/Carrier/1160.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/1160.json",
+  "sha256": "0a0d3029a5d82e7702d1d0680a17cbc7761e1fbc526516546a9d1f5ca8930553",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/Carrier/1161.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/1161.json",
+  "sha256": "107c1630260b005ddf4be44b4e83cc663570e0c0a986c3aefe875b7f6e8c6580",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/Carrier/1162.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/1162.json",
+  "sha256": "c9546d69a752ec792215fb9bb11dec2191fb1cb0cae090a96f0c357c275ebc6f",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/Carrier/1163.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/1163.json",
+  "sha256": "5e3f0f5fad177bfc0c91367e12a73348e58f30912a8221622d6be7febab64808",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/Carrier/1164.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/1164.json",
+  "sha256": "48ae2c057be6b69eaa2fe62c10c7b40a2e634cac2c10ae8c6804edff18a6f6b6",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/Carrier/1165.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/1165.json",
+  "sha256": "cf1ca5a82151a72977feea856b5d54f7a4bbf725e011ff6fc26fc5e8f5d2286d",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/Carrier/1166.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/1166.json",
+  "sha256": "ca96162ba92221d4938c246323278b6435b9e643aff84434d9c7ddc83c8a8400",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/Casper/3240.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/3240.json",
+  "sha256": "4df662d13081f1b7bf035692b157206968dc8a9a8910b1f47b9a0402dc3608eb",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/Casper/3241.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/3241.json",
+  "sha256": "d60dd907830824e263b146ebdd8a16a607b59f3b239aacc3a8dc0438a40c13b2",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/Cecotec/3100.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/3100.json",
+  "sha256": "8ff106d7ce74194ce13d911d4eaf19328dccb006e0b8c584d5089fe866b815e2",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/Chigo/1580.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/1580.json",
+  "sha256": "fd3fc9785799dbfbd67ff77cf3602be4dbfd386b8b878d45fe5aa7e81d954b68",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/Chigo/1581.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/1581.json",
+  "sha256": "b608965c33567d0684f516e6f16e8440cf9cc7e4a24ffac0dd9f6eb5f3bd2f03",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/Chigo/1582.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/1582.json",
+  "sha256": "ed77db1725d7d162442480666fb592989f71443f92a70c1144fa29d5ce4eed8a",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/Chunlan/3320.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/3320.json",
+  "sha256": "8784161e38d4e218ddf18c4024df2068d55585d59a188193383ba802c1213c15",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/Consul/1240.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/1240.json",
+  "sha256": "2038f0b42439abbddb2107d1e621551062aa3c01a904075099928953453fdfee",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/Consul/1241.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/1241.json",
+  "sha256": "157ee4e37ef50d9b745022c84c2011d062495fca451a667328dc3cfd2d61ddc4",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/Cooper_Hunter/3120.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/3120.json",
+  "sha256": "c7c777725dac275c587594fe662679d5042d08beb435ec66214537a814bdb0a6",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/Daikin/1100.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/1100.json",
+  "sha256": "86796bb5edef652d4f9d58d7ed4f021da1d0e6ac98765d903c0aea0a734cea43",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/Daikin/1101.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/1101.json",
+  "sha256": "dd5926ac701e04210c4f8a8e15a32dac4e9647cc4c397a6e5f64a982dfc7a388",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/Daikin/1102.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/1102.json",
+  "sha256": "fddaca26f11e7af589025b0fb5ff335ec93951a18e11de74b7aa377410d39985",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/Daikin/1103.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/1103.json",
+  "sha256": "aa18ec835cd345423ddd9146008dfd5b474ce9e7c421c875494455e9cd262381",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/Daikin/1104.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/1104.json",
+  "sha256": "b1f675534706d359aa39282fe4685637204de972cff78273f2118fa920214a59",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/Daikin/1106.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/1106.json",
+  "sha256": "a2912cb45e4c005bd9e8d7f4068bc69a715b37da91b8bf10008429a78411d906",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/Daikin/1107.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/1107.json",
+  "sha256": "8efc306c86e74dc8518bbd3b14531ddf7c613b82d87b3763a92ec3f7fc1405eb",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/Daikin/1108.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/1108.json",
+  "sha256": "55b0b85a8c92a5acabcbbc7b62e6269ca56a8b64e6e312ad7b3deb50d5cbc036",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/Daikin/1109.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/1109.json",
+  "sha256": "30088090160840a94377584859e82607693b5e192380b7118eee43e842b20bfe",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/Daikin/1110.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/1110.json",
+  "sha256": "d1ede5671c5654dde5bb50189839a71bfbca1e279793002b35da34b6b2b2d8d3",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/Daikin/1111.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/1111.json",
+  "sha256": "6bb9339ff3c2bea66b94fd4a58aa6390e3d2c877c309c72a82f40442e87ae6ea",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/Daikin/1112.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/1112.json",
+  "sha256": "73c9fbb0d9da8eb37b8ba22d836d9c7ecb7ef984b9bd6acd0d2125f9686f8cf7",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/Daikin/1113.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/1113.json",
+  "sha256": "a936f8102c2bdebd9bf0b504780594da94d3ae4be399230eb72b8ff97ef12473",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/Daikin/1114.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/1114.json",
+  "sha256": "c23ce1db4e6eb436dda995c90478bed84fce93e7378226f75a19bbc8d876078d",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/Daikin/1115.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/1115.json",
+  "sha256": "542834f16823353f89843170cc58a2ef729bb939cec9276d2e21c963a7a95605",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/Daikin/1116.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/1116.json",
+  "sha256": "c33b9ea7fc2d11b1d88263d35d091743ac0532306466d3ec0f0ba070259c73bb",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/Daikin/1117.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/1117.json",
+  "sha256": "28694e78562c4f20bac936de00786d7ef45a9b5699952924d3f39f8d9bc53422",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/Daikin/1118.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/1118.json",
+  "sha256": "4b9c0d7568c99818d9ad784ce18eb686e94f370b241f70716349490ffdc2be1f",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/Daikin/1119.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/1119.json",
+  "sha256": "a08323eb6955cdca51c6d4a83a11eab41977020e3bb2062ab1bccc54c7a7ffe6",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/Daikin/5120.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/5120.json",
+  "sha256": "1b8d6ca30107b7b58f4b5672e087ceb3241c3e69fdda6ef256953f28c6df7b66",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/Daikin/5121.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/5121.json",
+  "sha256": "f8d248959174cb6dffaa44e85add517b6ce7af74e73154e0ab73923446f4cf27",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/Daikin/5122.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/5122.json",
+  "sha256": "5fd2fcdee46ed3d284d1d619fdab0e5e4aae0f77a0b4cb1f7d8d245b68b5b0c8",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/Daikin/5123.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/5123.json",
+  "sha256": "579168a310df8c093775f393d21e8607f0eb71b04e8a92d4e01963e80acd75ed",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/Daikin/5124.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/5124.json",
+  "sha256": "98dbc7b920873884ba3c627fe411a7f425a3b1583bbb67a05e44bbffa574124d",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/Daikin/5125.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/5125.json",
+  "sha256": "f34a7eb9f5a6e5596c5b42d1bcb9674cef7db9701760a1f124b982bd1efc6824",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/Daikin/5126.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/5126.json",
+  "sha256": "9afb054dbfe8cb2baca7a42a8f242d283b565b6949a6531df1d69327e398304a",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/Daikin/5127.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/5127.json",
+  "sha256": "3877919e1baae43e3f67e76648500aadb3cfc7bbaf2d8bf31db225ad5e8a2943",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/Daitsu/1760.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/1760.json",
+  "sha256": "63e797449ce6628d100ea73baef75616504b6c7318ea7b28225d856363494805",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/Daitsu/1761.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/1761.json",
+  "sha256": "0d1140db64e7e6f0ec048edf9d63a636aa05f2fe410b2cb2b3a525982d1c6bf3",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/Daitsu/1762.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/1762.json",
+  "sha256": "e80764e82c95cdc992f39ad146383883dc513f24fb60d9152d5ad8f5ccf11e6c",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/Daitsu/1763.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/1763.json",
+  "sha256": "b765a4b9233633480c3c2976059fba6d7bb09b421123fa8d3a981be0bff585e4",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/Daitsu/1764.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/1764.json",
+  "sha256": "ca7874ed59384f5a274a6537255965a0c99d1fd7ed00e3087446fa9abdd7b3c2",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/Dalkin/1105.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/1105.json",
+  "sha256": "3ce4dca5c8862d2ccdf292e520b4ed2a749d9925b7629c4b4f05d43298e0d166",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/Danby/3460.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/3460.json",
+  "sha256": "bc8b81589901dffd008de160ba85dd41c801bb3a2d5a707f11f22e13d04fa280",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/DeLonghi/2240.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/2240.json",
+  "sha256": "d5c352600c6e86feb2c0968026157410ddd1b42b668d04eb2cb02117c14e2974",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/DeLonghi/2241.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/2241.json",
+  "sha256": "c3d6d344e50cdc4f07b8352fe3afa55dda03b1f778bcabaf15224db69c1bd6a0",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/DeLonghi/2242.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/2242.json",
+  "sha256": "c6e7ba24d5bf969334ed9b60e5ce480bc5bb331550c428709d3ca7a8c26674df",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/DeLonghi/2243.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/2243.json",
+  "sha256": "939a5c52448240fd8ce33c71a957be1b2dc334d2bb5cdde103ce8d03e3427cb5",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/DeLonghi/2244.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/2244.json",
+  "sha256": "1f5dd1b03f6dc6df9472200cde7659b01db209ea93a724a029006e7d6a54f7a5",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/Devanti/3180.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/3180.json",
+  "sha256": "b38916fe3e4e9f495e631f75ee8bd6b075b554d7ad505f2314bb639b2c8ac4bc",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/Dimplex/2060.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/2060.json",
+  "sha256": "481630c9d367ff3cabbc17f51b441bb7fc85c674e04c2ce4342ed255cc2850c7",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/ECA/3620.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/3620.json",
+  "sha256": "77c2eb22336c8bd41d30786770d70564fecfd87d53b43a5d82647f8e7ea01aa6",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/ELGIN/2800.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/2800.json",
+  "sha256": "efe60fe14a601d43da2e75d29441c35059aafb31a9d57115bd99218b319d9727",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/ELGIN/2801.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/2801.json",
+  "sha256": "b24649094a29d33f1662aa5fe77ba6ddc276343857ecd98e0e76fa98b356dea0",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/EcoAir/2960.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/2960.json",
+  "sha256": "cdec8b505e9e441b175a3ad5f4aecb0d50d7cdcaa5bef8b2fbb3b3b449da064f",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/Elco/3520.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/3520.json",
+  "sha256": "8c527dfbf1d69269d0f071c224234ae1c130707840116ad138d29e2dcd4801b2",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/Electra/1940.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/1940.json",
+  "sha256": "8ea2201467e18f25aca2e263ba8b38072ef7541604de7f99738ea517beb7bf4b",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/Electra/1941.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/1941.json",
+  "sha256": "353f106c3d0dcf6a5c54f4b65589d2c9939b206e94ad899df218cb7ffee04e8b",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/Electra/1942.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/1942.json",
+  "sha256": "36e1b63f5b8027c2a12ec75ee179ccd9ddd0ac756264a91ab69756c526102961",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/Electra/1943.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/1943.json",
+  "sha256": "f3428abf4a69bd61ae2465a937cafff32c40476cc6ceff2c1e426e24e7417f3f",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/Electra/1944.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/1944.json",
+  "sha256": "ac682586530f7a1d711b16fe812380b60105ec29a7df60e0a42f3e41a4a5099d",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/Electra/1945.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/1945.json",
+  "sha256": "fecbabeb7fd83d82d336095d64f85adf0d0cf0fe95ec5ed11372c00350d1e132",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/Electra/1946.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/1946.json",
+  "sha256": "edd7298dc08ffcdd69302ad08df0712c94de96ab4e1e4f41890c11d9e5f60aac",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/Electra/1947.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/1947.json",
+  "sha256": "fcde95d2fd645508fb8bdb4112f7f24bfdaf7373ffa1608530a659d7ab7db7fe",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/Electra/1948.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/1948.json",
+  "sha256": "fed5172c1cd926a363855765b0662c4b982fa308b11134b46587f561daddc28a",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/Electrolux/1700.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/1700.json",
+  "sha256": "7708ef567528f4bcdcf25aabb7ab914fa461ef21f39e13695f3fae975eb8dcb6",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/Electrolux/1701.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/1701.json",
+  "sha256": "e8a0b3989e96c95d9a71bd598096a868fa8bea8e01745e386cfda24ce99b23d8",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/Electrolux/1702.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/1702.json",
+  "sha256": "e5deb03de04484b23be24eb807f7f27fdd508be5e2514211579fb9c8e9bdf3ba",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/Electrolux/1703.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/1703.json",
+  "sha256": "5bd724109dbdd1f2e321d74e7ae5bbdf120587eb7bd4751342aa1a9696a6f647",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/Electrolux/1704.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/1704.json",
+  "sha256": "4b98f399575450cb234a0b0a4483631c83b3c7d1b957c6efeac92f31eb098f35",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/Electrolux/1705.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/1705.json",
+  "sha256": "1713db52bc5be46cbe154a7abc9be41c8b31d7a73bf91542f9460e392ceebd83",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/Electrolux/1706.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/1706.json",
+  "sha256": "a1a80ae88ac15b91b7be5b1016e1d841437024b18012c07fb0c6bd4b5cffa66c",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/Endesa/2500.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/2500.json",
+  "sha256": "0c4dbbe87ec8cc0e29b0eef1cf9f0eb3c2fb5ee551122a0fbf04bedd29ef5b85",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/Equation/2600.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/2600.json",
+  "sha256": "10aadaf3926c94888667a6eff479b3191374f896e19e14712ab6503a2de79801",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/Erisson/1720.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/1720.json",
+  "sha256": "0b205ba525bd8ba859c9c95fcbe5837bc842cca2cd440f4e5635465d8865d7ba",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/Eurotools/3580.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/3580.json",
+  "sha256": "f3d6e27c694722dff763fe16bf58f57e585ee39265d2bc4e10ea2a42ab10ded7",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/FUJIKO/1640.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/1640.json",
+  "sha256": "e67efba7a8817a5599124d4ae26920b6ec7e54178d73dc79572e05e936966139",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/Family/7741.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/7741.json",
+  "sha256": "d229eed25b82e7ae2e45e10c1083b967fcc6980c9422c968c93af04ecf344e01",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/FanWorld/2460.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/2460.json",
+  "sha256": "5e145bf58483b0f751ae0531e8a2cf91b344a56b6f07a9283debf314d0736b33",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/Fedders/3700.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/3700.json",
+  "sha256": "3bcdb265c64d52e42b0f701da9d1d6246714167ef0c105deae070a9b1baac805",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/Fisher/2640.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/2640.json",
+  "sha256": "0f8bddf10f7eea2b1931b5d76f4a078e62d216abf965c9619e8287c06242d075",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/Fisher/2641.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/2641.json",
+  "sha256": "57df7b9a25c5b0b83fd64d5cfc49c2d732947bd7fdebff9d6c9d1c4b5fba3d0e",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/Fisher/2642.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/2642.json",
+  "sha256": "ace67295a3748840663d85a9076c9e7005d437531d30bff245da9ddc2f84873d",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/FlinQ/3420.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/3420.json",
+  "sha256": "1cfa10842f4c5d1869eea47ac6fb24780a686fa3337b9847b35b270ba48c2220",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/Flouu/2360.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/2360.json",
+  "sha256": "1ddcedb1ccb09480b4f2c43f9540da6f9d1a507bfb15dcb5f6e523baefd8e084",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/Friedrich/3200.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/3200.json",
+  "sha256": "2e06d8dff329602dc715db70b489d4c320ff991ae1c817d65078a19a77697c03",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/Fuji/1980.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/1980.json",
+  "sha256": "588cd38d8e500b42b5754c596fff7e369a40cbf5f6d30e80ed193e48fc2c51ff",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/Fujitsu/1280.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/1280.json",
+  "sha256": "2633a6520095aa7c5b083429244a80f402f7bb19389ca1a1ad9e84c527d6776d",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/Fujitsu/1281.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/1281.json",
+  "sha256": "d3201a74d5eb116e58c35ffb2219093594e02b558d79dfa456f2cc16d0b049a8",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/Fujitsu/1282.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/1282.json",
+  "sha256": "5a162e5e79c6d900f6da8d9007afa43caa5af2977789369f060874574780beca",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/Fujitsu/1283.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/1283.json",
+  "sha256": "a8e51b3b721d8234ec437c307ec02bb92651cca5cec25852e95f682b0894ba9a",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/Fujitsu/1284.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/1284.json",
+  "sha256": "894bd608c376388242529b96ac55bb721faf365adc9d31cda6569c486382caa4",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/Fujitsu/1285.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/1285.json",
+  "sha256": "1e4032c57f6eaa06b5bc4370191f8c566776c199ae246371179e0c1148b14286",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/Fujitsu/1286.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/1286.json",
+  "sha256": "4b9ac7d12ce41ac195850efe006ff508a8e7f924ec2c436e63e879e95bcf9d8b",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/Fujitsu/1287.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/1287.json",
+  "sha256": "c693e89e403e40e8c5abc0230b6e45f1e16e52092408a8a514b3d9f2abcdd2c7",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/Fujitsu/1288.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/1288.json",
+  "sha256": "7af82e4f28304d91040013a997d563c95009cbe2baa655e3673b5ba11005a2b3",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/Fujitsu/1289.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/1289.json",
+  "sha256": "850960d08a88a133ddef4efa817a54d4bae0b5a7fbc53b46e3cbc959365defe7",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/Fujitsu/1290.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/1290.json",
+  "sha256": "9464f2881a767b4272a62a58d2b309e26fecbad0508292764643d0d984e36be5",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/Fujitsu/1291.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/1291.json",
+  "sha256": "21462858998731aa4e4a1b9a64b8d36feee2c1e2163afeb212e5cd18f0bd3821",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/Fujitsu/1292.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/1292.json",
+  "sha256": "40f7700c3b913748ab687100c5697b88d9cf81357ec989bfa57142b17501bf0d",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/Fujitsu/1293.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/1293.json",
+  "sha256": "ebdea83b981f81f0115c6e2a74f7e36a2399b4bdddf06a008cc8c07ca088ea58",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/Fujitsu/1294.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/1294.json",
+  "sha256": "8e0622e2a11598b5de52dd2453173b54865d84a55f5cb5019691e77324f94f06",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/Fujitsu/1295.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/1295.json",
+  "sha256": "aa3ff703eadb049f4d6f4224036539a409dace47624e9c76115322a93c75cf17",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/Fujitsu/1296.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/1296.json",
+  "sha256": "504e8e8c2008a40a2c1449d36b4b5e0b5a1d3cb0ba5f73e34b2c13736d6e77de",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/Fujitsu/1297.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/1297.json",
+  "sha256": "975228ff75169e428fa6a30551aad6310ca697a25d6d188aee1043375b0b0525",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/Fujitsu/1298.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/1298.json",
+  "sha256": "4d2ca8f0ef38fd509f9ec6a9e0d2a66f210b948c46a4b25f2e8c848b3e089f82",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/Fujitsu/1299.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/1299.json",
+  "sha256": "586c34170ead31ee869025ac658c30c2834c138ec0061472f28d9fb4e3d03856",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/Galanz/2520.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/2520.json",
+  "sha256": "bcc11bb69743ec48e6160db34d932c87cb49539fc09659ed35268822ba41f25a",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/General_Electric/1043.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/1043.json",
+  "sha256": "8a9ebae09210a18e9fe85e11b9aef5030addccd1f51dbcc7c445a39ec9e3b2a4",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/General_Electric/1044.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/1044.json",
+  "sha256": "49234f455928ed7b6692ec91d194ae79081e191dab6d9e21ec4e8aef7c86cd80",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/Ggeneral_Electric/1040.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/1040.json",
+  "sha256": "9d101f486aaf1e9fc80b81d208901e2bed138edfd93fcab2ea49e4e93290d35f",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/Ggeneral_Electric/1041.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/1041.json",
+  "sha256": "9936b59add2d6b42ac1894125fdd6f7e81e501bb349bd911ba5979f8e96b5323",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/Ggeneral_Electric/1042.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/1042.json",
+  "sha256": "4ef453795fb652e8cef5992a6e7a1c2f968c864ac246d9811c318dea99b9a0a3",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/Goodman/2900.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/2900.json",
+  "sha256": "b590a92912b6679d6706523088106c2d014fd3f37fd14e1bdccebc8d57feebaf",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/Gree/1180.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/1180.json",
+  "sha256": "5fd4a5b8e840fa9be2d0fb10c43b3a4d13a3e7cc59de19e3970255df8bf0caf2",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/Gree/1181.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/1181.json",
+  "sha256": "982c884cb41e6a9af9ec403cbab75a2625f79616fa8c9b441495ef0decf5caa5",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/Gree/1182.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/1182.json",
+  "sha256": "4f28fa9265d3216feec650449beb84b21261c8d3c83056274d34b7ed3b20f6b0",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/Gree/1183.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/1183.json",
+  "sha256": "18146034ce8acd0f0ed9e3a9a926b0ce38fcb04ef3c6074683cf192d6d0bb6cb",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/Gree/1184.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/1184.json",
+  "sha256": "56c242807a95ed323320faf12cc7ce7fb5207c9abb726f5f9450caa5648eb343",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/Gree/1185.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/1185.json",
+  "sha256": "27687f71617e0922002d8247d63223a2d8787f3c3ab9f2e19f12dda885f07c29",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/Gree/1186.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/1186.json",
+  "sha256": "22cb04c1283a44e58ad343643ad60dcaabea1937c3d1f2a8f69b7333f870c234",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/Gree/1187.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/1187.json",
+  "sha256": "5dc3970dc876bd1bfbcbe94ba1c9140c4cbc139ce6595f5defc58a1cfe7b2845",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/Gree/1188.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/1188.json",
+  "sha256": "64d22f6fddcfb7af269762fa899acf1932be2230640c5825faab7ab8e63dfe44",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/Gree/1189.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/1189.json",
+  "sha256": "85220e22e20c15a4dca7b9bfd20dc9c72c411b6250183797bea483cdf2cc60c7",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/Gree/1190.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/1190.json",
+  "sha256": "8527f935745a49d00e6804d8902431af6aa997135f77ae994d9fd8c5279ddaa2",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/Gree/1191.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/1191.json",
+  "sha256": "086a0ef5d6051d0a827c35c91139d44d15173ca5bdc08a92fdab20e9b9739c02",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/HTW/2840.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/2840.json",
+  "sha256": "f6cb448f9918cd365beee7c735a714a361b3f0fbd5cecc063421ea84a6d97efa",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/Haier/1320.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/1320.json",
+  "sha256": "b456ed58cd02cf160451f726acef01ba0edf7ac804fe1ee4d1cac2f496dcf2d6",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/Haier/1321.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/1321.json",
+  "sha256": "e74c9a88c27e03e8487453ac804ba4c58e5e86b279a418f4c678a7521f7fabe9",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/Haier/1322.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/1322.json",
+  "sha256": "00436ebf0de8c58a07d48f8bb01693c6f09b7119905878e68bf4cd8734c2f914",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/Hantech/2280.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/2280.json",
+  "sha256": "1fd008bd3a0c29cd6a0bf412173886a75343c2817643e467b1fbf2749dbf11fb",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/Hantech/2281.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/2281.json",
+  "sha256": "e4a8e6c74d27acd2da007240785ebb536998d322ca8fe6536c8b859b0e7c9cca",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/HappyTree/3060.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/3060.json",
+  "sha256": "9cf891203fc450a760cc1cb4f81743bbd4ade4305e99a13b4e5f1682b69db844",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/Hermann_Saunier_Duval/1881.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/1881.json",
+  "sha256": "42405020a84837b955fbe0ba6b558d7c8fcbc35daee432ac9c3869b4cd60d4af",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/Hisense/1520.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/1520.json",
+  "sha256": "0fd14fb5c1164a51096b5c7fba3ced696009ff38c5cac2ae79b35af8993e183e",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/Hisense/1521.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/1521.json",
+  "sha256": "40ccc3c8346b7cd0e048d96baaa91802c6b07e2907f5b916606b1cd7a05e39e6",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/Hisense/1522.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/1522.json",
+  "sha256": "e2d9f23d86f27ecde1830520303f1dc0513e1ae638e26a2881b9861fe5427731",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/Hisense/1523.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/1523.json",
+  "sha256": "5cb95ec9ab4fa92e9081bb8729669aa784c8931d35709550adffdf77e3c514f2",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/Hisense/1524.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/1524.json",
+  "sha256": "93cdbbfea668b18eff0f6f3355ab9e443c24ecaa2218d97d256baeea1ddc2f93",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/Hitachi/1080.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/1080.json",
+  "sha256": "0fab5fbec72bd178528326985f18fa41a9a38d5419396410d44d342afb9bfb0f",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/Hitachi/1081.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/1081.json",
+  "sha256": "26ecf5e5291cbd47644a6648f6ae5e2e0699591f710b2fd19c57c020e2844b46",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/Hitachi/1082.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/1082.json",
+  "sha256": "b4737e1850c990c6d20c2f0572a865ded7c8b362f27345ccd7f145a41130a701",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/Hitachi/1084.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/1084.json",
+  "sha256": "6c3ef67190ee818e2f5ef908476d5523fc76212cc6ac73a0da438deac100c7a6",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/Hitachi/1085.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/1085.json",
+  "sha256": "7137d9900b88d01512a2430f45b97d7332bb420a004773bb14d24afac83504c0",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/Hitachi/1086.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/1086.json",
+  "sha256": "bc12299b5ed7a2570e110b739b0ff690550178dd2d842fa10a51605ff2997111",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/Hitachi/1087.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/1087.json",
+  "sha256": "f145a7767d9165079437ec106c5c6dc55523306cec29f1cb72979157e179afd3",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/Hitachi/1088.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/1088.json",
+  "sha256": "7784860a4db40adffe68b59dbade11e41e95eee0757286b7c1d02d2aae8a1de0",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/Hitachi/1089.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/1089.json",
+  "sha256": "572b374d8b149ee225090c5e1ec0d6e3aed5e85bb6d2e92cee6d9f1ae7672924",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/Hitachi/1090.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/1090.json",
+  "sha256": "bd73d4d11383ded543ddc51d59feca4ab7900d13f88e15698c2e817186e3ffd5",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/Hitachi/1091.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/1091.json",
+  "sha256": "a9c01be911afbf316b3c74b043b3ff83a64dbd266a17bcd0ab9ce5af229d8ed6",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/Hitachi/1092.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/1092.json",
+  "sha256": "a13e91ceb41ccb472cbb8b72d3b9e2068a5d25807dfe1f4b3079beff4e0fbd4d",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/Hitachi/1093.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/1093.json",
+  "sha256": "1ea8df064849e99b9b8f83a398ae75dda75f9d8b0c5fdfe43270dae5b0ac8e77",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/Hokkaido/2180.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/2180.json",
+  "sha256": "c4ecebb0cd383038ccf2cff57b727cc9c2bf06ce73846a1b41d964d89425b325",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/Hommer/3480.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/3480.json",
+  "sha256": "2716bccfbec23ec55c07b1d02c11a2544f808c76f88f8faeac1d81494c50f34f",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/Hualing/1840.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/1840.json",
+  "sha256": "8ed9ca4dc7ce28a735b7037b0bab81290b3a830c96f3a6bb8b2524fad54f6dff",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/Hyndai/2662.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/2662.json",
+  "sha256": "569d65dc026552959be21321b1ef079a36abc4e5c01b417f6a284713cba32f4b",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/Hyundai/2660.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/2660.json",
+  "sha256": "84f8f22af20404bab7779030b525fbac0a9f1dcf976a2b20c7a96f7e768491ff",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/Hyundai/2661.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/2661.json",
+  "sha256": "27bfe3f6a654fcb0088913da2e8d1e093ef3d4bcea09aa63def72dd9790c3b58",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/Hyundai/2663.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/2663.json",
+  "sha256": "a0b6cd6627c40eac8765f836e05736beae693a132db596a230b1eebdace4f70e",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/Hyundai/2664.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/2664.json",
+  "sha256": "45ab46766c7fd37e12d4643b528b5882990fe6c901c483256c98501f25d4bd70",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/IGC/2200.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/2200.json",
+  "sha256": "76568aa975edcfdddf505342278dff5e6040ec9001aa7659b3019b993ee0daf8",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/Junkers/1480.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/1480.json",
+  "sha256": "9d0b9221232bdaebe52454a7f9ffcb313e10741185afce5a9ba8a2541d7dc8db",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/Junkers/1481.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/1481.json",
+  "sha256": "3d29b5445c780c4101930fb5895252ae4267dc50307ebe65867953beb32d4141",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/KOREL/2580.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/2580.json",
+  "sha256": "1f62117fed8171c8d1e07860b11519c72fc8d881c50586252d3a5f56ac1a21ff",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/Kaden/3360.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/3360.json",
+  "sha256": "51ab3452801993ad6bd05cbf28109ade16313e44b166ed52cdf49f9d9786d222",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/Kaysun/3680.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/3680.json",
+  "sha256": "5f7f443a66a43a5e5a48ff46aa01a73f08403459dd5ccc75e08972810b18f411",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/Kelvinator/1740.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/1740.json",
+  "sha256": "9fe4e57edf49ca1d8f3fab697de531d7e8777a99721a4c577726e257e577c12c",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/Kelvinator/1741.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/1741.json",
+  "sha256": "7e3efdc1f0c9dcf71a79eb09fb18d267aca9511432774c36bc494885b0d8a3c8",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/Klasse/3020.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/3020.json",
+  "sha256": "461668e16735d9b2d7a3882ec60cc262cc26f1966f82183d9d94fe6cf91ca3f2",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/Kolin/2700.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/2700.json",
+  "sha256": "af43381311ee50fca23619b2801ce7b8ef4916da4a621e825066f9bb90f0457f",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/Komeco/2620.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/2620.json",
+  "sha256": "9e1ea107d0cabd4d4ccb137280057f72b36c5250dc82c8cff39e47d2179cca91",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/LG/1060.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/1060.json",
+  "sha256": "a6150874fabdb6c77a48b1c8a74d7f3c2a07732fc0e03c63fa6b61beeb5eb07e",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/LG/1061.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/1061.json",
+  "sha256": "74be85f18173818716cca2236692313a550e1c85795914f5d2b16cc820e6994d",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/LG/1062.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/1062.json",
+  "sha256": "44b7fb5a389c5f7d4e3833da74e311824f9a852d13b9a88656c482a2d3ef510e",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/LG/1063.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/1063.json",
+  "sha256": "057cb3fa48c4c82578ce0c6b94fed4f785d7ed5a6b6c1bacb5e44aedef28e80b",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/LG/1064.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/1064.json",
+  "sha256": "2db6c3a96f248f602aa95fbf2d75389e46f9117c44471f23673b91e43e2c36c8",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/LG/1065.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/1065.json",
+  "sha256": "ce3b49c0261259dcc6474e8b13046e470d77d9ec1cb98e2e289004606c7f8df9",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/LG/1066.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/1066.json",
+  "sha256": "f8933b0147de4a233fb7e3d98ec82a9ecf30fe95422846076ee2d8f41fdb218d",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/LG/1067.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/1067.json",
+  "sha256": "7e6ee4c3f1a68a9411699642f1ee625de49481f4a51717fc8a438ec0a4ad9be7",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/LG/1068.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/1068.json",
+  "sha256": "011aa11f6df811bed383cad0931c074b4604adeb85eb2a725b94c10950be95a3",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/LG/1069.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/1069.json",
+  "sha256": "dfafab6a96f736ee813031276b90eff9a6c75f5ff843d95e8c2119f659f6245f",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/LG/1070.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/1070.json",
+  "sha256": "3970a780fe3e9c093e28adf13f0557a5d48417e1c745cbc98051c7d92dbf7f50",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/LG/1083.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/1083.json",
+  "sha256": "8e0d1672c895ee35469439566eb72f16691741afcd886421faa80a43a4561510",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/Lennox/2160.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/2160.json",
+  "sha256": "4e6811785b0c41ea0340afcbb1c9ff169fca07907e2eff1c37cd0fa68cd4f9cf",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/Lennox/2161.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/2161.json",
+  "sha256": "8da0263e428c32e1da0ab7655b2f0269c12265a6dd435e3437a7b11177f30091",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/Lennox/2162.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/2162.json",
+  "sha256": "1859c152b3d87a00ba55849ed01a99794f516797453b653a2f5c8558d537bba5",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/Midea/1380.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/1380.json",
+  "sha256": "99f843c8c08d5a311f225c6e335747d024002e32778c5fd199d17fad441ebfe9",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/Midea/1381.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/1381.json",
+  "sha256": "4976655e507d3cc1dde7cdb7a2d2efdd3db0de520cfae7ad2020fe1c79385584",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/Midea/1382.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/1382.json",
+  "sha256": "69940c9d6bb6bf3ce99a15267c8c85a28e3342035ae1f26160f886e26dc77aa7",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/Midea/1383.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/1383.json",
+  "sha256": "e68b1407998604b8ecc415b950490567dede7d7beba6c3359c65f00eeb894bef",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/Midea/1384.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/1384.json",
+  "sha256": "514c7dede748c563c34f4e091246bbfb2241aa2a51c5f1b8257dce5adde9897f",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/Midea/1385.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/1385.json",
+  "sha256": "61b27f1f331ae56af807834d65761fa99f0ecf08035b1459e1bfdcbfed727b7d",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/Midea/1386.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/1386.json",
+  "sha256": "fff63376813a2dabd1f58dda06b064eae634e05f93a3d8d92090227bd5b508dd",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/Midea/1387.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/1387.json",
+  "sha256": "027248558007075c5173dcef7df10e7fd9f2943bc0a22822451f9a430bf7b64d",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/Midea/1388.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/1388.json",
+  "sha256": "d41c612f7723f69c293f607b92cc99ca4d399978c148df66a3308cdf2cf49d8e",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/Midea/1389.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/1389.json",
+  "sha256": "e2a2f65b53beaf7b0ffb1c9a4f219006aacdb562da8add34ab45a2ea9eb9290f",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/Midea/1390.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/1390.json",
+  "sha256": "84932e2665bfb8364f90d294b53e4b082a4974681e54835abf8079b948c40a96",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/Midea/1391.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/1391.json",
+  "sha256": "283b99a158c390f71013c1f0c1d81166815b9cf8032de6da334e42227a632042",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/Midea/1392.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/1392.json",
+  "sha256": "72cf343953ee1c1b57dd02f0b225561b75fb9ef7d39631884450ac0e87af5505",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/Midea/1393.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/1393.json",
+  "sha256": "efd6f73d7402451827a13bf1bd414624c4bc7dd3652c722eef35a6d5d74ffdf0",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/Midea/1394.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/1394.json",
+  "sha256": "ff003984d8c167bac88ff816f65384e9c54bc904722064cd2392a37726f1173f",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/Midea/1395.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/1395.json",
+  "sha256": "ea56b6416fc0a7ca3758976a9e6b026fe246dc554d875f163275359a480b6522",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/Midea/1396.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/1396.json",
+  "sha256": "d4a42c41e33c490640ee55706233a944a8b483f4f1a321ab72835639ace384b2",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/Midea/1397.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/1397.json",
+  "sha256": "c6aeed131701aef5290538231d0a8fb24e77ead94fc31690c3aedfa304fb218c",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/Mirage/2100.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/2100.json",
+  "sha256": "43a2d08e2a3da4441b130904f53d85e42f5d36a73e971bcdfe89a527df754653",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/Mistral/2560.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/2560.json",
+  "sha256": "05a3facca99e9daff394945da162841ef21b5257409450c3cd491dcf2e5ebbf1",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/Mitsubishi/1122.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/1122.json",
+  "sha256": "e7a544c8e64fb5ea39b15243d4cbb0ba163be2110bca6d4e55188730b38bd456",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/Mitsubishi/1124.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/1124.json",
+  "sha256": "00f517c57dc92dbfefca609e63f1599aff32072dfb0eaf2818d394e7df5dd506",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/Mitsubishi/1135.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/1135.json",
+  "sha256": "fd9f1604ce304981abcef9ebd491911fe6e25181b6504b4d66f1ec272a0f8170",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/Mitsubishi/1139.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/1139.json",
+  "sha256": "2a4d3688ddc068dfade3547f84af014641426fc347945be818c7182e52465073",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/Mitsubishi_Electric/1120.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/1120.json",
+  "sha256": "443576b277ae73263ae598a57e8975b7e221762ddad344eeb3bbe1b45e06d4a6",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/Mitsubishi_Electric/1121.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/1121.json",
+  "sha256": "a721cc8a5710f0f78a71f35ac86ac322f89066c02c574d370c1c3a29f11d00f1",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/Mitsubishi_Electric/1123.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/1123.json",
+  "sha256": "b4cc9a681b86a05771e5d10524e74856af7a14d275ed3b3fda4668bcf78c77a2",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/Mitsubishi_Electric/1125.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/1125.json",
+  "sha256": "b2f70b0815b957280300872bbe6b248db02f3ab5dace15fe1bae4323b9e2a990",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/Mitsubishi_Electric/1126.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/1126.json",
+  "sha256": "9fc06d6ddb2a8e3b47fade48bfbf8e21cb3e06fc3150933f9e77987235137264",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/Mitsubishi_Electric/1127.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/1127.json",
+  "sha256": "e222dc5eaa1d3b84b9254298c6960a9f87264bd846e7332cfceb141a39c0a45d",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/Mitsubishi_Electric/1128.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/1128.json",
+  "sha256": "97e79a44cc71f4fc0b6a0f562ea56712914f802f3fa10070f85ddd4de6db29bd",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/Mitsubishi_Electric/1129.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/1129.json",
+  "sha256": "7bad6a1bc694efcf00e711709f009e3a11701baf2a09402e424cc543df3633ca",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/Mitsubishi_Electric/1130.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/1130.json",
+  "sha256": "33c5033893450f1531cb55de4bf199ca29b73eb0934c54228354e0af2d222885",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/Mitsubishi_Electric/1131.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/1131.json",
+  "sha256": "e31e3a72ee0dc328734b2ef74fff59b9a023d0af82b2cdc83cc4ad695ffd0195",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/Mitsubishi_Electric/1132.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/1132.json",
+  "sha256": "7233d8b999320cb09d681ca1ea0de918d4d8bfdfadda737bc0829b1a0fd20fbc",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/Mitsubishi_Electric/1134.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/1134.json",
+  "sha256": "2414f7540678cbb5989041da25c7e36073e96bb2c374f055c2d8f9314f4289f6",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/Mitsubishi_Electric/1136.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/1136.json",
+  "sha256": "0d9b39df3173f63fc5f997c53a0b180241f0ef86b60122fac8265bdf235d2514",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/Mitsubishi_Electric/1137.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/1137.json",
+  "sha256": "ff2cab309831a3f25bfcb85dd88a5405024cda445d2a3bc1398bc357d9a77398",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/Mitsubishi_Electric/1138.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/1138.json",
+  "sha256": "5f68456096375ca23756c604249223a1fa35f55174f75d797e70f54fe0ff7745",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/Mitsubishi_Electric/1141.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/1141.json",
+  "sha256": "7d9780b4e0b132b94491da168e7c358c793f13a2e7ee4100e731a4714b101890",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/Mitsubishi_Electric/1142.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/1142.json",
+  "sha256": "5b2cc77366e60beb22c6026108af39259c811f39eba05b09515ac470e9b593f9",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/Mitsubishi_Electric/1143.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/1143.json",
+  "sha256": "9f0c2a791712267c8bdf515869042d245c93345f089952b3855b0217b746a873",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/Mitsubishi_Electric/5140.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/5140.json",
+  "sha256": "eb554fb36de78e73aba4cba77cf0de0260d1d1fdc619b3314666d0e2c110657f",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/Mitsubishi_Electric_Starmex/1133.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/1133.json",
+  "sha256": "c2150bd0d5402c8219d5e7009fa7622358de4d2f5ac08a119ec5afb087349f09",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/Mitsubishi_Heavy/1680.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/1680.json",
+  "sha256": "5fc9165a6f87fc3627133afd7fccdddd63b3559c0c1c929d75f60819e7b8df22",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/Mitsubishi_Heavy/1681.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/1681.json",
+  "sha256": "2a2cb846975588ed6667b1162c9e077a88f07b69a169e509066a92a99de2b1b5",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/Mitsubishi_Heavy/1682.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/1682.json",
+  "sha256": "d35660075020fe034979b405fcc4b61db5b20a0aa6c944192259a23f0f573a48",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/Mitsubishi_Heavy/1683.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/1683.json",
+  "sha256": "c9d2709352b518c100f2270011b09c5cd4d285d6e3e218b620bc444a41a9e8b4",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/Mitsubishi_Heavy/1685.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/1685.json",
+  "sha256": "0a84188714bbff67b46e391fb0a2202b41afbd6d77d1407beee19efc7052cbfe",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/Mitsubishi_Heavy/1686.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/1686.json",
+  "sha256": "509abfe1a76140107773dc0c8e9b89400f05059053c378d4c062bff0a1ecf17a",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/Mitsubishi_Heavy/1687.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/1687.json",
+  "sha256": "76b7527cb793747bf24ced7946d0ec99891c47b6413b8aa6460d173507c38d31",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/Mitsubishi_Heavy/1688.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/1688.json",
+  "sha256": "ad0d7ac27b7397eb2a8d5b19e32e064d4377c62f4646423411ab9caae0434f33",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/Mitsubishi_Heavy/1689.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/1689.json",
+  "sha256": "5d25090dbc2b31f10893685d8ca4691b414ad05d2e748b5d5e46dbcb4166d656",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/Mitsubishi_Heavy/1690.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/1690.json",
+  "sha256": "8ede0e9c69d52438bbe42cbb46a3138d8b59c4a8befdb00fba4ee34b3089a130",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/Mitsubishi_Heavy/1691.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/1691.json",
+  "sha256": "8d73855bf2998b4b2a18a6038f4bad54d74bb96875698488cb172e7e16c9f74a",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/Mitsubishi_Heavy/1692.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/1692.json",
+  "sha256": "1a3c1f51b5e21a9c54c1a034a4abba53dffbb4cde99337c39ce8bfdf4ed59959",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/Mitsubishi_Heavy/1693.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/1693.json",
+  "sha256": "1114f97e47eaafbdbdcfbf7f9d16e67e5d97bd5936d4ae39a7144e5fcaa6b80d",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/Mitsubishi_Heavy_Industries/1684.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/1684.json",
+  "sha256": "e45817ce957ab89f74ffd3145deda42ee33769c52f586cc32c5a6961523ce9cb",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/Mundoclima/3220.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/3220.json",
+  "sha256": "e17a64a661367beefa49a04c34b35c11d73765d5271943f885fcd50ac0dbb938",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/Mystery/3540.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/3540.json",
+  "sha256": "020822327d2315d208b1de1e70f58e99d4d3d82a9cfe200a9cd88c13f53fff45",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/Olimpia_Splendid/3640.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/3640.json",
+  "sha256": "c12dc722f10428e50d72bcadf27b0930498f50a56404b93e33e094fc7ae7538a",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/Olimpia_Splendid/3641.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/3641.json",
+  "sha256": "415b667ae081edcf65b2b4383be8418d948b4161c7e76dce9bb7a8c387788917",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/PARKAIR/3300.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/3300.json",
+  "sha256": "f2aa481e1eb795b2910dcc1b1523db04faaa511c6113767f1665f1b11fcb464f",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/Panasonic/1020.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/1020.json",
+  "sha256": "ea77b2cba3a84b6e048844959c094979a4e9be8b4214ba417fbfc74c2c37f57d",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/Panasonic/1021.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/1021.json",
+  "sha256": "8e1ef8e7edc7f9ac96be695ed53901111dc87a1301f3e6fef9cca66fa2e56947",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/Panasonic/1022.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/1022.json",
+  "sha256": "59fb65090828358fbef79388763b0a9de46d74ba9b9c8c8697c627c2b04f9d72",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/Panasonic/1023.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/1023.json",
+  "sha256": "95f54e84e78ccfd6ed40bd4a60cc0a97d06d3e0683db74924e5e8fd1c9c30dd1",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/Panasonic/1024.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/1024.json",
+  "sha256": "8a535313a996f8a83bef81c350998ca1c1b349484e58483a5bc99eb104995f61",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/Panasonic/1025.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/1025.json",
+  "sha256": "2ab525f1e0af1783cb20eff601f394f1b5a5fbd380e085927d154e6258950d0d",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/Panasonic/1026.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/1026.json",
+  "sha256": "a6af25a2902c04728660379d29333e83ee207b0aa4492c41a6742e485e219c56",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/Panasonic/1027.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/1027.json",
+  "sha256": "bafb94bbd460442ebd230e7f8a0003321004b22bc6beac0e019428ef123b672e",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/Panasonic/1028.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/1028.json",
+  "sha256": "f271f43a8e6a097a7b2d94594facb87a94b3a1f3df5cc2a8a137c50c85485c35",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/Panasonic/1029.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/1029.json",
+  "sha256": "173f93391b885734475c0554c4e93dcff7593f041bea66d22b7b1bceb5a67d82",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/Panasonic/1030.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/1030.json",
+  "sha256": "f3374d678a1ec38aa4702dd85a00f9394617f95b4ebeea99f675a70fe6d29779",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/Panasonic/1031.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/1031.json",
+  "sha256": "d342a26723c86ff491fb87739ec813e93cd99c36a172e48e940b6f0638e4f886",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/Panasonic/1032.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/1032.json",
+  "sha256": "9f2190e9a3eced7a6e6c55db102aecc2d041c08cf121a2eeb9fa7482d25a0dd7",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/Panasonic/1033.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/1033.json",
+  "sha256": "43f6d42674a11658a7d91bbdd1a6057036b2e3d6f7446c4bb7035c2b9d512c07",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/Panasonic/1034.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/1034.json",
+  "sha256": "10bdcc7edb48d193eca9b7faa4b4eadd6be6334a253ac3114d28c2d492f6d993",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/Panasonic/1035.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/1035.json",
+  "sha256": "7f5ca165aa8e75f99459afb1b56513220bc11418ea35168d70c94febca1cfc9c",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/Pearl/2820.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/2820.json",
+  "sha256": "1e08429ae76238a6100979abe3865d2501125f337252b7c74edfb3e0cac72017",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/Philco/3000.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/3000.json",
+  "sha256": "d469e35398ba9d6bfbbf8ee9ca2b6cd02729b1900209398892b128b7956a2c9b",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/Pioneer/2040.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/2040.json",
+  "sha256": "f684c6e5cdb9c71393e93e481ab1e2c2f1f776a79891bf0d24945d48f8d91dc2",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/Pioneer/2041.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/2041.json",
+  "sha256": "6b588353c88ef2b92110672c3f52092d63630c9ea8ce7b1d3295389c0a9dabc7",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/Profio/2260.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/2260.json",
+  "sha256": "67afcb24e60e02eecaedcd84c1550a895e9bb6b4d61c893edaceba721e554532",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/ROYAL/1660.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/1660.json",
+  "sha256": "d017a162eb924964511a06c7660b0514ef49dc2c706a55615540fc13e1504164",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/ROYAL/1661.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/1661.json",
+  "sha256": "b4786901495154a5fcda54da8d665c94795d6ba5fc331baa39531071a7a98757",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/Riello/1820.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/1820.json",
+  "sha256": "705523a3140d0166a36dc4dad38d993d9a649db68260993b9e53bd8085384be5",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/Riello/3600.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/3600.json",
+  "sha256": "607e15081e85f1053f9ed5af824bc386e369b394cf362abb5b31168403f4498e",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/Rinnai/3500.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/3500.json",
+  "sha256": "ddb687b924357eac413cd1061ba344783330ca5542c0f81af608ce1b50a0338b",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/Rotenso/2480.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/2480.json",
+  "sha256": "8520b7113fcf1bc3fa29e4c2b274699178a14ac024c998a158c6e009584b0a1f",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/SAGA/2940.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/2940.json",
+  "sha256": "558777927823a72e9b8c4dce4d854ad35be87c2a121e039b35d3e4fd358172d1",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/Samsung/1400.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/1400.json",
+  "sha256": "03625b5b87c4255c9d824d7f877266a7120c54ee62786f6ac0c2739b8458b3e1",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/Samsung/1401.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/1401.json",
+  "sha256": "7223a4fb1081f9f26e3202ce60aa61b8d2f8e36fbe205ffe742a843e84ffc26e",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/Samsung/1402.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/1402.json",
+  "sha256": "3c621fb206d889d00e4b2b410ce463fe9fef88ff477fdac83d1034b09f841fcc",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/Samsung/1403.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/1403.json",
+  "sha256": "43d6161c06c763274dc605dec2d45ddfe84a88df92622ff11a70d582630d9acd",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/Samsung/1404.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/1404.json",
+  "sha256": "b6c2f773f6fc0c3d4acc02f5b9e09e4e9391687163b0b9db9e035271986a4124",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/Samsung/1405.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/1405.json",
+  "sha256": "266371c4c6643f7013103471c1f327951c3774c43db5e10061c1b98d1f575bff",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/Samsung/1407.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/1407.json",
+  "sha256": "c52a9ce3b2cd60a3fe581fa95dfca9e74301fce64344e4252abc17a675b35fc7",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/Samsung/1408.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/1408.json",
+  "sha256": "3785824a751499d44b76ecb612b1e0ded8ebce60df431e8d87c009ff51f379d5",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/Samsung/1409.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/1409.json",
+  "sha256": "99954fe215a303c2ebe5f8dab839f5f4ec1b19b940e2a8279bbf1ecaf7827dfb",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/Samsung/1410.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/1410.json",
+  "sha256": "caedc6534984d2662cfdb543727a95922e15d2201f79ebdf22454523e62be13d",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/Samsung/1411.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/1411.json",
+  "sha256": "e0b5d5ff0d80376496c4953c2e374e5b1571cebbbb33fc56eb7b1cac75eef5b0",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/Sanyo/1500.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/1500.json",
+  "sha256": "7576dbe6a100805a042e3eb7136fde8a1e834bb1fadcb4486666551af07e9bf9",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/Sanyo/1501.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/1501.json",
+  "sha256": "36d5c485cc5bfe0f9a337318594b567111755661f67e3de025cb7027edfa0e61",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/Saunier_Duval/1880.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/1880.json",
+  "sha256": "239d00c73bd90649a55fc642cf8c63778bf136a1c0a4563de1723fcbe986d9ab",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/Sendo/2080.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/2080.json",
+  "sha256": "27acf9b7e97e6cb5ec35f81ac4642aa2306443386439561d82214f6db8deb31d",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/Senville/2860.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/2860.json",
+  "sha256": "4f159a70fdc1d189a187ace7f0953e0cff3259a51648802bc5c31aa31c1f719a",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/Senville_F-native_RG66A2_BGEFU1_/2861.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/2861.json",
+  "sha256": "d76baf9f689de77535baf5e84371ccaa966114c201db2816a173d0b6f7422969",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/Sharp/1300.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/1300.json",
+  "sha256": "9c0fda4eafdaf3dd75f598d85957a8502f6c3ab5271d8ea23fdd7218fe16fd88",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/Sharp/1301.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/1301.json",
+  "sha256": "1b41f3e09d4318059057a4e7fb67d1ae9300f819172c43fb14a3366e0fd3549d",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/Sharp/1302.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/1302.json",
+  "sha256": "1406b91d0abb60b26950ceb20d7ab0230c94b837b6fa5795d263075e72509d44",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/Sigma/3280.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/3280.json",
+  "sha256": "64f1444254b876af88b9aaafc7c58540e648b87762d9e9ca38d78290ff1fa15a",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/Sigma/8800.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/8800.json",
+  "sha256": "22989cf88a5fa49bba85b6931d438b7fe74cfd1a0c20e68f0f68d3ebef1db3c2",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/Silvercrest/3400.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/3400.json",
+  "sha256": "f106db97495ab1092fe511d2bc8bea3b085920752014ba72f6e8cb2335d6e7c5",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/Simbio/1860.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/1860.json",
+  "sha256": "70d753aecdc45153acb304a84abd583c6019684f9a04cb7445e07652443ae2d3",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/Sintech/1420.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/1420.json",
+  "sha256": "2b1a496cd286259176f654c8f9f34f3f5fa1ac9436df1f03c376a0e94d49f9aa",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/Springer/1360.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/1360.json",
+  "sha256": "7e9804e4f0b2f6d8ed9fb09ee2ccd3ca57f7f3984b95a1af784e4e22ace4c4fb",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/Sungold/1220.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/1220.json",
+  "sha256": "7e4d4f5c7ede86c33509454d2488492b6f7792403e2b3b3a05753544114d69b8",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/TCL/1900.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/1900.json",
+  "sha256": "41840cf9e6a12ea345928969fe66eba3cc4d2ba7df714d492cd1a6d63f68430a",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/TCL/1901.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/1901.json",
+  "sha256": "4919cc7bade32bd1e151741c601914b59b5143d23fa86f93f5a78010d4af615d",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/Tadiran/1340.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/1340.json",
+  "sha256": "9a8fe01065c733452807c0f7694cd64aa3b4a41322a4eb1315591b218854de42",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/Tadiran/1341.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/1341.json",
+  "sha256": "3703962bbd79792f567af09cb61101f82fe5b29a45a7dfeba10f1bb542d7f94b",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/Tadiran/1342.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/1342.json",
+  "sha256": "1821b622b341fadf4f0bf90f0bfa312241502d8feb22a92a0b817a4a1bc72e8c",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/Tadiran/1343.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/1343.json",
+  "sha256": "92433624a8e8169b17242ab58f549b1e5dd51f5d33d5e93f93ef7ba0d2390e65",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/Tadiran/1344.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/1344.json",
+  "sha256": "5a765fdd0bd478f04c4d1087b5f9ef589031df570613f0982d40d184f36636df",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/Tadiran/1345.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/1345.json",
+  "sha256": "528adf6c390072a65819247a568e0a9f4bd33e04679426b50993323ddc9a2b92",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/Tadiran/1346.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/1346.json",
+  "sha256": "dd5bb7e5c49a50bf8a92c1fc8b256a8fa09fec785c4b7f393581faebb3d961b9",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/Tadiran/1347.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/1347.json",
+  "sha256": "b1e8b9496c09d3a66f7dc2cf30c7f9a93bac0d3367d7974024d6236dcc52b745",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/Tadiran/1560.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/1560.json",
+  "sha256": "019881160d3f03601254a02f1922f7cab6eecf8d1d7d091ceafa213e18ad2b9c",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/Technibel/2120.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/2120.json",
+  "sha256": "30e18e7ae362417f4e249a0fae1b9cf4d6812aa556589d3c592590af5eb21b2c",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/Teco/3660.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/3660.json",
+  "sha256": "ea174bb39ca065c5e298593806065990c4813d482e71db23afd2051f7f9d59f7",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/Tornado/1620.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/1620.json",
+  "sha256": "59b6a8a1d8feb76f29325765d49d96c079ed746dd13511dfeab1b66d2854f45c",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/Tornado/1621.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/1621.json",
+  "sha256": "35629d476a3f0bafd77b80e50aba9604c2e16c1f5a9f44f7dee03cd9396e0fa1",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/Tornado/1622.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/1622.json",
+  "sha256": "881aeb94738ab5dcdf0a7dfa1de6a986b9f16a9d82bd75ca98db3898d633a4a2",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/Tornado/1623.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/1623.json",
+  "sha256": "5d07c969011def297f7b9603a27ab72ad53155588f0774412deedf670a379816",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/Tornado/1624.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/1624.json",
+  "sha256": "800b2006dbfeed78ffc36a7aeba2cd4d385696c19205783c843db3521a6eb8a7",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/Tornado/1625.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/1625.json",
+  "sha256": "9b2103a38180dbae16f928688bc651cc4b26024e3841680a8dcbf2efe2fb2b19",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/Tornado/1626.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/1626.json",
+  "sha256": "d4cce7e52b5798e30297a0bf661648eb45afe2cc03c78adc0234ae88ee8b84e6",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/Tornado/1627.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/1627.json",
+  "sha256": "895a5e108c2764fb0295d392ff66da0171abb23bcd6c2723a211ca14d480443e",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/Toshiba/1260.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/1260.json",
+  "sha256": "8bddafa34f22aeeccdecbb1587bbc994c3da8f09fc425cb1faffa4fa94659190",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/Toshiba/1261.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/1261.json",
+  "sha256": "292b2798d7a69205ce5944c3485c8980c80739fe2a5e4630b9fac8dbcef6be38",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/Toshiba/1262.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/1262.json",
+  "sha256": "04d51f596b72efa1186ca63ae4d130350be3982c71d5c34521864e6fdb76ffff",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/Toshiba/1263.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/1263.json",
+  "sha256": "85ef06f384d4d269f297bea9b5acfbf0a9c51aa1b6c3c8d52b11b15de3448586",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/Toshiba/1264.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/1264.json",
+  "sha256": "fca033cad6ef28b8111bf9f2dc492bc4c50bc57e4033ea26a530f0bd0645c75b",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/Toshiba/1265.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/1265.json",
+  "sha256": "e383f60f6c1484d408109425bf26a811225554ea0800a81cc66ca6a082db6ce6",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/Tosot/1200.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/1200.json",
+  "sha256": "abb6f8ba89a3aa95c77ee86875f811fb6990ecbfd047608fa8d21603eb52d49a",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/Toyotomi/1000.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/1000.json",
+  "sha256": "d1d1ced4b4845b95546bb4c42d41e30e6d8312a83e20315278d8d72e0a067c6e",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/Toyotomi/1001.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/1001.json",
+  "sha256": "4e99a2962dac41aac6231f5fae9a9fc2c5ae1816976b70e88b1fb90d8519e7be",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/Toyotomi/1002.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/1002.json",
+  "sha256": "303e10ddc17368ec6bb2c8de3471b588294d141763680ad6404ae15759fda12f",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/Trane/3560.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/3560.json",
+  "sha256": "6b0072c696f173143004a47f4a801f86d9374dcb5b759031ee35becc17e1bfc3",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/Tristar/2760.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/2760.json",
+  "sha256": "2af53fd47c6e98f7e1229105b894e0a90aa57a9ed9eab5138b50c7ebf41d0983",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/Trotec/1780.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/1780.json",
+  "sha256": "30d4b1cb9ac1ca0e7aaa971c1cc3332517db63bc7a21b1ba5c7588811a2df37d",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/Trotec/1781.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/1781.json",
+  "sha256": "a3a496d3af999b9636cb9cd8a177a5213afce68c0ce6e41bb0121694b9c6b103",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/Trotec/1782.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/1782.json",
+  "sha256": "8360f2dcbeec20416f64ca7b9b143a35c65ab5c29e801aebd3fabe131532e753",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/Unionaire/2140.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/2140.json",
+  "sha256": "ba39115fde74c6b74fa61067fc973e081f6f237945bdf19756b5bc682eee8f9b",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/VS/2420.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/2420.json",
+  "sha256": "1e278194beb48428a84fae76a9ae05df5c8638a98da5ed0eb1913ad50d816754",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/Vaillant/2440.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/2440.json",
+  "sha256": "b81aabcf06078b1845e8d546a2d32d0f06a4c5efd44a2c57a08a31cd7e0bacb8",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/Viessmann/3040.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/3040.json",
+  "sha256": "8cd74b39946a0654759c64769cb1b1f11713e2523c36afac6d12455fae61ccbf",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/Voltas/3080.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/3080.json",
+  "sha256": "7401918dc9ddcf194ebe2100bdab73b72059bdf921c5fc05b8a137026f0866ae",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/Vortex/2340.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/2340.json",
+  "sha256": "b085f60272facec6cb7a23f02d1d9e1cd155e6c6ebd8d91509ea580be71f3ddb",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/Whirlpool/1540.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/1540.json",
+  "sha256": "de7c3e2a8e10d7e0408a40da8ac8d3c8843299c64fbd8986561a8618b6c2e680",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/Whirlpool/1541.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/1541.json",
+  "sha256": "3dc3f7229ce95dce7d1858b00b3a2a78aa859a40d8c02f8ea0090ee72c0ea1a5",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/Whirlpool/1542.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/1542.json",
+  "sha256": "df45b7ef8798ea727f4bd2dd91c40f6ce15ef36c3374548c18a539ae820bc5d6",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/Whynter/2320.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/2320.json",
+  "sha256": "bfcd9328064cd7c310a4877601772f3f3706871461fa189a33d4793fbcba2bce",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/Whynter/2321.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/2321.json",
+  "sha256": "1f04257a2a67d9d91a58a401e2f6dfc897107db116e9ee3955535e7e4a1b59f5",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/Whynter/2322.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/2322.json",
+  "sha256": "1332d280a11e7f1b3845fd756acdf5d5c79f214dc1c09371cab98637dfc8bede",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/Wide/3340.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/3340.json",
+  "sha256": "7638ad4ce092f9ad99fc83033e9ab8ad06ba3b14fcc3fb14a8df8798bc4865cb",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/Winia/3440.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/3440.json",
+  "sha256": "c425790f5acba530fbe1b7b6cc91daf6df731ae901cac92ab0be1daf7b0d7bf1",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/Xiaomi/2780.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/2780.json",
+  "sha256": "d2e4389ce8100a699e73a52a31e7bef155a9a2f954b8387b2c867c3c89fcfa7d",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/Yamatsu/2400.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/2400.json",
+  "sha256": "dedcfe25f07ea99ab0f3dbb4eff604f5ff4603ca55a33336f490d7383a760d13",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/Zanussi/2300.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/2300.json",
+  "sha256": "d713f4d55980a3e13ec37d699f8d4d9e87e49b2c62aff562d3c14796c6307636",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/Zanussi/2301.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/2301.json",
+  "sha256": "be7735ea647fc7b651516c5de59b0e026a35e7ad6762baa66fc992fafcfce01e",
+  "source": "https://github.com/smartHomeHub/SmartIR"
+ },
+ "ac-smartir/Zephir/3380.json": {
+  "commit": "3dca407e3c475b57c02c08b97ae521a4ef0bbf43",
+  "license": "MIT",
+  "path": "codes/climate/3380.json",
+  "sha256": "02757316cb0c523d2d1082ac76bbee59d7ab1b9a4b6f36f2eae45e0de20aa9dc",
+  "source": "https://github.com/smartHomeHub/SmartIR"
  },
  "tv/Changhong/Changhong_169_xm_1_184.ir": {
   "commit": "f7b15366521cc81ba11b341538f0097bddbb748b",

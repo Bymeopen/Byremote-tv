@@ -5,5 +5,5 @@ Database IR offline untuk TV. Isi diimpor dari `flipperdevices/IRDB` (MIT, Copyr
 - Teks lisensi: `LICENSES/flipperdevices-IRDB-MIT.txt`.
 - Hanya berkas yang seluruh sinyal `parsed`-nya memakai protokol yang didukung encoder dan memuat Power + Vol_up yang diimpor.
 
-## AC (`ac/`)
-Berkas AC dari `Lucaslhm/Flipper-IRDB` (CC0-1.0; teks di `LICENSES/Lucaslhm-Flipper-IRDB-CC0.txt`) lewat `scripts/import-flipper-ac.py`. README sumber menyatakan CC0 hanya untuk commit setelah 2319685, jadi hanya berkas yang pertama kali ditambahkan setelah commit itu yang diimpor (13 berkas; 156 berkas lama dilewati karena lisensinya tidak dinyatakan). Berkas AC memuat satu sinyal per keadaan; aplikasi hanya meneruskan sinyal rekaman.
+## AC (`ac-smartir/`)
+Kode AC dari SmartIR (`smartHomeHub/SmartIR`, MIT; teks di `LICENSES/smartHomeHub-SmartIR-MIT.txt`) lewat `scripts/import-smartir-ac.py`: 396 model berformat Broadlink Base64 (28 berkas lain yang bukan Broadlink/Base64 dilewati). Satu berkas = satu model; satu kode per keadaan (mode/kipas/suhu), jadi aplikasi hanya meneruskan kode yang cocok. Pembawa 38 kHz diasumsikan (format Broadlink tidak menyimpannya). Berkas Flipper-IRDB AC (CC0, 13 berkas) pernah diimpor di build 86 lalu dihapus karena tidak cocok dengan AC uji dan diganti sumber yang lebih lengkap.

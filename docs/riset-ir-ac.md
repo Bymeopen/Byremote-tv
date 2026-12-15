@@ -17,3 +17,8 @@ Status: **riset saja, belum ada kode AC**. Semua butir di bawah dari pembacaan s
 ## Rencana
 - Fase 1: layar cek pemancar IR + impor kode AC mentah dari Flipper-IRDB ACs (parser `.ir` sudah ada), tombol per-keadaan.
 - Fase 2: encoder terstruktur (suhu/mode/kipas) per merek, mulai dari yang tervalidasi dengan rekaman/vektor uji.
+
+## Pembaruan 16 Des (build 92)
+- Foto remote AC Polytron: tombol SMART, MODE, SUPER, FAN SPEED, iFEEL, SLEEP, swing, CLOCK, TIMER ON/OFF, QUIET, DIMMER, ECONOMY. Protokolnya tetap tidak terbukti dari foto.
+- Uji nyata: 13 kode Flipper-IRDB (CC0) dikirim ke AC (log: `ir_send result=Sent`), tidak ada respons.
+- Pendekatan baru: kode AC dari SmartIR (MIT, 396 model) diuji otomatis satu per satu. Bila tidak ada yang cocok, jalan pasti tetap merekam sinyal remote asli (butuh penerima IR; IR blaster HP hanya pemancar).

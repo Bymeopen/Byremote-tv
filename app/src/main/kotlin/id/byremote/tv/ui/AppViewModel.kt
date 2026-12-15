@@ -96,6 +96,7 @@ import id.byremote.tv.service.ConnectionService
 import id.byremote.tv.ui.screens.FoundTv
 import id.byremote.tv.ui.screens.HidProblem
 import id.byremote.tv.ui.screens.IrWizardUi
+import id.byremote.tv.ui.screens.AcPhase
 import id.byremote.tv.ui.screens.AcUi
 import id.byremote.tv.ui.screens.PickerRoom
 import id.byremote.tv.ui.screens.PickerTv
@@ -214,13 +215,14 @@ class AppViewModel(application: Application) : AndroidViewModel(application), Re
     }
 
     // ---------------- navigasi ----------------
-    fun go(s: Screen) { if (mutableStack.value.last() == s) return; if (s != Screen.BluetoothGuide) btAttachTvId = null; container.log.log("screen_open", mapOf("screen" to s::class.simpleName)); mutableStack.value = mutableStack.value + s }
+    fun go(s: Screen) { if (mutableStack.value.last() == s) return; if (mutableStack.value.last() == Screen.AcRemote) acScanJob?.cancel(); if (s != Screen.BluetoothGuide) btAttachTvId = null; container.log.log("screen_open", mapOf("screen" to s::class.simpleName)); mutableStack.value = mutableStack.value + s }
     fun goBack(): Boolean {
         val st = mutableStack.value
         if (st.size <= 1) return false
         if (screen == Screen.Discovery) stopDiscovery()
         if (screen == Screen.Pairing) cancelPairing()
         if (screen == Screen.BluetoothGuide) btAttachTvId = null
+        if (screen == Screen.AcRemote) acScanJob?.cancel() // pindai IR tidak boleh berlanjut di latar belakang
         container.log.log("screen_back", mapOf("from" to screen::class.simpleName, "to" to st[st.size - 2]::class.simpleName), LogLevel.DEBUG)
         mutableStack.value = st.dropLast(1)
         return true
@@ -650,62 +652,110 @@ class AppViewModel(application: Application) : AndroidViewModel(application), Re
     override fun openShortcuts() = go(Screen.Shortcuts)
     override fun openSendFile() = go(Screen.SendFile)
 
-    // ---------------- Remote AC lewat IR (percobaan) ----------------
-    private var acProfiles: List<id.byremote.tv.driver.ir.AcProfile> = emptyList()
+    // ---------------- Remote AC lewat IR (percobaan, basis data SmartIR) ----------------
+    private val acCatalog by lazy { id.byremote.tv.ac.AcCatalog(ctx.assets) }
     private val mutableAc = MutableStateFlow(AcUi())
     val acUi: StateFlow<AcUi> = mutableAc.asStateFlow()
+    private var acBrands: Map<String, List<String>> = emptyMap()
+    private var acCandidates: List<id.byremote.tv.ac.AcModel> = emptyList()
     private var acIndex = 0
+    private var acScanJob: kotlinx.coroutines.Job? = null
+    private var acModel: id.byremote.tv.ac.AcModel? = null
+    private var acState: id.byremote.tv.ac.AcState? = null
 
     override fun openAcRemote() {
         viewModelScope.launch {
-            if (!container.irTransmitter.hasEmitter) { mutableAc.value = AcUi(noEmitter = true); go(Screen.AcRemote); return@launch }
-            acProfiles = withContext(Dispatchers.IO) {
-                val files = ctx.assets.list("ac").orEmpty().sorted().flatMap { brand ->
-                    ctx.assets.list("ac/$brand").orEmpty().filter { it.endsWith(".ir") }.map { f ->
-                        val path = "ac/$brand/$f"
-                        path to id.byremote.tv.driver.ir.FlipperIrParser.parse(ctx.assets.open(path).bufferedReader().use { it.readText() })
-                    }
+            if (!container.irTransmitter.hasEmitter) { mutableAc.value = AcUi(phase = AcPhase.NO_EMITTER); go(Screen.AcRemote); return@launch }
+            withContext(Dispatchers.IO) {
+                acBrands = acCatalog.brands()
+                val saved = statePrefs.getString("ac_model", null)
+                val m = saved?.let { acCatalog.load(it) }
+                if (m != null) {
+                    acModel = m
+                    acState = id.byremote.tv.ac.AcState(statePrefs.getString("ac_mode", "") ?: "", statePrefs.getString("ac_fan", "") ?: "", statePrefs.getInt("ac_temp", -1).takeIf { it >= 0 }).normalize(m)
                 }
-                id.byremote.tv.driver.ir.AcProfiles.from(files, listOf("Hisense", "Tornado", "Daikin", "Panasonic"))
             }
-            val saved = withContext(Dispatchers.IO) { statePrefs.getString("ac_file", null) }
-            val i = acProfiles.indexOfFirst { it.label == saved }
-            acIndex = if (i >= 0) i else 0
-            publishAc(found = i >= 0)
+            if (acModel != null) publishAcControl() else publishAcBrands()
             go(Screen.AcRemote)
         }
     }
 
-    private fun publishAc(found: Boolean) {
-        val p = acProfiles.getOrNull(acIndex)
-        mutableAc.value = AcUi(total = acProfiles.size, index = acIndex, label = p?.label?.removePrefix("ac/")?.removeSuffix(".ir")?.replace('_', ' ').orEmpty(), found = found && p != null, buttons = if (found) p?.buttons.orEmpty() else emptyList())
+    private fun publishAcBrands() { acScanJob?.cancel(); mutableAc.value = AcUi(phase = AcPhase.BRANDS, brands = acBrands.map { it.key.replace('_', ' ') to it.value.size }) }
+
+    private fun publishAcScan(scanning: Boolean = acScanJob?.isActive == true) {
+        val m = acCandidates.getOrNull(acIndex)
+        mutableAc.value = AcUi(phase = AcPhase.SCAN, scanTotal = acCandidates.size, scanIndex = acIndex, scanLabel = m?.let { "${it.brand} ${it.models}".trim().take(60) }.orEmpty(), scanning = scanning)
     }
 
-    private fun sendAc(signal: id.byremote.tv.driver.ir.IrSignal?, trial: Boolean) {
-        val pattern = signal?.let(id.byremote.tv.driver.ir.AcProfiles::pattern) ?: run { message(R.string.msg_ir_send_failed); return }
+    private fun publishAcControl() {
+        val m = acModel ?: return publishAcBrands(); val s = acState ?: return publishAcBrands()
+        mutableAc.value = AcUi(phase = AcPhase.CONTROL, modelLabel = "${m.brand} ${m.models}".trim().take(60), modes = m.modes, mode = s.mode, fans = m.fans(s.mode), fan = s.fan,
+            temp = s.temp, tempUnit = if (m.fahrenheit) "°F" else "°C", canTemp = m.temps(s.mode, s.fan).isNotEmpty())
+    }
+
+    fun acPickBrand(brand: String?) {
+        viewModelScope.launch {
+            val paths = withContext(Dispatchers.IO) {
+                val chosen = if (brand == null) acBrands.values.flatten() else acBrands.entries.firstOrNull { it.key.replace('_', ' ') == brand }?.value.orEmpty()
+                acCandidates = acCatalog.candidates(chosen); acCandidates.size
+            }
+            container.log.log("ac_scan_start", mapOf("brand" to (brand != null), "candidates" to paths), LogLevel.INFO)
+            acIndex = 0; publishAcScan(false)
+        }
+    }
+
+    private fun sendAcCode(code: String?, event: String) {
+        val pattern = code?.let(id.byremote.tv.driver.ir.BroadlinkIr::pattern) ?: run { message(R.string.msg_ir_send_failed); return }
         viewModelScope.launch {
             val r = container.irSender.send(pattern)
-            if (trial) container.log.log("ac_trial_send", mapOf("result" to r::class.simpleName, "index" to acIndex), if (r == SendResult.Sent) LogLevel.INFO else LogLevel.WARN)
+            if (event == "trial") container.log.log("ac_trial_send", mapOf("result" to r::class.simpleName, "index" to acIndex), if (r == SendResult.Sent) LogLevel.INFO else LogLevel.WARN)
             else container.log.log("ac_button_send", mapOf("result" to r::class.simpleName), if (r == SendResult.Sent) LogLevel.INFO else LogLevel.WARN)
             if (r != SendResult.Sent) message(R.string.msg_ir_send_failed)
         }
     }
 
-    override fun acSendTrial() = sendAc(acProfiles.getOrNull(acIndex)?.trial, trial = true)
-    override fun acWorked() {
-        val p = acProfiles.getOrNull(acIndex) ?: return
-        statePrefs.edit().putString("ac_file", p.label).apply()
-        container.log.log("ac_found", mapOf("index" to acIndex, "total" to acProfiles.size), LogLevel.INFO)
-        publishAc(found = true)
+    fun acSendTrial() = sendAcCode(acCandidates.getOrNull(acIndex)?.trialCode(), "trial")
+    fun acStep(delta: Int) {
+        if (acCandidates.isEmpty()) return
+        acIndex = ((acIndex + delta) % acCandidates.size + acCandidates.size) % acCandidates.size
+        container.log.log("ac_trial_next", mapOf("index" to acIndex), LogLevel.DEBUG); publishAcScan()
     }
-    override fun acNext() {
-        if (acProfiles.isEmpty()) return
-        container.log.log("ac_trial_next", mapOf("index" to acIndex), LogLevel.INFO)
-        acIndex = (acIndex + 1) % acProfiles.size
-        publishAc(found = false)
+    /** Pindai otomatis: kirim kode uji tiap [AC_SCAN_INTERVAL_MS] sambil maju; pengguna menekan "berhenti" saat AC merespons. */
+    fun acToggleScan() {
+        if (acScanJob?.isActive == true) { acScanJob?.cancel(); container.log.log("ac_scan_stop", mapOf("index" to acIndex), LogLevel.INFO); publishAcScan(false); return }
+        acScanJob = viewModelScope.launch {
+            while (true) {
+                acSendTrial(); publishAcScan(true)
+                delay(AC_SCAN_INTERVAL_MS)
+                if (acCandidates.isEmpty()) break
+                acIndex = (acIndex + 1) % acCandidates.size
+            }
+        }
+        publishAcScan(true)
     }
-    override fun acButton(name: String) = sendAc(acProfiles.getOrNull(acIndex)?.signal(name), trial = false)
-    override fun acReset() { statePrefs.edit().remove("ac_file").apply(); container.log.log("ac_reset", level = LogLevel.INFO); acIndex = 0; publishAc(found = false) }
+    fun acBackToBrands() { publishAcBrands() }
+    fun acWorked() {
+        acScanJob?.cancel()
+        val m = acCandidates.getOrNull(acIndex) ?: return
+        acModel = m; acState = id.byremote.tv.ac.AcState.initial(m)
+        statePrefs.edit().putString("ac_model", m.path).apply()
+        persistAcState()
+        container.log.log("ac_found", mapOf("index" to acIndex, "total" to acCandidates.size), LogLevel.INFO)
+        publishAcControl()
+    }
+    private fun persistAcState() { acState?.let { statePrefs.edit().putString("ac_mode", it.mode).putString("ac_fan", it.fan).putInt("ac_temp", it.temp ?: -1).apply() } }
+    private fun acApply(newState: id.byremote.tv.ac.AcState) {
+        val m = acModel ?: return
+        acState = newState; persistAcState(); publishAcControl()
+        sendAcCode(newState.command(m), "button")
+    }
+    fun acMode(mode: String) { val m = acModel ?: return; acState?.let { acApply(it.withMode(m, mode)) } }
+    fun acFan(fan: String) { val m = acModel ?: return; acState?.let { acApply(it.withFan(m, fan)) } }
+    fun acTemp(up: Boolean) { val m = acModel ?: return; acState?.let { acApply(it.stepTemp(m, up)) } }
+    /** Kirim ulang keadaan sekarang (menyalakan AC) atau matikan. */
+    fun acSendState() { val m = acModel ?: return; sendAcCode(acState?.command(m), "button") }
+    fun acOff() { val m = acModel ?: return; sendAcCode(m.off(), "button") }
+    fun acReset() { statePrefs.edit().remove("ac_model").apply(); container.log.log("ac_reset", level = LogLevel.INFO); acModel = null; acState = null; publishAcBrands() }
 
     // ---------------- kirim berkas ke TV ----------------
     private var shareServer: id.byremote.tv.share.FileShareServer? = null
@@ -1850,6 +1900,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application), Re
 
     private companion object {
         const val UI_POLL_MS = 500L
+        const val AC_SCAN_INTERVAL_MS = 3_000L
         const val RECONNECT_DEBOUNCE_MS = 3_000L
         const val CLIPBOARD_MAX_CHARS = 200_000
         const val HOLD_START_MS = 400L

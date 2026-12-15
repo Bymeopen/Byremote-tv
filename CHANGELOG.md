@@ -1,6 +1,15 @@
 # Changelog
 Format mengikuti Keep a Changelog; versi mengikuti SemVer.
 
+## Byremote 92 / Probe 0.34
+- **Log 01:34 (build 91):** pairing ulang Wi-Fi berhasil (`pairing_lost_prompt` → `tv_forgotten` → `pair_result outcome=Paired`) dan Wi-Fi kembali `OK`; ini membenarkan dugaan pairing hilang di TV. Sesi itu juga memuat uji Remote AC: 13 kode Flipper terkirim benar (`ir_send result=Sent`, durasi sesuai) tetapi tidak satu pun membuat AC merespons; jadi bukan masalah pemancar IR, melainkan kodenya tidak cocok.
+- **Remote AC ditulis ulang dengan basis data SmartIR (MIT, 396 model Broadlink):** merek Hisense, Midea, Gree, Chigo, AUX, TCL, Haier, Daikin, Panasonic, LG, Samsung, dst. (`ir-db/ac-smartir/`, provenance + hash diperiksa). Alur: pilih merek (atau semua) → **pindai otomatis** (satu kode uji tiap 3 detik, kode identik hanya sekali) → tekan Berhenti saat AC berbunyi → Pakai kode ini → papan kontrol dengan **suhu − / +, mode (dingin/panas/kering/kipas/otomatis), kipas, Nyalakan, Matikan**; setiap perubahan mengirim keadaan lengkap lewat IR; pilihan model dan keadaan disimpan. Pindai berhenti otomatis saat layar ditinggalkan.
+  - Dekoder Broadlink (`BroadlinkIr`): satuan 2^-15 dtk, header terverifikasi pada data nyata (≈9 ms + 4,5 ms), padding Base64 yang salah di sebagian berkas ditoleransi (LG 1067). 149.160 dari 153.253 string perintah terdekode; sisanya bukan kode IR.
+  - Kode Flipper (13 berkas) dan wizard lama dihapus.
+  - **Belum terbukti:** salah satu dari 396 model cocok dengan AC Polytron Anda; Polytron tidak ada di daftar SmartIR. Pembawa 38 kHz diasumsikan.
+- Tes baru: `BroadlinkIrTest` (+regresi LG 1067), `AcModelTest`, `AcStateTest`, `AcCatalogTest`.
+- Probe 0.34: penyamaan versi.
+
 ## Byremote 91 / Probe 0.33
 - **Log 01:21 (build 89), Wi-Fi TV 42 tidak bisa tersambung:** 88 kali TLS selesai (`tls_connected`, TLSv1.3) lalu TV langsung memutus (`atv_read_failed SSLProtocolException`, `rx_frames=0`, 80–350 ms), dengan percobaan tak berujung (≥18 kegagalan beruntun) dan tanpa petunjuk ke pengguna. Pola ini cocok dengan TV yang tidak lagi mengenali sertifikat klien HP (pairing hilang di TV, mis. direset); itu kesimpulan dari pola log, bukan terbukti. Sesi yang sama sebelumnya bekerja (`atv_ready`), jadi aplikasi tidak rusak; yang hilang adalah pairing di sisi TV.
 - Perbaikan: penyebab baru `PAIRING_REJECTED` (SSLException tanpa satu frame pun). Setelah 3 penolakan beruntun aplikasi berhenti mencoba (`reconnect_pairing_lost`) dan menampilkan dialog **TV tidak mengenali HP ini** dengan tombol **Pasangkan ulang** (menghapus entri TV lama dan memulai tambah TV). Tes `repeatedPairingRejectionStopsReconnectingAndReportsTheCause` dan `anOtherFailureBetweenRejectionsResetsThePairingCounter`.
