@@ -15,6 +15,17 @@
     <string name="tv_export_failed">Could not write the backup file</string>
     <string name="tv_import_done">Import done: %1$d added, %2$d skipped (already present)</string>
     <string name="tv_import_failed">Not a valid Byremote backup. Nothing was changed</string>
+    <string name="send_file_open">Send a file to the TV</string>
+    <string name="send_file_title">Send file</string>
+    <string name="send_file_hint_wifi">Wi-Fi: the phone serves the file at a temporary address and asks the TV to open it. Photos and videos usually open on the TV; other file types depend on the TV. Experimental, not proven on every TV.</string>
+    <string name="send_file_wifi">Send over Wi-Fi</string>
+    <string name="send_file_bt">Send over Bluetooth</string>
+    <string name="send_file_hint_bt">Bluetooth: opens the system share menu to Bluetooth. Works only if the TV accepts Bluetooth file transfers; many Android TVs do not.</string>
+    <string name="send_file_active">Being shared to the TV. Stops automatically after 10 minutes without requests.</string>
+    <string name="send_file_stop">Stop sharing</string>
+    <string name="msg_share_no_wifi">The phone is not on Wi-Fi, so the file cannot be served to the TV.</string>
+    <string name="msg_share_failed">The file could not be opened or shared.</string>
+    <string name="msg_share_sent">File link sent to the TV.</string>
     <string name="action_move_top">Move to top</string>
     <string name="action_merge_bt">Merge into active TV</string>
     <string name="action_rename">Rename</string>

@@ -34,6 +34,8 @@ interface RemoteActions {
     /** Pusat Input: keyboard penuh, mouse, gamepad, dan tombol media lewat Bluetooth HID. */
     fun openInputCenter() {}
     fun openShortcuts()
+    /** Layar kirim berkas ke TV (Wi-Fi: server lokal + tautan; Bluetooth: menu Bagikan sistem). */
+    fun openSendFile() {}
     fun setNavMode(mode: NavMode)
     fun mouseMove(dx: Int, dy: Int)
     fun mouseClick()

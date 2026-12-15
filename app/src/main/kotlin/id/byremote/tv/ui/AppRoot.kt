@@ -214,6 +214,12 @@ private fun Routes(vm: AppViewModel, screen: Screen, canGoBack: Boolean) {
             val shortcuts by vm.shortcuts.collectAsState()
             ShortcutsScreen(shortcuts, vm::saveShortcut, vm::deleteShortcut, vm::resetShortcuts, onBack = { vm.goBack() }, onMove = vm::moveShortcut)
         }
+        Screen.SendFile -> {
+            val sharing by vm.fileShareActive.collectAsState()
+            val pickWifi = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.OpenDocument()) { uri -> uri?.let(vm::sendFileWifi) }
+            val pickBt = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.OpenDocument()) { uri -> uri?.let(vm::sendFileBluetooth) }
+            id.byremote.tv.ui.screens.SendFileScreen(sharing, onPickWifi = { pickWifi.launch(arrayOf("*/*")) }, onPickBluetooth = { pickBt.launch(arrayOf("*/*")) }, onStop = vm::stopFileShare, onBack = { vm.goBack() })
+        }
         Screen.About -> AboutScreen("${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})", onBack = { vm.goBack() })
     }
 }

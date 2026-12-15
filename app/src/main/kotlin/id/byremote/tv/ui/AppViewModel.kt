@@ -632,6 +632,61 @@ class AppViewModel(application: Application) : AndroidViewModel(application), Re
     private val mutableShortcuts = MutableStateFlow(store.loadShortcuts())
     val shortcuts: StateFlow<List<AppShortcut>> = mutableShortcuts.asStateFlow()
     override fun openShortcuts() = go(Screen.Shortcuts)
+    override fun openSendFile() = go(Screen.SendFile)
+
+    // ---------------- kirim berkas ke TV ----------------
+    private var shareServer: id.byremote.tv.share.FileShareServer? = null
+    private val mutableFileShareActive = MutableStateFlow(false)
+    val fileShareActive: StateFlow<Boolean> = mutableFileShareActive.asStateFlow()
+
+    private fun describe(uri: android.net.Uri): Triple<String, String, Long>? {
+        val cr = ctx.contentResolver
+        val mime = cr.getType(uri) ?: "application/octet-stream"
+        cr.query(uri, arrayOf(android.provider.OpenableColumns.DISPLAY_NAME, android.provider.OpenableColumns.SIZE), null, null, null)?.use { c ->
+            if (c.moveToFirst()) {
+                val name = c.getString(0)?.takeIf { it.isNotBlank() } ?: "berkas"
+                val size = if (c.isNull(1)) -1L else c.getLong(1)
+                return Triple(name.map { ch -> if (ch in "\\/\"\r\n") '_' else ch }.joinToString(""), mime, size)
+            }
+        }
+        return null
+    }
+
+    /** Wi-Fi: sajikan berkas lewat server HTTP sementara (hanya TV aktif yang boleh mengambil), lalu minta TV membuka tautannya. */
+    fun sendFileWifi(uri: android.net.Uri) {
+        viewModelScope.launch {
+            val info = withContext(Dispatchers.IO) { describe(uri) }
+            val sub = container.wifiBinding.localSubnet()
+            if (info == null || info.third < 0) { container.log.log("file_share_failed", mapOf("reason" to "unreadable"), LogLevel.WARN); message(R.string.msg_share_failed); return@launch }
+            if (sub == null) { container.log.log("file_share_failed", mapOf("reason" to "no_wifi"), LogLevel.WARN); message(R.string.msg_share_no_wifi); return@launch }
+            val tvIp = activeTv?.lastIp
+            val (name, mime, size) = info
+            shareServer?.stop()
+            val server = id.byremote.tv.share.FileShareServer(
+                id.byremote.tv.share.SharedFile(name, mime, size) { ctx.contentResolver.openInputStream(uri) ?: throw java.io.IOException("open") },
+                allowPeer = { peer -> tvIp == null || peer.hostAddress == tvIp },
+                onEvent = { e, f -> container.log.log(e, f, LogLevel.INFO) },
+            )
+            val port = withContext(Dispatchers.IO) { runCatching { server.start() }.getOrNull() }
+            if (port == null) { message(R.string.msg_share_failed); return@launch }
+            shareServer = server; mutableFileShareActive.value = true
+            val url = server.urlFor(java.net.InetAddress.getByAddress(sub.first).hostAddress ?: return@launch)
+            container.log.log("file_share_start", mapOf("bytes" to size, "mime" to mime, "restricted_to_tv" to (tvIp != null)), LogLevel.INFO)
+            launchApp(url)
+            message(R.string.msg_share_sent)
+        }
+    }
+
+    fun stopFileShare() { shareServer?.stop(); shareServer = null; mutableFileShareActive.value = false; container.log.log("file_share_stop", level = LogLevel.INFO) }
+
+    /** Bluetooth: menu Bagikan sistem. Berhasil hanya bila TV menerima berkas Bluetooth (OPP); aplikasi tidak bisa memastikannya. */
+    fun sendFileBluetooth(uri: android.net.Uri) {
+        val info = describe(uri)
+        if (info == null) { message(R.string.msg_share_failed); return }
+        val send = Intent(Intent.ACTION_SEND).setType(info.second).putExtra(Intent.EXTRA_STREAM, uri).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        container.log.log("file_share_bt", mapOf("bytes" to info.third, "mime" to info.second), LogLevel.INFO)
+        mutableEvents.tryEmit(UiEvent.Launch(Intent.createChooser(send, null).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)))
+    }
 
     /** @return null bila tersimpan, atau alasan penolakan. */
     fun saveShortcut(index: Int?, name: String, link: String): ShortcutError? {
@@ -1713,7 +1768,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application), Re
         if (granted && permission in DiscoveryPermissions.required(Build.VERSION.SDK_INT, ctx.applicationInfo.targetSdkVersion) && screen == Screen.Discovery) startDiscovery() // izin baru diberikan: cari lagi
     }
 
-    override fun onCleared() { micStop() }
+    override fun onCleared() { shareServer?.stop(); micStop() }
 
     private companion object {
         const val UI_POLL_MS = 500L

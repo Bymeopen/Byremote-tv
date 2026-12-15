@@ -15,6 +15,17 @@
     <string name="tv_export_failed">Gagal menulis berkas cadangan</string>
     <string name="tv_import_done">Impor selesai: %1$d ditambah, %2$d dilewati (sudah ada)</string>
     <string name="tv_import_failed">Berkas bukan cadangan Byremote yang sah. Tidak ada yang diubah</string>
+    <string name="send_file_open">Kirim berkas ke TV</string>
+    <string name="send_file_title">Kirim berkas</string>
+    <string name="send_file_hint_wifi">Wi-Fi: HP menyajikan berkas lewat alamat sementara, lalu TV diminta membukanya. Foto dan video biasanya terbuka di TV; jenis berkas lain bergantung pada TV. Percobaan, belum terbukti di semua TV.</string>
+    <string name="send_file_wifi">Kirim lewat Wi-Fi</string>
+    <string name="send_file_bt">Kirim lewat Bluetooth</string>
+    <string name="send_file_hint_bt">Bluetooth: membuka menu Bagikan sistem ke Bluetooth. Berhasil hanya bila TV mendukung penerimaan berkas Bluetooth; banyak Android TV tidak.</string>
+    <string name="send_file_active">Sedang dibagikan ke TV. Berhenti otomatis setelah 10 menit tanpa permintaan.</string>
+    <string name="send_file_stop">Hentikan berbagi</string>
+    <string name="msg_share_no_wifi">HP tidak terhubung ke Wi-Fi, jadi berkas tidak bisa disajikan ke TV.</string>
+    <string name="msg_share_failed">Berkas tidak bisa dibuka atau dibagikan.</string>
+    <string name="msg_share_sent">Tautan berkas dikirim ke TV.</string>
     <string name="action_move_top">Pindah ke atas</string>
     <string name="action_merge_bt">Gabungkan ke TV aktif</string>
     <string name="action_rename">Ganti nama</string>

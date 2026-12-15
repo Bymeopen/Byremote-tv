@@ -1,6 +1,13 @@
 # Changelog
 Format mengikuti Keep a Changelog; versi mengikuti SemVer.
 
+## Byremote 84 / Probe 0.26
+- **Kirim berkas ke TV** (percobaan; tombol "Kirim berkas ke TV" di panel pintasan layar Remote):
+  - **Wi-Fi:** HP menyajikan satu berkas lewat server HTTP sementara (token acak 128-bit di URL, hanya GET/HEAD, mendukung Range, hanya IP TV aktif yang dilayani, berhenti otomatis setelah 10 menit tanpa permintaan atau lewat tombol Hentikan), lalu TV diminta membuka tautannya lewat fitur app link. Tes `FileShareServerTest` (8) lulus. **Belum terbukti** TV Polytron/HKC membuka tautan `http://`.
+  - **Bluetooth:** membuka menu Bagikan sistem; berhasil hanya bila TV menerima berkas Bluetooth (OPP). Profil HID kita tidak bisa mengirim berkas.
+- **Riset AC inframerah:** `docs/riset-ir-ac.md`. Protokol Polytron tidak ditemukan; belum ada kode AC (butuh model/rekaman remote dan HP ber-IR).
+- Probe 0.26: penyamaan versi.
+
 ## Byremote 83 / Probe 0.25
 - Telaah ulang semua putus di log 15 Des (build 80): Wi-Fi 71 sesi → 56 `IO_ERROR` tanpa data sama sekali (27 `EHOSTUNREACH`, 29 `TIMEOUT`; TV mati/tidur atau di luar jangkauan, 9 di antaranya saat HP tanpa Wi-Fi), 11 `IDLE_TIMEOUT`, 4 `LOCAL_CLOSE` (tutup oleh aplikasi). Bluetooth: 1 putus karena pengguna menghapus entri TV 41 (`UserDisconnect`), selebihnya TV memutus lalu HP mencoba menyambung balik.
 - **Bluetooth LE:** HP (peripheral) tidak lagi mencoba menyambung keluar ke TV. Di log tiap upaya timeout 15 dtk ×3 lalu `ReconnectGaveUp` dan tidak pernah berhasil; sambungan baru jadi saat TV memulai. Status tetap "Terdaftar/menunggu TV", beriklan terus, sambungan dari TV tetap diterima (`hid_connect_skipped` di log). Klasik tidak berubah. Tes `blePeripheralNeverDialsOutAndStillAcceptsTheTv`.
