@@ -46,7 +46,7 @@ def main():
     commit = subprocess.run(["git", "-C", str(clone), "rev-parse", "HEAD"], capture_output=True, text=True, check=True).stdout.strip()
     out = pathlib.Path(__file__).resolve().parent.parent / "ir-db"
     if (out / "tv").exists(): shutil.rmtree(out / "tv")
-    prov = {}
+    prov = {k: v for k, v in json.loads((out / "PROVENANCE.json").read_text()).items() if not k.startswith("tv/")} if (out / "PROVENANCE.json").exists() else {}  # entri ac/ tetap
     for brand in BRANDS:
         base = clone / "database/categories/TVs" / brand
         picked = 0

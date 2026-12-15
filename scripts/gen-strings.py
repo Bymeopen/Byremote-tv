@@ -28,6 +28,15 @@ s("send_file_active", "Sedang dibagikan ke TV. Berhenti otomatis setelah 10 meni
 s("send_file_stop", "Hentikan berbagi", "Stop sharing"); s("msg_share_no_wifi", "HP tidak terhubung ke Wi-Fi, jadi berkas tidak bisa disajikan ke TV.", "The phone is not on Wi-Fi, so the file cannot be served to the TV.")
 s("msg_share_failed", "Berkas tidak bisa dibuka atau dibagikan.", "The file could not be opened or shared."); s("msg_share_sent", "Tautan berkas dikirim ke TV.", "File link sent to the TV.")
 
+s("ac_title", "Remote AC (IR)", "AC remote (IR)"); s("send_ac_open", "Remote AC (IR)", "AC remote (IR)")
+s("ac_no_emitter", "HP ini tidak punya pemancar IR, jadi remote AC tidak bisa dipakai di sini.", "This phone has no IR emitter, so the AC remote cannot be used here.")
+s("ac_empty", "Tidak ada berkas kode AC di aplikasi.", "No AC code files are bundled in the app.")
+s("ac_trial_hint", "Arahkan pemancar IR HP ke AC (dekat jendela IR-nya), tekan Kirim kode uji, lalu lihat apakah AC berbunyi atau menyala. Percobaan: hanya kode yang cocok dengan merek/model AC yang berhasil.", "Point the phone's IR emitter at the AC, press Send test code, and see whether the AC beeps or turns on. Experimental: only a code that matches the AC brand/model works.")
+s("ac_trial_progress", "Kode %1$d dari %2$d: %3$s", "Code %1$d of %2$d: %3$s")
+s("ac_send_trial", "Kirim kode uji", "Send test code"); s("ac_worked", "AC merespons — pakai kode ini", "The AC responded: use this code"); s("ac_next", "Tidak merespons — kode berikutnya", "No response: next code")
+s("ac_found", "Kode terpilih: %1$s. Tombol di bawah mengirim keadaan AC yang tersimpan di berkas itu (suhu/mode/kipas).", "Selected code: %1$s. The buttons send the AC states stored in that file (temperature/mode/fan).")
+s("ac_reset", "Pilih kode lain", "Choose another code")
+
 s("action_move_top", "Pindah ke atas", "Move to top"); s("action_merge_bt", "Gabungkan ke TV aktif", "Merge into active TV"); s("action_rename", "Ganti nama", "Rename"); s("action_repair", "Pasangkan ulang", "Pair again"); s("action_retry", "Coba lagi", "Try again")
 # --- notifikasi (FGS)
 s("notif_channel_name", "Sesi remote", "Remote session"); s("notif_title", "Byremote TV terhubung", "Byremote TV connected")

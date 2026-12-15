@@ -96,6 +96,7 @@ import id.byremote.tv.service.ConnectionService
 import id.byremote.tv.ui.screens.FoundTv
 import id.byremote.tv.ui.screens.HidProblem
 import id.byremote.tv.ui.screens.IrWizardUi
+import id.byremote.tv.ui.screens.AcUi
 import id.byremote.tv.ui.screens.PickerRoom
 import id.byremote.tv.ui.screens.PickerTv
 import id.byremote.tv.ui.screens.ProbeUi
@@ -633,6 +634,63 @@ class AppViewModel(application: Application) : AndroidViewModel(application), Re
     val shortcuts: StateFlow<List<AppShortcut>> = mutableShortcuts.asStateFlow()
     override fun openShortcuts() = go(Screen.Shortcuts)
     override fun openSendFile() = go(Screen.SendFile)
+
+    // ---------------- Remote AC lewat IR (percobaan) ----------------
+    private var acProfiles: List<id.byremote.tv.driver.ir.AcProfile> = emptyList()
+    private val mutableAc = MutableStateFlow(AcUi())
+    val acUi: StateFlow<AcUi> = mutableAc.asStateFlow()
+    private var acIndex = 0
+
+    override fun openAcRemote() {
+        viewModelScope.launch {
+            if (!container.irTransmitter.hasEmitter) { mutableAc.value = AcUi(noEmitter = true); go(Screen.AcRemote); return@launch }
+            acProfiles = withContext(Dispatchers.IO) {
+                val files = ctx.assets.list("ac").orEmpty().sorted().flatMap { brand ->
+                    ctx.assets.list("ac/$brand").orEmpty().filter { it.endsWith(".ir") }.map { f ->
+                        val path = "ac/$brand/$f"
+                        path to id.byremote.tv.driver.ir.FlipperIrParser.parse(ctx.assets.open(path).bufferedReader().use { it.readText() })
+                    }
+                }
+                id.byremote.tv.driver.ir.AcProfiles.from(files, listOf("Hisense", "Tornado", "Daikin", "Panasonic"))
+            }
+            val saved = statePrefs.getString("ac_file", null)
+            val i = acProfiles.indexOfFirst { it.label == saved }
+            acIndex = if (i >= 0) i else 0
+            publishAc(found = i >= 0)
+            go(Screen.AcRemote)
+        }
+    }
+
+    private fun publishAc(found: Boolean) {
+        val p = acProfiles.getOrNull(acIndex)
+        mutableAc.value = AcUi(total = acProfiles.size, index = acIndex, label = p?.label?.removePrefix("ac/")?.removeSuffix(".ir")?.replace('_', ' ').orEmpty(), found = found && p != null, buttons = if (found) p?.buttons.orEmpty() else emptyList())
+    }
+
+    private fun sendAc(signal: id.byremote.tv.driver.ir.IrSignal?, trial: Boolean) {
+        val pattern = signal?.let(id.byremote.tv.driver.ir.AcProfiles::pattern) ?: run { message(R.string.msg_ir_send_failed); return }
+        viewModelScope.launch {
+            val r = container.irSender.send(pattern)
+            if (trial) container.log.log("ac_trial_send", mapOf("result" to r::class.simpleName, "index" to acIndex), if (r == SendResult.Sent) LogLevel.INFO else LogLevel.WARN)
+            else container.log.log("ac_button_send", mapOf("result" to r::class.simpleName), if (r == SendResult.Sent) LogLevel.INFO else LogLevel.WARN)
+            if (r != SendResult.Sent) message(R.string.msg_ir_send_failed)
+        }
+    }
+
+    override fun acSendTrial() = sendAc(acProfiles.getOrNull(acIndex)?.trial, trial = true)
+    override fun acWorked() {
+        val p = acProfiles.getOrNull(acIndex) ?: return
+        statePrefs.edit().putString("ac_file", p.label).apply()
+        container.log.log("ac_found", mapOf("index" to acIndex, "total" to acProfiles.size), LogLevel.INFO)
+        publishAc(found = true)
+    }
+    override fun acNext() {
+        if (acProfiles.isEmpty()) return
+        container.log.log("ac_trial_next", mapOf("index" to acIndex), LogLevel.INFO)
+        acIndex = (acIndex + 1) % acProfiles.size
+        publishAc(found = false)
+    }
+    override fun acButton(name: String) = sendAc(acProfiles.getOrNull(acIndex)?.signal(name), trial = false)
+    override fun acReset() { statePrefs.edit().remove("ac_file").apply(); container.log.log("ac_reset", level = LogLevel.INFO); acIndex = 0; publishAc(found = false) }
 
     // ---------------- kirim berkas ke TV ----------------
     private var shareServer: id.byremote.tv.share.FileShareServer? = null

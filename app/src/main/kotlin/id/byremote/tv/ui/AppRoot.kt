@@ -220,6 +220,10 @@ private fun Routes(vm: AppViewModel, screen: Screen, canGoBack: Boolean) {
             val pickBt = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.OpenDocument()) { uri -> uri?.let(vm::sendFileBluetooth) }
             id.byremote.tv.ui.screens.SendFileScreen(sharing, onPickWifi = { pickWifi.launch(arrayOf("*/*")) }, onPickBluetooth = { pickBt.launch(arrayOf("*/*")) }, onStop = vm::stopFileShare, onBack = { vm.goBack() })
         }
+        Screen.AcRemote -> {
+            val ac by vm.acUi.collectAsState()
+            id.byremote.tv.ui.screens.AcRemoteScreen(ac, onSendTrial = vm::acSendTrial, onWorked = vm::acWorked, onNext = vm::acNext, onButton = vm::acButton, onReset = vm::acReset, onBack = { vm.goBack() })
+        }
         Screen.About -> AboutScreen("${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})", onBack = { vm.goBack() })
     }
 }

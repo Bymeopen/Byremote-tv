@@ -1,4 +1,95 @@
 {
+ "ac/Daikin/Daikin_ARC480A41.ir": {
+  "commit": "6cdaafc157770e75dce5ee7b3b2c06a8abb96104",
+  "license": "CC0-1.0",
+  "path": "ACs/Daikin/Daikin_ARC480A41.ir",
+  "sha256": "3e5ecd912abcfa1fecb5da0670ef7cef64a24458aff8d9b49400b8af31b9c448",
+  "source": "https://github.com/Lucaslhm/Flipper-IRDB"
+ },
+ "ac/DeLonghi/Pinguino_PAC_EX398VUVC.ir": {
+  "commit": "00cfee7968016e49e74d85a1cf09368493294633",
+  "license": "CC0-1.0",
+  "path": "ACs/DeLonghi/Pinguino_PAC_EX398VUVC.ir",
+  "sha256": "8639318e985deae6a981c03848a4b31fb02641e85729e682852ad541b1c9d252",
+  "source": "https://github.com/Lucaslhm/Flipper-IRDB"
+ },
+ "ac/Hantech/Hantech_A018-12KR2A.ir": {
+  "commit": "fc5dc7814f8697d382ea346fc9f7a931d5a36a0a",
+  "license": "CC0-1.0",
+  "path": "ACs/Hantech/Hantech_A018-12KR2A.ir",
+  "sha256": "cd161785754d5bb36260ba70ed46426ebc7ec5dc430eaf9a4f0014b595893742",
+  "source": "https://github.com/Lucaslhm/Flipper-IRDB"
+ },
+ "ac/Hisense/Hisense_DG11R1-01.ir": {
+  "commit": "18b77f31de401490fc12f339316870ca87452e65",
+  "license": "CC0-1.0",
+  "path": "ACs/Hisense/Hisense_DG11R1-01.ir",
+  "sha256": "901150e7f872a6d5043e3a51ce0d897b6eb22dfc36c4dd99a5274042ff5ff6da",
+  "source": "https://github.com/Lucaslhm/Flipper-IRDB"
+ },
+ "ac/Igenix/Igenix_IG9901.ir": {
+  "commit": "d4a3ffbf8944c1ce509c5b1cdb4e0cfab5cd77a1",
+  "license": "CC0-1.0",
+  "path": "ACs/Igenix/Igenix_IG9901.ir",
+  "sha256": "d2b64a56a29695336f21a7bb380816ce3cdfd1036ebf8f949fc7249855f33f8b",
+  "source": "https://github.com/Lucaslhm/Flipper-IRDB"
+ },
+ "ac/Lloyd/Lloyd_GLS12I3FWSBV.ir": {
+  "commit": "ec3434df94029c5f7b78cefa543ff15815fc1784",
+  "license": "CC0-1.0",
+  "path": "ACs/Lloyd/Lloyd_GLS12I3FWSBV.ir",
+  "sha256": "680fd892a993d84d448603b663144f0d52a3bc96917480407b1dc9792b2659f2",
+  "source": "https://github.com/Lucaslhm/Flipper-IRDB"
+ },
+ "ac/Mastercool/Mastercool_MCP59.ir": {
+  "commit": "c8bafc844d3a2998ea533492c9c43e4f50ec7cfc",
+  "license": "CC0-1.0",
+  "path": "ACs/Mastercool/Mastercool_MCP59.ir",
+  "sha256": "2b746f6a929353e91a73b51db5dad8815a003a833f4724ea273acf2bce511b5c",
+  "source": "https://github.com/Lucaslhm/Flipper-IRDB"
+ },
+ "ac/Ocean_Breeze/Ocean_Breeze_OBZ-06CR.ir": {
+  "commit": "8528646b225880a4d488d95e3c29e086653ae802",
+  "license": "CC0-1.0",
+  "path": "ACs/Ocean Breeze/Ocean Breeze OBZ-06CR.ir",
+  "sha256": "00949e6947e7862d3bc205b0650b399fc7469df0293a397b3166d6739c618dff",
+  "source": "https://github.com/Lucaslhm/Flipper-IRDB"
+ },
+ "ac/Ocean_Breeze/Ocean_Breeze_OBZ-08CR.ir": {
+  "commit": "0b2844c276c9a16fb0a3077d9a4299497ea66fae",
+  "license": "CC0-1.0",
+  "path": "ACs/Ocean Breeze/Ocean Breeze OBZ-08CR.ir",
+  "sha256": "ee9fb10b634b9883ced0e3b6854227c12db298ecd1c8d6b204d8ebfe99a54f39",
+  "source": "https://github.com/Lucaslhm/Flipper-IRDB"
+ },
+ "ac/Panasonic/Panasonic_CS-UE12RKE.ir": {
+  "commit": "e75128fda9c151a575eda435d826c3e54f2cd885",
+  "license": "CC0-1.0",
+  "path": "ACs/Panasonic/Panasonic_CS-UE12RKE.ir",
+  "sha256": "6cfc483d223ee1340da1058e0fb166a6234972732f2cdf7d8e9d2ed7f34dbb8e",
+  "source": "https://github.com/Lucaslhm/Flipper-IRDB"
+ },
+ "ac/Remko/Remko_SKM260_Eco.ir": {
+  "commit": "edcc907c0695cc913fad378e2c3e1e204f13759f",
+  "license": "CC0-1.0",
+  "path": "ACs/Remko/Remko_SKM260_Eco.ir",
+  "sha256": "2818fe0553686a435392202b52c2358f6cf3ed857428614772b7e6bbff88f33b",
+  "source": "https://github.com/Lucaslhm/Flipper-IRDB"
+ },
+ "ac/Thorben/Thor_4_in_1_WiFi.ir": {
+  "commit": "5f0d272e0fb20be5e04a0456cc50d6fb489be76c",
+  "license": "CC0-1.0",
+  "path": "ACs/Thorben/Thor_4_in_1_WiFi.ir",
+  "sha256": "eed3300a4533342875d67705819b418cb663d41102091f6badcfdf564faaa7c4",
+  "source": "https://github.com/Lucaslhm/Flipper-IRDB"
+ },
+ "ac/Tornado/Tornado_AC_Gree.ir": {
+  "commit": "189998a9cdada2c11271268ffa24bdbb08b2018f",
+  "license": "CC0-1.0",
+  "path": "ACs/Tornado/Tornado_AC_Gree.ir",
+  "sha256": "0c0d0dc6b9dd1cef14ac2d1581d2d4aea9fff62cc989a54a25db21b9b615117d",
+  "source": "https://github.com/Lucaslhm/Flipper-IRDB"
+ },
  "tv/Changhong/Changhong_169_xm_1_184.ir": {
   "commit": "f7b15366521cc81ba11b341538f0097bddbb748b",
   "license": "MIT",

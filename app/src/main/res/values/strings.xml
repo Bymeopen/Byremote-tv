@@ -26,6 +26,17 @@
     <string name="msg_share_no_wifi">HP tidak terhubung ke Wi-Fi, jadi berkas tidak bisa disajikan ke TV.</string>
     <string name="msg_share_failed">Berkas tidak bisa dibuka atau dibagikan.</string>
     <string name="msg_share_sent">Tautan berkas dikirim ke TV.</string>
+    <string name="ac_title">Remote AC (IR)</string>
+    <string name="send_ac_open">Remote AC (IR)</string>
+    <string name="ac_no_emitter">HP ini tidak punya pemancar IR, jadi remote AC tidak bisa dipakai di sini.</string>
+    <string name="ac_empty">Tidak ada berkas kode AC di aplikasi.</string>
+    <string name="ac_trial_hint">Arahkan pemancar IR HP ke AC (dekat jendela IR-nya), tekan Kirim kode uji, lalu lihat apakah AC berbunyi atau menyala. Percobaan: hanya kode yang cocok dengan merek/model AC yang berhasil.</string>
+    <string name="ac_trial_progress">Kode %1$d dari %2$d: %3$s</string>
+    <string name="ac_send_trial">Kirim kode uji</string>
+    <string name="ac_worked">AC merespons — pakai kode ini</string>
+    <string name="ac_next">Tidak merespons — kode berikutnya</string>
+    <string name="ac_found">Kode terpilih: %1$s. Tombol di bawah mengirim keadaan AC yang tersimpan di berkas itu (suhu/mode/kipas).</string>
+    <string name="ac_reset">Pilih kode lain</string>
     <string name="action_move_top">Pindah ke atas</string>
     <string name="action_merge_bt">Gabungkan ke TV aktif</string>
     <string name="action_rename">Ganti nama</string>

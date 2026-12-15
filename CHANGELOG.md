@@ -1,6 +1,14 @@
 # Changelog
 Format mengikuti Keep a Changelog; versi mengikuti SemVer.
 
+## Byremote 86 / Probe 0.28
+- **Remote AC lewat IR (percobaan)**, tombol "Remote AC (IR)" di panel pintasan layar Remote. Wizard coba-kode: kirim sinyal nyala dari tiap berkas AC (urutan awal Hisense, Tornado/Gree, Daikin, Panasonic; itu hanya dugaan prioritas, bukan bukti protokol Polytron), pengguna menjawab apakah AC merespons; berkas yang cocok disimpan dan seluruh tombolnya (mode/suhu/kipas sesuai isi berkas) ditampilkan. Aplikasi hanya meneruskan sinyal rekaman, bukan encoder terstruktur.
+- Data: 13 berkas AC dari Flipper-IRDB (Lucaslhm, CC0) di `ir-db/ac/`. 156 berkas lama dilewati karena CC0 repositori itu hanya mencakup commit setelah 2319685. Provenance dan hash diperiksa `check-ir-provenance.py`.
+- **Belum terbukti:** berkas mana pun cocok dengan AC Polytron Anda. Hanya satu berkas Hisense (DG11R1-01) yang boleh diimpor; berkas Hisense/Kelon lain lisensinya tidak dinyatakan. Perekaman sinyal asli (penerima IR) tetap satu-satunya jalan pasti.
+- Tes: `AcProfilesTest` (termasuk semua berkas AC nyata terurai dan punya sinyal uji yang bisa dikirim).
+- `scripts/build-both.sh` kini juga menjalankan tes `:driver-ir`, `:driver-vendor`, dan `:core-protocol` (sebelumnya tidak masuk daftar, sehingga hasil tes modul itu bisa basi).
+- Probe 0.28: penyamaan versi.
+
 ## Byremote 85 / Probe 0.27
 - **Zip sumber tiap build** (`scripts/make-source-zips.sh`, otomatis dari `build-both.sh`): `byremote-tv-source-<kode>.zip` (seluruh proyek) dan `hidprobe-<versi>-source.zip` (Probe mandiri), untuk cadangan bila sesi hilang. Keduanya dibuktikan terbangun dari hasil ekstrak. Lihat `docs/pulihkan-dari-zip.md`.
 - Perbaikan pemeriksa: nama peristiwa log berbagi berkas kini literal (`share_served`, `share_peer_rejected`, `share_idle_stop`); perilaku sama dengan build 84. Probe 0.27: penyamaan versi.

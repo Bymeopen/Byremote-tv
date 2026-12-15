@@ -26,6 +26,17 @@
     <string name="msg_share_no_wifi">The phone is not on Wi-Fi, so the file cannot be served to the TV.</string>
     <string name="msg_share_failed">The file could not be opened or shared.</string>
     <string name="msg_share_sent">File link sent to the TV.</string>
+    <string name="ac_title">AC remote (IR)</string>
+    <string name="send_ac_open">AC remote (IR)</string>
+    <string name="ac_no_emitter">This phone has no IR emitter, so the AC remote cannot be used here.</string>
+    <string name="ac_empty">No AC code files are bundled in the app.</string>
+    <string name="ac_trial_hint">Point the phone\'s IR emitter at the AC, press Send test code, and see whether the AC beeps or turns on. Experimental: only a code that matches the AC brand/model works.</string>
+    <string name="ac_trial_progress">Code %1$d of %2$d: %3$s</string>
+    <string name="ac_send_trial">Send test code</string>
+    <string name="ac_worked">The AC responded: use this code</string>
+    <string name="ac_next">No response: next code</string>
+    <string name="ac_found">Selected code: %1$s. The buttons send the AC states stored in that file (temperature/mode/fan).</string>
+    <string name="ac_reset">Choose another code</string>
     <string name="action_move_top">Move to top</string>
     <string name="action_merge_bt">Merge into active TV</string>
     <string name="action_rename">Rename</string>

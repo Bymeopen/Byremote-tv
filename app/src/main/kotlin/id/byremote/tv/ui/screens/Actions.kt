@@ -36,6 +36,13 @@ interface RemoteActions {
     fun openShortcuts()
     /** Layar kirim berkas ke TV (Wi-Fi: server lokal + tautan; Bluetooth: menu Bagikan sistem). */
     fun openSendFile() {}
+    /** Remote AC lewat IR (percobaan). */
+    fun openAcRemote() {}
+    fun acSendTrial() {}
+    fun acWorked() {}
+    fun acNext() {}
+    fun acButton(name: String) {}
+    fun acReset() {}
     fun setNavMode(mode: NavMode)
     fun mouseMove(dx: Int, dy: Int)
     fun mouseClick()
