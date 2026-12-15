@@ -216,6 +216,14 @@ class HealthChecksTest {
     private fun ok() = HealthInputs(true, "192.168.1.20", "192.168.1.50", true, true, true, true, true, true, false, true, true)
     private fun row(i: HealthInputs, item: HealthItem) = HealthChecks.evaluate(i).first { it.item == item }
 
+    @Test fun powerSaveModeIsAWarningWithAFix() {
+        val on = row(ok().copy(powerSaveActive = true), HealthItem.POWER_SAVE)
+        assertEquals(HealthStatus.WARNING, on.status); assertEquals(FixAction.OPEN_POWER_SAVE_SETTINGS, on.fix)
+        val off = row(ok(), HealthItem.POWER_SAVE)
+        assertEquals(HealthStatus.OK, off.status); assertEquals(FixAction.NONE, off.fix)
+        assertNull(HealthChecks.channelOf(HealthItem.POWER_SAVE)) // berlaku untuk semua saluran
+    }
+
     @Test fun allGoodIsAllOk() {
         val rows = HealthChecks.evaluate(ok())
         assertTrue(rows.all { it.status == HealthStatus.OK && it.fix == FixAction.NONE }, rows.toString())

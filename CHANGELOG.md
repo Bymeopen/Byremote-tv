@@ -1,6 +1,12 @@
 # Changelog
 Format mengikuti Keep a Changelog; versi mengikuti SemVer.
 
+## Byremote 80 / Probe 0.22
+- Power kini punya jalur cadangan: bila jalur utama (Wi-Fi) mengembalikan **Failed** (tidak terkirim), perintah diulang SEKALI di jalur berikutnya (Bluetooth, lalu IR). Dasar: log 15 Des, TV mati + Wi-Fi putus, Power gagal tanpa mencoba jalur lain (`fallback=false`). **Timeout tidak diulang**, karena toggle daya bisa terlanjur sampai dan TV akan menyala lalu mati lagi. Tes: `failedPowerOnWifiIsRetriedOnBluetooth`, `failedPowerOnFallsBackToIrWhenWifiIsNotConnected`, `timedOutPowerIsNeverRetried`.
+- Catatan jujur: jalur cadangan hanya membantu bila Bluetooth/IR memang tersambung/tersedia saat itu. Di log 15 Des Bluetooth sedang terputus, jadi kasus itu tetap gagal; dan apakah TV Polytron bisa dinyalakan lewat Bluetooth HID belum teruji.
+- Layar Kesehatan koneksi: baris baru **Mode hemat daya** (peringatan + tombol ke pengaturan hemat daya) bila `PowerManager.isPowerSaveMode` aktif. Ini dugaan penyebab sambungan tersendat, belum terbukti.
+- Probe 0.22: penyamaan versi.
+
 ## Byremote 79 / Probe 0.21
 - Satu TV, satu hubungan: bila Wi-Fi (Remote v2) dan Bluetooth HID tersambung bersamaan, chip status di layar Remote menampilkan "Wi-Fi + BT" (sebelumnya hanya satu jalur). Bila salah satu putus, chip menunjukkan jalur yang masih hidup. Tes `oneTvWithBothWifiAndBluetoothShowsOneCombinedLink`.
 - Dari log 15 Des: build 78 tidak crash lagi (3 crash `statePrefs` semuanya dari build 75-77); perintah Home/Menu/Volume berhasil lewat Bluetooth saat Wi-Fi putus (fallback bekerja).

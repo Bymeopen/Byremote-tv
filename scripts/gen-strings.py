@@ -200,7 +200,7 @@ s("health_wifi", "Wi-Fi", "Wi-Fi"); s("health_subnet", "Jaringan yang sama denga
 s("health_notifications", "Izin notifikasi", "Notification permission"); s("health_bt_permission", "Izin Bluetooth", "Bluetooth permission")
 s("health_microphone", "Izin mikrofon", "Microphone permission"); s("health_bt_enabled", "Bluetooth aktif", "Bluetooth enabled")
 s("health_hid_profile", "Bluetooth dapat dipakai sebagai remote", "HID profile available"); s("health_hid_conflict", "Tidak ada aplikasi lain yang memakai Bluetooth remote", "No HID app conflict")
-s("health_ir", "Pemancar IR", "IR emitter"); s("health_battery", "Pengecualian hemat baterai", "Battery optimization exemption")
+s("health_ir", "Pemancar IR", "IR emitter"); s("health_battery", "Pengecualian hemat baterai", "Battery optimization exemption"); s("health_power_save", "Mode hemat daya aktif (bisa menunda Wi-Fi/Bluetooth)", "Battery saver is on (can delay Wi-Fi/Bluetooth)"); s("fix_open_power_save", "Buka hemat daya", "Open battery saver")
 s("status_ok", "Baik", "OK"); s("status_warning", "Perlu perhatian", "Needs attention"); s("status_problem", "Bermasalah", "Problem")
 s("fix_open_wifi", "Buka Wi-Fi", "Open Wi-Fi"); s("fix_open_bluetooth", "Buka Bluetooth", "Open Bluetooth"); s("fix_open_battery", "Kecualikan", "Exempt")
 s("fix_run_discovery", "Cari TV", "Find TV"); s("fix_open_app_settings", "Buka pengaturan aplikasi", "Open app settings")

@@ -117,6 +117,7 @@ private fun healthTitle(i: HealthItem) = stringResource(
         HealthItem.MICROPHONE -> R.string.health_microphone; HealthItem.BLUETOOTH_ENABLED -> R.string.health_bt_enabled
         HealthItem.HID_PROFILE -> R.string.health_hid_profile; HealthItem.HID_CONFLICT -> R.string.health_hid_conflict
         HealthItem.IR_EMITTER -> R.string.health_ir; HealthItem.BATTERY_OPTIMIZATION -> R.string.health_battery
+        HealthItem.POWER_SAVE -> R.string.health_power_save
     },
 )
 
@@ -129,6 +130,7 @@ private fun fixLabel(f: FixAction): String? = when (f) {
     FixAction.OPEN_BATTERY_SETTINGS -> stringResource(R.string.fix_open_battery)
     FixAction.RUN_DISCOVERY -> stringResource(R.string.fix_run_discovery)
     FixAction.OPEN_APP_SETTINGS -> stringResource(R.string.fix_open_app_settings)
+    FixAction.OPEN_POWER_SAVE_SETTINGS -> stringResource(R.string.fix_open_power_save)
 }
 
 @Composable

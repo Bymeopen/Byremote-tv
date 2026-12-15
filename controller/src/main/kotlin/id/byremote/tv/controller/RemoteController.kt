@@ -153,8 +153,8 @@ class RemoteController(
         // Batas waktu teks/suara bukan tanda saluran rusak: jangan ikut hitungan kegagalan (dua tempel panjang menandai saluran sehat gagal).
         if (!(result == CommandResult.Timeout && (command.cap == Cap.TEXT || command.cap == Cap.VOICE))) synchronized(lock) { record(channel, result) }
         // Saluran "sehat" tapi pengiriman gagal (mis. Remote v2 sedang menyambung ulang): arahkan SEKALI ke saluran berikutnya
-        // supaya tombol tidak hilang saat Bluetooth siap. Hanya navigasi/volume: gagal berarti tidak terkirim, dan mengulangnya
-        // aman (berbeda dengan teks atau toggle daya yang bisa terkirim sebagian).
+        // supaya tombol tidak hilang saat Bluetooth siap. Navigasi, volume, dan daya: Failed berarti tidak terkirim, jadi mengulangnya
+        // aman (berbeda dengan teks yang bisa terkirim sebagian, dan dengan Timeout daya yang bisa terlanjur sampai).
         if (result is CommandResult.Failed && command.cap in RETRYABLE) {
             val next = synchronized(lock) { priorities[command.cap].orEmpty().firstOrNull { it != channel && canTry(it, command.cap) } }
             if (next != null) {
@@ -202,7 +202,8 @@ class RemoteController(
         }
     }
     private companion object {
-        val RETRYABLE = setOf(Cap.NAV, Cap.VOLUME)
+        // Daya ikut: Failed berarti tidak terkirim (Wi-Fi: sesi belum siap; Bluetooth: tidak tersambung). Timeout TIDAK diulang, karena toggle daya bisa terlanjur sampai.
+        val RETRYABLE = setOf(Cap.NAV, Cap.VOLUME, Cap.POWER_OFF, Cap.POWER_ON)
         val QUEUEABLE = setOf(Cap.NAV, Cap.VOLUME)
         const val QUEUE_WAIT_MS = 3_000L
         const val TEXT_MS_PER_CHAR = 60L

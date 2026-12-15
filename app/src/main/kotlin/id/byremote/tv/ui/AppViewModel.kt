@@ -1503,6 +1503,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application), Re
             hidRegisterConflict = hidState == id.byremote.tv.driver.bthid.HidState.RegisterConflict,
             irEmitterPresent = container.irTransmitter.hasEmitter,
             batteryOptimizationIgnored = pm?.isIgnoringBatteryOptimizations(ctx.packageName) == true,
+            powerSaveActive = pm?.isPowerSaveMode == true,
         )
         mutableHealth.value = HealthChecks.evaluate(inputs)
         // Baris "TV ditemukan" membutuhkan discovery beberapa detik: tampil dulu sebagai tidak diketahui, lalu diperbarui.
@@ -1524,6 +1525,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application), Re
             FixAction.OPEN_WIFI_SETTINGS -> Intent(AndroidSettings.ACTION_WIFI_SETTINGS)
             FixAction.OPEN_BLUETOOTH_SETTINGS -> Intent(AndroidSettings.ACTION_BLUETOOTH_SETTINGS)
             FixAction.OPEN_BATTERY_SETTINGS -> Intent(AndroidSettings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)
+            FixAction.OPEN_POWER_SAVE_SETTINGS -> Intent(AndroidSettings.ACTION_BATTERY_SAVER_SETTINGS)
             FixAction.OPEN_APP_SETTINGS -> Intent(AndroidSettings.ACTION_APPLICATION_DETAILS_SETTINGS, android.net.Uri.parse("package:${ctx.packageName}"))
             FixAction.REQUEST_PERMISSION -> { requestPermissionFor(row); return }
             FixAction.RUN_DISCOVERY -> { go(Screen.Discovery); startDiscovery(); return }

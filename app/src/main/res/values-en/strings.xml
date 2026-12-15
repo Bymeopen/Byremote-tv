@@ -289,6 +289,8 @@
     <string name="health_hid_conflict">No HID app conflict</string>
     <string name="health_ir">IR emitter</string>
     <string name="health_battery">Battery optimization exemption</string>
+    <string name="health_power_save">Battery saver is on (can delay Wi-Fi/Bluetooth)</string>
+    <string name="fix_open_power_save">Open battery saver</string>
     <string name="status_ok">OK</string>
     <string name="status_warning">Needs attention</string>
     <string name="status_problem">Problem</string>

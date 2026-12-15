@@ -4,11 +4,11 @@ enum class HealthStatus { OK, WARNING, PROBLEM }
 
 enum class HealthItem {
     WIFI, SAME_SUBNET, DISCOVERY, NOTIFICATIONS, BLUETOOTH_PERMISSION, MICROPHONE, BLUETOOTH_ENABLED, HID_PROFILE,
-    HID_CONFLICT, IR_EMITTER, BATTERY_OPTIMIZATION,
+    HID_CONFLICT, IR_EMITTER, BATTERY_OPTIMIZATION, POWER_SAVE,
 }
 
 /** Tombol perbaikan per baris (satu aksi). */
-enum class FixAction { NONE, OPEN_WIFI_SETTINGS, REQUEST_PERMISSION, OPEN_BLUETOOTH_SETTINGS, OPEN_BATTERY_SETTINGS, RUN_DISCOVERY, OPEN_APP_SETTINGS }
+enum class FixAction { NONE, OPEN_WIFI_SETTINGS, REQUEST_PERMISSION, OPEN_BLUETOOTH_SETTINGS, OPEN_BATTERY_SETTINGS, RUN_DISCOVERY, OPEN_APP_SETTINGS, OPEN_POWER_SAVE_SETTINGS }
 
 data class HealthRow(val item: HealthItem, val status: HealthStatus, val fix: FixAction, val detail: String? = null)
 
@@ -27,6 +27,8 @@ data class HealthInputs(
     val hidRegisterConflict: Boolean,
     val irEmitterPresent: Boolean,
     val batteryOptimizationIgnored: Boolean,
+    /** Mode hemat daya sistem aktif: bisa menunda lalu lintas Wi-Fi dan Bluetooth latar (dugaan penyebab sambungan tersendat; belum terbukti). */
+    val powerSaveActive: Boolean = false,
 )
 
 /** Ringkasan layar Kesehatan: jumlah masalah dan peringatan (UXR-125). */
@@ -38,7 +40,7 @@ object HealthChecks {
         HealthItem.WIFI, HealthItem.SAME_SUBNET, HealthItem.DISCOVERY, HealthItem.MICROPHONE -> id.byremote.tv.controller.ChannelType.REMOTE_V2
         HealthItem.BLUETOOTH_PERMISSION, HealthItem.BLUETOOTH_ENABLED, HealthItem.HID_PROFILE, HealthItem.HID_CONFLICT -> id.byremote.tv.controller.ChannelType.BT_HID
         HealthItem.IR_EMITTER -> id.byremote.tv.controller.ChannelType.IR
-        HealthItem.NOTIFICATIONS, HealthItem.BATTERY_OPTIMIZATION -> null
+        HealthItem.NOTIFICATIONS, HealthItem.BATTERY_OPTIMIZATION, HealthItem.POWER_SAVE -> null
     }
 
     /**
@@ -76,6 +78,7 @@ object HealthChecks {
         add(HealthRow(HealthItem.HID_CONFLICT, if (i.hidRegisterConflict) HealthStatus.PROBLEM else HealthStatus.OK, FixAction.NONE))
         add(HealthRow(HealthItem.IR_EMITTER, if (i.irEmitterPresent) HealthStatus.OK else HealthStatus.WARNING, FixAction.NONE))
         add(HealthRow(HealthItem.BATTERY_OPTIMIZATION, if (i.batteryOptimizationIgnored) HealthStatus.OK else HealthStatus.WARNING, if (i.batteryOptimizationIgnored) FixAction.NONE else FixAction.OPEN_BATTERY_SETTINGS))
+        add(HealthRow(HealthItem.POWER_SAVE, if (i.powerSaveActive) HealthStatus.WARNING else HealthStatus.OK, if (i.powerSaveActive) FixAction.OPEN_POWER_SAVE_SETTINGS else FixAction.NONE))
     }
 
     private fun permission(item: HealthItem, granted: Boolean) =

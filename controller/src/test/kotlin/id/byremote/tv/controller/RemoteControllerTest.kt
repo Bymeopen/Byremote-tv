@@ -68,6 +68,33 @@ class RemoteControllerTest {
         assertEquals(1, b.sent.size)
     }
 
+    // Log 15 Des: TV mati, Wi-Fi putus, Power gagal tanpa mencoba jalur lain. Failed = tidak terkirim, jadi aman diulang.
+    @Test fun failedPowerOnWifiIsRetriedOnBluetooth() = runTest {
+        val a = v2(); val b = hid()
+        a.behaviour = { CommandResult.Failed("sesi tidak siap") }
+        val d = rig(a, b).c.send(Command(Cap.POWER_OFF, "POWER"))
+        assertEquals(ChannelType.BT_HID, d.channel)
+        assertEquals(CommandResult.Ok, d.result)
+        assertEquals(1, b.sent.size)
+    }
+
+    @Test fun failedPowerOnFallsBackToIrWhenWifiIsNotConnected() = runTest {
+        val a = v2(); val i = ir()
+        a.behaviour = { CommandResult.Failed("tidak terhubung") }
+        val d = rig(a, i).c.send(Command(Cap.POWER_ON, "POWER"))
+        assertEquals(ChannelType.IR, d.channel)
+        assertEquals(CommandResult.Ok, d.result)
+    }
+
+    // Timeout daya bisa berarti perintah SUDAH sampai: tidak boleh diulang (TV akan menyala lalu mati lagi).
+    @Test fun timedOutPowerIsNeverRetried() = runTest {
+        val a = v2(); val b = hid()
+        a.behaviour = { delay(5_000); CommandResult.Ok }
+        val d = rig(a, b).c.send(Command(Cap.POWER_OFF, "POWER"))
+        assertEquals(CommandResult.Timeout, d.result)
+        assertTrue(b.sent.isEmpty())
+    }
+
     // Teks bisa terkirim sebagian: tidak diulang di saluran lain.
     @Test fun failedTextIsNotRetriedElsewhere() = runTest {
         val a = v2(); val b = hid()
