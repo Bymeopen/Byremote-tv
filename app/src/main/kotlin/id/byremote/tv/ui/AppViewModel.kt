@@ -665,7 +665,13 @@ class AppViewModel(application: Application) : AndroidViewModel(application), Re
             val server = id.byremote.tv.share.FileShareServer(
                 id.byremote.tv.share.SharedFile(name, mime, size) { ctx.contentResolver.openInputStream(uri) ?: throw java.io.IOException("open") },
                 allowPeer = { peer -> tvIp == null || peer.hostAddress == tvIp },
-                onEvent = { e, f -> container.log.log(e, f, LogLevel.INFO) },
+                onEvent = { e, f ->
+                    when (e) {
+                        "share_served" -> container.log.log("share_served", f, LogLevel.INFO)
+                        "share_peer_rejected" -> container.log.log("share_peer_rejected", f, LogLevel.WARN)
+                        else -> container.log.log("share_idle_stop", f, LogLevel.INFO)
+                    }
+                },
             )
             val port = withContext(Dispatchers.IO) { runCatching { server.start() }.getOrNull() }
             if (port == null) { message(R.string.msg_share_failed); return@launch }

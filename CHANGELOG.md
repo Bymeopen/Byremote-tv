@@ -1,6 +1,9 @@
 # Changelog
 Format mengikuti Keep a Changelog; versi mengikuti SemVer.
 
+## Byremote 85 / Probe 0.27
+- Perbaikan pemeriksa: nama peristiwa log berbagi berkas kini literal (`share_served`, `share_peer_rejected`, `share_idle_stop`); perilaku sama dengan build 84. Probe 0.27: penyamaan versi.
+
 ## Byremote 84 / Probe 0.26
 - **Kirim berkas ke TV** (percobaan; tombol "Kirim berkas ke TV" di panel pintasan layar Remote):
   - **Wi-Fi:** HP menyajikan satu berkas lewat server HTTP sementara (token acak 128-bit di URL, hanya GET/HEAD, mendukung Range, hanya IP TV aktif yang dilayani, berhenti otomatis setelah 10 menit tanpa permintaan atau lewat tombol Hentikan), lalu TV diminta membuka tautannya lewat fitur app link. Tes `FileShareServerTest` (8) lulus. **Belum terbukti** TV Polytron/HKC membuka tautan `http://`.
