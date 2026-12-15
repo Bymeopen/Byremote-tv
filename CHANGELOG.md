@@ -2,6 +2,7 @@
 Format mengikuti Keep a Changelog; versi mengikuti SemVer.
 
 ## Byremote 85 / Probe 0.27
+- **Zip sumber tiap build** (`scripts/make-source-zips.sh`, otomatis dari `build-both.sh`): `byremote-tv-source-<kode>.zip` (seluruh proyek) dan `hidprobe-<versi>-source.zip` (Probe mandiri), untuk cadangan bila sesi hilang. Keduanya dibuktikan terbangun dari hasil ekstrak. Lihat `docs/pulihkan-dari-zip.md`.
 - Perbaikan pemeriksa: nama peristiwa log berbagi berkas kini literal (`share_served`, `share_peer_rejected`, `share_idle_stop`); perilaku sama dengan build 84. Probe 0.27: penyamaan versi.
 
 ## Byremote 84 / Probe 0.26

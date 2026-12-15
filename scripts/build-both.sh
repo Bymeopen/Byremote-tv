@@ -9,3 +9,4 @@ pv=$(sed -n 's/.*versionName = "\(.*\)"/\1/p' hidprobe/build.gradle.kts | head -
 cp app/build/outputs/apk/debug/app-debug.apk "dist/byremote-tv-debug-$code.apk"
 cp hidprobe/build/outputs/apk/debug/hidprobe-debug.apk "dist/hidprobe-$pv-debug.apk"
 ls -la "dist/byremote-tv-debug-$code.apk" "dist/hidprobe-$pv-debug.apk"
+./scripts/make-source-zips.sh
