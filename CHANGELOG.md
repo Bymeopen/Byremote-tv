@@ -1,6 +1,11 @@
 # Changelog
 Format mengikuti Keep a Changelog; versi mengikuti SemVer.
 
+## Byremote 88 / Probe 0.30
+- Telaah menyeluruh log 20:47 (5.176 baris, 3 build berbeda di dalamnya). Rekap WARN/ERROR: 3 `crash` NPE `getStatePrefs` hanya dari build lama (sudah diperbaiki di build 78); `strictmode_thread` DiskReadViolation: `restoreLastTv` membaca SharedPreferences di main thread, kini di `Dispatchers.IO` (juga pembacaan pilihan kode AC); `svc_idle_stop` 300 dtk = layanan berhenti sendiri saat tidak dipakai (disengaja); `tls_failed`/`atv_open_failed`/`reconnect_failed` = TV Wi-Fi tidak terjangkau (EHOSTUNREACH/TIMEOUT), pemulihan bertahap bekerja.
+- **Tidak diubah (tidak terbukti perlu):** 39 `strictmode_vm` UntaggedSocket (peringatan StrictMode build debug, tidak memengaruhi fungsi) dan `IDLE_TIMEOUT` pendek (TV diam setelah handshake; menaikkan batas hanya menunda deteksi putus).
+- Probe 0.30: penyamaan versi.
+
 ## Byremote 87 / Probe 0.29
 - **Akar putus Bluetooth LE yang tidak mau menyambung lagi (dari log 20:47):** setelah TV memutus, iklan BLE dimulai ulang dengan callback yang sama dan selalu gagal `ble_adv_failed error=3` (ALREADY_STARTED), jadi HP tidak beriklan dan TV baru menyambung >100 dtk kemudian. Sebaliknya, setiap kali pendaftaran HID dibuat baru (iklan baru) TV menyambung <1 dtk (4 kejadian di log: 0,9 dtk, 1 dtk, ...). Perbaikan: iklan lama dihentikan lalu dimulai dengan callback BARU, dan diulang sekali bila gagal (`ble_adv_retry`). Ini kesimpulan dari pola log; **belum diuji di perangkat nyata**.
 - Entri "Bluetooth" (id 43) tetap terpisah dari TV Wi-Fi (42) karena entri lama tidak otomatis digabung. Menu ⋮ **Gabungkan ke <nama TV>** pada entri Bluetooth-saja kini tidak perlu mengaktifkan TV Wi-Fi dulu: tujuannya TV Wi-Fi/IR pertama di daftar.

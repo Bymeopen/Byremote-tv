@@ -194,7 +194,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application), Re
 
     private suspend fun restoreLastTv() {
         // TV yang terakhir DIBUKA, bukan yang waktu pakainya paling baru: "Pindah ke atas" dan impor mengubah lastUsedAt tetapi tidak boleh mengganti TV yang tersambung saat aplikasi dimulai.
-        val lastId = statePrefs.getLong("last_tv", -1L)
+        val lastId = withContext(Dispatchers.IO) { statePrefs.getLong("last_tv", -1L) } // SharedPreferences pertama kali membaca disk: jangan di main thread (StrictMode DiskReadViolation di log)
         val tv = (if (lastId >= 0) container.database.tvs().get(lastId) else null) ?: container.database.tvs().mostRecentlyUsed()
         mutableHasTv.value = tv != null
         if (tv == null) { mutableStack.value = listOf(Screen.Kind); return }
@@ -653,7 +653,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application), Re
                 }
                 id.byremote.tv.driver.ir.AcProfiles.from(files, listOf("Hisense", "Tornado", "Daikin", "Panasonic"))
             }
-            val saved = statePrefs.getString("ac_file", null)
+            val saved = withContext(Dispatchers.IO) { statePrefs.getString("ac_file", null) }
             val i = acProfiles.indexOfFirst { it.label == saved }
             acIndex = if (i >= 0) i else 0
             publishAc(found = i >= 0)
