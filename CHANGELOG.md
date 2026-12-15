@@ -1,6 +1,11 @@
 # Changelog
 Format mengikuti Keep a Changelog; versi mengikuti SemVer.
 
+## Byremote 90 / Probe 0.32
+- **Wi-Fi dan Bluetooth satu TV kini entri TERPISAH lagi** (permintaan 16 Des: digabung memicu galat). Ini membalik permintaan sebelumnya (build 82 menggabung); pairing Bluetooth tidak lagi menempel ke TV Wi-Fi aktif dan menu "Gabungkan ke ..." dihapus. Entri Bluetooth baru diberi nama "<nama TV aktif> (Bluetooth)" supaya mudah dibedakan; pairing ulang memakai entri Bluetooth yang sudah ada (tidak membuat duplikat). TV yang sudah punya kedua saluran dari build lama tetap utuh.
+- **Konsekuensi:** tanpa penggabungan, tidak ada fallback otomatis Wi-Fi → Bluetooth (mis. Power/Volume saat Wi-Fi putus) antar dua entri; pilih entri Bluetooth secara manual bila Wi-Fi TV mati.
+- Probe 0.32: penyamaan versi.
+
 ## Byremote 89 / Probe 0.31
 - **Keyboard aplikasi kini mengetik langsung seperti keyboard Android TV (Wi-Fi):** log Oppo 16 Des menunjukkan 14 huruf terkirim sebagai kode tombol (`mode=keys`, tanpa galat) tetapi tidak muncul di kolom pencarian YouTube/Play Store, sementara Backspace (DEL) bekerja. Papan ketik aplikasi sekarang memakai perintah `live`: bila TV sudah mengumumkan kolom teks aktif (counter IME dari `ime_key_inject`/`show_request`), teks disisipkan lewat IME seperti pustaka referensi androidtvremote2 (`atv_type_live`); tanpa kolom aktif jatuh ke kode tombol. Tes `typeLiveUsesImeWhenTvAnnouncedAField`. **Belum terbukti di TV Polytron/HKC**; kalau masih gagal, kirim log: cari `atv_type_live` dan nilai `ime_counter`/`field_counter` di `atv_text_send`.
 - **Menu dirapikan:** Pengaturan kini diawali bagian **Menu** (Pilih TV, Pusat Input, Remote AC (IR), Kirim berkas ke TV, Pintasan aplikasi), masing-masing halaman sendiri. Tombol AC dan Kirim berkas dihapus dari panel Remote. Pengaturan Bluetooth (pairing, jenis perangkat, jalur LE/klasik, cek dukungan) dipindah ke halaman **Bluetooth** sendiri.

@@ -1484,7 +1484,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application), Re
     var btAttachTvId: Long? = null
 
     fun startBluetoothForActiveTv() {
-        btAttachTvId = container.sessions.activeTvId
+        btAttachTvId = null // entri Bluetooth terpisah dari TV Wi-Fi
         container.hidManager.stop() // sambungan HID lama (TV lain) tidak boleh dianggap hasil pemasangan ini
         container.log.log("bt_setup_for_active", mapOf("attach" to (btAttachTvId != null)))
         go(Screen.BluetoothGuide)
@@ -1519,12 +1519,11 @@ class AppViewModel(application: Application) : AndroidViewModel(application), Re
     fun connectBluetooth(mac: String) = viewModelScope.launch {
         val db = container.database
         // Satu TV = satu entri: tanpa pilihan eksplisit, Bluetooth ditaruh di bawah TV aktif yang sudah punya saluran Wi-Fi/vendor/IR (nama sama), bukan entri baru "Bluetooth".
-        val attach = btAttachTvId ?: defaultBluetoothHost()
+        val attach = btAttachTvId // Wi-Fi dan Bluetooth sengaja entri TERPISAH (permintaan pengguna 16 Des: digabung memicu galat); hanya penempelan eksplisit yang menggabung
         btAttachTvId = null
         if (attach != null && db.tvs().get(attach) != null) {
             db.channels().upsert(ChannelEntity(attach, ChannelType.BT_HID.name, 1, true, null, 0, "mac=$mac"))
             container.log.log("bt_channel_attached")
-            dropAutoNamedBluetoothEntries(attach)
             pendingTvId = attach
             finishOnboarding()
             openTouchpadIfTouchpadType()
@@ -1543,7 +1542,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application), Re
             openTouchpadIfTouchpadType()
             return@launch
         }
-        val tvId = db.tvs().insert(TvEntity(roomId = defaultRoomId(), name = ctx.getString(R.string.chip_bluetooth), brand = "", os = "", lastIp = null, macWifi = null, macLan = null, mdnsId = null, certFingerprint = null))
+        val tvId = db.tvs().insert(TvEntity(roomId = defaultRoomId(), name = activeTv?.name?.takeIf { it.isNotBlank() }?.let { "$it (${ctx.getString(R.string.chip_bluetooth)})" } ?: ctx.getString(R.string.chip_bluetooth), brand = "", os = "", lastIp = null, macWifi = null, macLan = null, mdnsId = null, certFingerprint = null))
         db.channels().upsert(ChannelEntity(tvId, ChannelType.BT_HID.name, 1, true, null, 0, "mac=$mac"))
         pendingTvId = tvId
         finishOnboarding()
