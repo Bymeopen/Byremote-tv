@@ -69,6 +69,11 @@
     <string name="ac_power_off">Matikan</string>
     <string name="ac_control_hint">Setiap perubahan mengirim keadaan lengkap AC (mode, kipas, suhu) lewat IR.</string>
     <string name="msg_ac_scan_done">Semua kode sudah dicoba tanpa respons. Coba merek lain, atau pastikan pemancar IR HP mengarah ke AC.</string>
+    <string name="chan_vendor">Wi-Fi (Samsung/LG)</string>
+    <string name="set_menu_tvs_sub">Ganti, ubah nama, urutkan, hapus, dan cadangkan daftar TV</string>
+    <string name="set_bt_sec_pair">Pairing dan pengecekan</string>
+    <string name="set_bt_sec_device">Jenis perangkat dan jalur</string>
+    <string name="set_bt_sec_adv">Lanjutan</string>
     <string name="action_move_top">Pindah ke atas</string>
     <string name="action_merge_bt">Gabungkan ke %1$s</string>
     <string name="action_rename">Ganti nama</string>
@@ -568,7 +573,7 @@
     <string name="set_voice">Suara</string>
     <string name="set_voice_phone">Suara lewat HP (ucapan jadi teks)</string>
     <string name="set_voice_phone_sub">HP mengubah ucapan jadi teks lalu mengetiknya ke kolom di TV. Pakai bila asisten TV terbuka tetapi tidak menghasilkan teks</string>
-    <string name="set_bt_setup">Sambungkan Bluetooth ke TV ini</string>
+    <string name="set_bt_setup">Pairing Bluetooth baru</string>
     <string name="msg_voice_sent">Audio terkirim ke TV (%1$d dtk). Hasil hanya terlihat di layar TV</string>
     <string name="msg_voice_heard">Terdengar: %1$s</string>
     <string name="msg_voice_listening">Mendengarkan di HP. Silakan bicara</string>

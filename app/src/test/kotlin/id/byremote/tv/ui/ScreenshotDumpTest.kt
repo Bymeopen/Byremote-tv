@@ -3,7 +3,9 @@ package id.byremote.tv.ui
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performClick
 import id.byremote.tv.controller.ChannelType
 import id.byremote.tv.controller.ui.Settings
 import id.byremote.tv.ui.screens.AcActions
@@ -65,4 +67,19 @@ class ScreenshotDumpTest {
     @Test fun remoteMain() { remote(id.byremote.tv.controller.ui.KeyboardSheetModel(), "10-remote") }
     @Test fun remoteKeyboard() { remote(id.byremote.tv.controller.ui.KeyboardSheetModel().also { it.onHandleTap(); it.onHandleTap() }, "11-remote-keyboard") }
     @Test fun remoteWifiOnly() { remote(id.byremote.tv.controller.ui.KeyboardSheetModel(), "12-remote-wifi", States.ui(States.v2(), volume = id.byremote.tv.controller.ui.VolumeLevel(7, 15, false))) }
+
+    private fun shotTall(name: String) {
+        // Gulir kolom ke bawah: tangkap beberapa potongan.
+        val dir = File("build/screenshots").apply { mkdirs() }
+        val bmp = rule.onRoot().captureToImage().asAndroidBitmap()
+        File(dir, "$name.png").outputStream().use { bmp.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) }
+    }
+
+    @Test fun remoteInAppKeyboard() {
+        val sheet = id.byremote.tv.controller.ui.KeyboardSheetModel()
+        remote(sheet, "13-remote-papan-ketik-awal")
+        rule.onNodeWithText("Buka papan ketik aplikasi").performClick()
+        rule.waitForIdle()
+        shot("14-remote-papan-ketik")
+    }
 }

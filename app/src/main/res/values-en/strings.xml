@@ -69,6 +69,11 @@
     <string name="ac_power_off">Power off</string>
     <string name="ac_control_hint">Every change sends the full AC state (mode, fan, temperature) over IR.</string>
     <string name="msg_ac_scan_done">All codes were tried with no response. Try another brand, or make sure the phone\'s IR emitter points at the AC.</string>
+    <string name="chan_vendor">Wi-Fi (Samsung/LG)</string>
+    <string name="set_menu_tvs_sub">Switch, rename, reorder, remove, and back up your TV list</string>
+    <string name="set_bt_sec_pair">Pairing and checks</string>
+    <string name="set_bt_sec_device">Device type and path</string>
+    <string name="set_bt_sec_adv">Advanced</string>
     <string name="action_move_top">Move to top</string>
     <string name="action_merge_bt">Merge into %1$s</string>
     <string name="action_rename">Rename</string>
@@ -568,7 +573,7 @@
     <string name="set_voice">Voice</string>
     <string name="set_voice_phone">Voice through the phone (speech to text)</string>
     <string name="set_voice_phone_sub">The phone turns speech into text and types it into the field on the TV. Use it when the TV assistant opens but produces no text</string>
-    <string name="set_bt_setup">Connect Bluetooth to this TV</string>
+    <string name="set_bt_setup">New Bluetooth pairing</string>
     <string name="msg_voice_sent">Audio sent to the TV (%1$d s). The result shows only on the TV screen</string>
     <string name="msg_voice_heard">Heard: %1$s</string>
     <string name="msg_voice_listening">Listening on the phone. Speak now</string>

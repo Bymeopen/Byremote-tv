@@ -1,6 +1,15 @@
 # Changelog
 Format mengikuti Keep a Changelog; versi mengikuti SemVer.
 
+## Byremote 95 / Probe 0.37
+- **Rapikan UI/UX (tinjauan visual lewat render uji Robolectric):**
+  - Pengaturan, bagian *Saluran*: dua baris sama-sama bernama "Wi-Fi" (Remote v2 dan vendor Samsung/LG) → yang kedua kini "Wi-Fi (Samsung/LG)".
+  - Pengaturan, bagian *Menu*: baris "Pilih TV" kini punya subjudul seperti baris lain.
+  - Halaman Bluetooth ditata dalam bagian *Pairing dan pengecekan*, *Jenis perangkat dan jalur*, *Lanjutan*; tombol "Sambungkan Bluetooth ke TV ini" (menyiratkan penggabungan ke TV aktif, padahal entri Bluetooth sengaja terpisah sejak build 90) diganti "Pairing Bluetooth baru".
+  - Tes pembuat tangkapan layar menambah layar Pengaturan penuh, Bluetooth penuh, dan papan ketik aplikasi.
+- Tinjauan visual yang menemukan **tidak ada cacat**: papan ketik aplikasi, Pilih TV, layar AC (3 fase), Kirim berkas, Remote (Wi-Fi saja).
+- Probe 0.37: penyamaan versi.
+
 ## Byremote 94 / Probe 0.36
 - **Tinjauan + perbaikan (tanpa log baru):**
   - *Penolakan pairing harus persisten:* dialog "Pasangkan ulang" (yang menghapus TV) sebelumnya bisa muncul setelah 3 penolakan dalam ±7 dtk; TV yang sedang boot atau Wi-Fi yang goyah bisa memicunya. Kini juga disyaratkan penolakan pertama sudah ≥30 dtk (`PAIRING_REJECTED_MIN_SPAN_MS`). Tes `fastRejectionsWithinTheMinimumSpanDoNotStopReconnecting` dan `repeatedPairingRejection…` diperketat.

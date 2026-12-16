@@ -281,7 +281,7 @@ fun SettingsScreen(settings: Settings, channels: List<ChannelSwitch>, onChange: 
         if (onTvList != null || onInputCenter != null || onAc != null || onSendFile != null || onShortcuts != null) {
             SectionLabel(stringResource(R.string.set_menu))
             GroupCard {
-                onTvList?.let { NavRow(stringResource(R.string.picker_title), it) }
+                onTvList?.let { NavRow(stringResource(R.string.picker_title), it, stringResource(R.string.set_menu_tvs_sub)) }
                 onInputCenter?.let { NavRow(stringResource(R.string.ic_title), it, stringResource(R.string.set_menu_input_sub)) }
                 onAc?.let { NavRow(stringResource(R.string.send_ac_open), it, stringResource(R.string.set_menu_ac_sub)) }
                 onSendFile?.let { NavRow(stringResource(R.string.send_file_open), it, stringResource(R.string.set_menu_file_sub)) }
@@ -306,7 +306,7 @@ fun SettingsScreen(settings: Settings, channels: List<ChannelSwitch>, onChange: 
             SwitchRow(stringResource(R.string.set_high_contrast), settings.highContrast, { onChange(settings.copy(highContrast = it)) })
         }
         SectionLabel(stringResource(R.string.set_channels))
-        GroupCard { for (c in channels) SwitchRow(stringResource(channelName(c.type)), c.enabled, { onChannel(c.type, it) }) }
+        GroupCard { for (c in channels) SwitchRow(stringResource(if (c.type == ChannelType.VENDOR_LAN) R.string.chan_vendor else channelName(c.type)), c.enabled, { onChannel(c.type, it) }) }
         SectionLabel(stringResource(R.string.set_voice))
         GroupCard { SwitchRow(stringResource(R.string.set_voice_phone), settings.voicePhone, { onChange(settings.copy(voicePhone = it)) }, stringResource(R.string.set_voice_phone_sub)) }
         if (onBluetoothSettings != null) { SectionLabel(stringResource(R.string.set_bluetooth)); GroupCard { NavRow(stringResource(R.string.set_bluetooth), onBluetoothSettings, stringResource(R.string.set_menu_bt_sub)) } }
@@ -333,13 +333,16 @@ fun SettingsScreen(settings: Settings, channels: List<ChannelSwitch>, onChange: 
 @Composable
 fun BluetoothSettingsScreen(settings: Settings, onChange: (Settings) -> Unit, onBluetoothSetup: (() -> Unit)?, onHidSupport: (() -> Unit)?, onBack: () -> Unit) {
     ScreenScaffold(stringResource(R.string.set_bluetooth), onBack) {
+        SectionLabel(stringResource(R.string.set_bt_sec_pair))
         if (onBluetoothSetup != null) id.byremote.tv.ui.components.SecondaryAction(stringResource(R.string.set_bt_setup), onBluetoothSetup, Modifier.fillMaxWidth())
         if (onHidSupport != null) id.byremote.tv.ui.components.SecondaryAction(stringResource(R.string.hidsup_title), onHidSupport, Modifier.fillMaxWidth())
+        SectionLabel(stringResource(R.string.set_bt_sec_device))
         GroupCard { ChoiceRow(stringResource(R.string.set_bt_subclass), listOf("REMOTE" to stringResource(R.string.bt_sub_remote), "ALL" to stringResource(R.string.bt_sub_all), "COMBO" to stringResource(R.string.bt_sub_combo), "KEYBOARD" to stringResource(R.string.bt_sub_keyboard), "UNCATEGORIZED" to stringResource(R.string.bt_sub_none), "GAMEPAD" to stringResource(R.string.bt_sub_gamepad), "TOUCHPAD" to stringResource(R.string.bt_sub_touchpad)), settings.btSubclass) { onChange(settings.copy(btSubclass = it)) } }
         Hint(stringResource(R.string.set_bt_subclass_sub))
         if (settings.btSubclass == "GAMEPAD") Hint(stringResource(R.string.set_bt_gamepad_sub))
         GroupCard { ChoiceRow(stringResource(R.string.set_bt_transport), listOf("CLASSIC" to stringResource(R.string.bt_tr_classic), "BLE" to stringResource(R.string.bt_tr_ble)), settings.btTransport) { onChange(settings.copy(btTransport = it)) } }
         Hint(stringResource(R.string.set_bt_transport_sub))
+        SectionLabel(stringResource(R.string.set_bt_sec_adv))
         GroupCard { SwitchRow(stringResource(R.string.set_bt_host), settings.btHostConnect, { onChange(settings.copy(btHostConnect = it)) }, stringResource(R.string.set_bt_host_sub)) }
         GroupCard { SwitchRow(stringResource(R.string.set_bt_compat), settings.btCompat, { onChange(settings.copy(btCompat = it)) }, stringResource(R.string.set_bt_compat_sub)) }
     }
