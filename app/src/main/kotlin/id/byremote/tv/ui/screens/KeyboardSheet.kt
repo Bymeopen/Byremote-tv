@@ -152,7 +152,7 @@ fun KeyboardSheet(
                 val tabs = listOf(SheetTab.KEYBOARD to (KeyboardIcon to R.string.tab_keyboard), SheetTab.NUMBERS to (NumbersIcon to R.string.tab_numbers), SheetTab.MEDIA to (PlayIcon to R.string.tab_media), SheetTab.APPS to (AppsIcon to R.string.tab_apps))
                 for ((t, v) in tabs) {
                     val label = stringResource(v.second)
-                    val shortLabel = when (t) { SheetTab.NUMBERS -> stringResource(R.string.tab_numbers_short); SheetTab.KEYBOARD -> stringResource(R.string.tab_keyboard_short); else -> label }
+                    val shortLabel = when (t) { SheetTab.NUMBERS -> stringResource(R.string.tab_numbers_short); SheetTab.KEYBOARD -> stringResource(R.string.tab_keyboard_short); SheetTab.APPS -> stringResource(R.string.tab_apps_short); else -> label }
                     // Font sangat besar: label kapital mono tak muat di empat tab sebaris (terpotong 'NUMBE'), jadi hanya ikon; nama tetap lewat contentDescription.
                     KeyButton(label = if (androidx.compose.ui.platform.LocalDensity.current.fontScale >= TAB_ICON_ONLY_FONT_SCALE) null else shortLabel, description = label, icon = v.first, enabled = true, stacked = true, onClick = { tab = t.ordinal; if (t != SheetTab.KEYBOARD) { model.onNonKeyboardTabSelected(); recompose++ } }, onDisabledTap = {}, modifier = Modifier.weight(1f), height = Sizes.MIN_TOUCH.dp, haptics = haptics)
                 }

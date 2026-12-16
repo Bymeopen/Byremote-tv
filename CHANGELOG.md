@@ -1,6 +1,12 @@
 # Changelog
 Format mengikuti Keep a Changelog; versi mengikuti SemVer.
 
+## Byremote 100 / Probe 0.42
+- **Tinjauan tema gelap dan lanskap** (render uji; harness kini memberi latar sesuai tema seperti `AppRoot`, tanpa itu tema gelap tampak di atas putih, itu artefak tes). Tema gelap (Graphite, Senja, Biru gelap) terbaca baik: kontras teks, tombol, dan D-pad memadai.
+- **Cacat lanskap diperbaiki:** pada ponsel lanskap (640×360 dp) baris Kembali/Beranda/Menu/Suara dan Volume berada di bawah D-pad dan harus digulir. Kini dua panel menaruh baris itu di panel kanan di atas panel keyboard, sehingga semua kontrol utama terlihat tanpa menggulir.
+- **Cacat label:** tab "Aplikasi" di panel bawah terpotong ("APLIKAS"/"APLIKA") di potret dan lanskap → "Apps" (label tab; deskripsi aksesibilitas tetap "Aplikasi").
+- Probe 0.42: penyamaan versi.
+
 ## Byremote 99 / Probe 0.41
 - **UI/UX (poin 1, 3, 4, 5 dari tinjauan):**
   1. *Dinding teks:* komponen `LongHint` (dua baris + "Selengkapnya/Lebih sedikit") dipakai pada catatan Bluetooth (jenis perangkat, transport), batasan ADB, dan petunjuk Remote AC. Tes `LongHintTest` (grafis NATIVE agar teks terukur nyata).

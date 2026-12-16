@@ -207,6 +207,7 @@
     <string name="info_ir_oneway">IR: perintah dikirim tanpa konfirmasi dari TV</string>
     <string name="pad_hint_mouse">Geser untuk menggerakkan kursor, ketuk untuk klik</string>
     <string name="tab_keyboard_short">Ketik</string>
+    <string name="tab_apps_short">Apps</string>
     <string name="vol_label">Volume %1$d</string>
     <string name="vol_desc">Volume %1$d dari %2$d</string>
     <string name="tab_numbers_short">Angka</string>

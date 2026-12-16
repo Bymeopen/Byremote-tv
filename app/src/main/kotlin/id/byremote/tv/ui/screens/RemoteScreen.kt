@@ -120,6 +120,10 @@ fun RemoteScreen(
         val compact = maxHeight < (if (twoPane) COMPACT_HEIGHT_DP else REMOTE_FIXED_ROWS_DP + DPAD_MIN_DP + SHEET_MIN_DP).dp || LocalDensity.current.fontScale >= COMPACT_FONT_SCALE
         // Saat terputus (banner) D-pad tampil nonaktif dan tombol navigasi disembunyikan: paksa D-pad supaya touchpad tidak tertinggal tanpa jalan kembali.
         val navShown = if (state.banner != null) NavMode.DPAD else nav
+        val lower: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit = {
+            SystemRow(state, settings, actions, keyH)
+            VolumeRow(state, settings, actions, keyH)
+        }
         val controls: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit = {
             TopBar(tvName, state, settings, actions)
             // Satu baris berukuran tetap (48 dp): info/banner di kiri, tombol navigasi di kanan, sejajar dengan Power dan Pengaturan di atasnya.
@@ -167,8 +171,8 @@ fun RemoteScreen(
             Box((if (compact) Modifier.height(DPAD_AREA_COMPACT_DP.dp) else Modifier.weight(1f).heightIn(min = DPAD_MIN_DP.dp)).fillMaxWidth()) {
                 if (navShown == NavMode.DPAD) Dpad(state, settings, actions, Modifier.fillMaxSize()) else { TouchpadSurface(settings, mouseMode = false, actions = actions, modifier = Modifier.fillMaxSize()); EdgeArrows(state, settings, actions) }
             }
-            SystemRow(state, settings, actions, keyH)
-            VolumeRow(state, settings, actions, keyH)
+            // Dua panel (lanskap): Kembali/Beranda/Menu/Suara dan Volume pindah ke panel kanan supaya terjangkau tanpa menggulir kolom D-pad.
+            if (!twoPane) lower()
         }
         val sheet: @Composable (Modifier) -> Unit = { m ->
             KeyboardSheet(sheetModel, state, actions, settings.haptics, networkFieldRequested, maxSheet, m.fillMaxWidth(), positionTick = imeRequestTick, shortcuts = shortcuts)
@@ -177,7 +181,7 @@ fun RemoteScreen(
         if (twoPane) {
             Row(Modifier.widthIn(max = width).fillMaxSize().padding(horizontal = Spacing.L.dp), horizontalArrangement = Arrangement.spacedBy(Spacing.L.dp)) {
                 Column(scrolling.weight(1f), verticalArrangement = Arrangement.spacedBy(Spacing.S.dp), content = controls)
-                Column(Modifier.weight(1f).fillMaxHeight().verticalScroll(rememberScrollState())) { sheet(Modifier) }
+                Column(Modifier.weight(1f).fillMaxHeight().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(Spacing.S.dp)) { lower(); sheet(Modifier) }
             }
         } else {
             Column(scrolling.widthIn(max = width).fillMaxWidth().padding(horizontal = Spacing.L.dp), verticalArrangement = Arrangement.spacedBy(Spacing.S.dp)) {

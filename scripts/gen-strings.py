@@ -134,7 +134,7 @@ s("chip_connecting", "Menyambung…", "Connecting…"); s("cd_status_chip", "Sta
 s("ir_all_brands", "Merek tidak ada di daftar: coba semua kode", "My brand is not listed: try all codes"); s("ir_all_brands_hint", "Mis. Polytron. Banyak pabrik TV memakai kode yang sama, jadi salah satu kode merek lain mungkin cocok. Arahkan pemancar IR HP ke TV, kirim kode, dan tekan Berfungsi bila TV bereaksi. Tidak ada jaminan.", "E.g. Polytron. Many TV makers share codes, so a code from another brand may work. Point the phone IR emitter at the TV, send the code, and press It works if the TV reacts. There is no guarantee."); s("ir_other_brand", "Pilih merek lain", "Choose another brand"); s("ir_skip", "Lewati", "Skip")
 s("set_more", "Lainnya", "More")
 s("info_ir_oneway", "IR: perintah dikirim tanpa konfirmasi dari TV", "IR: commands are sent without confirmation from the TV"); s("pad_hint_mouse", "Geser untuk menggerakkan kursor, ketuk untuk klik", "Swipe to move the cursor, tap to click")
-s("tab_keyboard_short", "Ketik", "Type")
+s("tab_keyboard_short", "Ketik", "Type"); s("tab_apps_short", "Apps", "Apps")
 s("vol_label", "Volume %1$d", "Volume %1$d"); s("vol_desc", "Volume %1$d dari %2$d", "Volume %1$d of %2$d")
 s("tab_numbers_short", "Angka", "Numbers")
 s("kind_question", "Jenis TV apa yang dipakai?", "Which kind of TV is it?")
