@@ -40,6 +40,7 @@ interface TvDao {
 interface ChannelDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE) suspend fun upsert(channel: ChannelEntity)
     @Query("SELECT * FROM channel WHERE tvId = :tvId ORDER BY priority") suspend fun forTv(tvId: Long): List<ChannelEntity>
+    @Query("DELETE FROM channel WHERE tvId = :tvId AND type = :type") suspend fun deleteType(tvId: Long, type: String)
 }
 
 @Database(entities = [RoomEntity::class, TvEntity::class, ChannelEntity::class], version = 1, exportSchema = true)

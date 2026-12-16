@@ -1,6 +1,12 @@
 # Changelog
 Format mengikuti Keep a Changelog; versi mengikuti SemVer.
 
+## Byremote 96 / Probe 0.38
+- **Tidak ada lagi tampilan gabungan "Wi-Fi + BT"** (permintaan 16 Des: merusak). Chip `WIFI_BLUETOOTH` dihapus dari model, UI, dan string; chip selalu satu jalur sesuai saluran navigasi aktif. Tes `wifiAndBluetoothAreNeverShownAsOneCombinedLink` menjaga ini.
+- **TV lama yang memuat Wi-Fi + Bluetooth bersamaan dipisah otomatis, sekali** saat aplikasi dibuka: entri Bluetooth baru "<nama> (Bluetooth)" dengan konfigurasi `mac=` utuh, TV Wi-Fi asli (termasuk pairing) tidak berubah, tidak ada yang dihapus (`MixedTvSplitter`, log `tv_split_mixed`). TV dengan Wi-Fi + IR tidak disentuh. Tes `MixedTvSplitterTest` (3).
+- Kode gabung Bluetooth yang tak terpakai (menu "Gabungkan ke…", pembersih entri otomatis) dihapus.
+- Probe 0.38: penyamaan versi.
+
 ## Byremote 95 / Probe 0.37
 - **Rapikan UI/UX (tinjauan visual lewat render uji Robolectric):**
   - Pengaturan, bagian *Saluran*: dua baris sama-sama bernama "Wi-Fi" (Remote v2 dan vendor Samsung/LG) → yang kedua kini "Wi-Fi (Samsung/LG)".

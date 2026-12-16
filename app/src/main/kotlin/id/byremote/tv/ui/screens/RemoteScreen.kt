@@ -84,7 +84,7 @@ import id.byremote.tv.ui.components.PrimaryAction
 
 @Composable
 fun chipText(kind: ChipKind): String = stringResource(
-    when (kind) { ChipKind.WIFI -> R.string.chip_wifi; ChipKind.BLUETOOTH -> R.string.chip_bluetooth; ChipKind.WIFI_BLUETOOTH -> R.string.chip_wifi_bt; ChipKind.IR -> R.string.chip_ir; ChipKind.CONNECTING -> R.string.chip_connecting; ChipKind.DISCONNECTED -> R.string.chip_disconnected },
+    when (kind) { ChipKind.WIFI -> R.string.chip_wifi; ChipKind.BLUETOOTH -> R.string.chip_bluetooth; ChipKind.IR -> R.string.chip_ir; ChipKind.CONNECTING -> R.string.chip_connecting; ChipKind.DISCONNECTED -> R.string.chip_disconnected },
 )
 
 /**

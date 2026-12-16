@@ -8,8 +8,8 @@ import id.byremote.tv.controller.ControlAvailability
 import id.byremote.tv.controller.DisabledReason
 import id.byremote.tv.controller.RemoteKey
 
-/** WIFI_BLUETOOTH: satu TV, dua jalur (Wi-Fi dan Bluetooth) tersambung bersamaan; ditampilkan sebagai satu hubungan. */
-enum class ChipKind { WIFI, BLUETOOTH, WIFI_BLUETOOTH, IR, CONNECTING, DISCONNECTED }
+/** Satu chip = satu jalur aktif. Tidak ada chip gabungan "Wi-Fi + BT": Wi-Fi dan Bluetooth tidak boleh ditampilkan sebagai satu hubungan (permintaan pengguna 16 Des, merusak). */
+enum class ChipKind { WIFI, BLUETOOTH, IR, CONNECTING, DISCONNECTED }
 
 /** Banner satu baris saat terputus; [irAlternative] menawarkan "Pakai IR". */
 /** [attempt] = percobaan sambung ulang yang baru gagal (0 = belum ada info); [retryAtElapsedMs] = kapan percobaan berikutnya (SystemClock.elapsedRealtime), null bila tidak diketahui. */
@@ -49,7 +49,6 @@ data class RemoteUiState(
             val chip = when {
                 connected.isEmpty() && connecting -> ChipKind.CONNECTING
                 connected.isEmpty() -> ChipKind.DISCONNECTED
-                connected.any { it.type == ChannelType.REMOTE_V2 || it.type == ChannelType.VENDOR_LAN } && connected.any { it.type == ChannelType.BT_HID } -> ChipKind.WIFI_BLUETOOTH
                 else -> when (activeNav?.takeIf { t -> connected.any { it.type == t } } ?: connected.first().type) {
                     ChannelType.REMOTE_V2, ChannelType.VENDOR_LAN -> ChipKind.WIFI
                     ChannelType.BT_HID -> ChipKind.BLUETOOTH

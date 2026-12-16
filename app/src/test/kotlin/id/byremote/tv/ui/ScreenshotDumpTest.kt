@@ -55,8 +55,8 @@ class ScreenshotDumpTest {
     @Test fun sendFile() { rule.setContent { Themed { SendFileScreen(true, {}, {}, {}, {}) } }; shot("06-kirim-berkas") }
     @Test fun picker() {
         rule.setContent { Themed { TvPickerScreen(listOf(PickerRoom("Kamar", listOf(
-            PickerTv(42, "102 Polytron TV", listOf(ChannelType.REMOTE_V2, ChannelType.BT_HID), null, true),
-            PickerTv(43, "Bluetooth", listOf(ChannelType.BT_HID), null, false)))), {}, {}, { _, _ -> }, {}, {}, onMergeBluetooth = {}, mergeTargetName = "102 Polytron TV") } }
+            PickerTv(42, "102 Polytron TV", listOf(ChannelType.REMOTE_V2), null, true),
+            PickerTv(43, "102 Polytron TV (Bluetooth)", listOf(ChannelType.BT_HID), null, false)))), {}, {}, { _, _ -> }, {}, {}) } }
         shot("07-pilih-tv")
     }
 

@@ -280,10 +280,12 @@ class RemoteUiStateTest {
 
     private fun bt(h: Health = Health.OK) = ChannelStatus(ChannelType.BT_HID, setOf(Cap.NAV, Cap.VOLUME, Cap.POWER_OFF), setOf(RemoteKey.HOME, RemoteKey.VOL_UP), h, true)
 
-    @Test fun oneTvWithBothWifiAndBluetoothShowsOneCombinedLink() {
-        assertEquals(ChipKind.WIFI_BLUETOOTH, RemoteUiState.from(listOf(v2(), bt()), ChannelType.REMOTE_V2, null, null).chip)
-        assertEquals(ChipKind.WIFI_BLUETOOTH, RemoteUiState.from(listOf(v2(), bt()), ChannelType.BT_HID, null, null).chip)
-        // Salah satu putus: chip kembali menunjukkan jalur yang masih hidup (jujur), bukan gabungan.
+    // Tidak boleh ada chip gabungan "Wi-Fi + BT": chip selalu satu jalur, mengikuti saluran navigasi aktif.
+    @Test fun wifiAndBluetoothAreNeverShownAsOneCombinedLink() {
+        assertEquals(ChipKind.WIFI, RemoteUiState.from(listOf(v2(), bt()), ChannelType.REMOTE_V2, null, null).chip)
+        assertEquals(ChipKind.BLUETOOTH, RemoteUiState.from(listOf(v2(), bt()), ChannelType.BT_HID, null, null).chip)
+        assertTrue(ChipKind.entries.none { it.name.contains("_") && it.name.contains("WIFI") && it.name.contains("BLUETOOTH") })
+        // Salah satu putus: chip menunjukkan jalur yang masih hidup (jujur).
         assertEquals(ChipKind.BLUETOOTH, RemoteUiState.from(listOf(v2(Health.FAILED), bt()), ChannelType.BT_HID, null, null).chip)
         assertEquals(ChipKind.WIFI, RemoteUiState.from(listOf(v2(), bt(Health.FAILED)), ChannelType.REMOTE_V2, null, null).chip)
     }

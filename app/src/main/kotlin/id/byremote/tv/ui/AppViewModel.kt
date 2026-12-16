@@ -182,7 +182,10 @@ class AppViewModel(application: Application) : AndroidViewModel(application), Re
         container.log.minLevel = if (mutableSettings.value.verboseLog) LogLevel.DEBUG else LogLevel.INFO
         // Status kontrol diturunkan dari kesehatan driver; polling ringan lebih sederhana daripada menggabung banyak StateFlow.
         flow { while (true) { emit(snapshot()); delay(UI_POLL_MS) } }.distinctUntilChanged().onEach { mutableRemoteUi.value = it }.launchIn(viewModelScope)
-        viewModelScope.launch { restoreLastTv() }
+        viewModelScope.launch {
+            splitMixedTvsOnce()
+            restoreLastTv()
+        }
         viewModelScope.launch {
             container.sessions.pairingLost.collect { id ->
                 if (id != null) {
@@ -203,6 +206,15 @@ class AppViewModel(application: Application) : AndroidViewModel(application), Re
         val statuses = controller.statuses()
         return RemoteUiState.from(statuses, controller.activeChannel(Cap.NAV), volume, remote?.currentApp?.takeIf { it.isNotEmpty() }, connecting = container.sessions.connecting.value,
             reconnectAttempt = container.sessions.reconnectInfo.value?.attempt ?: 0, retryAtElapsedMs = container.sessions.reconnectInfo.value?.nextAtMs, phoneOnWifi = container.wifiBinding.hasWifi(), bleTransport = mutableSettings.value.btTransport == "BLE")
+    }
+
+    /** Sekali per pemasangan: TV lama yang memuat Wi-Fi dan Bluetooth bersamaan dipisah menjadi dua entri (lihat [id.byremote.tv.data.MixedTvSplitter]). */
+    private suspend fun splitMixedTvsOnce() {
+        val done = withContext(Dispatchers.IO) { statePrefs.getBoolean("mixed_tv_split_done", false) }
+        if (done) return
+        val n = runCatching { id.byremote.tv.data.MixedTvSplitter(container.database).split(ctx.getString(R.string.chip_bluetooth)) }.getOrElse { -1 }
+        container.log.log("tv_split_mixed", mapOf("count" to n), if (n < 0) LogLevel.WARN else LogLevel.INFO)
+        if (n >= 0) withContext(Dispatchers.IO) { statePrefs.edit().putBoolean("mixed_tv_split_done", true).apply() }
     }
 
     private suspend fun restoreLastTv() {
@@ -1560,32 +1572,6 @@ class AppViewModel(application: Application) : AndroidViewModel(application), Re
         container.hidManager.stop() // sambungan HID lama (TV lain) tidak boleh dianggap hasil pemasangan ini
         container.log.log("bt_setup_for_active", mapOf("attach" to (btAttachTvId != null)))
         go(Screen.BluetoothGuide)
-    }
-
-    /** TV aktif bila sudah punya saluran selain Bluetooth (mis. Wi-Fi); null bila tidak ada, sehingga pairing BT murni tetap membuat entri sendiri. */
-    private suspend fun defaultBluetoothHost(): Long? {
-        val id = container.sessions.activeTvId ?: return null
-        val db = container.database
-        if (db.tvs().get(id) == null) return null
-        return id.takeIf { db.channels().forTv(id).any { it.type != ChannelType.BT_HID.name } }
-    }
-
-    /** Entri BT-saja bernama bawaan ("Bluetooth") sisa pairing lama dibersihkan setelah salurannya pindah ke TV induk; nama buatan pengguna tidak disentuh. */
-    private suspend fun dropAutoNamedBluetoothEntries(hostId: Long) {
-        val db = container.database
-        val autoName = ctx.getString(R.string.chip_bluetooth)
-        for (tv in db.tvs().bluetoothOnly()) if (tv.id != hostId && tv.name == autoName && forgetSafely(tv.id)) container.log.log("bt_duplicate_removed", mapOf("tv" to tv.id, "host" to hostId), LogLevel.INFO)
-    }
-
-    /** Menu daftar TV: pindahkan saluran Bluetooth dari entri BT-saja ke TV [hostId] (nama TV itu dipakai), lalu hapus entri BT-saja. */
-    fun mergeBluetoothInto(btTvId: Long, hostId: Long) = viewModelScope.launch {
-        if (hostId == btTvId) return@launch
-        val db = container.database
-        if (db.tvs().get(hostId) == null || db.channels().forTv(hostId).none { it.type != ChannelType.BT_HID.name }) return@launch
-        val bt = db.channels().forTv(btTvId).firstOrNull { it.type == ChannelType.BT_HID.name } ?: return@launch
-        db.channels().upsert(bt.copy(tvId = hostId))
-        container.log.log("bt_merged_into_host", mapOf("from" to btTvId, "host" to hostId), LogLevel.INFO)
-        forgetSafely(btTvId)
     }
 
     fun connectBluetooth(mac: String) = viewModelScope.launch {
