@@ -219,8 +219,8 @@
     <string name="bt_sub_all">Semua (PC, laptop, HP)</string>
     <string name="ic_title">Pusat Input</string>
     <string name="ic_tab_mouse">Mouse</string>
-    <string name="ic_tab_keyboard">Keyboard</string>
-    <string name="ic_tab_gamepad">Gamepad</string>
+    <string name="ic_tab_keyboard">Ketik</string>
+    <string name="ic_tab_gamepad">Game</string>
     <string name="ic_tab_media">Media</string>
     <string name="ic_need_connect">Sambungkan HP ini ke perangkat lewat Bluetooth HID dulu (kartu Pairing Bluetooth). Setelah tersambung, semua tombol di sini aktif</string>
     <string name="ic_not_in_type">Jenis perangkat HID yang dipilih tidak memuat bagian ini. Pilih jenis Semua di Pengaturan lalu pasangkan ulang</string>

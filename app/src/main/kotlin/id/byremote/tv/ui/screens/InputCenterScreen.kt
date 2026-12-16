@@ -254,7 +254,7 @@ private fun KeyboardTab(settings: Settings, input: InputActions, usable: Boolean
             Mod("Shift", shift, { shift = !shift }, Modifier.weight(1f)); Mod("Win", gui, { gui = !gui }, Modifier.weight(1f))
         }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.S.dp)) {
-            K("Esc", HidKeys.ESC, Modifier.weight(1f)); K("Tab", HidKeys.TAB, Modifier.weight(1f)); K("Enter", HidKeys.ENTER, Modifier.weight(1f)); K("Bksp", HidKeys.BACKSPACE, Modifier.weight(1f)); K("Del", HidKeys.DELETE, Modifier.weight(1f))
+            K("Esc", HidKeys.ESC, Modifier.weight(1f)); K("Tab", HidKeys.TAB, Modifier.weight(1f)); K("Ent", HidKeys.ENTER, Modifier.weight(1f)); K("Bksp", HidKeys.BACKSPACE, Modifier.weight(1f)); K("Del", HidKeys.DELETE, Modifier.weight(1f))
         }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.S.dp)) {
             K("Home", HidKeys.HOME, Modifier.weight(1f)); K("End", HidKeys.END, Modifier.weight(1f)); K("PgUp", HidKeys.PAGE_UP, Modifier.weight(1f)); K("PgDn", HidKeys.PAGE_DOWN, Modifier.weight(1f)); K("Ins", HidKeys.INSERT, Modifier.weight(1f))
@@ -300,7 +300,7 @@ private fun KeyboardTab(settings: Settings, input: InputActions, usable: Boolean
             Mod("Shift", shift, { shift = !shift }, Modifier.weight(1f)); Mod("Win", gui, { gui = !gui }, Modifier.weight(1f))
         }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.S.dp)) {
-            K("Esc", HidKeys.ESC, Modifier.weight(1f)); K("Tab", HidKeys.TAB, Modifier.weight(1f)); K("Enter", HidKeys.ENTER, Modifier.weight(1f)); K("Bksp", HidKeys.BACKSPACE, Modifier.weight(1f)); K("Del", HidKeys.DELETE, Modifier.weight(1f))
+            K("Esc", HidKeys.ESC, Modifier.weight(1f)); K("Tab", HidKeys.TAB, Modifier.weight(1f)); K("Ent", HidKeys.ENTER, Modifier.weight(1f)); K("Bksp", HidKeys.BACKSPACE, Modifier.weight(1f)); K("Del", HidKeys.DELETE, Modifier.weight(1f))
         }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.S.dp)) {
             K("Home", HidKeys.HOME, Modifier.weight(1f)); K("End", HidKeys.END, Modifier.weight(1f)); K("PgUp", HidKeys.PAGE_UP, Modifier.weight(1f)); K("PgDn", HidKeys.PAGE_DOWN, Modifier.weight(1f)); K("Ins", HidKeys.INSERT, Modifier.weight(1f))

@@ -219,8 +219,8 @@
     <string name="bt_sub_all">All (PC, laptop, phone)</string>
     <string name="ic_title">Input Center</string>
     <string name="ic_tab_mouse">Mouse</string>
-    <string name="ic_tab_keyboard">Keyboard</string>
-    <string name="ic_tab_gamepad">Gamepad</string>
+    <string name="ic_tab_keyboard">Keys</string>
+    <string name="ic_tab_gamepad">Game</string>
     <string name="ic_tab_media">Media</string>
     <string name="ic_need_connect">Connect this phone to a device over Bluetooth HID first (the Bluetooth pairing card). Once connected, every control here works</string>
     <string name="ic_not_in_type">The chosen HID device type does not include this part. Pick the All type in Settings and pair again</string>

@@ -1,0 +1,83 @@
+package id.byremote.tv.ui
+
+import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performClick
+import id.byremote.tv.controller.ChannelType
+import id.byremote.tv.controller.Health
+import id.byremote.tv.controller.LogLevel
+import id.byremote.tv.controller.ui.HealthChecks
+import id.byremote.tv.controller.ui.HealthInputs
+import id.byremote.tv.controller.ui.LogView
+import id.byremote.tv.controller.ui.OnboardingModel
+import id.byremote.tv.controller.ui.Settings
+import id.byremote.tv.ui.screens.AboutScreen
+import id.byremote.tv.ui.screens.BluetoothGuideScreen
+import id.byremote.tv.ui.screens.DiscoveryScreen
+import id.byremote.tv.ui.screens.FoundTv
+import id.byremote.tv.ui.screens.HealthScreen
+import id.byremote.tv.ui.screens.InputActions
+import id.byremote.tv.ui.screens.InputCenterScreen
+import id.byremote.tv.ui.screens.IrWizardScreen
+import id.byremote.tv.ui.screens.IrWizardUi
+import id.byremote.tv.ui.screens.KindScreen
+import id.byremote.tv.ui.screens.LogScreen
+import id.byremote.tv.ui.screens.PairingScreen
+import id.byremote.tv.ui.screens.ProbeUi
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+import java.io.File
+
+/** Menu dan layar sekunder (tambah TV, Bluetooth, pairing, Kesehatan, Log, Tentang, Pusat Input) sebagai PNG untuk tinjauan manusia. */
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(sdk = [34], qualifiers = "in-w360dp-h800dp-xxhdpi")
+class ScreenshotMoreTest {
+    @get:Rule val rule = createComposeRule()
+    private fun shot(name: String) {
+        val dir = File("build/screenshots").apply { mkdirs() }
+        val bmp = rule.onRoot().captureToImage().asAndroidBitmap()
+        File(dir, "$name.png").outputStream().use { bmp.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) }
+    }
+    private val noInput = object : InputActions {
+        override fun inputChord(modifier: Int, keys: List<Int>) {}
+        override fun inputText(text: String, modifier: Int) {}
+        override fun inputConsumer(usage: Int) {}
+        override fun inputMouseMove(dx: Int, dy: Int) {}
+        override fun inputMouseButtons(buttons: Int) {}
+        override fun inputMouseClick(buttons: Int) {}
+        override fun inputScroll(wheel: Int, pan: Int) {}
+        override fun inputGamepad(buttons: Int, hat: Int, lx: Int, ly: Int, rx: Int, ry: Int) {}
+    }
+
+    @Test fun kind() { rule.setContent { Themed { KindScreen(OnboardingModel.cards(true, true), true, {}, null, {}, {}, {}) } }; shot("30-tambah-tv") }
+    @Test fun bluetoothGuideClassic() { rule.setContent { Themed { BluetoothGuideScreen(problem = null, onDiscoverable = {}, onGrant = {}, onConnect = {}, onBack = {}, leMode = false) } }; shot("31-bluetooth-klasik") }
+    @Test fun bluetoothGuideLe() { rule.setContent { Themed { BluetoothGuideScreen(problem = null, onDiscoverable = {}, onGrant = {}, onConnect = {}, onBack = {}, leMode = true, lePeer = null) } }; shot("32-bluetooth-le") }
+    @Test fun pairing() { rule.setContent { Themed { PairingScreen("102 Polytron TV", "A1B2", null, false, false, {}, {}, {}, {}) } }; shot("33-pairing") }
+    @Test fun discovery() {
+        rule.setContent { Themed { DiscoveryScreen(listOf(FoundTv("a", "102 Polytron TV", "192.168.120.x", true), FoundTv("b", "Sharp", "192.168.120.x", false)), false, "Kamar", false, false, false, ProbeUi.NO_REMOTE_SERVICE, {}, {}, {}, {}, {}, {}) } }
+        shot("34-cari-tv")
+    }
+    @Test fun health() {
+        val rows = HealthChecks.evaluate(HealthInputs(true, "192.168.1.20", "192.168.1.7", true, false, true, true, true, true, false, true, false))
+        rule.setContent { Themed { HealthScreen(rows, null, false, {}, {}, {}, {}) } }; shot("35-kesehatan")
+    }
+    @Test fun log() {
+        val sample = listOf("1797358055377 WARN atv_idle_timeout after_ms=16000", "1797358055384 WARN atv_closed cause=IDLE_TIMEOUT uptime_ms=137101", "1797358079720 INFO sys_env power_save=false", "1797358079764 INFO app_start version=0.0.1")
+        rule.setContent { Themed { LogScreen(LogView.visible(sample), sample.size, LogLevel.INFO, {}, {}, {}, {}, {}) } }; shot("36-log")
+    }
+    @Test fun about() { rule.setContent { Themed { AboutScreen("0.0.1 (96)", {}) } }; shot("37-tentang") }
+    @Test fun inputCenterMouse() { rule.setContent { Themed { InputCenterScreen(States.ui(States.v2(Health.FAILED), States.hid(Health.OK), active = ChannelType.BT_HID), Settings(btSubclass = "ALL"), noInput, {}) } }; shot("38-pusat-input-mouse") }
+    @Test fun inputCenterKeyboard() {
+        rule.setContent { Themed { InputCenterScreen(States.ui(States.v2(Health.FAILED), States.hid(Health.OK), active = ChannelType.BT_HID), Settings(btSubclass = "ALL"), noInput, {}) } }
+        rule.onNodeWithText("KETIK", substring = true, ignoreCase = true).performClick(); rule.waitForIdle(); shot("39-pusat-input-keyboard")
+    }
+    @Test fun irWizard() { rule.setContent { Themed { IrWizardScreen(IrWizardUi.Testing(0, 5, false), {}, {}, {}, {}, {}, {}) } }; shot("40-ir-tv") }
+}
