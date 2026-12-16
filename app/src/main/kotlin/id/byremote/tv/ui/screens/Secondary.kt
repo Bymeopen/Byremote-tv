@@ -223,29 +223,39 @@ private fun ThemePicker(title: String, selected: ThemeMode, onSelect: (ThemeMode
     val narrow = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp < 380 || density.fontScale >= 1.3f
     Column(verticalArrangement = Arrangement.spacedBy(Spacing.S.dp), modifier = Modifier.padding(vertical = Spacing.XS.dp).selectableGroup()) {
         Text(title, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
-        for (group in ThemeMode.entries.chunked(if (narrow) 1 else 2)) {
+        // Kisi 2 kolom dengan chip vertikal (swatch di atas nama): delapan tema = empat baris, bukan delapan. Font sangat besar: satu kolom.
+        val largeFont = density.fontScale >= 1.3f
+        for (group in ThemeMode.entries.chunked(if (largeFont) 1 else 2)) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.S.dp)) {
-                for (m in group) ThemeChip(m, themeName(m), m == selected, onSelect, Modifier.weight(1f))
-                if (group.size == 1 && !narrow) androidx.compose.foundation.layout.Spacer(Modifier.weight(1f))
+                for (m in group) ThemeChip(m, themeName(m), m == selected, onSelect, Modifier.weight(1f), vertical = !largeFont)
+                if (group.size == 1 && !largeFont) androidx.compose.foundation.layout.Spacer(Modifier.weight(1f))
             }
         }
     }
 }
 
 @Composable
-private fun ThemeChip(mode: ThemeMode, name: String, selected: Boolean, onSelect: (ThemeMode) -> Unit, modifier: Modifier) {
+private fun ThemeChip(mode: ThemeMode, name: String, selected: Boolean, onSelect: (ThemeMode) -> Unit, modifier: Modifier, vertical: Boolean = false) {
     val shape = androidx.compose.foundation.shape.RoundedCornerShape(Radius.MEDIUM.dp)
     val accent = MaterialTheme.colorScheme.primary
-    Row(
-        modifier.heightIn(min = Sizes.MIN_TOUCH.dp).clip(shape)
-            .border(if (selected) 2.dp else 1.dp, if (selected) accent else MaterialTheme.colorScheme.outlineVariant, shape)
-            .selectable(selected = selected, role = androidx.compose.ui.semantics.Role.RadioButton, onClick = { onSelect(mode) })
-            .padding(horizontal = Spacing.S.dp, vertical = Spacing.XS.dp),
-        verticalAlignment = androidx.compose.ui.Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.S.dp),
-    ) {
-        ThemeSwatch(mode)
-        Text(name, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurface, maxLines = 2, modifier = Modifier.weight(1f))
-        if (selected) androidx.compose.material3.Icon(CheckIcon, null, tint = accent, modifier = Modifier.size(18.dp))
+    val frame = modifier.heightIn(min = Sizes.MIN_TOUCH.dp).clip(shape)
+        .border(if (selected) 2.dp else 1.dp, if (selected) accent else MaterialTheme.colorScheme.outlineVariant, shape)
+        .selectable(selected = selected, role = androidx.compose.ui.semantics.Role.RadioButton, onClick = { onSelect(mode) })
+        .padding(horizontal = Spacing.S.dp, vertical = Spacing.S.dp)
+    if (vertical) {
+        androidx.compose.foundation.layout.Column(frame, horizontalAlignment = androidx.compose.ui.Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(Spacing.XS.dp)) {
+            ThemeSwatch(mode)
+            Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(name, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurface, maxLines = 2, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                if (selected) androidx.compose.material3.Icon(CheckIcon, null, tint = accent, modifier = Modifier.size(16.dp))
+            }
+        }
+    } else {
+        Row(frame, verticalAlignment = androidx.compose.ui.Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.S.dp)) {
+            ThemeSwatch(mode)
+            Text(name, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurface, maxLines = 2, modifier = Modifier.weight(1f))
+            if (selected) androidx.compose.material3.Icon(CheckIcon, null, tint = accent, modifier = Modifier.size(18.dp))
+        }
     }
 }
 
@@ -339,10 +349,10 @@ fun BluetoothSettingsScreen(settings: Settings, onChange: (Settings) -> Unit, on
         if (onHidSupport != null) id.byremote.tv.ui.components.SecondaryAction(stringResource(R.string.hidsup_title), onHidSupport, Modifier.fillMaxWidth())
         SectionLabel(stringResource(R.string.set_bt_sec_device))
         GroupCard { ChoiceRow(stringResource(R.string.set_bt_subclass), listOf("REMOTE" to stringResource(R.string.bt_sub_remote), "ALL" to stringResource(R.string.bt_sub_all), "COMBO" to stringResource(R.string.bt_sub_combo), "KEYBOARD" to stringResource(R.string.bt_sub_keyboard), "UNCATEGORIZED" to stringResource(R.string.bt_sub_none), "GAMEPAD" to stringResource(R.string.bt_sub_gamepad), "TOUCHPAD" to stringResource(R.string.bt_sub_touchpad)), settings.btSubclass) { onChange(settings.copy(btSubclass = it)) } }
-        Hint(stringResource(R.string.set_bt_subclass_sub))
+        id.byremote.tv.ui.components.LongHint(stringResource(R.string.set_bt_subclass_sub))
         if (settings.btSubclass == "GAMEPAD") Hint(stringResource(R.string.set_bt_gamepad_sub))
         GroupCard { ChoiceRow(stringResource(R.string.set_bt_transport), listOf("CLASSIC" to stringResource(R.string.bt_tr_classic), "BLE" to stringResource(R.string.bt_tr_ble)), settings.btTransport) { onChange(settings.copy(btTransport = it)) } }
-        Hint(stringResource(R.string.set_bt_transport_sub))
+        id.byremote.tv.ui.components.LongHint(stringResource(R.string.set_bt_transport_sub))
         SectionLabel(stringResource(R.string.set_bt_sec_adv))
         GroupCard { SwitchRow(stringResource(R.string.set_bt_host), settings.btHostConnect, { onChange(settings.copy(btHostConnect = it)) }, stringResource(R.string.set_bt_host_sub)) }
         GroupCard { SwitchRow(stringResource(R.string.set_bt_compat), settings.btCompat, { onChange(settings.copy(btCompat = it)) }, stringResource(R.string.set_bt_compat_sub)) }

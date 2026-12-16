@@ -29,7 +29,7 @@ fun AdbLogScreen(ui: AdbUi, onHost: (String) -> Unit, onFetch: () -> Unit, onFil
     ScreenScaffold(stringResource(R.string.adb_title), onBack) {
         androidx.compose.foundation.layout.Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
             for (r in listOf(R.string.adb_step1, R.string.adb_step2, R.string.adb_step3, R.string.adb_step4)) Text(stringResource(r))
-            Hint(stringResource(R.string.adb_limit))
+            id.byremote.tv.ui.components.LongHint(stringResource(R.string.adb_limit))
         }
         OutlinedTextField(ui.host, onHost, label = { Text(stringResource(R.string.adb_host)) }, singleLine = true, isError = ui.hostError, enabled = !busy, modifier = Modifier.fillMaxWidth())
         if (ui.hostError) Hint(stringResource(R.string.adb_invalid_host), error = true)

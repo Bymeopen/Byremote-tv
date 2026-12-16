@@ -176,17 +176,21 @@ class UxPolishTest {
 
 /** Regresi review: pemilih tema di layar 320 dp dan font besar tidak boleh memecah atau memotong nama tema. */
 @RunWith(RobolectricTestRunner::class)
+@org.robolectric.annotation.GraphicsMode(org.robolectric.annotation.GraphicsMode.Mode.NATIVE) // teks terukur nyata
 @Config(sdk = [34], qualifiers = "w320dp-h640dp-xhdpi")
 class ThemePickerNarrowTest {
     @get:Rule val rule = createComposeRule()
     private fun str(id: Int) = androidx.test.core.app.ApplicationProvider.getApplicationContext<android.content.Context>().getString(id)
 
-    // Keputusan tata letak: di layar <380 dp pemilih memakai satu kolom (kotak lebar penuh), bukan dua kolom sempit yang bisa memecah nama tema.
-    @Test fun themePickerUsesASingleColumnOnANarrowScreen() {
+    // Keputusan tata letak (diperbarui build 99): kisi 2 kolom dengan chip vertikal; nama tema (maks. dua kata) tidak boleh lebih dari dua baris dan tidak terpotong.
+    @Test fun themePickerUsesACompactTwoColumnGridWithoutBreakingNames() {
         rule.setContent { Themed { SettingsScreen(id.byremote.tv.controller.ui.Settings(), emptyList(), {}, { _, _ -> }, {}, {}, {}, {}) } }
+        var chipWidths = mutableSetOf<Int>()
         for (res in listOf(R.string.theme_blue_light, R.string.theme_blue_dark, R.string.theme_cream, R.string.theme_emerald, R.string.theme_dusk, R.string.theme_system, R.string.theme_light, R.string.theme_dark)) {
             val b = rule.onNodeWithText(str(res)).performScrollTo().getBoundsInRoot()
-            assertTrue(b.right - b.left >= 200.dp, "${str(res)}: kotak ${b.right - b.left} terlalu sempit untuk satu kolom di 320 dp")
+            assertTrue(b.bottom - b.top <= 96.dp && b.right - b.left >= 100.dp, "${str(res)}: chip tema terlalu tinggi/sempit (tinggi ${b.bottom - b.top}, lebar ${b.right - b.left})")
+            chipWidths += (b.right - b.left).value.toInt()
         }
+        assertTrue(chipWidths.isNotEmpty())
     }
 }

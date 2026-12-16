@@ -99,6 +99,8 @@
     <string name="adb_filter_remote">Remote</string>
     <string name="adb_filter_wifi">Wi-Fi</string>
     <string name="adb_share">Bagikan log TV</string>
+    <string name="more_text">Selengkapnya</string>
+    <string name="less_text">Lebih sedikit</string>
     <string name="action_move_top">Pindah ke atas</string>
     <string name="action_rename">Ganti nama</string>
     <string name="action_repair">Pasangkan ulang</string>
@@ -487,7 +489,7 @@
     <string name="pair_lost_no_reply">TV tersambung tetapi tidak menampilkan kode. Perbarui Android TV Remote Service di TV, lalu coba lagi</string>
     <string name="pair_lost_closed">TV menutup sambungan pairing. Mulai ulang pairing di TV, lalu coba lagi</string>
     <string name="bt_pick_title">Pilih TV dari daftar Bluetooth</string>
-    <string name="bt_pick_hint">Di TV buka Pengaturan &gt; Remote &amp; aksesori &gt; Tambah aksesori, lalu ketuk Cari perangkat Bluetooth. TV yang sudah dipasangkan langsung tampil.</string>
+    <string name="bt_pick_hint">TV yang sudah dipasangkan langsung tampil di bawah; TV baru lewat Cari perangkat Bluetooth.</string>
     <string name="bt_scan">Cari perangkat Bluetooth</string>
     <string name="bt_scanning">Mencari…</string>
     <string name="bt_paired_badge">Sudah dipasangkan</string>

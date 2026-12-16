@@ -99,6 +99,8 @@
     <string name="adb_filter_remote">Remote</string>
     <string name="adb_filter_wifi">Wi-Fi</string>
     <string name="adb_share">Share TV log</string>
+    <string name="more_text">Show more</string>
+    <string name="less_text">Show less</string>
     <string name="action_move_top">Move to top</string>
     <string name="action_rename">Rename</string>
     <string name="action_repair">Pair again</string>
@@ -487,7 +489,7 @@
     <string name="pair_lost_no_reply">The TV connected but did not show a code. Update Android TV Remote Service on the TV, then try again</string>
     <string name="pair_lost_closed">The TV closed the pairing connection. Restart pairing on the TV, then try again</string>
     <string name="bt_pick_title">Choose the TV from the Bluetooth list</string>
-    <string name="bt_pick_hint">On the TV open Settings &gt; Remote &amp; accessories &gt; Add accessory, then tap Search Bluetooth devices. TVs that are already paired are listed right away.</string>
+    <string name="bt_pick_hint">Already paired TVs are listed right below; new TVs via Search Bluetooth devices.</string>
     <string name="bt_scan">Search Bluetooth devices</string>
     <string name="bt_scanning">Searching…</string>
     <string name="bt_paired_badge">Already paired</string>

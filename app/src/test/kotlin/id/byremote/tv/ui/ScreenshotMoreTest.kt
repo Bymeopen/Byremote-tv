@@ -91,4 +91,9 @@ class ScreenshotMoreTest {
         rule.setContent { Themed { AdbLogScreen(AdbUi(AdbPhase.DONE, host = "192.168.120.20", model = "POLYTRON 2K", android = "14", lines = 7993, filterCounts = mapOf(AdbFilter.ALL to 7993, AdbFilter.BLUETOOTH to 412, AdbFilter.REMOTE to 88, AdbFilter.WIFI to 530), filter = AdbFilter.BLUETOOTH), {}, {}, {}, {}, {}) } }
         shot("43-adb-selesai")
     }
+
+    @Test fun acScanProgress() {
+        rule.setContent { Themed { id.byremote.tv.ui.screens.AcRemoteScreen(id.byremote.tv.ui.screens.AcUi(id.byremote.tv.ui.screens.AcPhase.SCAN, scanTotal = 211, scanIndex = 72, scanLabel = "Hisense DG11J1-99", scanning = true), id.byremote.tv.ui.screens.AcActions(), {}) } }
+        shot("44-ac-progres")
+    }
 }

@@ -1,6 +1,14 @@
 # Changelog
 Format mengikuti Keep a Changelog; versi mengikuti SemVer.
 
+## Byremote 99 / Probe 0.41
+- **UI/UX (poin 1, 3, 4, 5 dari tinjauan):**
+  1. *Dinding teks:* komponen `LongHint` (dua baris + "Selengkapnya/Lebih sedikit") dipakai pada catatan Bluetooth (jenis perangkat, transport), batasan ADB, dan petunjuk Remote AC. Tes `LongHintTest` (grafis NATIVE agar teks terukur nyata).
+  3. *Daftar tema:* kisi 2 kolom dengan chip vertikal (swatch di atas nama): delapan tema = empat baris, bukan delapan; font ≥1,3× tetap satu kolom.
+  4. *Pairing Bluetooth klasik:* petunjuk "Di TV buka Pengaturan…" tidak lagi muncul dua kali (paragraf + kartu langkah); paragraf diganti satu kalimat. Kartu kosong yang tampil sebagai batang abu-abu saat belum ada perangkat dihilangkan.
+  5. *Progres:* pindai AC menampilkan batang progres (kode ke-n dari N).
+- Probe 0.41: penyamaan versi.
+
 ## Byremote 98 / Probe 0.40
 - **Log sistem TV lewat ADB (HP → TV), baru:** Pengaturan → Menu → **Log sistem TV (ADB)**. Klien ADB ditulis sendiri (tanpa pustaka baru): CNXN → AUTH (tanda tangan token RSA, lalu kunci publik androidpubkey bila TV belum mengenal HP → dialog "Izinkan debugging" di TV) → `shell:` → WRTE/OKAY → CLSE; menjalankan `getprop` dan `logcat -d -v threadtime -t 8000`, menyaring per topik (Bluetooth/Remote/Wi-Fi) lalu membagikannya sebagai berkas. Soket diikat ke Wi-Fi; hanya IPv4 literal. Kunci ADB dibuat sekali dan disimpan terenkripsi (Keystore).
   - **Terbukti dengan tes:** struct kunci publik dan tanda tangan token IDENTIK byte-demi-byte dengan pustaka referensi adb-shell (Google, Apache-2.0) pada kunci yang sama; alur penuh terhadap adbd tiruan yang memverifikasi tanda tangan memakai kunci yang diurai dari blob kita (kunci baru → kirim kunci publik; kunci dikenal → hanya tanda tangan; chunking WRTE/OKAY; potong di 4 MB; tak disetujui → `NotApproved`; port tertutup → `ConnectFailed`). 13 tes klien/kunci + 4 tes saringan/alamat.

@@ -366,6 +366,21 @@ fun SectionLabel(text: String) =
 fun Hint(text: String, modifier: Modifier = Modifier, error: Boolean = false) =
     Text(text, style = MaterialTheme.typography.bodyLarge, color = if (error) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Start, modifier = modifier)
 
+/** Catatan panjang: dua baris dulu, "Selengkapnya" bila terpotong (tidak menumpuk dinding teks di layar pengaturan). */
+@Composable
+fun LongHint(text: String, modifier: Modifier = Modifier, collapsedLines: Int = 2) {
+    var expanded by androidx.compose.runtime.saveable.rememberSaveable(text) { mutableStateOf(false) }
+    var overflow by remember(text) { mutableStateOf(false) }
+    androidx.compose.foundation.layout.Column(modifier) {
+        Text(text, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Start,
+            maxLines = if (expanded) Int.MAX_VALUE else collapsedLines, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+            onTextLayout = { if (!expanded) overflow = it.hasVisualOverflow })
+        if (overflow || expanded) androidx.compose.material3.TextButton({ expanded = !expanded }, Modifier.heightIn(min = Sizes.MIN_TOUCH.dp)) {
+            Text(androidx.compose.ui.res.stringResource(if (expanded) id.byremote.tv.R.string.less_text else id.byremote.tv.R.string.more_text), style = MaterialTheme.typography.labelLarge)
+        }
+    }
+}
+
 @Composable
 fun Divider() = HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.4f))
 

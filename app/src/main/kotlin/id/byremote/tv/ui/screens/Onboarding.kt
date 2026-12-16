@@ -371,7 +371,7 @@ private fun BtDevicePicker(ui: id.byremote.tv.controller.ui.BtPickerUi, onScan: 
     else Hint(stringResource(R.string.bt_scan_unavailable))
     if (ui.busyAddress != null) Hint(stringResource(if (ui.waitingForTv) R.string.bt_wait_tv else R.string.bt_pairing_busy))
     if (ui.devices.isEmpty() && ui.scanAvailable) Hint(stringResource(R.string.bt_no_devices))
-    GroupCard {
+    if (ui.devices.isNotEmpty()) GroupCard { // kartu kosong tampil sebagai batang kosong
         for (d in ui.devices) {
             val title = d.name ?: stringResource(R.string.bt_unnamed, id.byremote.tv.controller.ui.BtPicker.shortAddress(d.address))
             ListRow(title, subtitle = if (d.bonded) stringResource(R.string.bt_paired_badge) else null, onClick = if (ui.busyAddress == null) ({ onPick(d.address) }) else null)

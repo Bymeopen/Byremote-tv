@@ -52,7 +52,7 @@ fun AcRemoteScreen(ui: AcUi, a: AcActions, onBack: () -> Unit) {
 
 @Composable
 private fun Brands(ui: AcUi, a: AcActions) {
-    Hint(stringResource(R.string.ac_brands_hint))
+    id.byremote.tv.ui.components.LongHint(stringResource(R.string.ac_brands_hint))
     PrimaryAction(stringResource(R.string.ac_all_brands), { a.onPickBrand(null) }, Modifier.fillMaxWidth())
     for (row in ui.brands.chunked(2)) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         for ((b, n) in row) SecondaryAction("$b ($n)", { a.onPickBrand(b) }, Modifier.weight(1f))
@@ -63,8 +63,9 @@ private fun Brands(ui: AcUi, a: AcActions) {
 @Composable
 private fun Scan(ui: AcUi, a: AcActions) {
     if (ui.scanTotal == 0) { Hint(stringResource(R.string.ac_empty), error = true); SecondaryAction(stringResource(R.string.ac_back_brands), a.onBrands, Modifier.fillMaxWidth()); return }
-    Hint(stringResource(R.string.ac_scan_hint))
+    id.byremote.tv.ui.components.LongHint(stringResource(R.string.ac_scan_hint), collapsedLines = 3)
     Text(stringResource(R.string.ac_trial_progress, ui.scanIndex + 1, ui.scanTotal, ui.scanLabel), style = MaterialTheme.typography.bodyLarge)
+    androidx.compose.material3.LinearProgressIndicator(progress = { (ui.scanIndex + 1).toFloat() / ui.scanTotal.coerceAtLeast(1) }, modifier = Modifier.fillMaxWidth())
     PrimaryAction(stringResource(if (ui.scanning) R.string.ac_scan_stop else R.string.ac_scan_start), a.onToggleScan, Modifier.fillMaxWidth())
     if (!ui.scanning) {
         SecondaryAction(stringResource(R.string.ac_send_trial), a.onSendTrial, Modifier.fillMaxWidth())
