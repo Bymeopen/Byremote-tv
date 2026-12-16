@@ -728,8 +728,13 @@ class AppViewModel(application: Application) : AndroidViewModel(application), Re
                 acSendTrial(); publishAcScan(true)
                 delay(AC_SCAN_INTERVAL_MS)
                 if (acCandidates.isEmpty()) break
-                acIndex = (acIndex + 1) % acCandidates.size
+                if (acIndex + 1 >= acCandidates.size) { // satu putaran penuh tanpa respons: berhenti, jangan menembak IR tanpa henti
+                    container.log.log("ac_scan_exhausted", mapOf("total" to acCandidates.size), LogLevel.INFO)
+                    message(R.string.msg_ac_scan_done); break
+                }
+                acIndex++
             }
+            publishAcScan(false)
         }
         publishAcScan(true)
     }
@@ -1545,6 +1550,8 @@ class AppViewModel(application: Application) : AndroidViewModel(application), Re
         }
     }
 
+    private fun btEntryName() = TvNaming.bluetoothEntry(activeTv?.name, ctx.getString(R.string.chip_bluetooth))
+
     /** TV yang sedang dipakai (mis. sudah dipasangkan lewat Wi-Fi) mendapat saluran Bluetooth HID, bukan TV baru bernama "Bluetooth". */
     var btAttachTvId: Long? = null
 
@@ -1607,7 +1614,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application), Re
             openTouchpadIfTouchpadType()
             return@launch
         }
-        val tvId = db.tvs().insert(TvEntity(roomId = defaultRoomId(), name = activeTv?.name?.takeIf { it.isNotBlank() }?.let { "$it (${ctx.getString(R.string.chip_bluetooth)})" } ?: ctx.getString(R.string.chip_bluetooth), brand = "", os = "", lastIp = null, macWifi = null, macLan = null, mdnsId = null, certFingerprint = null))
+        val tvId = db.tvs().insert(TvEntity(roomId = defaultRoomId(), name = btEntryName(), brand = "", os = "", lastIp = null, macWifi = null, macLan = null, mdnsId = null, certFingerprint = null))
         db.channels().upsert(ChannelEntity(tvId, ChannelType.BT_HID.name, 1, true, null, 0, "mac=$mac"))
         pendingTvId = tvId
         finishOnboarding()

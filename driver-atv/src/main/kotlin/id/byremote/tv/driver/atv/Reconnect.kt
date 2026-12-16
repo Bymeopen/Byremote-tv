@@ -47,6 +47,7 @@ class Reconnector(
         var failures = 0
         var attempts = 0
         var rejected = 0
+        var firstRejectedAt = 0L
         while (true) {
             attempts++
             log?.log("reconnect_attempt", mapOf("n" to attempts, "failures" to failures), LogLevel.DEBUG)
@@ -61,12 +62,15 @@ class Reconnector(
                     log?.log("reconnect_dropped", mapOf("cause" to cause, "uptime_ms" to uptime, "stable" to stable, "terminal" to cause.isTerminal))
                     if (cause.isTerminal) return cause
                     rejected = if (cause == CloseCause.PAIRING_REJECTED) rejected + 1 else 0
+                    if (rejected == 0) firstRejectedAt = 0L
                 }
                 is Attempt.Failed -> {
                     log?.log("reconnect_failed", mapOf("cause" to result.cause, "terminal" to result.cause.isTerminal), LogLevel.WARN)
                     if (result.cause.isTerminal) return result.cause
                     rejected = if (result.cause == CloseCause.PAIRING_REJECTED) rejected + 1 else 0
-                    if (rejected >= PAIRING_REJECTED_LIMIT) { // 88 percobaan sia-sia di log 16 Des: berhenti dan minta pasang ulang
+                    if (rejected == 0) firstRejectedAt = 0L else if (rejected == 1) firstRejectedAt = now()
+                    // Harus beruntun DAN bertahan: TV yang sedang boot atau Wi-Fi yang goyah bisa menolak beberapa kali dalam hitungan detik. Hapus TV hanya bila persisten.
+                    if (rejected >= PAIRING_REJECTED_LIMIT && now() - firstRejectedAt >= PAIRING_REJECTED_MIN_SPAN_MS) { // 88 percobaan sia-sia di log 16 Des: berhenti dan minta pasang ulang
                         log?.log("reconnect_pairing_lost", mapOf("attempts" to rejected), LogLevel.WARN)
                         return result.cause
                     }
@@ -87,3 +91,6 @@ class Reconnector(
 
 /** Jumlah penolakan pairing beruntun sebelum pengguna diminta memasangkan ulang. */
 const val PAIRING_REJECTED_LIMIT = 3
+
+/** ...dan penolakan pertama sudah berlangsung selama ini (ms). */
+const val PAIRING_REJECTED_MIN_SPAN_MS = 30_000L

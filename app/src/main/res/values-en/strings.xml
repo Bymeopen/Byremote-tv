@@ -68,6 +68,7 @@
     <string name="ac_power_on">Power on / send</string>
     <string name="ac_power_off">Power off</string>
     <string name="ac_control_hint">Every change sends the full AC state (mode, fan, temperature) over IR.</string>
+    <string name="msg_ac_scan_done">All codes were tried with no response. Try another brand, or make sure the phone\'s IR emitter points at the AC.</string>
     <string name="action_move_top">Move to top</string>
     <string name="action_merge_bt">Merge into %1$s</string>
     <string name="action_rename">Rename</string>

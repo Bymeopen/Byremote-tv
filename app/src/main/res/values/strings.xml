@@ -68,6 +68,7 @@
     <string name="ac_power_on">Nyalakan / kirim</string>
     <string name="ac_power_off">Matikan</string>
     <string name="ac_control_hint">Setiap perubahan mengirim keadaan lengkap AC (mode, kipas, suhu) lewat IR.</string>
+    <string name="msg_ac_scan_done">Semua kode sudah dicoba tanpa respons. Coba merek lain, atau pastikan pemancar IR HP mengarah ke AC.</string>
     <string name="action_move_top">Pindah ke atas</string>
     <string name="action_merge_bt">Gabungkan ke %1$s</string>
     <string name="action_rename">Ganti nama</string>

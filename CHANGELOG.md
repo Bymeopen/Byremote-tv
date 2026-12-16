@@ -1,6 +1,13 @@
 # Changelog
 Format mengikuti Keep a Changelog; versi mengikuti SemVer.
 
+## Byremote 94 / Probe 0.36
+- **Tinjauan + perbaikan (tanpa log baru):**
+  - *Penolakan pairing harus persisten:* dialog "Pasangkan ulang" (yang menghapus TV) sebelumnya bisa muncul setelah 3 penolakan dalam ±7 dtk; TV yang sedang boot atau Wi-Fi yang goyah bisa memicunya. Kini juga disyaratkan penolakan pertama sudah ≥30 dtk (`PAIRING_REJECTED_MIN_SPAN_MS`). Tes `fastRejectionsWithinTheMinimumSpanDoNotStopReconnecting` dan `repeatedPairingRejection…` diperketat.
+  - *Pindai AC berhenti setelah satu putaran:* sebelumnya berputar selamanya dan menembak IR tanpa henti; kini berhenti dengan pesan setelah semua kode dicoba (`ac_scan_exhausted`).
+  - *Nama entri Bluetooth:* tidak lagi menjadi "X (Bluetooth) (Bluetooth)" (`TvNaming`, tes `TvNamingTest`).
+- Probe 0.36: penyamaan versi.
+
 ## Byremote 93 / Probe 0.35
 - **Riset hubungan remote ↔ TV** (`docs/riset-hubungan-remote-tv.md`): perbandingan baris-demi-baris dengan pustaka referensi androidtvremote2.
 - **Cacat Wi-Fi ditemukan:** deteksi idle hanya menghitung pesan dari TV dengan batas 10 dtk. Referensi memakai 16 dtk dan menghitung aktivitas KLIEN juga, karena TV tidak mengirim ping saat perintah mengalir. Log Oppo: ping terakhir 1797357907, tombol dikirim 909–915, lalu `atv_idle_timeout` 917 → putus palsu setelah rentetan tombol. Kini batas 16 dtk, pembaca bangun tiap 4 dtk, dan tulis/baca sama-sama menunda idle (`ControlSession.idleLimitMs`/`pollMs`). Tes: `clientActivityKeepsTheSessionAliveWhileTheTvIsSilent`, `silenceInBothDirectionsClosesAsIdle`.

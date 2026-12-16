@@ -27,7 +27,18 @@ class ReconnectTest {
         var attempts = 0
         val cause = Reconnector(BackoffPolicy(Random(4)), now = { currentTime }).run { attempts++; Attempt.Failed(CloseCause.PAIRING_REJECTED) }
         assertEquals(CloseCause.PAIRING_REJECTED, cause)
-        assertEquals(PAIRING_REJECTED_LIMIT, attempts)
+        assertTrue(attempts >= PAIRING_REJECTED_LIMIT)
+        assertTrue(currentTime >= PAIRING_REJECTED_MIN_SPAN_MS, "berhenti terlalu cepat: ${currentTime}ms") // TV yang sedang boot tidak boleh memicu hapus TV dalam hitungan detik
+    }
+
+    @Test fun fastRejectionsWithinTheMinimumSpanDoNotStopReconnecting() = runTest {
+        val script = ArrayDeque<Attempt>(listOf(
+            Attempt.Failed(CloseCause.PAIRING_REJECTED), Attempt.Failed(CloseCause.PAIRING_REJECTED), Attempt.Failed(CloseCause.PAIRING_REJECTED), Attempt.Failed(CloseCause.PAIRING_REJECTED),
+            Attempt.Connected { CloseCause.LOCAL_CLOSE },
+        ))
+        // Jeda awal 1+2+4 dtk = 7 dtk < 30 dtk: harus terus mencoba sampai tersambung.
+        assertEquals(CloseCause.LOCAL_CLOSE, Reconnector(BackoffPolicy(Random(6)), now = { currentTime }).run { script.removeFirst() })
+        assertTrue(script.isEmpty())
     }
 
     @Test fun anOtherFailureBetweenRejectionsResetsThePairingCounter() = runTest {

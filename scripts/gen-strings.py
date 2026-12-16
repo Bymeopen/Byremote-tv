@@ -57,6 +57,7 @@ s("ac_fan_auto", "Otomatis", "Auto"); s("ac_fan_low", "Pelan", "Low"); s("ac_fan
 s("ac_power_on", "Nyalakan / kirim", "Power on / send"); s("ac_power_off", "Matikan", "Power off")
 s("ac_control_hint", "Setiap perubahan mengirim keadaan lengkap AC (mode, kipas, suhu) lewat IR.", "Every change sends the full AC state (mode, fan, temperature) over IR.")
 
+s("msg_ac_scan_done", "Semua kode sudah dicoba tanpa respons. Coba merek lain, atau pastikan pemancar IR HP mengarah ke AC.", "All codes were tried with no response. Try another brand, or make sure the phone's IR emitter points at the AC.")
 s("action_move_top", "Pindah ke atas", "Move to top"); s("action_merge_bt", "Gabungkan ke %1$s", "Merge into %1$s"); s("action_rename", "Ganti nama", "Rename"); s("action_repair", "Pasangkan ulang", "Pair again"); s("action_retry", "Coba lagi", "Try again")
 # --- notifikasi (FGS)
 s("notif_channel_name", "Sesi remote", "Remote session"); s("notif_title", "Byremote TV terhubung", "Byremote TV connected")
