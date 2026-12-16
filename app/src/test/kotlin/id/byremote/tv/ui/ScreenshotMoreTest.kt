@@ -15,6 +15,10 @@ import id.byremote.tv.controller.ui.LogView
 import id.byremote.tv.controller.ui.OnboardingModel
 import id.byremote.tv.controller.ui.Settings
 import id.byremote.tv.ui.screens.AboutScreen
+import id.byremote.tv.ui.screens.AdbFilter
+import id.byremote.tv.ui.screens.AdbLogScreen
+import id.byremote.tv.ui.screens.AdbPhase
+import id.byremote.tv.ui.screens.AdbUi
 import id.byremote.tv.ui.screens.BluetoothGuideScreen
 import id.byremote.tv.ui.screens.DiscoveryScreen
 import id.byremote.tv.ui.screens.FoundTv
@@ -80,4 +84,11 @@ class ScreenshotMoreTest {
         rule.onNodeWithText("KETIK", substring = true, ignoreCase = true).performClick(); rule.waitForIdle(); shot("39-pusat-input-keyboard")
     }
     @Test fun irWizard() { rule.setContent { Themed { IrWizardScreen(IrWizardUi.Testing(0, 5, false), {}, {}, {}, {}, {}, {}) } }; shot("40-ir-tv") }
+
+    @Test fun adbIdle() { rule.setContent { Themed { AdbLogScreen(AdbUi(host = "192.168.120.20"), {}, {}, {}, {}, {}) } }; shot("41-adb-awal") }
+    @Test fun adbWaiting() { rule.setContent { Themed { AdbLogScreen(AdbUi(AdbPhase.WAITING, host = "192.168.120.20"), {}, {}, {}, {}, {}) } }; shot("42-adb-menunggu") }
+    @Test fun adbDone() {
+        rule.setContent { Themed { AdbLogScreen(AdbUi(AdbPhase.DONE, host = "192.168.120.20", model = "POLYTRON 2K", android = "14", lines = 7993, filterCounts = mapOf(AdbFilter.ALL to 7993, AdbFilter.BLUETOOTH to 412, AdbFilter.REMOTE to 88, AdbFilter.WIFI to 530), filter = AdbFilter.BLUETOOTH), {}, {}, {}, {}, {}) } }
+        shot("43-adb-selesai")
+    }
 }

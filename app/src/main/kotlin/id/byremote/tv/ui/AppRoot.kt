@@ -194,7 +194,7 @@ private fun Routes(vm: AppViewModel, screen: Screen, canGoBack: Boolean) {
             SettingsScreen(settings, ChannelType.entries.filter { it != ChannelType.VENDOR_LAN || vm.activeChannelTypes()?.contains(ChannelType.VENDOR_LAN) == true }.map { ChannelSwitch(it, flags.isEnabled(it)) },
                 vm::updateSettings, vm::setChannelEnabled, vm::forgetAll, onAbout = { vm.go(Screen.About) }, onLog = { vm.go(Screen.Log) }, onBack = { vm.goBack() },
                 onDemo = if (vm.demoEnabled) ({ vm.go(Screen.Demo) }) else null,
-                onTvList = vm::openTvPicker, onInputCenter = vm::openInputCenter, onAc = vm::openAcRemote, onSendFile = vm::openSendFile, onShortcuts = vm::openShortcuts,
+                onTvList = vm::openTvPicker, onInputCenter = vm::openInputCenter, onAc = vm::openAcRemote, onSendFile = vm::openSendFile, onShortcuts = vm::openShortcuts, onAdbLog = vm::openAdbLog,
                 onBluetoothSettings = { vm.go(Screen.BluetoothSettings) })
         }
         Screen.BluetoothSettings -> id.byremote.tv.ui.screens.BluetoothSettingsScreen(settings, vm::updateSettings, onBluetoothSetup = vm::startBluetoothForActiveTv, onHidSupport = { vm.resetHidSupport(); vm.go(Screen.HidSupport) }, onBack = { vm.goBack() })
@@ -224,6 +224,10 @@ private fun Routes(vm: AppViewModel, screen: Screen, canGoBack: Boolean) {
             val pickWifi = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.OpenDocument()) { uri -> uri?.let(vm::sendFileWifi) }
             val pickBt = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.OpenDocument()) { uri -> uri?.let(vm::sendFileBluetooth) }
             id.byremote.tv.ui.screens.SendFileScreen(sharing, onPickWifi = { pickWifi.launch(arrayOf("*/*")) }, onPickBluetooth = { pickBt.launch(arrayOf("*/*")) }, onStop = vm::stopFileShare, onBack = { vm.goBack() })
+        }
+        Screen.AdbLog -> {
+            val adb by vm.adbUi.collectAsState()
+            id.byremote.tv.ui.screens.AdbLogScreen(adb, onHost = vm::adbHost, onFetch = vm::adbFetch, onFilter = vm::adbFilter, onShare = vm::adbShare, onBack = { vm.goBack() })
         }
         Screen.AcRemote -> {
             val ac by vm.acUi.collectAsState()

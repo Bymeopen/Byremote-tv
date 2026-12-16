@@ -664,6 +664,85 @@ class AppViewModel(application: Application) : AndroidViewModel(application), Re
     override fun openShortcuts() = go(Screen.Shortcuts)
     override fun openSendFile() = go(Screen.SendFile)
 
+
+    // ---------------- Log sistem TV lewat ADB (HP → TV) ----------------
+    private val mutableAdb = MutableStateFlow(id.byremote.tv.ui.screens.AdbUi())
+    val adbUi: StateFlow<id.byremote.tv.ui.screens.AdbUi> = mutableAdb.asStateFlow()
+    private var adbLines: List<String> = emptyList()
+    private var adbHeader: String = ""
+    private var adbJob: kotlinx.coroutines.Job? = null
+
+    fun openAdbLog() { mutableAdb.value = id.byremote.tv.ui.screens.AdbUi(host = activeTv?.lastIp.orEmpty()); adbLines = emptyList(); go(Screen.AdbLog) }
+    fun adbHost(h: String) { mutableAdb.value = mutableAdb.value.copy(host = h, hostError = false) }
+    fun adbFilter(f: id.byremote.tv.ui.screens.AdbFilter) { mutableAdb.value = mutableAdb.value.copy(filter = f) }
+
+    /** Kunci ADB perangkat ini: dibuat sekali, disimpan terenkripsi (AES-GCM dengan kunci Keystore) bersama rahasia lain. */
+    private fun adbKey(): id.byremote.tv.driver.atv.adb.AdbKey {
+        val store = container.credentials
+        store.loadSecret(ADB_KEY_OWNER, ADB_KEY_NAME)?.let { s -> runCatching { return id.byremote.tv.driver.atv.adb.AdbKey.fromPkcs8(java.util.Base64.getDecoder().decode(s)) } }
+        val k = id.byremote.tv.driver.atv.adb.AdbKey.generate()
+        store.saveSecret(ADB_KEY_OWNER, java.util.Base64.getEncoder().encodeToString(k.pkcs8()), ADB_KEY_NAME)
+        return k
+    }
+
+    fun adbFetch() {
+        val ui = mutableAdb.value
+        val target = id.byremote.tv.ui.screens.TvLogFilter.parseHost(ui.host) ?: run { mutableAdb.value = ui.copy(hostError = true); return }
+        if (adbJob?.isActive == true) return
+        container.log.log("adb_fetch_start", level = LogLevel.INFO)
+        mutableAdb.value = ui.copy(phase = id.byremote.tv.ui.screens.AdbPhase.CONNECTING, hostError = false, lines = 0, detail = "")
+        adbJob = viewModelScope.launch {
+            val r = withContext(Dispatchers.IO) {
+                runCatching {
+                    id.byremote.tv.driver.atv.adb.AdbClient(adbKey(), socketFactory = { java.net.Socket().also { container.wifiBinding.bind(it) } })
+                        .run(target.first, target.second, listOf("getprop ro.product.model", "getprop ro.build.version.release", "logcat -d -v threadtime -t 8000")) { st ->
+                            val phase = when (st) {
+                                id.byremote.tv.driver.atv.adb.AdbState.Connecting -> id.byremote.tv.ui.screens.AdbPhase.CONNECTING
+                                id.byremote.tv.driver.atv.adb.AdbState.Authenticating -> id.byremote.tv.ui.screens.AdbPhase.AUTHENTICATING
+                                id.byremote.tv.driver.atv.adb.AdbState.WaitingForApproval -> id.byremote.tv.ui.screens.AdbPhase.WAITING
+                                id.byremote.tv.driver.atv.adb.AdbState.Running -> id.byremote.tv.ui.screens.AdbPhase.RUNNING
+                            }
+                            mutableAdb.value = mutableAdb.value.copy(phase = phase)
+                        }
+                }.getOrElse { id.byremote.tv.driver.atv.adb.AdbResult.ProtocolError(it.message ?: it::class.java.simpleName) }
+            }
+            when (r) {
+                is id.byremote.tv.driver.atv.adb.AdbResult.Output -> {
+                    val model = r.outputs.getOrElse(0) { "" }.trim(); val android = r.outputs.getOrElse(1) { "" }.trim()
+                    adbLines = r.outputs.getOrElse(2) { "" }.lines().filter { it.isNotBlank() }
+                    adbHeader = "# TV: $model, Android $android, ${adbLines.size} baris${if (r.truncated) " (dipotong)" else ""}"
+                    container.log.log("adb_fetch_done", mapOf("lines" to adbLines.size, "truncated" to r.truncated), LogLevel.INFO)
+                    mutableAdb.value = mutableAdb.value.copy(phase = id.byremote.tv.ui.screens.AdbPhase.DONE, model = model, android = android, lines = adbLines.size, truncated = r.truncated,
+                        filterCounts = id.byremote.tv.ui.screens.TvLogFilter.counts(adbLines))
+                }
+                id.byremote.tv.driver.atv.adb.AdbResult.ConnectFailed -> { container.log.log("adb_fetch_failed", mapOf("kind" to "connect"), LogLevel.WARN); mutableAdb.value = mutableAdb.value.copy(phase = id.byremote.tv.ui.screens.AdbPhase.FAILED_CONNECT) }
+                id.byremote.tv.driver.atv.adb.AdbResult.NotApproved -> { container.log.log("adb_fetch_failed", mapOf("kind" to "not_approved"), LogLevel.WARN); mutableAdb.value = mutableAdb.value.copy(phase = id.byremote.tv.ui.screens.AdbPhase.FAILED_APPROVAL) }
+                is id.byremote.tv.driver.atv.adb.AdbResult.ProtocolError -> { container.log.log("adb_fetch_failed", mapOf("kind" to "protocol"), LogLevel.WARN); mutableAdb.value = mutableAdb.value.copy(phase = id.byremote.tv.ui.screens.AdbPhase.FAILED_PROTOCOL, detail = r.reason.take(120)) }
+            }
+        }
+    }
+
+    /** Bagikan log TV (disaring sesuai pilihan) sebagai berkas teks lewat penyedia berkas log. */
+    fun adbShare() {
+        val filter = mutableAdb.value.filter
+        val lines = adbLines
+        if (lines.isEmpty()) return
+        viewModelScope.launch(Dispatchers.IO) {
+            try {
+                val text = adbHeader + "\n# saringan: ${filter.name}\n" + id.byremote.tv.ui.screens.TvLogFilter.apply(filter, lines).joinToString("\n") + "\n"
+                val dir = java.io.File(ctx.cacheDir, "logs").apply { mkdirs() }
+                val file = java.io.File(dir, "tv-logcat.txt").apply { writeText(text) }
+                val uri = androidx.core.content.FileProvider.getUriForFile(ctx, "${ctx.packageName}.logs", file)
+                val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_STREAM, uri).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                send.clipData = android.content.ClipData.newRawUri("log", uri)
+                container.log.log("adb_log_shared", mapOf("lines" to lines.size), LogLevel.INFO)
+                mutableEvents.tryEmit(UiEvent.Launch(Intent.createChooser(send, ctx.getString(R.string.log_share_title))))
+            } catch (e: java.io.IOException) {
+                container.log.log("log_share_failed", mapOf("type" to e::class.simpleName), LogLevel.WARN); message(R.string.log_share_failed)
+            }
+        }
+    }
+
     // ---------------- Remote AC lewat IR (percobaan, basis data SmartIR) ----------------
     private val acCatalog by lazy { id.byremote.tv.ac.AcCatalog(ctx.assets) }
     private val mutableAc = MutableStateFlow(AcUi())
@@ -1893,6 +1972,8 @@ class AppViewModel(application: Application) : AndroidViewModel(application), Re
 
     private companion object {
         const val UI_POLL_MS = 500L
+        private const val ADB_KEY_OWNER = 0L
+        private const val ADB_KEY_NAME = "adbkey"
         const val AC_SCAN_INTERVAL_MS = 3_000L
         const val RECONNECT_DEBOUNCE_MS = 3_000L
         const val CLIPBOARD_MAX_CHARS = 200_000

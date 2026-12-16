@@ -1,6 +1,13 @@
 # Changelog
 Format mengikuti Keep a Changelog; versi mengikuti SemVer.
 
+## Byremote 98 / Probe 0.40
+- **Log sistem TV lewat ADB (HP → TV), baru:** Pengaturan → Menu → **Log sistem TV (ADB)**. Klien ADB ditulis sendiri (tanpa pustaka baru): CNXN → AUTH (tanda tangan token RSA, lalu kunci publik androidpubkey bila TV belum mengenal HP → dialog "Izinkan debugging" di TV) → `shell:` → WRTE/OKAY → CLSE; menjalankan `getprop` dan `logcat -d -v threadtime -t 8000`, menyaring per topik (Bluetooth/Remote/Wi-Fi) lalu membagikannya sebagai berkas. Soket diikat ke Wi-Fi; hanya IPv4 literal. Kunci ADB dibuat sekali dan disimpan terenkripsi (Keystore).
+  - **Terbukti dengan tes:** struct kunci publik dan tanda tangan token IDENTIK byte-demi-byte dengan pustaka referensi adb-shell (Google, Apache-2.0) pada kunci yang sama; alur penuh terhadap adbd tiruan yang memverifikasi tanda tangan memakai kunci yang diurai dari blob kita (kunci baru → kirim kunci publik; kunci dikenal → hanya tanda tangan; chunking WRTE/OKAY; potong di 4 MB; tak disetujui → `NotApproved`; port tertutup → `ConnectFailed`). 13 tes klien/kunci + 4 tes saringan/alamat.
+  - **Belum terbukti:** TV Polytron/HKC menerima ADB jaringan (TV hotel sering mengunci Opsi pengembang). **Tidak didukung:** "Wireless debugging" berkode pairing (TLS).
+- Layar ADB ditata sebagai 4 langkah + indikator progres, bukan satu paragraf panjang.
+- Probe 0.40: penyamaan versi.
+
 ## Byremote 97 / Probe 0.39
 - **Tinjauan visual layar sekunder** (render uji): tambah TV, Pairing Bluetooth (klasik/LE), Pairing Wi-Fi, Cari TV, Kesehatan, Log, Tentang, Pusat Input (mouse/keyboard), IR TV. Cacat yang ditemukan dan diperbaiki: tab Pusat Input terpotong ("KEYBOA", "GAMEPA") → "Mouse / Ketik / Game / Media"; tombol "ENTE" terpotong → "Ent". Layar lain tidak menunjukkan cacat yang perlu diubah.
 - Probe 0.39: penyamaan versi.

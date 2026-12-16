@@ -274,11 +274,11 @@ private fun ThemeSwatch(mode: ThemeMode) {
 
 @Composable
 fun SettingsScreen(settings: Settings, channels: List<ChannelSwitch>, onChange: (Settings) -> Unit, onChannel: (ChannelType, Boolean) -> Unit, onForgetAll: () -> Unit, onAbout: () -> Unit, onLog: () -> Unit, onBack: () -> Unit, onDemo: (() -> Unit)? = null, onBluetoothSetup: (() -> Unit)? = null, onHidSupport: (() -> Unit)? = null,
-    onTvList: (() -> Unit)? = null, onInputCenter: (() -> Unit)? = null, onAc: (() -> Unit)? = null, onSendFile: (() -> Unit)? = null, onShortcuts: (() -> Unit)? = null, onBluetoothSettings: (() -> Unit)? = null) {
+    onTvList: (() -> Unit)? = null, onInputCenter: (() -> Unit)? = null, onAc: (() -> Unit)? = null, onSendFile: (() -> Unit)? = null, onShortcuts: (() -> Unit)? = null, onBluetoothSettings: (() -> Unit)? = null, onAdbLog: (() -> Unit)? = null) {
     var confirm by rememberSaveable { mutableStateOf(false) }
     ScreenScaffold(stringResource(R.string.settings_title), onBack) {
         // Menu fitur: tiap fitur punya halaman sendiri (tidak lagi ditumpuk di panel Remote).
-        if (onTvList != null || onInputCenter != null || onAc != null || onSendFile != null || onShortcuts != null) {
+        if (onTvList != null || onInputCenter != null || onAc != null || onSendFile != null || onShortcuts != null || onAdbLog != null) {
             SectionLabel(stringResource(R.string.set_menu))
             GroupCard {
                 onTvList?.let { NavRow(stringResource(R.string.picker_title), it, stringResource(R.string.set_menu_tvs_sub)) }
@@ -286,6 +286,7 @@ fun SettingsScreen(settings: Settings, channels: List<ChannelSwitch>, onChange: 
                 onAc?.let { NavRow(stringResource(R.string.send_ac_open), it, stringResource(R.string.set_menu_ac_sub)) }
                 onSendFile?.let { NavRow(stringResource(R.string.send_file_open), it, stringResource(R.string.set_menu_file_sub)) }
                 onShortcuts?.let { NavRow(stringResource(R.string.shortcuts_edit), it, stringResource(R.string.set_menu_shortcuts_sub)) }
+                onAdbLog?.let { NavRow(stringResource(R.string.adb_title), it, stringResource(R.string.adb_menu_sub)) }
             }
         }
         SectionLabel(stringResource(R.string.set_remote))
