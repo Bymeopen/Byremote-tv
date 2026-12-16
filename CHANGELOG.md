@@ -1,6 +1,12 @@
 # Changelog
 Format mengikuti Keep a Changelog; versi mengikuti SemVer.
 
+## Byremote 101 / Probe 0.43
+- **Log 99 (Xiaomi 25113PN0EG, Bluetooth klasik, TV id 5):** TV yang SUDAH terpasang (44:A9:72…, terpasang, ACL tersambung, HID `CONNECTED`) menyambung sendiri berkali-kali, tetapi aplikasi menolaknya 4× sebagai `hid_foreign_peer_rejected` lalu `ReconnectGaveUp`. Penyebab: alamat tersimpan untuk entri itu adalah **FF:DD:4D…**, alamat *acak statis LE* (dua bit teratas = 11) sisa pairing BLE; alamat Bluetooth klasik selalu publik, jadi alamat itu tidak mungkin valid untuk transport klasik, dan HP juga mencoba `hid_platform_connect` ke alamat tersebut (3× timeout). Log sesi lama memuat pola sama (peer 6C:4C:80… ditolak).
+- Perbaikan (`BtHidManager`): untuk transport klasik, alamat tersimpan yang berupa alamat acak LE (a) tidak lagi dihubungi keluar (`hid_connect_skipped reason=stale_le_address`) dan (b) digantikan oleh peer yang menyambung (`hid_peer_adopted`), sehingga TV asli diterima. Peer berbeda dengan alamat tersimpan **publik** tetap ditolak (laptop/mobil tidak jadi TV). Tes `staleLeAddressIsNeverDialledAndTheRealTvIsAdopted` dan `aDifferentPublicPeerIsStillRejectedWhenTheSavedAddressIsPublic`.
+- Catatan: alamat tersimpan di entri belum otomatis diperbarui; adopsi terjadi tiap sambungan. **Belum diuji di perangkat nyata.**
+- Probe 0.43: penyamaan versi.
+
 ## Byremote 100 / Probe 0.42
 - **Tinjauan tema gelap dan lanskap** (render uji; harness kini memberi latar sesuai tema seperti `AppRoot`, tanpa itu tema gelap tampak di atas putih, itu artefak tes). Tema gelap (Graphite, Senja, Biru gelap) terbaca baik: kontras teks, tombol, dan D-pad memadai.
 - **Cacat lanskap diperbaiki:** pada ponsel lanskap (640×360 dp) baris Kembali/Beranda/Menu/Suara dan Volume berada di bawah D-pad dan harus digulir. Kini dua panel menaruh baris itu di panel kanan di atas panel keyboard, sehingga semua kontrol utama terlihat tanpa menggulir.

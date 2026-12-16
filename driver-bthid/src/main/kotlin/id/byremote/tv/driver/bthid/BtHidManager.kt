@@ -195,6 +195,11 @@ class BtHidManager(
     private fun attemptConnect() {
         val address = wantedAddress ?: return
         if (state.value != HidState.Registered) return
+        if (platform.peerAddressStable && isStaleLeAddress(address)) {
+            // Menyambung keluar ke alamat acak LE lewat Bluetooth klasik tidak pernah berhasil (3× timeout di log); tunggu TV yang menyambung.
+            log?.log("hid_connect_skipped", mapOf("reason" to "stale_le_address"), LogLevel.INFO)
+            return
+        }
         if (!platform.peerAddressStable) {
             // BLE (peripheral): alamat TV acak dan TV-lah yang menyambung. Log 15 Des: tiap upaya sambung dari HP timeout 15 dtk dan tidak pernah berhasil;
             // sambungan baru jadi saat TV memulai. Jangan berpura-pura "Menyambung" lalu menyerah; tetap beriklan dan tunggu TV.
@@ -204,6 +209,9 @@ class BtHidManager(
         transition(HidState.Connecting(address), timings.connectingMs)
         if (!platform.connect(address)) onConnectFailed()
     }
+
+    /** Alamat acak statis LE (dua bit teratas oktet pertama = 11). Alamat Bluetooth klasik (BR/EDR) selalu publik, jadi ini pasti sisa pairing BLE. */
+    private fun isStaleLeAddress(a: String): Boolean = a.take(2).toIntOrNull(16)?.let { (it and 0xC0) == 0xC0 } == true
 
     private fun onConnectFailed() {
         consecutiveFailures++
@@ -227,7 +235,14 @@ class BtHidManager(
         val s = state.value
         when (event) {
             // Ada TV tujuan: sambungan masuk dari perangkat lain (laptop, mobil, headset yang pernah dipasangkan) ditolak, bukan dijadikan TV.
-            LinkEvent.CONNECTED -> if (platform.peerAddressStable && wantedAddress != null && !address.equals(wantedAddress, ignoreCase = true)) {
+            LinkEvent.CONNECTED -> if (platform.peerAddressStable && wantedAddress?.let { w -> isStaleLeAddress(w) && !address.equals(w, ignoreCase = true) } == true) {
+                // Log 16 Des (build 99): alamat tersimpan FF:DD:4D… adalah alamat ACAK LE (sisa pairing BLE), tidak mungkin alamat Bluetooth klasik. TV sebenarnya
+                // (44:A9:72…, terpasang) menyambung sendiri tetapi ditolak 4× sebagai "peer asing". Alamat acak yang kedaluwarsa diganti peer yang menyambung.
+                log?.log("hid_peer_adopted", mapOf("reason" to "stale_le_address"), LogLevel.INFO)
+                wantedAddress = address
+                connectedAtMs = clockMs(); retryIndex = 0
+                if (s is HidState.Connecting || s == HidState.Registered) transition(HidState.Connected(address))
+            } else if (platform.peerAddressStable && wantedAddress != null && !address.equals(wantedAddress, ignoreCase = true)) {
                 log?.log("hid_foreign_peer_rejected", level = LogLevel.WARN)
                 platform.disconnect(address)
             } else if (s is HidState.Connecting || s == HidState.Registered) {

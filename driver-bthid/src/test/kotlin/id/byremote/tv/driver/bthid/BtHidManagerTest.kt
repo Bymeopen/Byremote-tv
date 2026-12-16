@@ -127,6 +127,27 @@ class BtHidManagerTest {
         assertEquals(HidState.Connected(tv), r.m.state.value)
     }
 
+    // Log 16 Des (build 99): alamat tersimpan adalah alamat acak LE (sisa pairing BLE); TV klasik yang sebenarnya menyambung sendiri harus DITERIMA, bukan ditolak.
+    @Test fun staleLeAddressIsNeverDialledAndTheRealTvIsAdopted() = runTest {
+        val r = rig()
+        r.registered()
+        r.m.connect("FF:DD:4D:00:11:22"); r.settle()
+        r.advance(60_000)
+        assertEquals(0, r.p.count("connect"), "alamat acak LE tidak boleh dihubungi lewat klasik")
+        r.m.onConnectionStateChanged(r.p.registerGeneration, "44:A9:72:AA:BB:CC", LinkEvent.CONNECTED); r.settle()
+        assertEquals(HidState.Connected("44:A9:72:AA:BB:CC"), r.m.state.value)
+        assertEquals(0, r.p.count("disconnect"))
+    }
+
+    // Alamat publik yang berbeda tetap ditolak (laptop/mobil tidak boleh menjadi TV).
+    @Test fun aDifferentPublicPeerIsStillRejectedWhenTheSavedAddressIsPublic() = runTest {
+        val r = rig()
+        r.registered()
+        r.m.connect("44:A9:72:AA:BB:CC"); r.settle()
+        r.m.onConnectionStateChanged(r.p.registerGeneration, "6C:4C:80:11:22:33", LinkEvent.CONNECTED); r.settle()
+        assertEquals(1, r.p.count("disconnect:6C:4C:80"))
+    }
+
     // FR-BT-001: connect() tanpa callback terminal kembali ke REGISTERED setelah 15 detik.
     @Test fun connectWithoutTerminalCallbackFallsBackToRegisteredAfterFifteenSeconds() = runTest {
         val r = rig()
