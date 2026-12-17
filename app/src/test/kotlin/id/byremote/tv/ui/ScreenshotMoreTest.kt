@@ -3,6 +3,7 @@ package id.byremote.tv.ui
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
@@ -95,5 +96,12 @@ class ScreenshotMoreTest {
     @Test fun acScanProgress() {
         rule.setContent { Themed { id.byremote.tv.ui.screens.AcRemoteScreen(id.byremote.tv.ui.screens.AcUi(id.byremote.tv.ui.screens.AcPhase.SCAN, scanTotal = 211, scanIndex = 72, scanLabel = "Hisense DG11J1-99", scanning = true), id.byremote.tv.ui.screens.AcActions(), {}) } }
         shot("44-ac-progres")
+    }
+
+    @Test fun appsPanelWithLogos() {
+        val sheet = id.byremote.tv.controller.ui.KeyboardSheetModel().also { it.onHandleTap() }
+        rule.setContent { Themed { id.byremote.tv.ui.screens.RemoteScreen("102 Polytron TV", States.ui(States.v2(), States.hid(), States.ir(), volume = id.byremote.tv.controller.ui.VolumeLevel(7, 15, false), app = "com.google.android.youtube.tv"), id.byremote.tv.controller.ui.Settings(), id.byremote.tv.controller.ui.NavMode.DPAD, false, 0, FakeActions(), sheetModel = sheet) } }
+        rule.onNodeWithContentDescription("Aplikasi").performClick()
+        rule.waitForIdle(); shot("70-pintasan-logo")
     }
 }

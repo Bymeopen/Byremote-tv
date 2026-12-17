@@ -1,6 +1,11 @@
 # Changelog
 Format mengikuti Keep a Changelog; versi mengikuti SemVer.
 
+## Byremote 102 / Probe 0.44
+- **Logo aplikasi pada pintasan** (panel Apps layar Remote): YouTube, Netflix, Prime Video, Disney+ Hotstar, Vidio, Spotify, dan Play Store kini bertanda logo di atas nama (tombol lebih tinggi; nama panjang dipotong dengan "…" bila perlu). Logo dikenali dari nama atau tautan, jadi pintasan yang disunting tetap bertanda; aplikasi lain tetap tanpa logo.
+- Logo adalah **tanda sederhana gambar sendiri** (Canvas), bukan artwork resmi; merek dagang milik pemiliknya. Hasil baru terverifikasi lewat render uji (`70-pintasan-logo.png`) dan `AppLogosTest`, belum di perangkat nyata.
+- Probe 0.44: penyamaan versi.
+
 ## Byremote 101 / Probe 0.43
 - **Log 99 (Xiaomi 25113PN0EG, Bluetooth klasik, TV id 5):** TV yang SUDAH terpasang (44:A9:72…, terpasang, ACL tersambung, HID `CONNECTED`) menyambung sendiri berkali-kali, tetapi aplikasi menolaknya 4× sebagai `hid_foreign_peer_rejected` lalu `ReconnectGaveUp`. Penyebab: alamat tersimpan untuk entri itu adalah **FF:DD:4D…**, alamat *acak statis LE* (dua bit teratas = 11) sisa pairing BLE; alamat Bluetooth klasik selalu publik, jadi alamat itu tidak mungkin valid untuk transport klasik, dan HP juga mencoba `hid_platform_connect` ke alamat tersebut (3× timeout). Log sesi lama memuat pola sama (peer 6C:4C:80… ditolak).
 - Perbaikan (`BtHidManager`): untuk transport klasik, alamat tersimpan yang berupa alamat acak LE (a) tidak lagi dihubungi keluar (`hid_connect_skipped reason=stale_le_address`) dan (b) digantikan oleh peer yang menyambung (`hid_peer_adopted`), sehingga TV asli diterima. Peer berbeda dengan alamat tersimpan **publik** tetap ditolak (laptop/mobil tidak jadi TV). Tes `staleLeAddressIsNeverDialledAndTheRealTvIsAdopted` dan `aDifferentPublicPeerIsStillRejectedWhenTheSavedAddressIsPublic`.

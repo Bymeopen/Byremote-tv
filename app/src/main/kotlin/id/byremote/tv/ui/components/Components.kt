@@ -109,6 +109,8 @@ fun KeyButton(
     labelStyle: androidx.compose.ui.text.TextStyle? = null,
     /** Label tetap (Back, Home, ...) tampil mono kapital; isi buatan pengguna (nama pintasan aplikasi) apa adanya agar tidak terpotong. */
     monoCaps: Boolean = true,
+    /** Penanda di depan label (logo aplikasi pada pintasan). */
+    leading: (@Composable () -> Unit)? = null,
 ) {
     val haptic = LocalHapticFeedback.current
     val t = LocalTactile.current
@@ -145,9 +147,11 @@ fun KeyButton(
         val shown = if (monoCaps) label?.uppercase() else label
         val inner = Modifier.graphicsLayer { translationY = TACTILE_DEPTH.toPx() * press.value * (if (t.raised && enabled) 1f else 0f) }
         if (stacked) Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(Spacing.XS.dp), modifier = inner.padding(horizontal = Spacing.S.dp, vertical = Spacing.XS.dp)) {
+            leading?.invoke()
             if (icon != null) Icon(icon, contentDescription = null, tint = content, modifier = Modifier.size(22.dp))
-            if (shown != null) Text(shown, color = content, style = textStyle, maxLines = 1, softWrap = false)
+            if (shown != null) Text(shown, color = content, style = textStyle, maxLines = 1, softWrap = false, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
         } else Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S.dp), verticalAlignment = Alignment.CenterVertically, modifier = inner.padding(horizontal = Spacing.M.dp)) {
+            leading?.invoke()
             if (icon != null) Icon(icon, contentDescription = null, tint = content, modifier = Modifier.size(22.dp))
             if (shown != null) Text(shown, color = content, style = textStyle, maxLines = 1)
         }

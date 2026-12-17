@@ -65,6 +65,7 @@ import id.byremote.tv.ui.components.SecondaryAction
 import id.byremote.tv.ui.components.InfoIcon
 import id.byremote.tv.ui.components.InputIcon
 import id.byremote.tv.ui.components.KeyButton
+import id.byremote.tv.ui.components.appLogoKind
 import id.byremote.tv.ui.components.KeyboardIcon
 import id.byremote.tv.ui.components.NextIcon
 import id.byremote.tv.ui.components.NumbersIcon
@@ -313,7 +314,10 @@ private fun AppsPanel(state: RemoteUiState, actions: RemoteActions, shortcuts: L
     apps.reason?.let { if (!apps.enabled) Hint(reasonText(it)) }
     if (shortcuts.isEmpty()) Hint(stringResource(R.string.shortcuts_empty))
     for (chunk in shortcuts.chunked(3)) Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S.dp), modifier = Modifier.fillMaxWidth()) {
-        for (app in chunk) KeyButton(app.name, app.name, null, apps.enabled, { actions.launchApp(app.link) }, { apps.reason?.let(actions::showReason) }, Modifier.weight(1f), monoCaps = false)
+        for (app in chunk) KeyButton(app.name, app.name, null, apps.enabled, { actions.launchApp(app.link) }, { apps.reason?.let(actions::showReason) }, Modifier.weight(1f), monoCaps = false,
+            // Logo di atas nama (seperti ikon aplikasi): nama panjang ("Disney+ Hotstar") tidak terpotong oleh logo di sampingnya.
+            height = 72.dp, stacked = appLogoKind(app.name, app.link) != null, labelStyle = MaterialTheme.typography.labelMedium,
+            leading = appLogoKind(app.name, app.link)?.let { k -> { id.byremote.tv.ui.components.AppLogo(k, 28.dp) } })
         repeat(3 - chunk.size) { Box(Modifier.weight(1f)) }
     }
     if (apps.enabled) Hint(stringResource(R.string.shortcuts_sent_hint))
