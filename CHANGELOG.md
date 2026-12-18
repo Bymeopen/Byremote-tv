@@ -1,6 +1,11 @@
 # Changelog
 Format mengikuti Keep a Changelog; versi mengikuti SemVer.
 
+## Byremote 108 / Probe 0.50
+- **"Selengkapnya/Lebih sedikit" rata kiri** dengan teks di atasnya (sebelumnya menjorok 12 dp karena padding bawaan TextButton); tinggi sentuh tetap ≥48 dp. `LongHintTest` lulus.
+- Warna oranye ganda (Power dan titik status) sengaja dibiarkan: titik status adalah warna semantik status koneksi, bukan dekorasi.
+- Probe 0.50: penyamaan versi.
+
 ## Byremote 107 / Probe 0.49
 - **Motion terpusat** (`MotionSpec.kt` + token `Motion`): ease-out untuk masuk dan ease-in untuk keluar (satu konstanta), durasi 200–300 ms (SHORT 200, MEDIUM 240, MAX 300), stagger 50 ms untuk 8 item pertama (selebihnya langsung tampil), skala tekan 0,96 dengan pegas kembali, dan "reduce motion" (skala animator sistem 0) mematikan skala/stagger.
 - **Perubahan keputusan lama:** batas gerak sebelumnya ≤200 ms dan skala tekan 0,94 (token Motion) diganti sesuai arahan motion baru: 200–300 ms dan 0,96. Tes `DesignTokensTest` disesuaikan.

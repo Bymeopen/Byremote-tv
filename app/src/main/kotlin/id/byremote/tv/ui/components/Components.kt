@@ -392,7 +392,8 @@ fun LongHint(text: String, modifier: Modifier = Modifier, collapsedLines: Int = 
         Text(text, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Start,
             maxLines = if (expanded) Int.MAX_VALUE else collapsedLines, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
             onTextLayout = { if (!expanded) overflow = it.hasVisualOverflow })
-        if (overflow || expanded) androidx.compose.material3.TextButton({ expanded = !expanded }, Modifier.heightIn(min = Sizes.MIN_TOUCH.dp)) {
+        // Tanpa padding horizontal bawaan (12 dp) agar "Selengkapnya" rata kiri dengan teks di atasnya; tinggi sentuh tetap ≥48 dp.
+        if (overflow || expanded) androidx.compose.material3.TextButton({ expanded = !expanded }, Modifier.heightIn(min = Sizes.MIN_TOUCH.dp), contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 0.dp, vertical = 8.dp)) {
             Text(androidx.compose.ui.res.stringResource(if (expanded) id.byremote.tv.R.string.less_text else id.byremote.tv.R.string.more_text), style = MaterialTheme.typography.labelLarge)
         }
     }
