@@ -22,6 +22,16 @@
     <!-- Android 11+: tanpa ini SpeechRecognizer.isRecognitionAvailable bisa salah menjawab false (suara lewat HP). -->
     <queries>
         <intent><action android:name="android.speech.RecognitionService" /></intent>
+        <!-- Hanya untuk membaca IKON aplikasi pintasan yang terpasang (visibilitas paket Android 11+); tidak membaca daftar aplikasi lain. -->
+        <package android:name="com.google.android.youtube" />
+        <package android:name="com.netflix.mediaclient" />
+        <package android:name="com.amazon.avod.thirdpartyclient" />
+        <package android:name="com.disney.disneyplus" />
+        <package android:name="in.startv.hotstar" />
+        <package android:name="in.startv.hotstar.dplus" />
+        <package android:name="com.vidio.android" />
+        <package android:name="com.spotify.music" />
+        <package android:name="com.android.vending" />
     </queries>
 
     <uses-feature android:name="android.hardware.consumerir" android:required="false" />

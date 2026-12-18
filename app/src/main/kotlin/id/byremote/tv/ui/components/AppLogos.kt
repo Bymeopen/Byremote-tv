@@ -5,15 +5,51 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+
+/** Nama paket yang dicoba (urut) untuk mengambil ikon asli dari aplikasi yang TERPASANG di HP ini; tanpa menyalin artwork ke dalam aplikasi. */
+val AppLogoKind.packages: List<String> get() = when (this) {
+    AppLogoKind.YOUTUBE -> listOf("com.google.android.youtube")
+    AppLogoKind.NETFLIX -> listOf("com.netflix.mediaclient")
+    AppLogoKind.PRIME_VIDEO -> listOf("com.amazon.avod.thirdpartyclient")
+    AppLogoKind.DISNEY -> listOf("com.disney.disneyplus", "in.startv.hotstar", "in.startv.hotstar.dplus")
+    AppLogoKind.VIDIO -> listOf("com.vidio.android")
+    AppLogoKind.SPOTIFY -> listOf("com.spotify.music")
+    AppLogoKind.PLAY_STORE -> listOf("com.android.vending")
+}
+
+private fun installedIcon(context: android.content.Context, kind: AppLogoKind): androidx.compose.ui.graphics.ImageBitmap? {
+    for (pkg in kind.packages) {
+        val d = try { context.packageManager.getApplicationIcon(pkg) } catch (_: Exception) { continue }
+        return try {
+            val px = 96
+            val bmp = android.graphics.Bitmap.createBitmap(px, px, android.graphics.Bitmap.Config.ARGB_8888)
+            val c = android.graphics.Canvas(bmp)
+            d.setBounds(0, 0, px, px); d.draw(c)
+            bmp.asImageBitmap()
+        } catch (_: Exception) { null }
+    }
+    return null
+}
+
+/** Logo: ikon asli aplikasi bila terpasang di HP (dibaca saat berjalan), jika tidak tanda sederhana gambar sendiri. */
+@Composable
+fun AppLogo(kind: AppLogoKind, size: Dp = 24.dp, modifier: Modifier = Modifier) {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val icon = androidx.compose.runtime.remember(kind) { installedIcon(context, kind) }
+    if (icon != null) androidx.compose.foundation.Image(icon, contentDescription = null, modifier = modifier.size(size).clip(androidx.compose.foundation.shape.RoundedCornerShape(size * 0.22f)))
+    else AppLogoDrawn(kind, size, modifier)
+}
 
 enum class AppLogoKind { YOUTUBE, NETFLIX, PRIME_VIDEO, DISNEY, VIDIO, SPOTIFY, PLAY_STORE }
 
@@ -33,11 +69,11 @@ fun appLogoKind(name: String, link: String): AppLogoKind? {
 }
 
 /**
- * Tanda sederhana tiap aplikasi, digambar sendiri (bukan berkas gambar resmi): bentuk dan warna khas supaya mudah dikenali di tombol kecil.
+ * Cadangan bila aplikasi tidak terpasang: tanda sederhana tiap aplikasi, digambar sendiri (bukan berkas gambar resmi): bentuk dan warna khas supaya mudah dikenali di tombol kecil.
  * Nama dan logo asli adalah merek dagang pemiliknya; ini hanya penanda pintasan.
  */
 @Composable
-fun AppLogo(kind: AppLogoKind, size: Dp = 24.dp, modifier: Modifier = Modifier) {
+private fun AppLogoDrawn(kind: AppLogoKind, size: Dp, modifier: Modifier) {
     Canvas(modifier.size(size)) {
         when (kind) {
             AppLogoKind.YOUTUBE -> { rounded(Color(0xFFFF0000), 0.28f, heightFraction = 0.72f); triangle(Color.White, 0.42f, 0.34f, 0.42f, 0.66f, 0.70f, 0.50f) }

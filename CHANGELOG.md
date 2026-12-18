@@ -1,6 +1,12 @@
 # Changelog
 Format mengikuti Keep a Changelog; versi mengikuti SemVer.
 
+## Byremote 106 / Probe 0.48
+- **Logo pintasan = ikon asli aplikasi bila terpasang di HP** (usulan pengguna: logo asli seperti di Play Store). Ikon dibaca saat berjalan lewat `PackageManager.getApplicationIcon` dari YouTube, Netflix, Prime Video, Disney+/Hotstar, Vidio, Spotify, dan Play Store; artwork tidak disalin ke dalam aplikasi (merek dagang pemiliknya). Bila aplikasi tidak terpasang, tampil tanda sederhana gambar sendiri seperti sebelumnya. Manifest memakai `<queries><package>` hanya untuk sembilan paket itu (visibilitas paket Android 11+), bukan izin membaca semua aplikasi.
+- Nama paket Disney+ Hotstar belum dapat saya pastikan (dicoba berurutan `com.disney.disneyplus`, `in.startv.hotstar`, `in.startv.hotstar.dplus`); yang lain sesuai pengetahuan saya, belum diuji di perangkat. Di render uji (tanpa aplikasi terpasang) yang tampil tetap tanda cadangan.
+- Lingkungan build baru: Android SDK dipasang ulang (platform 36 dan 37.0, build-tools 36.0.0 dan 37.0.0); `gradle/verification-metadata.xml` ditambah 6 checksum POM BOM (guava-parent, groovy-bom, bc-jdk18on-bom, kotlinx-coroutines-bom, junit-bom), semuanya dicocokkan ke sha1 Maven Central.
+- Probe 0.48: penyamaan versi.
+
 ## Byremote 105 / Probe 0.47
 - **Pintasan aplikasi pada font besar (>1,15×):** tombol ditinggikan (112 dp, normal tetap 72 dp) dan nama boleh dua baris, sehingga "Prime Video" dan "Disney+ Hotstar" tidak lagi terpotong "…" (render uji `71-font-1-5x-remote.png`). Pada font normal tampilan tidak berubah.
 - Probe 0.47: penyamaan versi.
