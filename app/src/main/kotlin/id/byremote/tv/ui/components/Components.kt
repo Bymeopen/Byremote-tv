@@ -111,6 +111,8 @@ fun KeyButton(
     monoCaps: Boolean = true,
     /** Penanda di depan label (logo aplikasi pada pintasan). */
     leading: (@Composable () -> Unit)? = null,
+    /** Jumlah baris label pada tombol bertumpuk (pintasan aplikasi memakai 2 saat font besar). */
+    labelMaxLines: Int = 1,
 ) {
     val haptic = LocalHapticFeedback.current
     val t = LocalTactile.current
@@ -153,7 +155,7 @@ fun KeyButton(
         if (stacked) Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(Spacing.XS.dp), modifier = inner.padding(horizontal = Spacing.S.dp, vertical = Spacing.XS.dp)) {
             leading?.invoke()
             if (icon != null) Icon(icon, contentDescription = null, tint = content, modifier = Modifier.size(22.dp))
-            if (shown != null) Text(shown, color = content, style = textStyle, maxLines = 1, softWrap = false, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+            if (shown != null) Text(shown, color = content, style = textStyle, maxLines = labelMaxLines, softWrap = labelMaxLines > 1, textAlign = androidx.compose.ui.text.style.TextAlign.Center, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
         } else Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S.dp), verticalAlignment = Alignment.CenterVertically, modifier = inner.padding(horizontal = Spacing.M.dp)) {
             leading?.invoke()
             if (icon != null) Icon(icon, contentDescription = null, tint = content, modifier = Modifier.size(22.dp))

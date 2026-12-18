@@ -313,10 +313,12 @@ private fun AppsPanel(state: RemoteUiState, actions: RemoteActions, shortcuts: L
     val apps = state.cap(Cap.APP_LAUNCH)
     apps.reason?.let { if (!apps.enabled) Hint(reasonText(it)) }
     if (shortcuts.isEmpty()) Hint(stringResource(R.string.shortcuts_empty))
+    // Font besar: nama panjang ("Disney+ Hotstar") dipecah dua baris dan tombol ditinggikan agar logo + dua baris muat.
+    val largeFont = androidx.compose.ui.platform.LocalDensity.current.fontScale > 1.15f
     for (chunk in shortcuts.chunked(3)) Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S.dp), modifier = Modifier.fillMaxWidth()) {
         for (app in chunk) KeyButton(app.name, app.name, null, apps.enabled, { actions.launchApp(app.link) }, { apps.reason?.let(actions::showReason) }, Modifier.weight(1f), monoCaps = false,
             // Logo di atas nama (seperti ikon aplikasi): nama panjang ("Disney+ Hotstar") tidak terpotong oleh logo di sampingnya.
-            height = 72.dp, stacked = appLogoKind(app.name, app.link) != null, labelStyle = MaterialTheme.typography.labelMedium,
+            height = if (largeFont) 112.dp else 72.dp, labelMaxLines = if (largeFont) 2 else 1, stacked = appLogoKind(app.name, app.link) != null, labelStyle = MaterialTheme.typography.labelMedium,
             leading = appLogoKind(app.name, app.link)?.let { k -> { id.byremote.tv.ui.components.AppLogo(k, 28.dp) } })
         repeat(3 - chunk.size) { Box(Modifier.weight(1f)) }
     }

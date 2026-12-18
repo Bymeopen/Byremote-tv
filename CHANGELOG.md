@@ -1,6 +1,10 @@
 # Changelog
 Format mengikuti Keep a Changelog; versi mengikuti SemVer.
 
+## Byremote 105 / Probe 0.47
+- **Pintasan aplikasi pada font besar (>1,15×):** tombol ditinggikan (112 dp, normal tetap 72 dp) dan nama boleh dua baris, sehingga "Prime Video" dan "Disney+ Hotstar" tidak lagi terpotong "…" (render uji `71-font-1-5x-remote.png`). Pada font normal tampilan tidak berubah.
+- Probe 0.47: penyamaan versi.
+
 ## Byremote 104 / Probe 0.46
 - **Teks terpotong pada font 1,5× dirapikan** (render uji `71-font-1-5x-remote.png`): nama TV di bilah atas kini boleh dua baris dan memakai ukuran sedikit lebih kecil ("102 Polytron TV" utuh); "Aplikasi aktif: YouTube" boleh dua baris, tidak lagi "Aplikasi akt…".
 - Masih terpotong "…" pada font 1,5×: "Prime Video" dan "Disney+ Hotstar" (tinggi tombol tetap 72 dp, dua baris tidak muat bersama logo). Nama lengkap tetap ada di deskripsi aksesibilitas. Belum diperbaiki.
