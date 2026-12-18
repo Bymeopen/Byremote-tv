@@ -109,7 +109,7 @@ class ScreenshotMoreTest {
 /** Tinjauan visual font 1,5× (pengaturan aksesibilitas umum): panel Apps dan layar Remote. */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
-@Config(sdk = [34], qualifiers = "in-w360dp-h800dp-xxhdpi", fontScale = 1.5f)
+@Config(sdk = [34], qualifiers = "in-w360dp-h1100dp-xxhdpi", fontScale = 1.5f)
 class ScreenshotLargeFontTest {
     @get:Rule val rule = createComposeRule()
     @Test fun remoteWithAppsPanel() {
