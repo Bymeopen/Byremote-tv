@@ -1,6 +1,11 @@
 # Changelog
 Format mengikuti Keep a Changelog; versi mengikuti SemVer.
 
+## Byremote 109 / Probe 0.51
+- **Keyboard IME (diagnostik):** setelah teks dikirim lewat IME, aplikasi mengamati 1,5 dtk apakah TV memperbarui counter kolom/IME dan mencatat `atv_ime_ack changed=… waited_ms=… counter_before=… field_before=…` (tanpa isi teks). Tidak mengubah perilaku. `changed=false` bukan bukti teks hilang, tetapi bersama keluhan "tidak muncul di TV" membedakan "TV menolak" dari "kolom sudah tidak aktif". Tes `imeTextSendIsObservedAndNeverLogsTheText`.
+- **Belum bisa saya perbaiki tanpa perangkat/log nyata:** keyboard di TV Polytron, BLE menyambung sendiri dan stabil, BT klasik setelah adopsi peer, kode AC Polytron, ADB di TV hotel, pemisahan TV campuran. Semuanya sudah punya jalur kode dan tes terhadap tiruan; kebenaran di perangkat hanya bisa dipastikan dari log.
+- Probe 0.51: penyamaan versi.
+
 ## Byremote 108 / Probe 0.50
 - **"Selengkapnya/Lebih sedikit" rata kiri** dengan teks di atasnya (sebelumnya menjorok 12 dp karena padding bawaan TextButton); tinggi sentuh tetap ≥48 dp. `LongHintTest` lulus.
 - Warna oranye ganda (Power dan titik status) sengaja dibiarkan: titik status adalah warna semantik status koneksi, bukan dekorasi.

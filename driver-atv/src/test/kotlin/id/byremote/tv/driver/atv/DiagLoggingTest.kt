@@ -33,6 +33,21 @@ class DiagLoggingTest {
     private fun lines(event: String) = log.lines().filter { it.split(' ').getOrNull(2) == event }
 
     // Diagnosis jabat tangan: tiap variasi tercatat; varian dengan sertifikat klien berhasil, tanpa sertifikat ditolak (TV menuntutnya).
+    // Pengamatan balasan IME: TV tiruan tidak menjawab teks, jadi `changed=false` tercatat dan tidak ada isi teks yang bocor.
+    @Test fun imeTextSendIsObservedAndNeverLogsTheText() {
+        tv.imeCounter = 3; tv.imeFieldCounter = 7
+        run {
+            val s = ControlSession(scope, log = log).also { it.open("127.0.0.1", clientId, pin, tv.controlPort) }
+            assertTrue(s.typeLive("rahasia123"))
+            kotlinx.coroutines.delay(ControlSession.IME_ACK_WINDOW_MS + 500)
+            s.close()
+        }
+        val ack = lines("atv_ime_ack")
+        assertEquals(1, ack.size, log.export())
+        assertTrue(ack.single().contains("changed=") && ack.single().contains("counter_before=3") && ack.single().contains("field_before=7"))
+        assertFalse(log.export().contains("rahasia123"))
+    }
+
     @Test fun handshakeDiagnosisLogsEveryVariant() {
         run { TlsConnector.diagnose("127.0.0.1", tv.pairingPort, clientId, log) }
         val probes = lines("tls_probe")

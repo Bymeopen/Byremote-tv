@@ -331,7 +331,26 @@ class ControlSession(
         val ime = st.imeFieldCounter != 0 || st.imeCounter != 0
         if (!ime) return !typeByKeys(text).failed
         log?.log("atv_type_live", mapOf("chars" to text.length, "path" to "ime"), LogLevel.DEBUG)
-        return sendText(text)
+        val sent = sendText(text)
+        if (sent) observeImeAck(st)
+        return sent
+    }
+
+    /**
+     * Hanya pengamatan (tanpa mengubah perilaku): apakah TV menjawab teks IME dengan memperbarui counter kolom/IME dalam [IME_ACK_WINDOW_MS]?
+     * `changed=false` BUKAN bukti teks hilang (TV mungkin tidak menjawab), tetapi bersama keluhan "tidak muncul di TV" log ini membedakan
+     * "TV menerima lalu menolak" dari "kolom sudah tidak aktif". Hanya isi counter/waktu yang dicatat, tidak pernah teksnya.
+     */
+    private fun observeImeAck(before: RemoteState) {
+        scope.launch {
+            val started = System.nanoTime()
+            val after = withTimeoutOrNull(IME_ACK_WINDOW_MS) { remote.first { it.imeCounter != before.imeCounter || it.imeFieldCounter != before.imeFieldCounter } }
+            log?.log(
+                "atv_ime_ack",
+                mapOf("changed" to (after != null), "waited_ms" to (System.nanoTime() - started) / 1_000_000, "counter_before" to before.imeCounter, "field_before" to before.imeFieldCounter),
+                if (after != null) LogLevel.DEBUG else LogLevel.INFO,
+            )
+        }
     }
 
     suspend fun launchApp(appLink: String): Boolean { log?.log("atv_app_launch", mapOf("scheme" to appLink.substringBefore(':', "?").take(24)), LogLevel.DEBUG); return send(RemoteCommands.launchApp(appLink)) } // tautan tidak dicatat
@@ -383,6 +402,7 @@ class ControlSession(
     }
 
     companion object {
+        const val IME_ACK_WINDOW_MS = 1_500L
         const val KEY_TYPING_GAP_MS = 35L
 
         /** Konfigurasi yang dipakai aplikasi: IME dan SUARA aktif (tanpa VOICE, fitur suara tidak pernah dinegosiasikan dan startVoice selalu NoAssistant). */
