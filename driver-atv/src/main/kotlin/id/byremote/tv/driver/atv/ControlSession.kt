@@ -345,11 +345,8 @@ class ControlSession(
         scope.launch {
             val started = System.nanoTime()
             val after = withTimeoutOrNull(IME_ACK_WINDOW_MS) { remote.first { it.imeCounter != before.imeCounter || it.imeFieldCounter != before.imeFieldCounter } }
-            log?.log(
-                "atv_ime_ack",
-                mapOf("changed" to (after != null), "waited_ms" to (System.nanoTime() - started) / 1_000_000, "counter_before" to before.imeCounter, "field_before" to before.imeFieldCounter),
-                if (after != null) LogLevel.DEBUG else LogLevel.INFO,
-            )
+            val fields = mapOf("changed" to (after != null), "waited_ms" to (System.nanoTime() - started) / 1_000_000, "counter_before" to before.imeCounter, "field_before" to before.imeFieldCounter)
+            log?.log("atv_ime_ack", fields, if (after != null) LogLevel.DEBUG else LogLevel.INFO)
         }
     }
 
