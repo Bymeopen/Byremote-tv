@@ -1,6 +1,11 @@
 # Changelog
 Format mengikuti Keep a Changelog; versi mengikuti SemVer.
 
+## Byremote 104 / Probe 0.46
+- **Teks terpotong pada font 1,5× dirapikan** (render uji `71-font-1-5x-remote.png`): nama TV di bilah atas kini boleh dua baris dan memakai ukuran sedikit lebih kecil ("102 Polytron TV" utuh); "Aplikasi aktif: YouTube" boleh dua baris, tidak lagi "Aplikasi akt…".
+- Masih terpotong "…" pada font 1,5×: "Prime Video" dan "Disney+ Hotstar" (tinggi tombol tetap 72 dp, dua baris tidak muat bersama logo). Nama lengkap tetap ada di deskripsi aksesibilitas. Belum diperbaiki.
+- Probe 0.46: penyamaan versi.
+
 ## Byremote 103 / Probe 0.45
 - **Font besar (1,5×), render uji baru `71-font-1-5x-remote.png`:** label Kembali/Beranda terpotong ("KEMB…", "BERA…"). Perbaikan: label kapital pendek pada tombol sempit memakai skala font maksimal 1,15× (deskripsi aksesibilitas tetap utuh). Kini terbaca penuh.
 - Masih terpotong dengan "…" pada font 1,5×: nama TV panjang, "Aplikasi aktif: …", "Prime Video", "Disney+ Hotstar"; tab panel bawah hanya berikon (nama tersedia lewat aksesibilitas). Belum diperbaiki.

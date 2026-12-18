@@ -157,7 +157,7 @@ fun RemoteScreen(
                         else -> null
                     }
                     Box(Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
-                        if (info != null) Text(info, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                        if (info != null) Text(info, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
                     }
                     // Touchpad layar penuh (dan mode mouse HID) hanya terjangkau dari sini; tanpa tombol ini layar itu tidak punya pintu masuk.
                     KeyButton(null, stringResource(R.string.ic_open), KeyboardIcon, true, actions::openInputCenter, {}, height = Sizes.MIN_TOUCH.dp)
@@ -202,7 +202,7 @@ private fun TopBar(tvName: String, state: RemoteUiState, settings: Settings, act
                 .semantics { role = Role.Button; contentDescription = pick }.clickable(onClick = actions::openTvPicker).padding(horizontal = Spacing.M.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text(tvName, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onPrimaryContainer, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+            Text(tvName, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onPrimaryContainer, maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
             androidx.compose.material3.Icon(DropDownIcon, null, tint = MaterialTheme.colorScheme.onPrimaryContainer)
         }
         if (state.banner != null) StatusChip(state.chip, chipText(state.chip), onClick = actions::openHealth) // terputus: banner memakai seluruh baris info, chip tetap di bilah atas
