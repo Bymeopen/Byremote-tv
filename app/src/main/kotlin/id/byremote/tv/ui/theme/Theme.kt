@@ -94,6 +94,7 @@ fun ByremoteTheme(settings: Settings, content: @Composable () -> Unit) {
     androidx.compose.runtime.CompositionLocalProvider(
         LocalStatusColors provides StatusColors(s.success.c(), s.warning.c()),
         LocalTactile provides Themes.tactile(settings.theme, dark, settings.highContrast),
+        LocalReducedMotion provides rememberReducedMotion(),
     ) {
         MaterialTheme(colorScheme = s.toMaterial(dark), typography = Type, shapes = AppShapes, content = content)
     }

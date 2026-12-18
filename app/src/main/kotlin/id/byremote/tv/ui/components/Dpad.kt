@@ -104,7 +104,7 @@ fun DpadRing(
             fun zone(z: DpadZone, size: Dp, dx: Dp, dy: Dp, isCenter: Boolean) {
                 var pressed by remember { mutableStateOf(false) }
                 val press = animatedPress(pressed && z.enabled)
-                val glow by animateFloatAsState(if (pressed && z.enabled) 1f else 0f, tween(Motion.SHORT_MS), label = "dpadGlow")
+                val glow by animateFloatAsState(if (pressed && z.enabled) 1f else 0f, id.byremote.tv.ui.theme.MotionSpec.enter(Motion.SHORT_MS), label = "dpadGlow")
                 val glowColor = Color(t.arrow)
                 Box(
                     Modifier

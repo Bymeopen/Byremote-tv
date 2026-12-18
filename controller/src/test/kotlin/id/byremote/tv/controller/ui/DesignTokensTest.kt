@@ -75,9 +75,11 @@ class DesignTokensTest {
     @Test fun touchTargetsAndMotionFollowThePrd() {
         assertEquals(48, Sizes.MIN_TOUCH)
         assertTrue(Sizes.DPAD_SEGMENT_MIN >= 64 && Sizes.DPAD_OK_MIN >= 72 && Sizes.KEY_HEIGHT >= Sizes.MIN_TOUCH && Sizes.TV_CARD_MIN >= 72)
-        assertTrue(Motion.MAX_MS <= 200)
-        assertTrue(Motion.SHORT_MS < Motion.MEDIUM_MS && Motion.MEDIUM_MS <= Motion.MAX_MS) // gerak tidak melebihi batas PRD
-        assertTrue(Motion.PRESS_SCALE in 0.85f..0.99f)
+        assertTrue(Motion.MAX_MS in 200..300)
+        assertTrue(Motion.SHORT_MS in 200..300 && Motion.MEDIUM_MS in 200..300 && Motion.SHORT_MS <= Motion.MEDIUM_MS && Motion.MEDIUM_MS <= Motion.MAX_MS) // semua transisi 200–300 ms
+        assertEquals(0.96f, Motion.PRESS_SCALE)
+        assertEquals(50L, Motion.STAGGER_MS)
+        assertTrue(Motion.STAGGER_MAX_ITEMS in 8..10)
         assertEquals(500L, Motion.POWER_HOLD_MS)
         assertTrue(Sizes.MIN_GAP >= 8)
     }

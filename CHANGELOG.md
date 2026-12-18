@@ -1,6 +1,13 @@
 # Changelog
 Format mengikuti Keep a Changelog; versi mengikuti SemVer.
 
+## Byremote 107 / Probe 0.49
+- **Motion terpusat** (`MotionSpec.kt` + token `Motion`): ease-out untuk masuk dan ease-in untuk keluar (satu konstanta), durasi 200–300 ms (SHORT 200, MEDIUM 240, MAX 300), stagger 50 ms untuk 8 item pertama (selebihnya langsung tampil), skala tekan 0,96 dengan pegas kembali, dan "reduce motion" (skala animator sistem 0) mematikan skala/stagger.
+- **Perubahan keputusan lama:** batas gerak sebelumnya ≤200 ms dan skala tekan 0,94 (token Motion) diganti sesuai arahan motion baru: 200–300 ms dan 0,96. Tes `DesignTokensTest` disesuaikan.
+- Penerapan: tombol (KeyButton, Power, tuas volume) kini mengecil saat ditekan; transisi layar masuk ease-out / keluar ease-in; stagger pada pintasan aplikasi, daftar TV, dan menu Pengaturan; peralihan warna chip, progres volume, onboarding, dan panel keyboard memakai spec yang sama.
+- Tidak diubah (alasan di laporan): D-pad (cincin, bukan tombol terpisah), dialog konfirmasi (jendela Material, tidak punya titik pemicu), menu titik tiga (Material DropdownMenu sudah berskala dari jangkarnya).
+- Probe 0.49: penyamaan versi.
+
 ## Byremote 106 / Probe 0.48
 - **Logo pintasan = ikon asli aplikasi bila terpasang di HP** (usulan pengguna: logo asli seperti di Play Store). Ikon dibaca saat berjalan lewat `PackageManager.getApplicationIcon` dari YouTube, Netflix, Prime Video, Disney+/Hotstar, Vidio, Spotify, dan Play Store; artwork tidak disalin ke dalam aplikasi (merek dagang pemiliknya). Bila aplikasi tidak terpasang, tampil tanda sederhana gambar sendiri seperti sebelumnya. Manifest memakai `<queries><package>` hanya untuk sembilan paket itu (visibilitas paket Android 11+), bukan izin membaca semua aplikasi.
 - Nama paket Disney+ Hotstar belum dapat saya pastikan (dicoba berurutan `com.disney.disneyplus`, `in.startv.hotstar`, `in.startv.hotstar.dplus`); yang lain sesuai pengetahuan saya, belum diuji di perangkat. Di render uji (tanpa aplikasi terpasang) yang tampil tetap tanda cadangan.

@@ -79,6 +79,7 @@ import id.byremote.tv.controller.ui.Spacing
 import id.byremote.tv.ui.theme.LocalStatusColors
 import androidx.compose.foundation.layout.fillMaxHeight
 import id.byremote.tv.ui.theme.LocalTactile
+import id.byremote.tv.ui.theme.pressScale
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
@@ -120,11 +121,13 @@ fun KeyButton(
     var pressed by remember { mutableStateOf(false) }
     var repeating by remember { mutableStateOf(false) }
     val press = animatedPress(pressed && enabled)
+    val pressScale = id.byremote.tv.ui.theme.animatedPressScale(pressed && enabled)
     val content = Color(if (enabled) t.keyText else t.textDim)
     val repeatingLabel = stringResource(R.string.state_repeating)
     // Area sentuh (luar) = max(height, 48 dp); gambar (dalam) lebih rendah 4 dp: tinggi visual 44 dp tanpa mengecilkan target sentuh (UXR-105).
     Box(
         modifier = modifier
+            .pressScale(pressScale)
             .heightIn(min = maxOf(height, Sizes.MIN_TOUCH.dp))
             .sizeIn(minWidth = Sizes.MIN_TOUCH.dp)
             .semantics(mergeDescendants = true) {
@@ -186,12 +189,14 @@ fun PowerHoldButton(
     var pressedNow by remember { mutableStateOf(false) }
     val t = LocalTactile.current
     val press = animatedPress(pressedNow)
+    val pressScale = id.byremote.tv.ui.theme.animatedPressScale(pressedNow)
     val shape = androidx.compose.foundation.shape.CircleShape
     val fill = Color.White.copy(alpha = 0.30f)
     Column(modifier.alpha(if (enabled) 1f else DISABLED_ALPHA)) {
         Box(
             Modifier
                 .size(POWER_SIZE.dp)
+                .pressScale(pressScale)
                 .tactileSurface(shape, t.powerTop, t.powerBottom, t.powerEdge, pressed = { press.value }, flat = !enabled)
                 .clip(shape)
                 .drawBehind { if (progress > 0f) drawRect(fill, topLeft = androidx.compose.ui.geometry.Offset(0f, size.height * (1f - progress)), size = androidx.compose.ui.geometry.Size(size.width, size.height * progress)) }
@@ -251,7 +256,7 @@ fun StatusChip(kind: ChipKind, text: String, modifier: Modifier = Modifier, onCl
         ChipKind.DISCONNECTED -> MaterialTheme.colorScheme.error
     }
     val chipDescription = stringResource(R.string.cd_status_chip, text)
-    val color by animateColorAsState(target, tween(Motion.MEDIUM_MS), label = "chipColor") // perpindahan saluran terlihat sebagai peralihan warna, bukan lompatan
+    val color by animateColorAsState(target, id.byremote.tv.ui.theme.MotionSpec.enter(Motion.MEDIUM_MS), label = "chipColor") // perpindahan saluran terlihat sebagai peralihan warna, bukan lompatan
     Row(
         modifier
             .heightIn(min = Sizes.MIN_TOUCH.dp)
@@ -313,8 +318,9 @@ fun RockerKey(segments: List<RockerSegment>, modifier: Modifier = Modifier, hapt
     val haptic = LocalHapticFeedback.current
     var pressedIndex by remember { mutableStateOf(-1) }
     val press = animatedPress(pressedIndex >= 0)
+    val pressScale = id.byremote.tv.ui.theme.animatedPressScale(pressedIndex >= 0)
     val shape = RoundedCornerShape(id.byremote.tv.controller.ui.Radius.FULL.dp)
-    Row(modifier.fillMaxWidth().height(Sizes.MIN_TOUCH.dp + TACTILE_DEPTH).tactileSurface(shape, t.keyTop, t.keyBottom, t.keyEdge, pressed = { press.value }), verticalAlignment = Alignment.CenterVertically) {
+    Row(modifier.fillMaxWidth().height(Sizes.MIN_TOUCH.dp + TACTILE_DEPTH).pressScale(pressScale).tactileSurface(shape, t.keyTop, t.keyBottom, t.keyEdge, pressed = { press.value }), verticalAlignment = Alignment.CenterVertically) {
         segments.forEachIndexed { i, seg ->
             val content = Color(if (seg.enabled) t.keyText else t.textDim)
             Box(

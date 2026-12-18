@@ -143,7 +143,7 @@ fun KindScreen(
 private fun KindCard(c: TvKindCard, selected: Boolean, onSelect: () -> Unit) {
     val shape = RoundedCornerShape(Radius.LARGE.dp)
     // Pilihan terlihat dari nada latar (tanpa border): kartu terpilih memakai primaryContainer, lainnya surface; peralihan halus.
-    val fill by animateColorAsState(if (selected) MaterialTheme.colorScheme.surfaceContainerHigh else MaterialTheme.colorScheme.surface, tween(Motion.MEDIUM_MS), label = "kindFill")
+    val fill by animateColorAsState(if (selected) MaterialTheme.colorScheme.surfaceContainerHigh else MaterialTheme.colorScheme.surface, id.byremote.tv.ui.theme.MotionSpec.enter(Motion.MEDIUM_MS), label = "kindFill")
     Row(
         Modifier.fillMaxWidth().heightIn(min = Sizes.TV_CARD_MIN.dp).clip(shape).background(fill)
             .selectable(selected = selected, role = Role.RadioButton, onClick = onSelect).padding(horizontal = Spacing.L.dp, vertical = Spacing.M.dp),
@@ -247,8 +247,8 @@ fun PairingScreen(
                 for (i in 0 until 6) {
                     val shape = RoundedCornerShape(Radius.MEDIUM.dp)
                     val active = i == code.length
-                    val borderColor by animateColorAsState(if (active) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline, tween(Motion.SHORT_MS), label = "codeBorder")
-                    val borderWidth by animateDpAsState(if (active) 2.dp else 1.dp, tween(Motion.SHORT_MS), label = "codeBorderWidth")
+                    val borderColor by animateColorAsState(if (active) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline, id.byremote.tv.ui.theme.MotionSpec.enter(Motion.SHORT_MS), label = "codeBorder")
+                    val borderWidth by animateDpAsState(if (active) 2.dp else 1.dp, id.byremote.tv.ui.theme.MotionSpec.enter(Motion.SHORT_MS), label = "codeBorderWidth")
                     val ch = code.getOrNull(i)
                     // Karakter yang baru diketik muncul dengan sedikit membesar (pegas), bukan tiba-tiba.
                     val pop by animateFloatAsState(if (ch != null) 1f else 0.6f, spring(dampingRatio = 0.5f, stiffness = Spring.StiffnessMedium), label = "codePop")

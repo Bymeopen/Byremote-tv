@@ -60,6 +60,7 @@ import id.byremote.tv.ui.screens.ShortcutsScreen
 import id.byremote.tv.ui.screens.TouchpadFullScreen
 import id.byremote.tv.ui.screens.TvPickerScreen
 import id.byremote.tv.ui.theme.ByremoteTheme
+import id.byremote.tv.ui.theme.MotionSpec
 
 private const val ACTION_MESSAGE_MS = 5_000L
 
@@ -102,12 +103,15 @@ fun AppRoot(vm: AppViewModel, onEvent: (UiEvent) -> Unit) {
                 AnimatedContent(
                     targetState = ScreenKey(stack.size, screen),
                     transitionSpec = {
-                        val spec = tween<Float>(Motion.MEDIUM_MS, easing = FastOutSlowInEasing)
-                        val slide = tween<androidx.compose.ui.unit.IntOffset>(Motion.MEDIUM_MS, easing = FastOutSlowInEasing)
+                        // Layar masuk: ease-out; layar keluar: ease-in (satu sumber: MotionSpec).
+                        val spec = MotionSpec.enter<Float>()
+                        val slide = MotionSpec.enter<androidx.compose.ui.unit.IntOffset>()
+                        val out = MotionSpec.exit<Float>()
+                        val outSlide = MotionSpec.exit<androidx.compose.ui.unit.IntOffset>()
                         when (NavDirection.of(initialState.depth, targetState.depth)) {
-                            NavDirection.FORWARD -> (slideInHorizontally(slide) { it / 5 } + fadeIn(spec)) togetherWith (slideOutHorizontally(slide) { -it / 8 } + fadeOut(tween(Motion.SHORT_MS)))
-                            NavDirection.BACK -> (slideInHorizontally(slide) { -it / 5 } + fadeIn(spec)) togetherWith (slideOutHorizontally(slide) { it / 8 } + fadeOut(tween(Motion.SHORT_MS)))
-                            NavDirection.REPLACE -> fadeIn(spec) togetherWith fadeOut(tween(Motion.SHORT_MS))
+                            NavDirection.FORWARD -> (slideInHorizontally(slide) { it / 5 } + fadeIn(spec)) togetherWith (slideOutHorizontally(outSlide) { -it / 8 } + fadeOut(out))
+                            NavDirection.BACK -> (slideInHorizontally(slide) { -it / 5 } + fadeIn(spec)) togetherWith (slideOutHorizontally(outSlide) { it / 8 } + fadeOut(out))
+                            NavDirection.REPLACE -> fadeIn(spec) togetherWith fadeOut(out)
                         }
                     },
                     label = "screen",

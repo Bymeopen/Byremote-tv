@@ -55,16 +55,22 @@ object Sizes {
 object Motion {
     /** Lama pesan sementara (Snackbar) tampil: 1 detik (permintaan pemilik). */
     const val MESSAGE_MS = 1_000L
-    /** Animasi hanya umpan balik dan ≤200 ms; harus tetap berfungsi pada animator scale 0. */
-    const val MAX_MS = 200
+    /** Transisi 200–300 ms (arahan motion terbaru; menggantikan batas lama 200 ms). Harus tetap berfungsi pada animator scale 0. */
+    const val MAX_MS = 300
     /** Tahan Power (keputusan pemilik, ADR 0006). */
     const val POWER_HOLD_MS = 500L
-    /** Umpan balik sentuh dan perubahan warna kecil. */
-    const val SHORT_MS = 120
+    /** Perubahan keadaan kecil (warna, garis tepi, kilau): batas bawah rentang 200–300 ms. */
+    const val SHORT_MS = 200
     /** Transisi layar, pemilihan, dan perubahan ukuran panel. Tidak pernah melebihi [MAX_MS]. */
-    const val MEDIUM_MS = 200
+    const val MEDIUM_MS = 240
     /** Skala tombol saat ditekan (pegas): cukup terasa, tidak mengubah tata letak (hanya transformasi gambar). */
-    const val PRESS_SCALE = 0.94f
+    const val PRESS_SCALE = 0.96f
+    /** Pegas kembali dari tekan (sedikit membal) dan kekakuannya (Spring.StiffnessMedium = 400). */
+    const val PRESS_DAMPING = 0.6f
+    const val PRESS_STIFFNESS = 400f
+    /** Jeda masuk per item daftar/kisi dan jumlah item pertama yang di-stagger (selebihnya langsung tampil). */
+    const val STAGGER_MS = 50L
+    const val STAGGER_MAX_ITEMS = 8
 }
 
 /** Arah perpindahan layar dari kedalaman tumpukan: maju = geser masuk dari kanan, mundur = dari kiri, ganti = pudar saja. */

@@ -1,6 +1,7 @@
 package id.byremote.tv.ui.screens
 
 import androidx.compose.animation.animateContentSize
+import id.byremote.tv.ui.theme.staggerIn
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.Orientation
@@ -126,7 +127,7 @@ fun KeyboardSheet(
         }
     }
 
-    Column(modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surface, RoundedCornerShape(topStart = id.byremote.tv.controller.ui.Radius.LARGE.dp, topEnd = id.byremote.tv.controller.ui.Radius.LARGE.dp)).animateContentSize(androidx.compose.animation.core.tween(id.byremote.tv.controller.ui.Motion.MEDIUM_MS))) {
+    Column(modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surface, RoundedCornerShape(topStart = id.byremote.tv.controller.ui.Radius.LARGE.dp, topEnd = id.byremote.tv.controller.ui.Radius.LARGE.dp)).animateContentSize(id.byremote.tv.ui.theme.MotionSpec.enter(id.byremote.tv.controller.ui.Motion.MEDIUM_MS))) {
         val toggleLabel = stringResource(R.string.cd_sheet_toggle)
         val handleLabel = stringResource(R.string.cd_sheet_handle)
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -315,8 +316,8 @@ private fun AppsPanel(state: RemoteUiState, actions: RemoteActions, shortcuts: L
     if (shortcuts.isEmpty()) Hint(stringResource(R.string.shortcuts_empty))
     // Font besar: nama panjang ("Disney+ Hotstar") dipecah dua baris dan tombol ditinggikan agar logo + dua baris muat.
     val largeFont = androidx.compose.ui.platform.LocalDensity.current.fontScale > 1.15f
-    for (chunk in shortcuts.chunked(3)) Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S.dp), modifier = Modifier.fillMaxWidth()) {
-        for (app in chunk) KeyButton(app.name, app.name, null, apps.enabled, { actions.launchApp(app.link) }, { apps.reason?.let(actions::showReason) }, Modifier.weight(1f), monoCaps = false,
+    for ((rowIdx, chunk) in shortcuts.chunked(3).withIndex()) Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S.dp), modifier = Modifier.fillMaxWidth()) {
+        for ((colIdx, app) in chunk.withIndex()) KeyButton(app.name, app.name, null, apps.enabled, { actions.launchApp(app.link) }, { apps.reason?.let(actions::showReason) }, Modifier.weight(1f).staggerIn(rowIdx * 3 + colIdx), monoCaps = false,
             // Logo di atas nama (seperti ikon aplikasi): nama panjang ("Disney+ Hotstar") tidak terpotong oleh logo di sampingnya.
             height = if (largeFont) 112.dp else 72.dp, labelMaxLines = if (largeFont) 2 else 1, stacked = appLogoKind(app.name, app.link) != null, labelStyle = MaterialTheme.typography.labelMedium,
             leading = appLogoKind(app.name, app.link)?.let { k -> { id.byremote.tv.ui.components.AppLogo(k, 28.dp) } })

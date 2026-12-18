@@ -72,9 +72,9 @@ fun Modifier.tactileSurface(
     }
 }
 
-/** Nilai animasi tekan 0..1 (≤120 ms, token Motion); dibaca lewat lambda di fase gambar. */
+/** Nilai animasi tekan 0..1 (ease-out, token Motion); dibaca lewat lambda di fase gambar. */
 @Composable
-fun animatedPress(pressed: Boolean): State<Float> = animateFloatAsState(if (pressed) 1f else 0f, tween(Motion.SHORT_MS), label = "tactilePress")
+fun animatedPress(pressed: Boolean): State<Float> = animateFloatAsState(if (pressed) 1f else 0f, id.byremote.tv.ui.theme.MotionSpec.enter(Motion.SHORT_MS), label = "tactilePress")
 
 /**
  * Gestur tekan bersama (tombol, tuas, cincin): umpan haptic saat lepas, hold-repeat lewat [onHoldStart]/[onHoldEnd], tombol nonaktif tetap bisa diketuk untuk alasan.

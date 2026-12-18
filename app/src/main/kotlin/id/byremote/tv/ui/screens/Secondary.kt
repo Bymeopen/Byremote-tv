@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.AlertDialog
+import id.byremote.tv.ui.theme.staggerIn
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Switch
@@ -291,12 +292,12 @@ fun SettingsScreen(settings: Settings, channels: List<ChannelSwitch>, onChange: 
         if (onTvList != null || onInputCenter != null || onAc != null || onSendFile != null || onShortcuts != null || onAdbLog != null) {
             SectionLabel(stringResource(R.string.set_menu))
             GroupCard {
-                onTvList?.let { NavRow(stringResource(R.string.picker_title), it, stringResource(R.string.set_menu_tvs_sub)) }
-                onInputCenter?.let { NavRow(stringResource(R.string.ic_title), it, stringResource(R.string.set_menu_input_sub)) }
-                onAc?.let { NavRow(stringResource(R.string.send_ac_open), it, stringResource(R.string.set_menu_ac_sub)) }
-                onSendFile?.let { NavRow(stringResource(R.string.send_file_open), it, stringResource(R.string.set_menu_file_sub)) }
-                onShortcuts?.let { NavRow(stringResource(R.string.shortcuts_edit), it, stringResource(R.string.set_menu_shortcuts_sub)) }
-                onAdbLog?.let { NavRow(stringResource(R.string.adb_title), it, stringResource(R.string.adb_menu_sub)) }
+                onTvList?.let { androidx.compose.foundation.layout.Box(Modifier.staggerIn(0)) { NavRow(stringResource(R.string.picker_title), it, stringResource(R.string.set_menu_tvs_sub)) } }
+                onInputCenter?.let { androidx.compose.foundation.layout.Box(Modifier.staggerIn(1)) { NavRow(stringResource(R.string.ic_title), it, stringResource(R.string.set_menu_input_sub)) } }
+                onAc?.let { androidx.compose.foundation.layout.Box(Modifier.staggerIn(2)) { NavRow(stringResource(R.string.send_ac_open), it, stringResource(R.string.set_menu_ac_sub)) } }
+                onSendFile?.let { androidx.compose.foundation.layout.Box(Modifier.staggerIn(3)) { NavRow(stringResource(R.string.send_file_open), it, stringResource(R.string.set_menu_file_sub)) } }
+                onShortcuts?.let { androidx.compose.foundation.layout.Box(Modifier.staggerIn(4)) { NavRow(stringResource(R.string.shortcuts_edit), it, stringResource(R.string.set_menu_shortcuts_sub)) } }
+                onAdbLog?.let { androidx.compose.foundation.layout.Box(Modifier.staggerIn(5)) { NavRow(stringResource(R.string.adb_title), it, stringResource(R.string.adb_menu_sub)) } }
             }
         }
         SectionLabel(stringResource(R.string.set_remote))
@@ -403,10 +404,11 @@ fun TvPickerScreen(rooms: List<PickerRoom>, onSelect: (Long) -> Unit, onAdd: () 
     var forget by rememberSaveable { mutableStateOf<Long?>(null) }
     ScreenScaffold(stringResource(R.string.picker_title), onBack) {
         if (rooms.all { it.tvs.isEmpty() }) Hint(stringResource(R.string.picker_empty))
+        var rowIdx = 0
         for (room in rooms) {
             SectionLabel(room.name)
             for (tv in room.tvs) ListRow(
-                tv.name, subtitle = tv.subtitle, onClick = { onSelect(tv.id) },
+                tv.name, Modifier.staggerIn(rowIdx++), subtitle = tv.subtitle, onClick = { onSelect(tv.id) },
                 stackOnLargeFont = true, trailing = {
                     Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
                         for (c in tv.chips) Text(stringResource(channelName(c)).uppercase(), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
