@@ -105,3 +105,20 @@ class ScreenshotMoreTest {
         rule.waitForIdle(); shot("70-pintasan-logo")
     }
 }
+
+/** Tinjauan visual font 1,5× (pengaturan aksesibilitas umum): panel Apps dan layar Remote. */
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(sdk = [34], qualifiers = "in-w360dp-h800dp-xxhdpi", fontScale = 1.5f)
+class ScreenshotLargeFontTest {
+    @get:Rule val rule = createComposeRule()
+    @Test fun remoteWithAppsPanel() {
+        val sheet = id.byremote.tv.controller.ui.KeyboardSheetModel().also { it.onHandleTap() }
+        rule.setContent { Themed { id.byremote.tv.ui.screens.RemoteScreen("102 Polytron TV", States.ui(States.v2(), States.hid(), States.ir(), volume = id.byremote.tv.controller.ui.VolumeLevel(7, 15, false), app = "com.google.android.youtube.tv"), id.byremote.tv.controller.ui.Settings(), id.byremote.tv.controller.ui.NavMode.DPAD, false, 0, FakeActions(), sheetModel = sheet) } }
+        rule.onNodeWithContentDescription("Aplikasi").performClick()
+        rule.waitForIdle()
+        val dir = File("build/screenshots").apply { mkdirs() }
+        val bmp = rule.onRoot().captureToImage().asAndroidBitmap()
+        File(dir, "71-font-1-5x-remote.png").outputStream().use { bmp.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) }
+    }
+}

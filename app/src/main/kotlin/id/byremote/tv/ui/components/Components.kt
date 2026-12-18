@@ -146,6 +146,10 @@ fun KeyButton(
         val textStyle = labelStyle ?: (if (monoCaps) MaterialTheme.typography.labelSmall else MaterialTheme.typography.labelLarge) // mono kapital pendek (ADR 0008)
         val shown = if (monoCaps) label?.uppercase() else label
         val inner = Modifier.graphicsLayer { translationY = TACTILE_DEPTH.toPx() * press.value * (if (t.raised && enabled) 1f else 0f) }
+        // Label kapital pendek di tombol sempit (Kembali/Beranda/Menu/Suara): skala font dibatasi 1,15× agar tidak jadi "KEMB…"; deskripsi aksesibilitas tetap utuh.
+        val dens = androidx.compose.ui.platform.LocalDensity.current
+        val labelDensity = if (monoCaps && dens.fontScale > 1.15f) androidx.compose.ui.unit.Density(dens.density, 1.15f) else dens
+        androidx.compose.runtime.CompositionLocalProvider(androidx.compose.ui.platform.LocalDensity provides labelDensity) {
         if (stacked) Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(Spacing.XS.dp), modifier = inner.padding(horizontal = Spacing.S.dp, vertical = Spacing.XS.dp)) {
             leading?.invoke()
             if (icon != null) Icon(icon, contentDescription = null, tint = content, modifier = Modifier.size(22.dp))
@@ -154,6 +158,7 @@ fun KeyButton(
             leading?.invoke()
             if (icon != null) Icon(icon, contentDescription = null, tint = content, modifier = Modifier.size(22.dp))
             if (shown != null) Text(shown, color = content, style = textStyle, maxLines = 1)
+        }
         }
     }
 }

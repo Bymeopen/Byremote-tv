@@ -1,6 +1,12 @@
 # Changelog
 Format mengikuti Keep a Changelog; versi mengikuti SemVer.
 
+## Byremote 103 / Probe 0.45
+- **Font besar (1,5×), render uji baru `71-font-1-5x-remote.png`:** label Kembali/Beranda terpotong ("KEMB…", "BERA…"). Perbaikan: label kapital pendek pada tombol sempit memakai skala font maksimal 1,15× (deskripsi aksesibilitas tetap utuh). Kini terbaca penuh.
+- Masih terpotong dengan "…" pada font 1,5×: nama TV panjang, "Aplikasi aktif: …", "Prime Video", "Disney+ Hotstar"; tab panel bawah hanya berikon (nama tersedia lewat aksesibilitas). Belum diperbaiki.
+- Tes silang Byremote→Probe (`ByremoteLinkTest`): ukuran tiap report HID sama dengan Report Map yang dibaca Probe.
+- Probe 0.45: penyamaan versi.
+
 ## Byremote 102 / Probe 0.44
 - **Logo aplikasi pada pintasan** (panel Apps layar Remote): YouTube, Netflix, Prime Video, Disney+ Hotstar, Vidio, Spotify, dan Play Store kini bertanda logo di atas nama (tombol lebih tinggi; nama panjang dipotong dengan "…" bila perlu). Logo dikenali dari nama atau tautan, jadi pintasan yang disunting tetap bertanda; aplikasi lain tetap tanpa logo.
 - Logo adalah **tanda sederhana gambar sendiri** (Canvas), bukan artwork resmi; merek dagang milik pemiliknya. Hasil baru terverifikasi lewat render uji (`70-pintasan-logo.png`) dan `AppLogosTest`, belum di perangkat nyata.
