@@ -128,9 +128,7 @@ fun RemoteScreen(
             SystemRow(state, settings, actions, keyH)
             VolumeRow(state, settings, actions, keyH)
         }
-        val controls: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit = {
-            TopBar(tvName, state, settings, actions, if (nonTv) peer else null)
-            if (nonTv && peer != null && state.banner == null) Text(stringResource(R.string.info_peer_connected, peer.name), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, modifier = Modifier.fillMaxWidth().padding(horizontal = Spacing.XS.dp))
+        val statusRow: @Composable () -> Unit = {
             // Satu baris berukuran tetap (48 dp): info/banner di kiri, tombol navigasi di kanan, sejajar dengan Power dan Pengaturan di atasnya.
             // Tinggi tetap sehingga D-pad tidak bergeser saat koneksi naik-turun (UXR-134). Saat terputus, banner memakai seluruh lebar (D-pad nonaktif, tombol navigasi disembunyikan).
             Row(Modifier.fillMaxWidth().heightIn(min = Sizes.MIN_TOUCH.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.S.dp)) {
@@ -170,13 +168,18 @@ fun RemoteScreen(
                     // Touchpad layar penuh (dan mode mouse HID) hanya terjangkau dari sini; tanpa tombol ini layar itu tidak punya pintu masuk.
                     if (nonTv) SecondaryAction(stringResource(R.string.peer_input_center), actions::openInputCenter)
                     else KeyButton(null, stringResource(R.string.ic_open), KeyboardIcon, true, actions::openInputCenter, {}, height = Sizes.MIN_TOUCH.dp)
-                    if (nav == NavMode.TOUCHPAD) KeyButton(null, stringResource(R.string.cd_touchpad_fullscreen), ExpandIcon, true, actions::openTouchpad, {}, height = Sizes.MIN_TOUCH.dp)
-                    KeyButton(
+                    if (!nonTv && nav == NavMode.TOUCHPAD) KeyButton(null, stringResource(R.string.cd_touchpad_fullscreen), ExpandIcon, true, actions::openTouchpad, {}, height = Sizes.MIN_TOUCH.dp)
+                    if (!nonTv) KeyButton(
                         null, stringResource(if (nav == NavMode.DPAD) R.string.cd_nav_to_touchpad else R.string.cd_nav_to_dpad), if (nav == NavMode.DPAD) TouchpadIcon else DpadIcon, true,
                         { actions.setNavMode(if (nav == NavMode.DPAD) NavMode.TOUCHPAD else NavMode.DPAD) }, {}, height = Sizes.MIN_TOUCH.dp,
                     )
                 }
             }
+        }
+        val controls: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit = {
+            TopBar(tvName, state, settings, actions, if (nonTv) peer else null)
+            if (nonTv && peer != null && state.banner == null) Text(stringResource(R.string.info_peer_connected, peer.name), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, modifier = Modifier.fillMaxWidth().padding(horizontal = Spacing.XS.dp))
+            statusRow()
             Box((if (compact) Modifier.height(DPAD_AREA_COMPACT_DP.dp) else Modifier.weight(1f).heightIn(min = DPAD_MIN_DP.dp)).fillMaxWidth()) {
                 if (navShown == NavMode.DPAD) Dpad(state, settings, actions, Modifier.fillMaxSize()) else { TouchpadSurface(settings, mouseMode = false, actions = actions, modifier = Modifier.fillMaxSize()); EdgeArrows(state, settings, actions) }
             }
@@ -187,7 +190,14 @@ fun RemoteScreen(
             KeyboardSheet(sheetModel, state, actions, settings.haptics, networkFieldRequested, maxSheet, m.fillMaxWidth(), positionTick = imeRequestTick, shortcuts = shortcuts)
         }
         val scrolling = Modifier.fillMaxHeight().let { if (compact) it.verticalScroll(rememberScrollState()) else it }
-        if (twoPane) {
+        if (nonTv && peer != null) {
+            // Perangkat Bluetooth bukan TV: mouse (touchpad) di tengah layar utama, tombol arah, Back/Beranda/Menu, bilah Ketik, volume. Tanpa panel bawah dan tanpa tombol pindah mode.
+            PeerRemoteLayout(twoPane, width, maxHeight, state, settings, actions) {
+                TopBar(tvName, state, settings, actions, peer)
+                if (state.banner == null) Text(stringResource(R.string.info_peer_connected, peer.name), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, modifier = Modifier.fillMaxWidth().padding(horizontal = Spacing.XS.dp))
+                statusRow()
+            }
+        } else if (twoPane) {
             Row(Modifier.widthIn(max = width).fillMaxSize().padding(horizontal = Spacing.L.dp), horizontalArrangement = Arrangement.spacedBy(Spacing.L.dp)) {
                 Column(scrolling.weight(1f), verticalArrangement = Arrangement.spacedBy(Spacing.S.dp), content = controls)
                 Column(Modifier.weight(1f).fillMaxHeight().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(Spacing.S.dp)) { lower(); sheet(Modifier) }
@@ -206,7 +216,7 @@ fun RemoteScreen(
 val LocalPeerNeutral = androidx.compose.runtime.compositionLocalOf { false }
 
 @Composable
-private fun TopBar(tvName: String, state: RemoteUiState, settings: Settings, actions: RemoteActions, peer: id.byremote.tv.controller.ui.RemotePeer? = null) {
+internal fun TopBar(tvName: String, state: RemoteUiState, settings: Settings, actions: RemoteActions, peer: id.byremote.tv.controller.ui.RemotePeer? = null) {
     val pick = if (peer != null) stringResource(R.string.cd_peer_picker, tvName) else stringResource(R.string.cd_tv_picker, tvName)
     Row(Modifier.fillMaxWidth().heightIn(min = Sizes.TOP_BAR.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.M.dp)) { // 12 dp: Power tidak berdempet dengan Pengaturan (UXR-132)
         val pill = RoundedCornerShape(Radius.FULL.dp)
@@ -257,7 +267,7 @@ private fun SystemRow(state: RemoteUiState, settings: Settings, actions: RemoteA
 }
 
 @Composable
-private fun VolumeRow(state: RemoteUiState, settings: Settings, actions: RemoteActions, h: androidx.compose.ui.unit.Dp) {
+internal fun VolumeRow(state: RemoteUiState, settings: Settings, actions: RemoteActions, h: androidx.compose.ui.unit.Dp) {
     Column(verticalArrangement = Arrangement.spacedBy(Spacing.XS.dp)) {
         val down = state.key(RemoteKey.VOL_DOWN); val mute = state.key(RemoteKey.MUTE); val up = state.key(RemoteKey.VOL_UP)
         RockerKey(

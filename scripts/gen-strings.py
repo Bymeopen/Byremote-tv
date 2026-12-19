@@ -372,6 +372,11 @@ s("kb_hid_unsupported", "Tidak bisa diketik lewat Bluetooth: %1$s", "Cannot be t
 s("action_hid_off", "Matikan HID", "Turn off HID")
 s("msg_hid_profile_changed", "Profil HID berubah. Di perangkat penerima, pilih Lupakan pada pemasangan Byremote TV lama lalu pasangkan ulang agar daftar tombol baru terbaca", "The HID profile changed. On the receiving device, choose Forget for the old Byremote TV pairing, then pair again so the new input list is read")
 
+# Layar utama perangkat Bluetooth bukan TV (mouse di tengah, tombol arah, bilah Ketik)
+s("peer_pad_hint", "Geser satu jari untuk menggerakkan kursor. Ketuk = klik kiri, ketuk dua jari = klik kanan, geser dua jari = gulir, ketuk lalu geser = seret", "Slide one finger to move the pointer. Tap = left click, two-finger tap = right click, two-finger slide = scroll, tap then slide = drag")
+s("peer_type_label", "Ketik di sini", "Type here")
+s("peer_dpad_group", "Tombol arah", "Direction keys")
+
 def used_keys():
     keys = set()
     for p in list((ROOT / "app/src/main").rglob("*.kt")) + list((ROOT / "app/src/main").rglob("*.xml")):

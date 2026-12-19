@@ -655,4 +655,7 @@
     <string name="kb_hid_unsupported">Tidak bisa diketik lewat Bluetooth: %1$s</string>
     <string name="action_hid_off">Matikan HID</string>
     <string name="msg_hid_profile_changed">Profil HID berubah. Di perangkat penerima, pilih Lupakan pada pemasangan Byremote TV lama lalu pasangkan ulang agar daftar tombol baru terbaca</string>
+    <string name="peer_pad_hint">Geser satu jari untuk menggerakkan kursor. Ketuk = klik kiri, ketuk dua jari = klik kanan, geser dua jari = gulir, ketuk lalu geser = seret</string>
+    <string name="peer_type_label">Ketik di sini</string>
+    <string name="peer_dpad_group">Tombol arah</string>
 </resources>
