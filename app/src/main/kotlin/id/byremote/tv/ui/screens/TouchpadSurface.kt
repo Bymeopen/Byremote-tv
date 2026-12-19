@@ -92,7 +92,8 @@ fun TouchpadSurface(settings: Settings, mouseMode: Boolean, actions: RemoteActio
             },
         contentAlignment = Alignment.Center,
     ) {
-        Text(description, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(Spacing.L.dp))
+        // Padding horizontal selebar tombol panah tepi (±84 dp) supaya petunjuk tidak terpotong di balik tombol kiri/kanan (terlihat di layar pengguna).
+        Text(description, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = androidx.compose.ui.text.style.TextAlign.Center, modifier = Modifier.padding(horizontal = 84.dp, vertical = Spacing.L.dp))
         flash?.let { k ->
             val icon = when (k) { RemoteKey.UP -> ArrowUpIcon; RemoteKey.DOWN -> ArrowDownIcon; RemoteKey.LEFT -> ArrowLeftIcon; RemoteKey.RIGHT -> ArrowRightIcon; else -> id.byremote.tv.ui.components.CheckIcon }
             val at = when (k) { RemoteKey.UP -> Alignment.TopCenter; RemoteKey.DOWN -> Alignment.BottomCenter; RemoteKey.LEFT -> Alignment.CenterStart; RemoteKey.RIGHT -> Alignment.CenterEnd; else -> Alignment.Center }

@@ -31,6 +31,7 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.LaunchedEffect
@@ -123,7 +124,11 @@ fun RemoteScreen(
         // Satu panel: kompak (gulir) bila baris tetap + D-pad minimum + panel minimum tidak muat. Dua panel: bila kolom kontrol kiri tidak muat.
         val compact = maxHeight < (if (twoPane) COMPACT_HEIGHT_DP else REMOTE_FIXED_ROWS_DP + DPAD_MIN_DP + SHEET_MIN_DP).dp || LocalDensity.current.fontScale >= COMPACT_FONT_SCALE
         // Saat terputus (banner) D-pad tampil nonaktif dan tombol navigasi disembunyikan: paksa D-pad supaya touchpad tidak tertinggal tanpa jalan kembali.
-        val navShown = if (state.banner != null) NavMode.DPAD else nav
+        // Perangkat bukan TV: layar utama = touchpad (mouse) dengan tombol arah di tepi, tanpa pindah-pindah mode (permintaan pengguna 19 Des).
+        val navShown = if (state.banner != null) NavMode.DPAD else if (nonTv) NavMode.TOUCHPAD else nav
+        val mouseCap = state.cap(Cap.MOUSE)
+        var mouseSwitch by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(nonTv) }
+        val mouseOn = mouseSwitch && mouseCap.enabled // mode kursor hanya bila Bluetooth HID terhubung dan punya report mouse
         val lower: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit = {
             SystemRow(state, settings, actions, keyH)
             VolumeRow(state, settings, actions, keyH)
@@ -168,7 +173,7 @@ fun RemoteScreen(
                     // Touchpad layar penuh (dan mode mouse HID) hanya terjangkau dari sini; tanpa tombol ini layar itu tidak punya pintu masuk.
                     if (nonTv) SecondaryAction(stringResource(R.string.peer_input_center), actions::openInputCenter)
                     else KeyButton(null, stringResource(R.string.ic_open), KeyboardIcon, true, actions::openInputCenter, {}, height = Sizes.MIN_TOUCH.dp)
-                    if (!nonTv && nav == NavMode.TOUCHPAD) KeyButton(null, stringResource(R.string.cd_touchpad_fullscreen), ExpandIcon, true, actions::openTouchpad, {}, height = Sizes.MIN_TOUCH.dp)
+                    if (nonTv || nav == NavMode.TOUCHPAD) KeyButton(null, stringResource(R.string.cd_touchpad_fullscreen), ExpandIcon, true, actions::openTouchpad, {}, height = Sizes.MIN_TOUCH.dp)
                     if (!nonTv) KeyButton(
                         null, stringResource(if (nav == NavMode.DPAD) R.string.cd_nav_to_touchpad else R.string.cd_nav_to_dpad), if (nav == NavMode.DPAD) TouchpadIcon else DpadIcon, true,
                         { actions.setNavMode(if (nav == NavMode.DPAD) NavMode.TOUCHPAD else NavMode.DPAD) }, {}, height = Sizes.MIN_TOUCH.dp,
@@ -180,8 +185,10 @@ fun RemoteScreen(
             TopBar(tvName, state, settings, actions, if (nonTv) peer else null)
             if (nonTv && peer != null && state.banner == null) Text(stringResource(R.string.info_peer_connected, peer.name), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, modifier = Modifier.fillMaxWidth().padding(horizontal = Spacing.XS.dp))
             statusRow()
+            // Sakelar mode mouse (Bluetooth HID) di layar utama: kursor bergerak dari pad, tombol arah di tepi tetap panah; HID tetap hidup di latar.
+            if (navShown == NavMode.TOUCHPAD && mouseCap.enabled) id.byremote.tv.ui.components.ListRow(stringResource(R.string.pad_mouse_mode), onClick = { mouseSwitch = !mouseSwitch }, trailing = { androidx.compose.material3.Switch(mouseOn, null) })
             Box((if (compact) Modifier.height(DPAD_AREA_COMPACT_DP.dp) else Modifier.weight(1f).heightIn(min = DPAD_MIN_DP.dp)).fillMaxWidth()) {
-                if (navShown == NavMode.DPAD) Dpad(state, settings, actions, Modifier.fillMaxSize()) else { TouchpadSurface(settings, mouseMode = false, actions = actions, modifier = Modifier.fillMaxSize()); EdgeArrows(state, settings, actions) }
+                if (navShown == NavMode.DPAD) Dpad(state, settings, actions, Modifier.fillMaxSize()) else { TouchpadSurface(settings, mouseMode = mouseOn, actions = actions, modifier = Modifier.fillMaxSize()); EdgeArrows(state, settings, actions) }
             }
             // Dua panel (lanskap): Kembali/Beranda/Menu/Suara dan Volume pindah ke panel kanan supaya terjangkau tanpa menggulir kolom D-pad.
             if (!twoPane) lower()
@@ -190,14 +197,7 @@ fun RemoteScreen(
             KeyboardSheet(sheetModel, state, actions, settings.haptics, networkFieldRequested, maxSheet, m.fillMaxWidth(), positionTick = imeRequestTick, shortcuts = shortcuts)
         }
         val scrolling = Modifier.fillMaxHeight().let { if (compact) it.verticalScroll(rememberScrollState()) else it }
-        if (nonTv && peer != null) {
-            // Perangkat Bluetooth bukan TV: mouse (touchpad) di tengah layar utama, tombol arah, Back/Beranda/Menu, bilah Ketik, volume. Tanpa panel bawah dan tanpa tombol pindah mode.
-            PeerRemoteLayout(twoPane, width, maxHeight, state, settings, actions) {
-                TopBar(tvName, state, settings, actions, peer)
-                if (state.banner == null) Text(stringResource(R.string.info_peer_connected, peer.name), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, modifier = Modifier.fillMaxWidth().padding(horizontal = Spacing.XS.dp))
-                statusRow()
-            }
-        } else if (twoPane) {
+        if (twoPane) {
             Row(Modifier.widthIn(max = width).fillMaxSize().padding(horizontal = Spacing.L.dp), horizontalArrangement = Arrangement.spacedBy(Spacing.L.dp)) {
                 Column(scrolling.weight(1f), verticalArrangement = Arrangement.spacedBy(Spacing.S.dp), content = controls)
                 Column(Modifier.weight(1f).fillMaxHeight().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(Spacing.S.dp)) { lower(); sheet(Modifier) }

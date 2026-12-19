@@ -1,6 +1,13 @@
 # Changelog
 Format mengikuti Keep a Changelog; versi mengikuti SemVer.
 
+## Byremote 122 / Probe 0.64
+- **Salah paham di build 121 diperbaiki (penjelasan pengguna dengan tangkapan layar):** layar utama perangkat bukan TV KEMBALI berupa layar luar yang sama (nama perangkat, status, Back/Beranda/Menu/Suara, volume, panel bawah). Perubahan: pad di tengah menjadi **mouse** dengan sakelar **"Mode mouse (Bluetooth HID)"** langsung di layar utama (aktif bawaan bila HID terhubung), tombol arah ▲▼◀▶ tetap di tepi pad, ketuk = klik; ikon perluas membuka Touchpad layar penuh. Tata letak baru build 121 (touchpad + bilah ketik) dihapus (`PeerRemote.kt`, `PeerLayoutTest`). Tes baru `PeerPadTest`.
+- **Tombol Enter (papan ketik aplikasi):** ketukan = Enter, **tahan = panah Bawah berulang**; setelah ditahan, Enter tidak ikut terkirim (`EnterOrDownKey`, tes ketuk/tahan). Deskripsi aksesibilitas: "Enter. Tahan untuk panah bawah".
+- Petunjuk pad ("Geser untuk menggerakkan kursor, ketuk untuk klik") tidak lagi terpotong di balik tombol panah kiri/kanan.
+- HID permanen (build 121) tetap: HID tetap berjalan sebagai mouse saat aplikasi di latar.
+- Probe 0.64: penyamaan versi.
+
 ## Byremote 121 / Probe 0.63
 Log 190452 (build 120): HID BLE POCO→Xiaomi 17 terbukti bekerja (mouse report 3, keyboard teks, Back/consumer, `failed=0`; `bt_entry_created` membuat entri baru). Dikerjakan paralel oleh agen, digabung; tes JVM lulus, **belum diuji di perangkat**.
 - **Nama aplikasi menjadi "Byremote"** (tanpa TV): label launcher/notifikasi/tile, nama klien pairing Wi-Fi, nama SDP HID, laporan sistem, dokumen toko. ID paket `id.byremote.tv` dan kunci tanda tangan TIDAK berubah (pembaruan tetap menimpa).

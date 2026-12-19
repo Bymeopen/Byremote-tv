@@ -451,7 +451,7 @@ class RemoteScreenTest {
         rule.onNode(hasSetTextAction()).assertDoesNotExist() // tidak ada kolom teks sistem
         rule.onNodeWithContentDescription(str(R.string.kb_key_char, "q")).performClick()
         rule.onNodeWithContentDescription(str(R.string.kb_space)).performClick()
-        rule.onNodeWithContentDescription(str(R.string.cd_enter)).performClick()
+        rule.onNodeWithContentDescription(str(R.string.cd_enter_hold)).performClick()
         rule.onNodeWithContentDescription(str(R.string.cd_backspace)).performClick()
         rule.onNodeWithText(str(R.string.kb_layer_symbols)).performClick()
         rule.onNodeWithContentDescription(str(R.string.kb_key_char, "7")).performClick()

@@ -655,9 +655,6 @@
     <string name="kb_hid_unsupported">Cannot be typed over Bluetooth: %1$s</string>
     <string name="action_hid_off">Turn off HID</string>
     <string name="msg_hid_profile_changed">The HID profile changed. On the receiving device, choose Forget for the old Byremote TV pairing, then pair again so the new input list is read</string>
-    <string name="peer_pad_hint">Slide one finger to move the pointer. Tap = left click, two-finger tap = right click, two-finger slide = scroll, tap then slide = drag</string>
-    <string name="peer_type_label">Type here</string>
-    <string name="peer_dpad_group">Direction keys</string>
     <string name="set_hid_always_on">Keep Bluetooth HID on</string>
     <string name="set_hid_always_on_sub">The background service stays running and the phone keeps advertising, so the receiver can connect anytime. Turn it off here or with the Turn off HID button in the notification</string>
     <string name="cd_enter_hold">Enter. Hold for arrow down</string>
