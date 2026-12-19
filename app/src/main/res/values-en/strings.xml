@@ -653,4 +653,6 @@
     <string name="msg_hid_non_ascii">Not supported over Bluetooth and skipped: %1$s</string>
     <string name="msg_bt_device_added">New device connected: %1$s</string>
     <string name="kb_hid_unsupported">Cannot be typed over Bluetooth: %1$s</string>
+    <string name="action_hid_off">Turn off HID</string>
+    <string name="msg_hid_profile_changed">The HID profile changed. On the receiving device, choose Forget for the old Byremote TV pairing, then pair again so the new input list is read</string>
 </resources>

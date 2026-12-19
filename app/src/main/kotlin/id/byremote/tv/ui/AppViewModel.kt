@@ -183,6 +183,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application), Re
 
     init {
         container.sessions.flags = mutableFlags.value
+        viewModelScope.launch { container.settingsPatches.collect { mutableSettings.value = it } } // mis. "Matikan HID" dari notifikasi
         container.log.minLevel = if (mutableSettings.value.verboseLog) LogLevel.DEBUG else LogLevel.INFO
         // Status kontrol diturunkan dari kesehatan driver; polling ringan lebih sederhana daripada menggabung banyak StateFlow.
         flow { while (true) { emit(snapshot()); delay(UI_POLL_MS) } }.distinctUntilChanged().onEach { mutableRemoteUi.value = it }.launchIn(viewModelScope)
@@ -228,7 +229,8 @@ class AppViewModel(application: Application) : AndroidViewModel(application), Re
         val tv = (if (lastId >= 0) container.database.tvs().get(lastId) else null) ?: container.database.tvs().mostRecentlyUsed()
         mutableHasTv.value = tv != null
         if (tv == null) { mutableStack.value = listOf(Screen.Kind); return }
-        activate(tv)
+        // Mulai dingin: HID dipulihkan hanya bila sakelar "HID selalu aktif" menyala (mati = pengguna sudah mematikannya eksplisit).
+        activate(tv, startHid = mutableSettings.value.hidAlwaysOn)
     }
 
     // ---------------- navigasi ----------------
@@ -276,7 +278,12 @@ class AppViewModel(application: Application) : AndroidViewModel(application), Re
     fun updateSettings(s: Settings) {
         val changed = s.changedFrom(mutableSettings.value)
         if (changed.isNotEmpty()) container.log.log("settings_changed", mapOf("names" to changed.joinToString(",")))
-        if ("btCompat" in changed || "btSubclass" in changed || "btTransport" in changed) { container.hidAdapter.compat = s.btCompat; container.hidAdapter.subclass = s.btSubclass; container.hidManager.profile = id.byremote.tv.hidProfileFor(s.btSubclass)
+        if ("hidAlwaysOn" in changed && s.hidAlwaysOn) container.sessions.resumeHid() // dinyalakan lagi: HID entri aktif hidup kembali tanpa pindah layar
+        if ("btCompat" in changed || "btSubclass" in changed || "btTransport" in changed) {
+            val newProfile = id.byremote.tv.hidProfileFor(s.btSubclass, s.btTransport)
+            // Report Map berubah sementara HID sudah dipakai: host menyimpan cache GATT dari pemasangan lama.
+            if (newProfile != container.hidManager.profile && container.hidManager.state.value != HidState.Idle) message(R.string.msg_hid_profile_changed)
+            container.hidAdapter.compat = s.btCompat; container.hidAdapter.subclass = s.btSubclass; container.hidManager.profile = id.byremote.tv.hidProfileFor(s.btSubclass, s.btTransport)
             // Daftar ulang hanya bila Bluetooth HID sedang dipakai; jangan menyalakan HID (atau memutus TV) bila pengguna tidak memakainya.
             container.hidSwitch.useBle = s.btTransport == "BLE" // juga saat manager Idle: berlaku pada bind berikutnya (Switchable mengunci pilihan saat bind)
             // Pengaturan baru belum tersimpan di sini: periksa izin terhadap transport yang BARU, dan jangan mendaftar ulang tanpa izin.
@@ -288,6 +295,12 @@ class AppViewModel(application: Application) : AndroidViewModel(application), Re
         mutableSettings.value = s; store.save(s)
         if (navDefaultChanged) mutableNav.value = s.defaultNav
     }
+
+    /** Sakelar "HID Bluetooth selalu aktif" di Pengaturan Bluetooth. */
+    fun setHidAlwaysOn(on: Boolean) = updateSettings(mutableSettings.value.copy(hidAlwaysOn = on))
+
+    /** Matikan HID Bluetooth sekarang juga dan jangan dipulihkan otomatis (sakelar menjadi mati). */
+    fun turnOffHid() { container.sessions.stopHid(); updateSettings(mutableSettings.value.copy(hidAlwaysOn = false)) }
 
     fun setChannelEnabled(type: ChannelType, enabled: Boolean) = updateFlags(mutableFlags.value.withChannel(type, enabled))
     private fun updateFlags(f: DriverFlags) { container.log.log("flags_changed", mapOf("channels" to f.enabledChannels.size, "experimental" to f.experimental.size)); mutableFlags.value = f; store.saveFlags(f); container.sessions.flags = f }
@@ -364,7 +377,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application), Re
 
     fun vendorPairCancel() { scanJob?.cancel(); mutableScan.value = id.byremote.tv.controller.ui.ScanUi(); vendorPairJob?.cancel(); mutableVendorPair.value = id.byremote.tv.controller.ui.VendorPairUi() }
 
-    private suspend fun activate(tv: TvEntity) {
+    private suspend fun activate(tv: TvEntity, startHid: Boolean = true) {
         mutableLatency.value = null // hasil uji koneksi milik TV sebelumnya
         statePrefs.edit().putLong("last_tv", tv.id).apply()
         activeTv = tv
@@ -382,7 +395,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application), Re
             } else null
         }
         while (typeQueue.tryReceive().isSuccess) { /* ketikan tertunda dari TV sebelumnya dibuang */ }
-        container.sessions.activate(tv, ir, hid, vendor)
+        container.sessions.activate(tv, ir, hid, vendor, startHid)
         container.database.tvs().touch(tv.id, System.currentTimeMillis())
         observeTvEvents()
         // Izin tepat waktu (FR-ONB-002): notifikasi diminta saat sesi pertama dimulai.
@@ -1515,6 +1528,8 @@ class AppViewModel(application: Application) : AndroidViewModel(application), Re
         }
         mutableHidProblem.value = null
         container.log.log("bt_pairing_start")
+        container.sessions.hidRequested = true // HID dinyalakan pengguna: layanan latar tidak berhenti karena idle selama sakelar menyala
+        if (mutableSettings.value.hidAlwaysOn) ConnectionService.start(ctx)
         if (mutableSettings.value.btTransport == "BLE") message(R.string.msg_ble_advertising)
         container.hidManager.start()
         container.hidManager.onBluetoothStateChanged(container.hidAdapter.isBluetoothEnabled())
@@ -1703,6 +1718,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application), Re
     fun startBluetoothForActiveTv() {
         btAttachTvId = null // entri Bluetooth terpisah dari TV Wi-Fi
         container.hidManager.stop() // sambungan HID lama (TV lain) tidak boleh dianggap hasil pemasangan ini
+        container.sessions.hidRequested = false
         container.log.log("bt_setup_for_active", mapOf("attach" to (btAttachTvId != null)))
         go(Screen.BluetoothGuide)
     }

@@ -368,6 +368,9 @@ s("hidsup_t_busy", "Sesi Bluetooth aplikasi sedang berjalan", "The app Bluetooth
 s("msg_hid_non_ascii", "Tidak didukung via Bluetooth dan dilewati: %1$s", "Not supported over Bluetooth and skipped: %1$s")
 s("msg_bt_device_added", "Perangkat baru tersambung: %1$s", "New device connected: %1$s")
 s("kb_hid_unsupported", "Tidak bisa diketik lewat Bluetooth: %1$s", "Cannot be typed over Bluetooth: %1$s")
+# --- HID permanen (blok agen layanan)
+s("action_hid_off", "Matikan HID", "Turn off HID")
+s("msg_hid_profile_changed", "Profil HID berubah. Di perangkat penerima, pilih Lupakan pada pemasangan Byremote TV lama lalu pasangkan ulang agar daftar tombol baru terbaca", "The HID profile changed. On the receiving device, choose Forget for the old Byremote TV pairing, then pair again so the new input list is read")
 
 def used_keys():
     keys = set()

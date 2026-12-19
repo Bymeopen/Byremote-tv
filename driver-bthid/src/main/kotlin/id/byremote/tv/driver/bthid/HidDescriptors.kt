@@ -35,6 +35,21 @@ object ConsumerUsage {
 enum class HidProfile { FULL, CONSUMER_ONLY, GAMEPAD, MOUSE, ALL }
 
 /**
+ * Pemetaan jenis perangkat HID (Settings.btSubclass) + transport ke profil deskriptor. Pilihan eksplisit GAMEPAD, TOUCHPAD, ALL tetap.
+ * Pairing BLE bawaan (COMBO) memakai ALL (keyboard + consumer + mouse + gamepad) supaya semua mode terhubung di host; klasik COMBO tetap FULL.
+ * Mengganti Report Map menuntut host melupakan pemasangan lama (cache GATT).
+ */
+object HidProfiles {
+    fun forSubclass(subclass: String, transport: String = "CLASSIC"): HidProfile = when (subclass) {
+        "GAMEPAD" -> HidProfile.GAMEPAD
+        "TOUCHPAD" -> HidProfile.MOUSE
+        "ALL" -> HidProfile.ALL
+        "COMBO" -> if (transport == "BLE") HidProfile.ALL else HidProfile.FULL
+        else -> HidProfile.FULL
+    }
+}
+
+/**
  * Descriptor HID dan pembangun report. Ukuran report (tanpa Report ID): keyboard 8 byte, consumer 2 byte, mouse 5 byte.
  * Disusun dari HID 1.11 dan HID Usage Tables; kecocokan dengan TV nyata = PENDING-DEVICE (S-05..S-09) [Perkiraan].
  */

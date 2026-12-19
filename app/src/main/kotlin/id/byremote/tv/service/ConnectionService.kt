@@ -18,13 +18,14 @@ import id.byremote.tv.SettingsStore
 import id.byremote.tv.controller.RemoteKey
 import kotlinx.coroutines.Job
 import id.byremote.tv.controller.ChannelType
+import id.byremote.tv.controller.ServiceIdlePolicy
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 /**
  * Foreground service `connectedDevice` (FR-SVC-001, FR-QS-001). Prasyarat tipe pada Android 14+ dipenuhi oleh izin normal
  * CHANGE_WIFI_MULTICAST_STATE dan TRANSMIT_IR yang diberikan saat instal, sehingga penolakan izin Bluetooth tidak menghalangi.
- * Kegagalan memulai foreground ditangani tanpa crash. Berhenti sendiri bila UI tidak terlihat ≥ [IDLE_STOP_MS] [Opini].
+ * Kegagalan memulai foreground ditangani tanpa crash. Berhenti sendiri bila UI tidak terlihat ≥ [IDLE_STOP_MS] [Opini], KECUALI HID Bluetooth sengaja dinyalakan (lihat [ServiceIdlePolicy]).
  */
 class ConnectionService : Service() {
     private var watchdog: Job? = null
@@ -36,6 +37,7 @@ class ConnectionService : Service() {
         container.log.log("svc_command", mapOf("action" to (intent?.action?.substringAfterLast('.') ?: "start"), "start_id" to startId, "redelivery" to (flags and START_FLAG_REDELIVERY != 0)))
         when (intent?.action) {
             ACTION_STOP -> { container.sessions.deactivate(); stopSelf(); return START_NOT_STICKY }
+            ACTION_HID_OFF -> if (turnOffHid(container)) { stopSelf(); return START_NOT_STICKY }
             ACTION_VOL_UP -> press(RemoteKey.VOL_UP)
             ACTION_VOL_DOWN -> press(RemoteKey.VOL_DOWN)
             ACTION_PLAY_PAUSE -> press(RemoteKey.PLAY_PAUSE)
@@ -47,9 +49,11 @@ class ConnectionService : Service() {
             while (true) {
                 delay(CHECK_MS)
                 // Sambungan hidup (Bluetooth/Wi-Fi) tidak diputus hanya karena layar tidak terlihat: log 3-4 Des menunjukkan svc_idle_stop memutus HID yang sedang Connected setelah 5 menit.
+                // HID yang dinyalakan pengguna (sakelar hidAlwaysOn) juga tidak berhenti walau belum ada tautan: iklan/pendaftaran harus tetap hidup (log 19 Des: svc_idle_stop -> UserDisconnect).
                 val linkAlive = container.sessions.controller.value?.statuses()?.any { it.type != ChannelType.IR && it.connected } == true
-                idleMs = if (container.uiVisible || linkAlive) 0 else idleMs + CHECK_MS
-                if (idleMs >= IDLE_STOP_MS) { container.log.log("svc_idle_stop", mapOf("idle_ms" to idleMs), LogLevel.WARN); container.sessions.deactivate(); stopSelf(); return@launch }
+                val hidWanted = hidWanted(container)
+                idleMs = ServiceIdlePolicy.nextIdleMs(idleMs, CHECK_MS, container.uiVisible, linkAlive, hidWanted)
+                if (ServiceIdlePolicy.shouldStop(idleMs, hidWanted, linkAlive, container.uiVisible)) { container.log.log("svc_idle_stop", mapOf("idle_ms" to idleMs), LogLevel.WARN); container.sessions.deactivate(); stopSelf(); return@launch }
             }
         }
         return START_NOT_STICKY
@@ -59,6 +63,26 @@ class ConnectionService : Service() {
         (application as ByremoteApp).container.log.log("svc_destroyed", level = LogLevel.DEBUG)
         watchdog?.cancel()
         super.onDestroy()
+    }
+
+    private fun hidWanted(container: id.byremote.tv.AppContainer): Boolean =
+        ServiceIdlePolicy.hidWanted(SettingsStore(this).load().hidAlwaysOn, container.sessions.hidRequested, container.hidAdapter.isBluetoothEnabled())
+
+    /**
+     * Tombol notifikasi "Matikan HID": mematikan HID secara eksplisit dan menyimpan hidAlwaysOn=false supaya tidak dipulihkan otomatis.
+     * Mengembalikan true bila tidak ada lagi alasan layanan hidup (UI tidak terlihat dan tidak ada tautan non-HID yang hidup).
+     */
+    private fun turnOffHid(container: id.byremote.tv.AppContainer): Boolean {
+        val store = SettingsStore(this)
+        val off = store.load().copy(hidAlwaysOn = false)
+        store.save(off)
+        container.settingsPatches.tryEmit(off)
+        container.sessions.stopHid()
+        val otherLink = container.sessions.controller.value?.statuses()?.any { it.type != ChannelType.IR && it.type != ChannelType.BT_HID && it.connected } == true
+        container.log.log("hid_off_from_notification", mapOf("other_link" to otherLink))
+        if (otherLink || container.uiVisible) return false
+        container.sessions.deactivate()
+        return true
     }
 
     private fun press(key: RemoteKey) {
@@ -106,19 +130,21 @@ class ConnectionService : Service() {
                     addAction(action(R.drawable.ic_action_vol_up, R.string.action_vol_up, ACTION_VOL_UP, 2))
                     addAction(action(R.drawable.ic_action_play_pause, R.string.action_play_pause, ACTION_PLAY_PAUSE, 3))
                 }
+                if ((application as ByremoteApp).container.sessions.hidRequested) addAction(action(R.drawable.ic_action_disconnect, R.string.action_hid_off, ACTION_HID_OFF, 5))
                 addAction(action(R.drawable.ic_action_disconnect, R.string.action_disconnect, ACTION_STOP, 4))
             }
             .build()
 
     companion object {
         const val ACTION_STOP = "id.byremote.tv.action.STOP"
+        const val ACTION_HID_OFF = "id.byremote.tv.action.HID_OFF"
         const val ACTION_VOL_UP = "id.byremote.tv.action.VOL_UP"
         const val ACTION_VOL_DOWN = "id.byremote.tv.action.VOL_DOWN"
         const val ACTION_PLAY_PAUSE = "id.byremote.tv.action.PLAY_PAUSE"
         private const val CHANNEL_ID = "session"
         private const val NOTIFICATION_ID = 1
         private const val CHECK_MS = 30_000L
-        const val IDLE_STOP_MS = 5 * 60_000L
+        const val IDLE_STOP_MS = ServiceIdlePolicy.IDLE_STOP_MS
 
         fun start(context: Context) {
             try {
