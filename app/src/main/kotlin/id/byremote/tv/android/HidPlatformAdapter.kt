@@ -74,7 +74,8 @@ class HidPlatformAdapter(
         val proxy = hid ?: return
         val compat = compat
         val withQos = compat && registerAttempt == 0
-        val subclassByte = when (subclass) {
+        // Percobaan ke-3 (setelah bind ulang) memakai subclass tak terkategori: satu variasi lagi sebelum dinyatakan gagal; dicatat di hid_register_profile.
+        val subclassByte = if (registerAttempt >= 2) BluetoothHidDevice.SUBCLASS2_UNCATEGORIZED else when (subclass) {
             "COMBO", "ALL" -> BluetoothHidDevice.SUBCLASS1_COMBO
             "KEYBOARD" -> BluetoothHidDevice.SUBCLASS1_KEYBOARD
             "GAMEPAD" -> BluetoothHidDevice.SUBCLASS2_GAMEPAD
@@ -134,7 +135,7 @@ class HidPlatformAdapter(
                 manager.onConnectionStateChanged(generation, device.address, LinkEvent.DISCONNECTED)
             }
         }
-        log.log("hid_register_profile", mapOf("profile" to manager.profile.name, "compat" to compat, "subclass" to subclass, "qos" to (if (withQos) "best_effort" else "none"), "attempt" to registerAttempt, "descriptor_bytes" to descriptor.size))
+        log.log("hid_register_profile", mapOf("profile" to manager.profile.name, "compat" to compat, "subclass" to (if (registerAttempt >= 2) "UNCATEGORIZED(retry)" else subclass), "qos" to (if (withQos) "best_effort" else "none"), "attempt" to registerAttempt, "descriptor_bytes" to descriptor.size))
         // Diagnostik registrasi yang tak dijawab: perangkat yang sudah terhubung/terpasang lewat profil ini menunjukkan apakah layanan HID Device hidup.
         val held = guarded("connectedDevices") { proxy.connectedDevices.size }
         log.log("hid_register_context", mapOf("connected_devices" to held, "attempt" to registerAttempt), LogLevel.DEBUG)

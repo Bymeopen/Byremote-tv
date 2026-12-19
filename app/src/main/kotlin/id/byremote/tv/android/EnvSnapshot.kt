@@ -86,6 +86,11 @@ object EnvSnapshot {
         val ir = ctx.getSystemService(Context.CONSUMER_IR_SERVICE) as? ConsumerIrManager
         return linkedMapOf(
             "bt_enabled" to safe { bt?.isEnabled ?: "no_adapter" }, "bt_state" to safe { when (bt?.state) { null -> "no_adapter"; 10 -> "OFF"; 11 -> "TURNING_ON"; 12 -> "ON"; 13 -> "TURNING_OFF"; else -> "STATE_${bt.state}" } },
+            // Kemampuan sisi peripheral/HID: menjelaskan mengapa HID klasik atau iklan BLE gagal di ROM tertentu (log 19 Des: POCO F4 GT, registrasi HID tak dijawab).
+            "ble_advertiser" to safe { bt?.bluetoothLeAdvertiser != null }, "ble_multi_adv" to safe { bt?.isMultipleAdvertisementSupported ?: false },
+            "ble_ext_adv" to safe { bt?.isLeExtendedAdvertisingSupported ?: false }, "ble_2m_phy" to safe { bt?.isLe2MPhySupported ?: false },
+            "hid_device_profile_state" to safe { bt?.getProfileConnectionState(19 /* BluetoothProfile.HID_DEVICE */) ?: "no_adapter" },
+            "bt_scan_mode" to safe { when (bt?.scanMode) { null -> "no_adapter"; 20 -> "NONE"; 21 -> "CONNECTABLE"; 23 -> "CONNECTABLE_DISCOVERABLE"; else -> bt.scanMode.toString() } },
             "ir_emitter" to safe { ir?.hasIrEmitter() ?: false },
             "ir_carriers_hz" to safe { ir?.carrierFrequencies?.joinToString(",") { "${it.minFrequency}-${it.maxFrequency}" } ?: "none" },
         )

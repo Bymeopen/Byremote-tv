@@ -148,6 +148,10 @@ class ProbeViewModel(app: Application) : AndroidViewModel(app) {
         val connectOk = Build.VERSION.SDK_INT < 31 || has(android.Manifest.permission.BLUETOOTH_CONNECT)
         addLog("SYS: perangkat=${Build.MANUFACTURER} ${Build.MODEL} (${Build.DEVICE}) android=${Build.VERSION.RELEASE} sdk=${Build.VERSION.SDK_INT} build=${Build.DISPLAY}")
         addLog("SYS: izin $granted; Bluetooth ${if (bt == null) "TIDAK ADA" else if (connectOk) "${stateName(bt.state)} nama=${bt.name} scanMode=${scanModeName(bt.scanMode)}" else "(nama butuh izin)"}; LE=${ctx.packageManager.hasSystemFeature(PackageManager.FEATURE_BLUETOOTH_LE)}")
+        if (connectOk && bt != null) {
+            fun <T> safe(b: () -> T): String = try { b().toString() } catch (e: Exception) { "?(${e.javaClass.simpleName})" }
+            addLog("SYS: kemampuan BLE: pemindai=${safe { bt.bluetoothLeScanner != null }} pengiklan=${safe { bt.bluetoothLeAdvertiser != null }} iklan_ganda=${safe { bt.isMultipleAdvertisementSupported }} iklan_diperluas=${safe { bt.isLeExtendedAdvertisingSupported }} phy_2m=${safe { bt.isLe2MPhySupported }}; HID_DEVICE state=${safe { bt.getProfileConnectionState(19) }} HID_HOST state=${safe { bt.getProfileConnectionState(4) }}")
+        }
         if (connectOk && bt != null) addLog("SYS: terpasang (bonded) ${bt.bondedDevices.orEmpty().size} perangkat: " + bt.bondedDevices.orEmpty().joinToString { "${it.name}[${it.address}]" })
     }
 

@@ -1,6 +1,12 @@
 # Changelog
 Format mengikuti Keep a Changelog; versi mengikuti SemVer.
 
+## Byremote 115 / Probe 0.57
+- **Log lebih lengkap untuk diagnosis HID/BLE:** laporan sistem Byremote kini memuat `radio.ble_advertiser`, `ble_multi_adv`, `ble_ext_adv`, `ble_2m_phy`, `hid_device_profile_state`, `bt_scan_mode`; header log Probe memuat baris `SYS: kemampuan BLE …` (pemindai, pengiklan, iklan ganda/diperluas, PHY 2M, status profil HID_DEVICE/HID_HOST). Log BLE yang sudah ada (iklan, GATT, notifikasi, pemindaian mentah) tidak diubah.
+- **Variasi registrasi HID klasik:** percobaan ke-3 (setelah bind ulang proxy) memakai subclass tak terkategori selain tanpa QoS; tercatat di `hid_register_profile subclass=UNCATEGORIZED(retry)`. Jika tetap tanpa `hid_cb_app_status`, semua variasi parameter yang masuk akal sudah dicoba dan sistem HP-lah yang tidak menjawab. Variasi deskriptor HID per percobaan belum dibuat (butuh perubahan manager); dicatat sebagai kemungkinan berikutnya.
+- Jalur yang sudah ada untuk POCO sebagai remote uji: HID klasik (gagal di POCO), BLE (alihan otomatis build 114, belum teruji), Wi-Fi Android TV Remote v2 (teruji di TV), IR (pemancar ada).
+- Probe 0.57: penyamaan versi.
+
 ## Byremote 114 / Probe 0.56
 - **Peran uji:** POCO F4 GT = Byremote (remote uji di banyak TV), Xiaomi 17 Ultra = Probe (host). Karena HID klasik tidak dijawab sistem di POCO (log 112), saat konflik registrasi aplikasi kini **beralih otomatis sekali per proses ke Bluetooth LE** (HID-over-GATT, tidak memakai profil HID Device), mencatat `bt_auto_fallback_ble`, dan memberi tahu pengguna; dapat dikembalikan di Pengaturan Bluetooth. **Belum teruji di perangkat**; jalur BLE masih berstatus percobaan dan belum terbukti diterima TV maupun Probe.
 - Probe 0.56: penyamaan versi.
