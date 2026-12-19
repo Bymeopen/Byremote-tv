@@ -348,7 +348,8 @@
     <string name="bt_hid_unsupported_hint">Android di HP ini tidak menyediakan layanan remote Bluetooth (HID), atau Bluetooth belum siap. Matikan lalu nyalakan Bluetooth, lalu buka layar ini lagi. Bila tetap sama, pakai Wi-Fi atau IR.</string>
     <string name="bt_other_kind">Pilih jenis TV lain</string>
     <string name="bt_advanced">Lanjutan: sambung lewat alamat MAC</string>
-    <string name="err_hid_conflict">Sistem tidak menjawab pendaftaran Bluetooth HID (sudah diulang 3 kali). Penyebab umum: ROM HP ini tidak mengaktifkan HID Device untuk aplikasi biasa, atau aplikasi lain memegangnya. Matikan lalu nyalakan Bluetooth, atau coba lewat Bluetooth LE.</string>
+    <string name="err_hid_conflict">Aplikasi lain sedang memakai fitur Bluetooth HID. Tutup aplikasi remote Bluetooth lain lalu coba lagi.</string>
+    <string name="err_hid_conflict_detail">Bila tidak ada aplikasi remote Bluetooth lain: sistem tidak menjawab pendaftaran HID meski sudah diulang 3 kali. Penyebab umum adalah ROM HP ini yang tidak mengaktifkan HID Device untuk aplikasi biasa. Matikan lalu nyalakan Bluetooth, atau coba lewat Bluetooth LE.</string>
     <string name="perm_bluetooth_rationale">Izin Bluetooth diperlukan untuk memasangkan TV lewat Bluetooth</string>
     <string name="identity_changed_title">Identitas TV berubah</string>
     <string name="identity_changed_body">Sertifikat %1$s tidak cocok dengan yang tersimpan. Pair ulang?</string>

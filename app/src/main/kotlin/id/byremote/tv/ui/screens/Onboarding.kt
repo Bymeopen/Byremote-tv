@@ -307,7 +307,7 @@ fun BluetoothGuideScreen(
         when (problem) {
             // Jalan keluar nyata (UXR-122): HP tanpa profil HID diarahkan ke jenis TV lain, bukan buntu.
             HidProblem.PROFILE_UNAVAILABLE -> { Hint(stringResource(R.string.err_hid_profile), error = true); Hint(stringResource(R.string.bt_hid_unsupported_hint)); onTryLe?.let { Hint(stringResource(R.string.bt_try_le_hint)); PrimaryAction(stringResource(R.string.bt_try_le), it) }; PrimaryAction(stringResource(R.string.bt_other_kind), onPickOther) }
-            HidProblem.REGISTER_CONFLICT -> { Hint(stringResource(R.string.err_hid_conflict), error = true); onTryLe?.let { Hint(stringResource(R.string.bt_try_le_hint)); PrimaryAction(stringResource(R.string.bt_try_le), it) } }
+            HidProblem.REGISTER_CONFLICT -> { Hint(stringResource(R.string.err_hid_conflict), error = true); Hint(stringResource(R.string.err_hid_conflict_detail)); onTryLe?.let { Hint(stringResource(R.string.bt_try_le_hint)); PrimaryAction(stringResource(R.string.bt_try_le), it) } }
             HidProblem.PERMISSION_MISSING -> { Hint(stringResource(R.string.perm_bluetooth_rationale), error = true); PrimaryAction(stringResource(R.string.disc_grant), onGrant) }
             null -> Unit
         }
@@ -363,8 +363,6 @@ private fun BtDevicePicker(ui: id.byremote.tv.controller.ui.BtPickerUi, onScan: 
             id.byremote.tv.controller.ui.BtPickError.CONNECT_FAILED -> R.string.bt_connect_failed
             id.byremote.tv.controller.ui.BtPickError.PEER_DROPPED -> R.string.bt_peer_dropped
         }), error = true)
-        // Pairing lama yang rusak hanya bisa dilepas di Pengaturan Bluetooth sistem: beri jalannya.
-        if (it == id.byremote.tv.controller.ui.BtPickError.PEER_DROPPED || it == id.byremote.tv.controller.ui.BtPickError.CONNECT_FAILED) SecondaryAction(stringResource(R.string.bt_open_settings), onBtSettings, Modifier.fillMaxWidth())
     }
     if (ui.needsScanPermission) Hint(stringResource(R.string.bt_scan_permission))
     if (ui.scanAvailable) PrimaryAction(stringResource(if (ui.scanning) R.string.bt_scanning else R.string.bt_scan), onScan, Modifier.fillMaxWidth(), enabled = !ui.scanning && ui.busyAddress == null)
