@@ -394,7 +394,7 @@ fun AboutScreen(versionName: String, onBack: () -> Unit) {
 
 // ---------- Pemilih TV / Ruangan (FR-ROOM) ----------
 
-class PickerTv(val id: Long, val name: String, val chips: List<ChannelType>, val subtitle: String?, val selected: Boolean)
+class PickerTv(val id: Long, val name: String, val chips: List<ChannelType>, val subtitle: String?, val selected: Boolean, /** Jenis perangkat Bluetooth (ikon di daftar); null = bukan entri Bluetooth. */ val kind: id.byremote.tv.controller.ui.BtDeviceKind? = null)
 class PickerRoom(val name: String, val tvs: List<PickerTv>)
 
 @Composable
