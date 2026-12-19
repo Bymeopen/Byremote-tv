@@ -280,6 +280,16 @@ class RemoteUiStateTest {
 
     private fun bt(h: Health = Health.OK) = ChannelStatus(ChannelType.BT_HID, setOf(Cap.NAV, Cap.VOLUME, Cap.POWER_OFF), setOf(RemoteKey.HOME, RemoteKey.VOL_UP), h, true)
 
+    // Log 19 Des: HP berpemancar IR (saluran IR "enabled") menyembunyikan pesan "menunggu penerima menyambung lewat BLE" dan menampilkan "Tidak terhubung ke TV".
+    @Test fun bluetoothLeWaitingBannerIgnoresAnIrEmitterButNotWifi() {
+        val onlyBt = RemoteUiState.from(listOf(bt(Health.FAILED), ir(Health.FAILED)), null, null, null, bleTransport = true).banner
+        assertEquals(true, onlyBt?.bleWaiting)
+        val withWifi = RemoteUiState.from(listOf(v2(Health.FAILED), bt(Health.FAILED)), null, null, null, bleTransport = true).banner
+        assertEquals(false, withWifi?.bleWaiting)
+        val classic = RemoteUiState.from(listOf(bt(Health.FAILED), ir(Health.FAILED)), null, null, null, bleTransport = false).banner
+        assertEquals(false, classic?.bleWaiting)
+    }
+
     // Tidak boleh ada chip gabungan "Wi-Fi + BT": chip selalu satu jalur, mengikuti saluran navigasi aktif.
     @Test fun wifiAndBluetoothAreNeverShownAsOneCombinedLink() {
         assertEquals(ChipKind.WIFI, RemoteUiState.from(listOf(v2(), bt()), ChannelType.REMOTE_V2, null, null).chip)

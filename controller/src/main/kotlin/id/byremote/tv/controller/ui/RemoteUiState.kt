@@ -55,7 +55,7 @@ data class RemoteUiState(
                     ChannelType.IR -> ChipKind.IR
                 }
             }
-            val banner = if (connected.isEmpty() && !connecting) ConnectionBanner(attempt = reconnectAttempt, retryAtElapsedMs = retryAtElapsedMs, phoneOffWifi = !phoneOnWifi, bleWaiting = bleTransport && statuses.any { it.type == ChannelType.BT_HID && it.enabled } && statuses.none { it.type != ChannelType.BT_HID && it.enabled && it.capabilities.isNotEmpty() }, irAlternative = statuses.any { it.type == ChannelType.IR && it.enabled && it.capabilities.isNotEmpty() }, btDiscoverable = statuses.any { it.type == ChannelType.BT_HID && it.enabled && it.capabilities.isNotEmpty() }) else null
+            val banner = if (connected.isEmpty() && !connecting) ConnectionBanner(attempt = reconnectAttempt, retryAtElapsedMs = retryAtElapsedMs, phoneOffWifi = !phoneOnWifi, bleWaiting = bleTransport && statuses.any { it.type == ChannelType.BT_HID && it.enabled } && statuses.none { it.type == ChannelType.REMOTE_V2 && it.enabled }, irAlternative = statuses.any { it.type == ChannelType.IR && it.enabled && it.capabilities.isNotEmpty() }, btDiscoverable = statuses.any { it.type == ChannelType.BT_HID && it.enabled && it.capabilities.isNotEmpty() }) else null
             val v2Connected = connected.any { it.type == ChannelType.REMOTE_V2 }
             return RemoteUiState(chip, banner, keys, caps, volume.takeIf { v2Connected }, currentApp.takeIf { v2Connected })
         }

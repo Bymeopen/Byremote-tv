@@ -143,7 +143,7 @@ fun RemoteScreen(
                     val actionsRow: @Composable () -> Unit = {
                         if (banner.bleWaiting) SecondaryAction(stringResource(R.string.bt_open_settings), actions::openBluetoothSettings)
                         else SecondaryAction(stringResource(R.string.banner_reconnect), actions::reconnect)
-                        if (banner.btDiscoverable) androidx.compose.material3.TextButton(actions::makeDiscoverable, Modifier.heightIn(min = Sizes.MIN_TOUCH.dp)) { Text(stringResource(R.string.banner_show_to_tv), style = MaterialTheme.typography.labelLarge) }
+                        if (banner.btDiscoverable && !banner.bleWaiting) androidx.compose.material3.TextButton(actions::makeDiscoverable, Modifier.heightIn(min = Sizes.MIN_TOUCH.dp)) { Text(stringResource(R.string.banner_show_to_tv), style = MaterialTheme.typography.labelLarge) }
                         if (banner.irAlternative) androidx.compose.material3.TextButton(actions::useIr, Modifier.heightIn(min = Sizes.MIN_TOUCH.dp)) { Text(stringResource(R.string.banner_use_ir), style = MaterialTheme.typography.labelLarge) }
                     }
                     if (stack) Column(Modifier.fillMaxWidth()) { message(Modifier.fillMaxWidth()); Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S.dp), verticalAlignment = Alignment.CenterVertically) { actionsRow() } }

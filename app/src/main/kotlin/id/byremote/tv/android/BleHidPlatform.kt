@@ -61,6 +61,16 @@ class BleHidPlatform(
     @Volatile private var token: Any? = null
     @Volatile private var pendingDevice: BluetoothDevice? = null
     private val reportedConnected = ConcurrentHashMap.newKeySet<String>()
+    /**
+     * Host yang pernah mengaktifkan notifikasi (CCCD) dan terpasang (bond). Log 19 Des: host menyambung ulang ke perangkat terpasang TANPA menulis CCCD lagi
+     * (CCCD perangkat terpasang dianggap tetap tersimpan), sehingga aplikasi menampilkan "terputus" dan menolak mengirim laporan padahal Pengaturan Bluetooth
+     * menandainya "Terhubung". Untuk host seperti ini langganan dipulihkan saat menyambung. Disimpan di preferensi (dimuat di thread latar) agar bertahan setelah proses dimulai ulang.
+     */
+    private val knownHosts = ConcurrentHashMap.newKeySet<String>()
+    private val hostPrefs by lazy { context.getSharedPreferences("ble_hid_hosts", Context.MODE_PRIVATE) }
+    private fun loadKnownHosts() { executor.execute { knownHosts.addAll(hostPrefs.getStringSet("addresses", emptySet()).orEmpty()) } }
+    private fun forgetHost(address: String) { if (knownHosts.remove(address)) { log.log("ble_host_forgotten", mapOf("reason" to "not_bonded"), LogLevel.INFO); executor.execute { hostPrefs.edit().putStringSet("addresses", HashSet(knownHosts)).apply() } } }
+    private fun rememberHost(address: String) { if (knownHosts.add(address)) executor.execute { hostPrefs.edit().putStringSet("addresses", HashSet(knownHosts)).apply() } }
     /** Alamat yang sudah membaca layanan HID pada sambungan ini; sambungan terpasang yang diam dipancing menyambung ulang (lihat [scheduleIdleKick]). */
     private val readSeen = ConcurrentHashMap.newKeySet<String>()
     private val kickHandler = android.os.Handler(android.os.Looper.getMainLooper())
@@ -104,6 +114,7 @@ class BleHidPlatform(
 
     override fun register(generation: Long, descriptor: ByteArray) {
         unregister() // daftar ulang tanpa unregister membocorkan GattServer lama dan membuat callback basi hidup
+        loadKnownHosts()
         gen = generation
         reportMap = descriptor
         val tok = Any()
@@ -214,7 +225,17 @@ class BleHidPlatform(
                 when (newState) {
                     // CONNECTED dilaporkan ke manager baru setelah TV mengaktifkan notifikasi (CCCD): sebelum itu laporan tidak bisa dikirim dan
                     // perangkat BLE lain yang sekadar menyambung ke iklan terbuka tidak dianggap TV.
-                    BluetoothProfile.STATE_CONNECTED -> { connectedDevices[device.address] = device; pendingDevice = null; readSeen.remove(device.address); scheduleIdleKick(device, tok) }
+                    BluetoothProfile.STATE_CONNECTED -> {
+                        connectedDevices[device.address] = device; pendingDevice = null; readSeen.remove(device.address); scheduleIdleKick(device, tok)
+                        // Host terpasang yang pernah berlangganan: pulihkan langganan dan laporkan tersambung tanpa menunggu CCCD yang tidak akan ditulis ulang.
+                        // Spesifikasi: nilai CCCD hanya tetap bagi perangkat TERPASANG; ikatan yang sudah dihapus berarti langganan lama tidak berlaku lagi.
+                        if (device.address in knownHosts && device.bondState == BluetoothDevice.BOND_NONE) forgetHost(device.address)
+                        if (device.address in knownHosts && device.bondState == BluetoothDevice.BOND_BONDED) {
+                            for (id in reportChars.keys) subscribed.add("${device.address}/$id")
+                            log.log("ble_cccd_restored", mapOf("reports" to reportChars.size), LogLevel.INFO)
+                            if (reportedConnected.add(device.address)) manager.onConnectionStateChanged(gen, device.address, LinkEvent.CONNECTED)
+                        }
+                    }
                     BluetoothProfile.STATE_DISCONNECTED -> {
                         connectedDevices.remove(device.address); readSeen.remove(device.address); connectStamp.remove(device.address); subscribed.removeAll { it.startsWith(device.address) }
                         synchronized(mouseLock) { mouseMerger.clear() }; notifyGate.drainPermits(); notifyGate.release() // callback onNotificationSent yang hilang saat putus tidak boleh mengunci notifikasi untuk sambungan berikutnya
@@ -263,6 +284,7 @@ class BleHidPlatform(
                 val on = value.isNotEmpty() && (value[0].toInt() and 0x01) != 0
                 if (on) subscribed.add("${device.address}/$id") else subscribed.remove("${device.address}/$id")
                 log.log("ble_cccd", mapOf("report_id" to id, "enabled" to on), LogLevel.INFO)
+                if (on && device.bondState == BluetoothDevice.BOND_BONDED) rememberHost(device.address)
                 if (on && reportedConnected.add(device.address)) manager.onConnectionStateChanged(gen, device.address, LinkEvent.CONNECTED)
             }
             if (responseNeeded) guarded("sendResponse") { server?.sendResponse(device, requestId, BluetoothGatt.GATT_SUCCESS, offset, value) }
