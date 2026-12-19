@@ -68,7 +68,8 @@ class DiagLog(
 
         private val SENSITIVE_PARTS = listOf("key", "token", "code", "pin", "secret", "password", "text", "audio", "samples", "cert", "fingerprint", "pcm", "payload")
         private val IPV4 = Regex("""(?<!\d)(\d{1,3}\.\d{1,3}\.\d{1,3})\.\d{1,3}(?!\d)""")
-        private val MAC = Regex("""([0-9A-Fa-f]{2}[:-][0-9A-Fa-f]{2}[:-][0-9A-Fa-f]{2})([:-][0-9A-Fa-f]{2}){3}""")
+        /** 4-6 oktet berurutan (bentuk sebagian seperti "..:7B:0A:11:22" juga tertangkap); IPv6 disamarkan lebih dulu (lihat [mask]) sehingga tidak terpotong. */
+        private val MAC = Regex("""(?<![0-9A-Fa-f-])[0-9A-Fa-f]{2}(?:[:-][0-9A-Fa-f]{2}){3,5}(?![0-9A-Fa-f:-])""")
         private val IPV6_FULL = Regex("""(?:[0-9A-Fa-f]{1,4}:){7}[0-9A-Fa-f]{1,4}""")
         private val IPV6_COMPRESSED = Regex("""(?<!:)[0-9A-Fa-f:]*::[0-9A-Fa-f:]*(?![0-9A-Za-z:])""")
         private val LONG_HEX = Regex("""[0-9A-Fa-f]{32,}""")
@@ -86,11 +87,23 @@ class DiagLog(
 
         fun isSensitiveName(name: String): Boolean = SENSITIVE_PARTS.any { name.lowercase().contains(it) }
 
-        /** IPv4 → `192.168.1.x`; IPv6 → `ipv6:x`; MAC → tiga oktet pertama + `xx:xx:xx`; heksadesimal ≥32 karakter (sidik jari/kunci) disembunyikan. */
+        /**
+         * SATU-SATUNYA gaya penyamaran alamat Bluetooth/MAC: hanya OUI (3 oktet pertama) yang tersisa, mis. `AA:BB:CC:xx:xx:xx`.
+         * Dipilih OUI (bukan oktet terakhir) karena oktet terakhir adalah bagian paling unik per perangkat; OUI hanya menunjukkan pabrikan.
+         * Bentuk sebagian (4-5 oktet) disamarkan penuh menjadi `xx:xx:xx` agar tidak ada oktet unik yang lolos. Keluaran selalu berpemisah titik dua.
+         */
+        fun maskAddress(value: String): String = mask(value)
+
+        private fun maskMac(m: String): String {
+            val octets = m.split(':', '-')
+            return if (octets.size == 6) octets.take(3).joinToString(":") + ":xx:xx:xx" else "xx:xx:xx"
+        }
+
+        /** IPv4 → `192.168.1.x`; IPv6 → `ipv6:x`; MAC → tiga oktet pertama + `xx:xx:xx` (4-5 oktet: `xx:xx:xx`); heksadesimal ≥32 karakter (sidik jari/kunci) disembunyikan. */
         fun mask(value: String): String = value
-            .replace(MAC) { "${it.groupValues[1]}:xx:xx:xx" }
             .replace(IPV6_FULL, "ipv6:x")
             .replace(IPV6_COMPRESSED, "ipv6:x")
+            .replace(MAC) { maskMac(it.value) }
             .replace(IPV4) { "${it.groupValues[1]}.x" }
             .replace(LONG_HEX, REDACTED)
     }

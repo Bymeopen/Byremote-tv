@@ -7,7 +7,8 @@ code=$(cat app/debug-version-code.txt)
 pv=$(sed -n 's/.*versionName = "\(.*\)"/\1/p' hidprobe/build.gradle.kts | head -1)
 mkdir -p dist
 full="dist/byremote-tv-source-$code.zip"
-git ls-files -z --cached --others --exclude-standard | grep -zv '^dist/' | xargs -0 zip -q -X "$full" 
+# Hanya berkas TERLACAK (tanpa --others: berkas tak terlacak seperti .claude/, local.properties, keystore tidak ikut).
+git ls-files -z -- . ':!dist' ':!.claude' ':!local.properties' ':!*.keystore' ':!*.jks' | xargs -0 zip -q -X "$full"
 # Probe mandiri: hidprobe + driver-bthid + controller + core-protocol (dependensi transitifnya) + wrapper + berkas akar, settings khusus dua modul.
 tmp=$(mktemp -d); trap 'rm -rf "$tmp"' EXIT
 root="$tmp/hidprobe-$pv-source"; mkdir -p "$root"

@@ -61,6 +61,8 @@ done
 rm "$p/m/src/main/kotlin/bad.kt"; echo 'val x = a!!' > "$p/m/src/test/kotlin/t.kt"
 expect "pola di kode tes diabaikan" 0 "$here/audit-forbidden-patterns.sh" "$p"
 echo 'val x = 1 // TODO(Q-16): ok' > "$p/m/src/main/kotlin/id.kt"; expect "TODO ber-ID diizinkan" 0 "$here/audit-forbidden-patterns.sh" "$p"
+mkdir -p "$p/.claude/worktrees/x/m/src/main/kotlin"; echo 'val y = a!!.b' > "$p/.claude/worktrees/x/m/src/main/kotlin/bad.kt"
+expect ".claude/ dikecualikan dari audit pola terlarang" 0 "$here/audit-forbidden-patterns.sh" "$p"
 # ---- check-apk-size
 echo 1000000 > "$T/base.txt"
 expect "ukuran di dalam batas lulus" 0 "$here/check-apk-size.sh" --size 1100000 "$T/base.txt"

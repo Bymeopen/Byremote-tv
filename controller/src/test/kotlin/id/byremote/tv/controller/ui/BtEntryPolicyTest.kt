@@ -31,4 +31,24 @@ class BtEntryPolicyTest {
         assertEquals("Entri", p.name); assertFalse(p.connected)
         assertFalse(BtEntryPolicy.peerFor("E", null, BtDeviceKind.OTHER, listOf("BT_HID"), "AA:BB", null)!!.connected)
     }
+
+    @Test fun rencanaEntriPakaiUlangAtauBuat() {
+        assertEquals(BtEntryPolicy.EntryPlan.Reuse(6), BtEntryPolicy.planEntry(6, "Xiaomi"))
+        assertEquals(BtEntryPolicy.EntryPlan.Reuse(6), BtEntryPolicy.planEntry(6, null))
+        assertEquals(BtEntryPolicy.EntryPlan.Create(true), BtEntryPolicy.planEntry(null, "Xiaomi 17"))
+        assertEquals(BtEntryPolicy.EntryPlan.Create(false), BtEntryPolicy.planEntry(null, null))
+        assertEquals(BtEntryPolicy.EntryPlan.Create(false), BtEntryPolicy.planEntry(null, "  "))
+    }
+    @Test fun entriOtomatisHanyaBleTersambungTanpaPairing() {
+        assertTrue(BtEntryPolicy.shouldAutoEntry(true, "BLE", false))
+        assertFalse(BtEntryPolicy.shouldAutoEntry(false, "BLE", false))
+        assertFalse(BtEntryPolicy.shouldAutoEntry(true, "CLASSIC", false))
+        assertFalse(BtEntryPolicy.shouldAutoEntry(true, null, false))
+        assertFalse(BtEntryPolicy.shouldAutoEntry(true, "BLE", true))
+    }
+    @Test fun entriBaruDiaktifkanHanyaDariRemoteAtauPanduan() {
+        assertTrue(BtEntryPolicy.shouldActivateEntry(true, true))
+        assertFalse(BtEntryPolicy.shouldActivateEntry(true, false))
+        assertFalse(BtEntryPolicy.shouldActivateEntry(false, true))
+    }
 }

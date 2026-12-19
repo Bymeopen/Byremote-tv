@@ -15,7 +15,7 @@ EVENT = re.compile(r"^[a-z][a-z0-9_]{0,63}$")
 CALL = re.compile(r"\b(?:log|diag)\??\.log\(\s*(?P<arg>[^,)\n]*)")
 SENSITIVE = ("key", "token", "code", "pin", "secret", "password", "text", "audio", "samples", "cert", "fingerprint", "pcm", "payload")
 bad, events, warn = [], {}, []
-files = [p for p in root.rglob("*.kt") if "/src/main/" in p.as_posix() and "/build/" not in p.as_posix()]
+files = [p for p in root.rglob("*.kt") if "/src/main/" in p.as_posix() and "/build/" not in p.as_posix() and p.relative_to(root).parts[:1] != (".claude",)]
 for p in files:
     for n, line in enumerate(p.read_text().splitlines(), 1):
         if line.lstrip().startswith(("//", "*", "/*")): continue

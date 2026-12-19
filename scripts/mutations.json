@@ -66,7 +66,7 @@
   {
     "id": "ui-touchpad-entry",
     "file": "app/src/main/kotlin/id/byremote/tv/ui/screens/RemoteScreen.kt",
-    "from": "if (nav == NavMode.TOUCHPAD) KeyButton(null, stringResource(R.string.cd_touchpad_fullscreen)",
+    "from": "if (nonTv || nav == NavMode.TOUCHPAD) KeyButton(null, stringResource(R.string.cd_touchpad_fullscreen)",
     "to": "if (false) KeyButton(null, stringResource(R.string.cd_touchpad_fullscreen)",
     "task": ":app:testDebugUnitTest",
     "note": "U-03: tombol layar penuh hilang"
@@ -226,10 +226,10 @@
   {
     "id": "ctl-motion-cap",
     "file": "controller/src/main/kotlin/id/byremote/tv/controller/ui/DesignTokens.kt",
-    "from": "const val MEDIUM_MS = 200",
+    "from": "const val MEDIUM_MS = 240",
     "to": "const val MEDIUM_MS = 400",
     "task": ":controller:test",
-    "note": "gerak melebihi batas 200 ms"
+    "note": "gerak sedang melebihi rentang 200-300 ms"
   },
   {
     "id": "ctl-trim-level",
@@ -334,5 +334,45 @@
     "to": ".toInt()",
     "task": ":controller:test",
     "note": "UXR-131: batas pengulangan sapuan panjang"
+  },
+  {
+    "id": "rg-threshold",
+    "file": "driver-bthid/src/main/kotlin/id/byremote/tv/driver/bthid/RestoreGuard.kt",
+    "from": "return q.size < maxShort",
+    "to": "return q.size <= maxShort",
+    "task": ":driver-bthid:test",
+    "note": "RestoreGuard: ambang pemulihan bergeser satu (3 putus cepat tidak menekan)"
+  },
+  {
+    "id": "rg-real-cccd",
+    "file": "driver-bthid/src/main/kotlin/id/byremote/tv/driver/bthid/RestoreGuard.kt",
+    "from": "{ shorts.remove(address) }",
+    "to": "{ }",
+    "task": ":driver-bthid:test",
+    "note": "RestoreGuard: CCCD nyata tidak mencabut penekanan"
+  },
+  {
+    "id": "ng-release-idem",
+    "file": "driver-bthid/src/main/kotlin/id/byremote/tv/driver/bthid/NotifyGate.kt",
+    "from": "val was = held; held = false; return was",
+    "to": "held = false; return true",
+    "task": ":driver-bthid:test",
+    "note": "NotifyGate: release ganda dianggap sah"
+  },
+  {
+    "id": "ob-flush-order",
+    "file": "driver-bthid/src/main/kotlin/id/byremote/tv/driver/bthid/NotifyOutbox.kt",
+    "from": "            flushMerger()\n            if (queue.size",
+    "to": "            if (queue.size",
+    "task": ":driver-bthid:test",
+    "note": "NotifyOutbox: gerak mouse tertunda tidak di-flush sebelum report lain (urutan tertukar)"
+  },
+  {
+    "id": "ob-merge-addr",
+    "file": "driver-bthid/src/main/kotlin/id/byremote/tv/driver/bthid/NotifyOutbox.kt",
+    "from": "(merger.isEmpty || mergerAddress == address)",
+    "to": "(true)",
+    "task": ":driver-bthid:test",
+    "note": "NotifyOutbox: mouse beda alamat digabung"
   }
 ]

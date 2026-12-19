@@ -1,6 +1,6 @@
 # Byremote HID Probe (aplikasi uji kedua)
 
-Modul `:hidprobe` (paket `id.byremote.hidprobe`) adalah "TV palsu": dipasang di HP KEDUA untuk menguji Bluetooth HID dari Byremote TV tanpa TV.
+Modul `:hidprobe` (paket `id.byremote.hidprobe`, nama aplikasi "Byremote HID Probe", versi 0.64) adalah "TV palsu"/host uji: dipasang di HP KEDUA untuk menguji Bluetooth HID dari Byremote (nama aplikasi sekarang "Byremote", bukan "Byremote TV") tanpa TV.
 Bukan bagian dari rilis Byremote; hanya build debug untuk uji pribadi.
 
 ## Yang diperiksa
@@ -43,35 +43,6 @@ jadi HP itu hanya mungkin berperan sebagai penerima atau lewat LE.
 3. **Isi HID tidak bisa dibaca aplikasi biasa.** Android menjatuhkan pembacaan Report Map/Report/HID Information oleh aplikasi non-sistem tanpa jawaban (butuh izin sistem). Karena itu Inspeksi melewati bagian itu (sakelar "Coba baca karakteristik HID" hanya untuk HP berizin khusus).
 4. Bukti HID sebenarnya: di HP B buka Pengaturan Bluetooth sistem, ketuk HP A di daftar terpasang dan nyalakan profil **Perangkat input**. Bila berhasil, tab **Input** menampilkan perangkat baru dan event tombol/gerak, dan log Byremote di HP A memuat `ble_read` untuk 2A4A/2A4B serta `ble_cccd`.
 
-## Uji touchpad (Byremote sebagai mouse/touchpad Bluetooth)
-Catatan hasil uji nyata (3 Des 2026, Xiaomi 17 ke POCO F4 GT): jenis **Remote** (deskriptor lengkap, termasuk mouse) tersambung stabil sekitar 61 detik, kursor bergerak dan klik terkirim.
-Jenis **Mouse/touchpad** (hanya mouse) belum pernah diuji di perangkat nyata. Tiga percobaan sambung pertama pada sesi yang sama diputus peer dalam 1,2-1,6 detik; penyebabnya belum diketahui.
-1. HP A (Byremote): **Tambah TV > Pairing Bluetooth**, pada Jenis perangkat pilih **Mouse/touchpad** (SDP mouse, deskriptor hanya mouse, paling sederhana untuk host).
-2. HP B (Probe): tab **Klasik**, ketuk **Terlihat** lalu **Cari**. Di HP A ketuk **Cari**, pilih HP B, konfirmasi kode di kedua HP (atau pasangkan dari sisi Probe).
-3. Setelah tersambung, Byremote langsung membuka layar Touchpad dalam mode kursor. Geser jari untuk menggerakkan kursor, ketuk untuk klik.
-4. HP B: tab **Input** menampilkan perangkat mouse baru, lalu baris `GERAK ACTION_HOVER_MOVE ...` dan klik. Tab **Log** mencatat `Input: perangkat ditambah` dan `dilepas` beserta waktunya;
-   selisih keduanya menunjukkan berapa lama host mempertahankan perangkat (jika selalu sekitar 2 detik, host yang memutus).
-
-## Bila pemindaian BLE kosong
-Probe mencatat tiap perangkat yang ditemukan dan, setelah 12 detik tanpa hasil, menulis petunjuk di log. Hasil kosong bisa berarti HP pengirim tidak mengiklankan:
-periksa log Byremote (tombol bagikan log) untuk `ble_adv_started` (iklan menyala) atau `ble_adv_failed` (gagal, dengan kode), dan pastikan pairing LE masih terbuka di Byremote.
-Bawaan Probe sekarang menampilkan semua perangkat (HID ditandai ●); nyalakan filter hanya bila daftar terlalu ramai.
-
-## Cara uji dua HP
-Pasang KEDUA aplikasi di KEDUA HP supaya peran bisa ditukar: log nyata menunjukkan ada HP yang profil HID klasiknya tidak pernah siap (`hid_proxy_ready` = 0),
-jadi HP itu hanya mungkin berperan sebagai penerima atau lewat LE.
-
-**Klasik** (HP A = Byremote sebagai perangkat, HP B = Probe sebagai penerima)
-1. HP A: Pengaturan > Bluetooth: transport Klasik, jenis Remote atau Keyboard. Tambah TV > Pairing Bluetooth, lalu "Jadikan HP terlihat".
-2. HP B: tab Klasik > Cari, ketuk Pasangkan pada HP A, lalu Periksa UUID. Harapan: HID 0x1124 ADA.
-3. HP A: pilih HP B di daftar perangkat Bluetooth untuk menyambung. Tekan tombol di remote HP A.
-4. HP B: tab Input harus menampilkan perangkat baru dan event tombol.
-
-**LE (HOGP)** (revisi setelah uji nyata 3 Des 2026)
-1. HP A: Pengaturan > Bluetooth: transport LE (izin iklan), jenis Remote/Keyboard/Gamepad, mulai pairing Bluetooth (iklan menyala).
-2. HP B: tab BLE > Pindai (hanya HID) > Pasangkan > Inspeksi. Harapan: layanan 0x1812, Report Map "SAMA PERSIS" dengan deskriptor Byremote, notifikasi aktif.
-3. Tekan tombol di HP A: baris NOTIFIKASI muncul di hasil inspeksi, dan (bila HP B memperlakukan HOGP sebagai input) event di tab Input.
-
 ## Batas yang jujur
 - Aplikasi ini belum dijalankan di perangkat nyata oleh pembuatnya; yang teruji otomatis hanya logika murni (pembaca Report Map, nama UUID, nama sumber input).
 - Apakah HP B meneruskan HID klasik atau LE sebagai perangkat input bergantung pada Bluetooth stack pabrikannya, sama seperti sisi perangkat.
@@ -87,3 +58,8 @@ Tab Input menampilkan daftar kemampuan input yang sudah terlihat dari perangkat 
 - Klik/seret mouse dicatat lewat `dispatchTouchEvent` (layar sentuh HP sendiri diabaikan). Tombol **Tangkap pointer** memakai pointer capture untuk delta relatif.
 - Pita atas: "Probe tidak di depan: event tidak direkam" dan umur event terakhir. Tab Log: **Tandai** menulis `=== TANDA n HH:mm:ss.SSS epoch_ms=... ===`. Laporan Salin diawali ringkasan sesi (event per perangkat, perangkat muncul, ACL per alamat).
 - Inspeksi ke perangkat yang sudah terpasang dan tersambung meminta konfirmasi (koneksi GATT klien kedua).
+
+## Probe sekarang: ringkasan perilaku (host uji)
+- Probe berperan sebagai host uji: HP Byremote menyambung ke Probe lewat Pengaturan Bluetooth sistem (profil Perangkat input), dan semua yang masuk dicatat. Tab: Input, BLE, Klasik, Log.
+- Tab Log: **Salin** menyalin laporan ke clipboard (diawali ringkasan sesi), **Bagikan** mengirim berkas utuh, **Bersihkan** mengosongkan, **Tandai** menyisipkan penanda waktu `=== TANDA n ... ===` untuk mencocokkan saat Anda menekan tombol di HP Byremote dengan baris log. Pasangkan dengan log Byremote (Salin/Bagikan log) yang alamatnya disamarkan jadi OUI (`AA:BB:CC:xx:xx:xx`), jadi cocokkan perangkat lewat nama dan waktu, bukan alamat penuh.
+- Laporan pemilik 19 Des 2026 (belum diverifikasi ulang oleh dokumen ini): sambungan ke Xiaomi 17 bisa dipakai mengetik; suara/voice note belum berfungsi. Jangan menganggap suara terbukti.

@@ -103,6 +103,48 @@ class RestoreGuardTest {
     }
 }
 
+class RestoreGuardEdgeTest {
+    private var now = 0L
+    private val g = RestoreGuard(clock = { now })
+
+    private fun cycle(a: String, lifeMs: Long) { g.connected(a); now += lifeMs; g.disconnected(a); now += 100 }
+
+    @Test fun tepatDiBatasSingkatBukanSingkat() { repeat(5) { cycle("A", 3_000) }; assertTrue(g.allowRestore("A")) } // shortMs = 3000: hanya < 3000 dihitung
+    @Test fun satuMsDiBawahBatasDihitung() { repeat(3) { cycle("A", 2_999) }; assertFalse(g.allowRestore("A")) }
+    @Test fun perAlamatTerpisah() { repeat(3) { cycle("A", 500) }; assertFalse(g.allowRestore("A")); assertTrue(g.allowRestore("B")) }
+    @Test fun tanpaCatatanAlamatBebas() { assertTrue(g.allowRestore("Z")); assertEquals(null, g.lastLifeMs("Z")); assertEquals(null, g.disconnected("Z")) }
+    @Test fun clearMelupakanSemua() { repeat(3) { cycle("A", 500) }; g.clear(); assertTrue(g.allowRestore("A")); assertEquals(null, g.lastLifeMs("A")) }
+    @Test fun jendelaGeserMembuangYangTerlama() {
+        cycle("A", 500); cycle("A", 500); cycle("A", 500); assertFalse(g.allowRestore("A")) // t ~ 1.8 s
+        now += 28_000; assertFalse(g.allowRestore("A"))  // semuanya masih dalam 30 s
+        now += 1_000;  assertTrue(g.allowRestore("A"))   // yang terlama keluar jendela: 2 < 3
+    }
+}
+
+class NotifyOutboxEdgeTest {
+    private var now = 0L
+    private val gate = NotifyGate(1_000L) { now }
+    private val sent = mutableListOf<OutReport>()
+    private val box = NotifyOutbox(gate, { sent += it; true }, maxQueue = 3)
+    private fun mouse(dx: Int) = byteArrayOf(0, dx.toByte(), 0, 0, 0)
+
+    @Test fun antreanPenuhMenolakTanpaMembuangYangAda() {
+        val r = ByteArray(8)
+        assertTrue(box.submit("A", ReportId.KEYBOARD, r)) // langsung terkirim, gerbang dipegang
+        repeat(3) { assertTrue(box.submit("A", ReportId.KEYBOARD, r)) }
+        assertFalse(box.submit("A", ReportId.KEYBOARD, r))
+        assertEquals(3, box.pending())
+    }
+
+    @Test fun mouseAlamatBerbedaTidakDigabung() {
+        box.submit("A", ReportId.MOUSE, mouse(1)) // terkirim
+        box.submit("A", ReportId.MOUSE, mouse(2)) // menunggu di penggabung (A)
+        box.submit("B", ReportId.MOUSE, mouse(4)) // alamat lain: A di-flush dulu, B tidak boleh menyatu dengan A
+        repeat(2) { box.onSent() }
+        assertEquals(listOf("A" to 1, "A" to 2, "B" to 4), sent.map { it.address to it.data[1].toInt() })
+    }
+}
+
 class TxSummaryTest {
     private var now = 0L
     private val s = TxSummary(5_000L) { now }

@@ -1,6 +1,10 @@
 package id.byremote.tv.ui
 
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.click
+import androidx.compose.ui.test.swipeRight
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.assertIsDisplayed
@@ -57,6 +61,31 @@ class PeerPadTest {
     @Test fun mouseSwitchIsAToggleableSwitchWhenHidIsConnected() {
         val fake = FakeActions(); show(phone, fake)
         rule.onNode(androidx.compose.ui.test.SemanticsMatcher.expectValue(androidx.compose.ui.semantics.SemanticsProperties.Role, androidx.compose.ui.semantics.Role.Switch)).assertIsEnabled().assertIsOn()
+    }
+
+    private fun pad(id: Int) = rule.onNode(hasContentDescription(str(id)))
+
+    @Test fun swipingTheMousePadMovesTheCursorAndTappingClicks() {
+        val fake = FakeActions(); show(phone, fake)
+        pad(id.byremote.tv.R.string.pad_hint_mouse).performTouchInput { swipeRight() }
+        rule.waitForIdle()
+        assertTrue(fake.calls.any { it.startsWith("mouse:") && !it.startsWith("mouseC") && !it.startsWith("mouseR") }, fake.calls.toString())
+        assertTrue(fake.pressed.isEmpty(), fake.pressed.toString()) // gerak mouse bukan tombol arah
+        pad(id.byremote.tv.R.string.pad_hint_mouse).performTouchInput { click() }
+        rule.waitForIdle()
+        assertTrue("mouseClick" in fake.calls, fake.calls.toString())
+    }
+
+    @Test fun mouseSwitchOffTurnsThePadBackIntoArrowKeys() {
+        val fake = FakeActions(); show(phone, fake)
+        rule.onNodeWithText(str(id.byremote.tv.R.string.pad_mouse_mode)).performClick(); rule.waitForIdle()
+        rule.onNodeWithText(str(id.byremote.tv.R.string.pad_hint)).assertIsDisplayed()
+        pad(id.byremote.tv.R.string.pad_hint).performTouchInput { swipeRight() }
+        rule.waitForIdle()
+        assertTrue(fake.pressed.isNotEmpty(), "sapuan di mode panah harus menekan tombol arah")
+        assertTrue(fake.calls.none { it.startsWith("mouse:") }, fake.calls.toString())
+        pad(id.byremote.tv.R.string.pad_hint).performTouchInput { click() }; rule.waitForIdle()
+        assertTrue("mouseClick" !in fake.calls) // ketuk di mode panah = OK, bukan klik mouse
     }
 
     @Test fun tvStillGetsTheOriginalDpadWithoutTheMouseSwitch() {

@@ -23,4 +23,23 @@ object BtEntryPolicy {
         val connected = mac != null && connectedAddress != null && mac.equals(connectedAddress, ignoreCase = true)
         return RemotePeer(name, kind, connected)
     }
+
+    /** Rencana `ensureBtEntry`: pakai ulang entri yang cocok ([BtPeerIdentity.find]) atau buat entri baru (bernama perangkat bila namanya diketahui). */
+    sealed interface EntryPlan {
+        data class Reuse(val tvId: Long) : EntryPlan
+        data class Create(val namedAfterPeer: Boolean) : EntryPlan
+    }
+
+    fun planEntry(foundTvId: Long?, peerName: String?): EntryPlan =
+        if (foundTvId != null) EntryPlan.Reuse(foundTvId) else EntryPlan.Create(namedAfterPeer = !peerName.isNullOrBlank())
+
+    /**
+     * `startBtAutoEntry`: apakah sambungan HID yang baru layak memicu entri otomatis. Hanya bila tersambung, transport BLE, dan tidak ada alur pairing
+     * yang sedang berjalan (alur itu yang membuat entri sendiri).
+     */
+    fun shouldAutoEntry(hidConnected: Boolean, btTransport: String?, pairingActive: Boolean): Boolean =
+        hidConnected && btTransport == "BLE" && !pairingActive
+
+    /** Entri baru langsung diaktifkan hanya dari layar Remote/panduan Bluetooth; entri lama tidak pernah memindahkan layar. */
+    fun shouldActivateEntry(created: Boolean, onRemoteOrBluetoothGuide: Boolean): Boolean = created && onRemoteOrBluetoothGuide
 }

@@ -6,6 +6,7 @@ import glob, pathlib, re, sys
 root = pathlib.Path(__file__).resolve().parent.parent
 bad = 0
 for src in sorted(root.glob("*/src/test/kotlin/**/*Test.kt")):
+    if src.relative_to(root).parts[0].startswith("."): continue  # .claude/ (worktree agen) bukan modul
     n_src = len(re.findall(r"^\s*@Test\b", src.read_text(), re.M))
     module = src.relative_to(root).parts[0]
     classes = re.findall(r"^(?:internal |private )?class (\w+Test)\b", src.read_text(), re.M) or [src.stem]

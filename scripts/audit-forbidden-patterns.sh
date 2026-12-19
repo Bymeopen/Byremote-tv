@@ -2,7 +2,7 @@
 # AGENT_PROMPT §9.4: pola terlarang pada kode produksi (src/main). Gagal bila ada temuan. Pemakaian: [akar-repo]
 set -uo pipefail
 root="${1:-$(cd "$(dirname "$0")/.." && pwd)}"
-mapfile -d '' files < <(find "$root" -type f -name '*.kt' -path '*/src/main/*' -not -path '*/build/*' -print0)
+mapfile -d '' files < <(find "$root" -type f -name '*.kt' -path '*/src/main/*' -not -path '*/build/*' -not -path "$root/.claude/*" -print0)
 [ "${#files[@]}" -gt 0 ] || { echo "GAGAL: tidak ada berkas produksi ditemukan di $root"; exit 2; }
 bad=0
 check() { # deskripsi regex

@@ -471,8 +471,8 @@ class BleHidPlatform(
         const val IDLE_KICK_MS = 12_000L
         const val NOTIFY_STUCK_MS = 1_000L
         const val TX_SUMMARY_MS = 5_000L
-        /** Alamat tersamar: hanya 4 oktet terakhir, mis. "..:7B:0A:11:22". */
-        fun maskAddr(a: String): String = "..:" + a.takeLast(11)
+        /** Alamat tersamar lewat penyamar tunggal DiagLog: hanya OUI, mis. "AA:BB:CC:xx:xx:xx". */
+        fun maskAddr(a: String): String = DiagLog.maskAddress(a)
         fun u(short: Int): UUID = UUID.fromString(String.format("%08x-0000-1000-8000-00805f9b34fb", short))
         fun shortUuid(u: UUID): String = String.format("%04X", (u.mostSignificantBits ushr 32).toInt() and 0xFFFF)
     }
