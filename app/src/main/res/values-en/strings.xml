@@ -660,4 +660,5 @@
     <string name="peer_dpad_group">Direction keys</string>
     <string name="set_hid_always_on">Keep Bluetooth HID on</string>
     <string name="set_hid_always_on_sub">The background service stays running and the phone keeps advertising, so the receiver can connect anytime. Turn it off here or with the Turn off HID button in the notification</string>
+    <string name="cd_enter_hold">Enter. Hold for arrow down</string>
 </resources>

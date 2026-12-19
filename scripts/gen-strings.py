@@ -378,6 +378,7 @@ s("peer_type_label", "Ketik di sini", "Type here")
 s("peer_dpad_group", "Tombol arah", "Direction keys")
 s("set_hid_always_on", "HID Bluetooth selalu aktif", "Keep Bluetooth HID on")
 s("set_hid_always_on_sub", "Layanan latar tetap berjalan dan HP tetap beriklan, jadi perangkat penerima bisa menyambung kapan saja. Matikan di sini atau lewat tombol Matikan HID di notifikasi", "The background service stays running and the phone keeps advertising, so the receiver can connect anytime. Turn it off here or with the Turn off HID button in the notification")
+s("cd_enter_hold", "Enter. Tahan untuk panah bawah", "Enter. Hold for arrow down")
 
 def used_keys():
     keys = set()

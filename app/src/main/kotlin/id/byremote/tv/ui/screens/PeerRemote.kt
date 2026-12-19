@@ -181,7 +181,7 @@ private fun PeerTypeBar(state: RemoteUiState, actions: RemoteActions, haptics: B
             if (!text.enabled) Box(Modifier.matchParentSize().clickable { text.reason?.let(actions::showReason) })
         }
         KeyButton(null, stringResource(R.string.cd_backspace), BackspaceIcon, bs.enabled, { actions.typeKeys("\b") }, { bs.reason?.let(actions::showReason) }, Modifier.width(PEER_BAR_KEY_DP.dp), PEER_BAR_KEY_DP.dp, haptics)
-        KeyButton(null, stringResource(R.string.cd_enter), EnterIcon, text.enabled, { enter() }, { text.reason?.let(actions::showReason) }, Modifier.width(PEER_BAR_KEY_DP.dp), PEER_BAR_KEY_DP.dp, haptics)
+        EnterOrDownKey(text.enabled, { text.reason?.let(actions::showReason) }, actions, Modifier.width(PEER_BAR_KEY_DP.dp), haptics, PEER_BAR_KEY_DP.dp) { enter() }
     }
 }
 

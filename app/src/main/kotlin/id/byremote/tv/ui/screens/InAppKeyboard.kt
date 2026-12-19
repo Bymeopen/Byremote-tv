@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
+import kotlinx.coroutines.launch
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -42,7 +43,7 @@ fun InAppKeyboard(state: RemoteUiState, actions: RemoteActions, haptics: Boolean
                 when (k) {
                     is KbKey.Char -> KeyButton(k.label, stringResource(R.string.kb_key_char, k.label), null, text.enabled, { actions.typeKeys(k.ch.toString()) }, { text.reason?.let(actions::showReason) }, m, monoCaps = false, haptics = haptics, height = KEY_HEIGHT)
                     KbKey.Space -> KeyButton(stringResource(R.string.kb_space), stringResource(R.string.kb_space), null, text.enabled, { actions.typeKeys(" ") }, { text.reason?.let(actions::showReason) }, m, monoCaps = false, haptics = haptics, height = KEY_HEIGHT)
-                    KbKey.Enter -> KeyButton(null, stringResource(R.string.cd_enter), EnterIcon, text.enabled, { actions.typeKeys("\n") }, { text.reason?.let(actions::showReason) }, m, haptics = haptics, height = KEY_HEIGHT)
+                    KbKey.Enter -> EnterOrDownKey(text.enabled, { text.reason?.let(actions::showReason) }, actions, m, haptics, KEY_HEIGHT) { actions.typeKeys("\n") }
                     KbKey.Backspace -> KeyButton(null, stringResource(R.string.cd_backspace), BackspaceIcon, bs.enabled, { actions.typeKeys("\b") }, { bs.reason?.let(actions::showReason) }, m, haptics = haptics, height = KEY_HEIGHT)
                     is KbKey.Layer -> KeyButton(stringResource(if (k.to == KbLayer.SYMBOLS) R.string.kb_layer_symbols else R.string.kb_layer_letters), stringResource(if (k.to == KbLayer.SYMBOLS) R.string.kb_layer_symbols else R.string.kb_layer_letters), null, true, { layer = k.to }, {}, m, monoCaps = false, haptics = haptics, height = KEY_HEIGHT)
                 }
@@ -56,3 +57,30 @@ fun InAppKeyboard(state: RemoteUiState, actions: RemoteActions, haptics: Boolean
 private val KEY_HEIGHT = 48.dp
 private const val WIDE_WEIGHT = 1.5f
 private const val SPACE_WEIGHT = 4f
+
+/**
+ * Tombol Enter dua fungsi (permintaan pengguna): ketukan singkat = Enter, DITAHAN = panah Bawah berulang (pindah ke bawah, mis. ke saran atau baris berikutnya).
+ * Ketukan dibedakan dari tahan lewat lamanya sentuhan ([HOLD_INDICATOR_MS], sama dengan ambang pengulangan tombol arah); setelah ditahan, Enter TIDAK ikut terkirim.
+ */
+@Composable
+internal fun EnterOrDownKey(
+    enabled: Boolean, onDisabledTap: () -> Unit, actions: RemoteActions, modifier: Modifier, haptics: Boolean, height: androidx.compose.ui.unit.Dp,
+    onEnter: () -> Unit,
+) {
+    // "Sudah ditahan" ditentukan oleh penghitung waktu di coroutine komposisi (bukan jam dinding), jadi konsisten dengan jam uji dan pengulangan tombol.
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    var held by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
+    var timer by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf<kotlinx.coroutines.Job?>(null) }
+    KeyButton(
+        null, stringResource(R.string.cd_enter_hold), EnterIcon, enabled,
+        { if (!held) onEnter() },
+        onDisabledTap, modifier, haptics = haptics, height = height,
+        onHoldStart = {
+            held = false; timer?.cancel()
+            timer = scope.launch { kotlinx.coroutines.delay(id.byremote.tv.ui.components.HOLD_INDICATOR_MS); held = true }
+            actions.holdStart(RemoteKey.DOWN)
+        },
+        onHoldEnd = { actions.holdEnd() }, // pewaktu tidak dibatalkan di sini: onClick dipanggil sesudahnya dan membaca `held`
+        a11yOnClick = onEnter,
+    )
+}
