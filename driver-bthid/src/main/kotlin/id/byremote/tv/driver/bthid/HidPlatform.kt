@@ -24,6 +24,13 @@ interface HidPlatform {
      * Penolakan sambungan dari alamat asing hanya masuk akal bila alamatnya stabil (Bluetooth klasik).
      */
     val peerAddressStable: Boolean get() = true
+    /**
+     * Nomor percobaan registrasi (0 = pertama). Diisi manager sebelum [register]; platform boleh mengubah parameter pada percobaan ulang
+     * (mis. membuang QoS khusus) bila registrasi pertama tidak pernah dijawab sistem.
+     */
+    var registerAttempt: Int
+        get() = 0
+        set(_) {}
 }
 
 enum class LinkEvent { CONNECTED, DISCONNECTED }

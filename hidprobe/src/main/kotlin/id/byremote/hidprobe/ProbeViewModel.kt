@@ -123,6 +123,20 @@ class ProbeViewModel(app: Application) : AndroidViewModel(app) {
 
     private fun addEvent(s: String) { val l = "${stamp()} $s"; inputEvents.update { (listOf(l) + it).take(MAX_EVENT_LINES) }; addLog(s) }
     fun clearEvents() { inputEvents.value = emptyList() }
+    /** Laporan lengkap untuk disalin: header lingkungan + ringkasan peristiwa teratas + seluruh log (tertua ke terbaru). */
+    fun fullReport(): String {
+        val lines = store.snapshot()
+        val top = lines.mapNotNull { Regex("^\\S+ (\\w+):").find(it)?.groupValues?.get(1) }.groupingBy { it }.eachCount().entries.sortedByDescending { it.value }.take(12).joinToString(" ") { "${it.key}=${it.value}" }
+        val ctx = getApplication<Application>()
+        return buildString {
+            appendLine("HID Probe ${BuildInfo.VERSION} - laporan")
+            appendLine("perangkat=${Build.MANUFACTURER} ${Build.MODEL} android=${Build.VERSION.RELEASE} sdk=${Build.VERSION.SDK_INT} app=${ctx.packageName}")
+            appendLine("ringkasan: baris=${lines.size} peristiwa_teratas: $top")
+            appendLine("--- log (tertua di atas) ---")
+            append(store.text())
+        }
+    }
+
     fun clearLog() { store.clear(); writer.execute { logFile.clear() }; addLog("=== log dibersihkan ===") }
 
     /** Header lingkungan: dicatat saat mulai dan lagi setelah izin diberikan (nama adaptor baru terbaca dengan izin). */
@@ -193,7 +207,7 @@ class ProbeViewModel(app: Application) : AndroidViewModel(app) {
     @android.annotation.SuppressLint("MissingPermission")
     private fun describe(d: BluetoothDevice?): String = if (d == null) "(perangkat tidak diketahui)" else try {
         "${d.name ?: "(tanpa nama)"}[${d.address}] bond=${bondName(d.bondState)} tipe=${when (d.type) { BluetoothDevice.DEVICE_TYPE_CLASSIC -> "klasik"; BluetoothDevice.DEVICE_TYPE_LE -> "LE"; BluetoothDevice.DEVICE_TYPE_DUAL -> "dual"; else -> "?" }} " +
-            "kelas=${d.bluetoothClass?.let { "0x%04X".format(it.deviceClass) } ?: "-"} uuid=${d.uuids?.joinToString { GattNames.name(it.uuid) } ?: "-"}"
+            "kelas=${d.bluetoothClass?.let { "0x%04X".format(it.deviceClass) } ?: "-"} uuid=${d.uuids?.joinToString { GattNames.name(it.uuid) } ?: "-"} hid_sdp=${d.uuids?.let { u -> if (GattNames.offersHid(u.map { it.uuid })) "ADA" else "TIDAK" } ?: "?"}"
     } catch (e: SecurityException) { "${d.address} (izin kurang)" }
 
     private fun bondName(s: Int) = when (s) { BluetoothDevice.BOND_BONDED -> "TERPASANG"; BluetoothDevice.BOND_BONDING -> "MEMASANGKAN"; BluetoothDevice.BOND_NONE -> "BELUM"; else -> "?$s" }

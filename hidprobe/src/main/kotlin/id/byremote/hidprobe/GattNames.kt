@@ -26,7 +26,13 @@ object GattNames {
         0x2A22 to "Boot Keyboard Input", 0x2A32 to "Boot Keyboard Output", 0x2A33 to "Boot Mouse Input", PNP_ID to "PnP ID", MANUFACTURER to "Manufacturer Name",
         MODEL_NUMBER to "Model Number", BATTERY_LEVEL to "Battery Level", CCCD to "Client Characteristic Configuration", REPORT_REFERENCE to "Report Reference",
         CLASSIC_HID to "HID (klasik)", 0x1200 to "PnP Information (klasik)",
+        // Layanan klasik yang lazim tampil pada HP (SDP); tanpa 0x1124 perangkat TIDAK menawarkan HID, apa pun status ikatannya.
+        0x1105 to "OBEX Object Push", 0x110A to "Audio Source", 0x110B to "Audio Sink", 0x110C to "AVRCP Target", 0x110E to "AVRCP", 0x1112 to "Headset AG",
+        0x1115 to "PANU", 0x1116 to "NAP", 0x111E to "Handsfree", 0x111F to "Handsfree AG", 0x112D to "SIM Access", 0x112F to "Phonebook Server", 0x1132 to "Message Server",
     )
+
+    /** Apakah daftar UUID SDP/GATT memuat layanan HID (klasik 0x1124 atau LE 0x1812). */
+    fun offersHid(uuids: List<UUID>): Boolean = uuids.any { short16(it) == CLASSIC_HID || short16(it) == HID_SERVICE }
 
     fun uuid16(v: Int): UUID = UUID.fromString("0000%04x$BASE_SUFFIX".format(v))
 

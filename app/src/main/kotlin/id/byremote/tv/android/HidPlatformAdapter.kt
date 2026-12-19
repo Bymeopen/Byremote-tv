@@ -67,9 +67,13 @@ class HidPlatformAdapter(
         if (started != true) log.log("hid_bind_refused") // tanpa callback; mesin keadaan berakhir di timeout "profil tidak tersedia"
     }
 
+    /** Nomor percobaan registrasi dari manager; percobaan ulang membuang QoS (diduga membuat sebagian ROM tidak menjawab). */
+    override var registerAttempt: Int = 0
+
     override fun register(generation: Long, descriptor: ByteArray) {
         val proxy = hid ?: return
         val compat = compat
+        val withQos = compat && registerAttempt == 0
         val subclassByte = when (subclass) {
             "COMBO", "ALL" -> BluetoothHidDevice.SUBCLASS1_COMBO
             "KEYBOARD" -> BluetoothHidDevice.SUBCLASS1_KEYBOARD
@@ -82,7 +86,7 @@ class HidPlatformAdapter(
         // Connected pada konfigurasi COMBO; perbedaan ini dari pembacaan kode aplikasi pembanding yang berhasil, belum terbukti di TV ini).
         val sdp = BluetoothHidDeviceAppSdpSettings(APP_NAME, if (compat) "Bluetooth HID Device" else APP_DESCRIPTION, APP_PROVIDER,
             subclassByte, descriptor)
-        val outQos = if (compat) android.bluetooth.BluetoothHidDeviceAppQosSettings(android.bluetooth.BluetoothHidDeviceAppQosSettings.SERVICE_BEST_EFFORT, 800, 9, 0, 10_000, android.bluetooth.BluetoothHidDeviceAppQosSettings.MAX) else null
+        val outQos = if (withQos) android.bluetooth.BluetoothHidDeviceAppQosSettings(android.bluetooth.BluetoothHidDeviceAppQosSettings.SERVICE_BEST_EFFORT, 800, 9, 0, 10_000, android.bluetooth.BluetoothHidDeviceAppQosSettings.MAX) else null
         val callback = object : BluetoothHidDevice.Callback() {
             override fun onAppStatusChanged(pluggedDevice: BluetoothDevice?, registered: Boolean) =
                 run { log.log("hid_cb_app_status", mapOf("registered" to registered, "plugged" to (pluggedDevice != null)), LogLevel.DEBUG); manager.onAppStatusChanged(generation, registered) }
@@ -130,7 +134,7 @@ class HidPlatformAdapter(
                 manager.onConnectionStateChanged(generation, device.address, LinkEvent.DISCONNECTED)
             }
         }
-        log.log("hid_register_profile", mapOf("profile" to manager.profile.name, "compat" to compat, "subclass" to subclass, "qos" to (if (compat) "best_effort" else "none"), "descriptor_bytes" to descriptor.size))
+        log.log("hid_register_profile", mapOf("profile" to manager.profile.name, "compat" to compat, "subclass" to subclass, "qos" to (if (withQos) "best_effort" else "none"), "attempt" to registerAttempt, "descriptor_bytes" to descriptor.size))
         val accepted = guarded("registerApp") { proxy.registerApp(sdp, null, outQos, executor, callback) }
         log.log("hid_register_result", mapOf("accepted" to accepted), if (accepted == true) LogLevel.INFO else LogLevel.WARN)
     }

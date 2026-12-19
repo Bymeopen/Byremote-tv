@@ -224,11 +224,22 @@ private fun LogTab(vm: ProbeViewModel, onShare: () -> Unit, onSave: () -> Unit) 
     LaunchedEffect(Unit) { while (true) { lines = vm.store.snapshot(); fileKb = vm.logFile.sizeBytes() / 1024; delay(500) } }
     Text("${lines.size} baris di memori, berkas ${fileKb} KB", style = MaterialTheme.typography.bodyMedium)
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        Button({ (ctx.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager).setPrimaryClip(ClipData.newPlainText("hidprobe", vm.store.text())) }) { Text("Salin") }
+        Button({
+            // Teks log bisa sangat besar: batas transaksi clipboard (±1 MB) membuat salinan gagal diam-diam. Dipotong ke bagian terbaru bila perlu dan hasilnya dilaporkan.
+            val full = vm.fullReport()
+            val limit = 400_000
+            val text = if (full.length > limit) "(log dipotong: ${full.length - limit} karakter tertua dibuang; pakai Simpan untuk berkas lengkap)\n" + full.takeLast(limit) else full
+            val msg = try {
+                (ctx.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager).setPrimaryClip(ClipData.newPlainText("hidprobe", text)); "Log disalin (${text.length} karakter). Tempel di chat."
+            } catch (e: Exception) { "Gagal menyalin (${e.javaClass.simpleName}). Pakai Simpan atau Bagikan." }
+            android.widget.Toast.makeText(ctx, msg, android.widget.Toast.LENGTH_LONG).show()
+            vm.addLog("Salin: $msg")
+        }) { Text("Salin") }
         Button(onSave) { Text("Simpan") }
         Button(onShare) { Text("Bagikan") }
         OutlinedButton({ vm.clearLog() }) { Text("Bersihkan") }
     }
     Row(verticalAlignment = Alignment.CenterVertically) { Switch(allMotion, { vm.logAllMotion.value = it }); Text("  Catat setiap event gerak (tanpa batas 100 ms)") }
-    LazyColumn(Modifier.fillMaxSize()) { items(lines) { Mono(it) } }
+    // Dapat dipilih: baris bisa ditekan lama lalu disalin satu per satu bila Salin penuh tidak diinginkan.
+    androidx.compose.foundation.text.selection.SelectionContainer { LazyColumn(Modifier.fillMaxSize()) { items(lines) { Mono(it) } } }
 }

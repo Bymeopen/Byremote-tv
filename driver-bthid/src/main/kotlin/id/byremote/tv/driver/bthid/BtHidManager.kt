@@ -26,6 +26,8 @@ class HidTimings(
      * setelah putus dari Connected = 2, 4, 8 s lalu menyerah pada kegagalan ke-3; sambung awal oleh pengguna = percobaan langsung, lalu 2, 4 s dan menyerah pada kegagalan ke-3.
      */
     val maxConsecutiveFailures: Int = 3,
+    /** Registrasi yang tidak pernah dijawab sistem (tanpa onAppStatusChanged) diulang sekian kali sebelum dinyatakan konflik. */
+    val maxRegisterRetries: Int = 2,
 )
 
 /**
@@ -84,6 +86,7 @@ class BtHidManager(
     private var proxyHeld = false
     /** Pengikatan profil dicoba ulang SEKALI sebelum dinyatakan tidak tersedia: layanan Bluetooth bisa lambat menjawab saat pertama dipanggil. */
     private var bindRetried = false
+    private var registerRetries = 0
 
     init {
         scope.launch {
@@ -122,7 +125,7 @@ class BtHidManager(
     private fun process(input: Input) {
         log?.log("hid_input", mapOf("type" to input::class.simpleName, "state" to state.value::class.simpleName), LogLevel.DEBUG)
         when (input) {
-            Input.Start -> if (!started) { started = true; bindRetried = false; beginBinding() } else if (isStuck()) { bindRetried = false; beginBinding() } // start() ulang = coba lagi
+            Input.Start -> if (!started) { started = true; bindRetried = false; registerRetries = 0; beginBinding() } else if (isStuck()) { bindRetried = false; registerRetries = 0; beginBinding() } // start() ulang = coba lagi
             is Input.ProxyLost -> if (input.gen == bindGen && started && state.value != HidState.BluetoothOff) beginBinding()
             Input.Stop -> shutdown()
             Input.Restart -> restartSession()
@@ -162,6 +165,7 @@ class BtHidManager(
 
     private fun beginRegistering() {
         transition(HidState.Registering, timings.registeringMs)
+        platform.registerAttempt = registerRetries
         platform.register(generation, HidDescriptors.descriptor(profile))
     }
 
@@ -174,6 +178,7 @@ class BtHidManager(
         val s = state.value
         when {
             registered && (s == HidState.Registering || s == HidState.RegisterConflict) -> {
+                registerRetries = 0
                 transition(HidState.Registered)
                 wantedAddress?.let { attemptConnect() }
             }
@@ -317,7 +322,16 @@ class BtHidManager(
                     emitNotice(HidNotice.ProfileUnavailable)
                 }
             }
-            HidState.Registering -> conflict()
+            HidState.Registering -> {
+                // Log 19 Des (Android 17): registerApp diterima tetapi onAppStatusChanged tidak pernah datang, jadi tidak ada rekaman SDP HID (0x1124)
+                // dan host melihat HP ini hanya sebagai ponsel. Ulangi: lepas registrasi, daftar lagi (QoS dibuang dari percobaan ke-2), lalu ikat ulang proxy.
+                if (registerRetries < timings.maxRegisterRetries) {
+                    registerRetries++
+                    log?.log("hid_register_retry", mapOf("attempt" to registerRetries, "max" to timings.maxRegisterRetries), LogLevel.WARN)
+                    platform.unregister()
+                    if (registerRetries >= timings.maxRegisterRetries) beginBinding() else { generation++; beginRegistering() }
+                } else { registerRetries = 0; conflict() }
+            }
             is HidState.Connecting -> onConnectFailed()
             is HidState.Disconnecting -> {
                 platform.unregister() // paksa lepas; beginBinding() juga melepas proxy lama sebelum mengikat ulang

@@ -31,6 +31,34 @@ class BtHidManagerTest {
         return Rig(BtHidManager(p, backgroundScope, timings, clockMs = { currentTime }), p, this)
     }
 
+    // Log 19 Des: registerApp diterima tetapi tidak pernah dijawab; harus diulang (lepas, daftar lagi, ikat ulang) sebelum menyerah sebagai konflik.
+    @Test fun unansweredRegistrationIsRetriedThenRecoversWhenTheSystemFinallyAnswers() = runTest {
+        val r = rig()
+        r.m.start(); r.settle(); r.m.onProxyReady(r.p.bindGeneration); r.settle()
+        assertEquals(HidState.Registering, r.m.state.value)
+        r.advance(5_000)                                          // jawaban tak datang: percobaan ke-2 (tanpa bind ulang)
+        assertEquals(HidState.Registering, r.m.state.value)
+        assertEquals(1, r.p.count("unregister")); assertEquals(2, r.p.count("register"))
+        r.advance(5_000)                                          // percobaan ke-3 mengikat ulang proxy
+        assertEquals(2, r.p.count("unregister")); assertEquals(2, r.p.count("bind"))
+        r.m.onProxyReady(r.p.bindGeneration); r.settle()
+        assertEquals(3, r.p.count("register"))
+        assertEquals(listOf(0, 1, 2), r.p.attempts)
+        r.m.onAppStatusChanged(r.p.registerGeneration, true); r.settle()
+        assertEquals(HidState.Registered, r.m.state.value)
+        assertEquals(emptyList<HidNotice>(), r.notices)
+    }
+
+    @Test fun registrationThatNeverAnswersEndsAsConflictAfterTheRetries() = runTest {
+        val r = rig()
+        r.m.start(); r.settle(); r.m.onProxyReady(r.p.bindGeneration); r.settle()
+        r.advance(5_000); r.advance(5_000)
+        r.m.onProxyReady(r.p.bindGeneration); r.settle()
+        r.advance(5_000)
+        assertEquals(HidState.RegisterConflict, r.m.state.value)
+        assertEquals(listOf<HidNotice>(HidNotice.RegisterConflict), r.notices)
+    }
+
     @Test fun happyPathReachesConnected() = runTest {
         val r = rig()
         r.m.start(); r.settle()
@@ -81,7 +109,7 @@ class BtHidManagerTest {
 
     // FR-BT-004
     @Test fun registrationTimeoutOrRefusalIsReportedAsConflictAndCanRecover() = runTest {
-        val r = rig()
+        val r = rig(HidTimings(maxRegisterRetries = 0))
         r.m.start(); r.settle(); r.m.onProxyReady(r.p.bindGeneration); r.settle()
         r.advance(5_000)
         assertEquals(HidState.RegisterConflict, r.m.state.value)
@@ -291,7 +319,7 @@ class BtHidManagerTest {
 
     // Regresi (review): start() ulang dan BT-on tidak memulihkan ProfileUnavailable/RegisterConflict.
     @Test fun startAgainRetriesFromProfileUnavailableAndConflict() = runTest {
-        val r = rig()
+        val r = rig(HidTimings(maxRegisterRetries = 0))
         r.m.start(); r.settle(); r.advance(10_000)
         assertEquals(HidState.ProfileUnavailable, r.m.state.value)
         r.m.start(); r.settle()

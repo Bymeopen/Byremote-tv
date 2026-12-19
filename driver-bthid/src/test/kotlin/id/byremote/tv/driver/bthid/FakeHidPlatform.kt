@@ -10,10 +10,12 @@ class FakeHidPlatform : HidPlatform {
     var bindGeneration = 0L
     var registerGeneration = 0L
     var lastDescriptor: ByteArray? = null
+    override var registerAttempt: Int = 0
+    val attempts = ArrayList<Int>()
     var onSendReport: (reportId: Int, data: ByteArray) -> Unit = { _, _ -> }
 
     override fun bindProfile(generation: Long) { calls += "bind"; bindGeneration = generation }
-    override fun register(generation: Long, descriptor: ByteArray) { calls += "register"; registerGeneration = generation; lastDescriptor = descriptor }
+    override fun register(generation: Long, descriptor: ByteArray) { calls += "register"; attempts += registerAttempt; registerGeneration = generation; lastDescriptor = descriptor }
     override fun unregister() { calls += "unregister" }
     override fun connect(address: String): Boolean { calls += "connect:$address"; return connectResult }
     override fun disconnect(address: String): Boolean { calls += "disconnect:$address"; return true }

@@ -1,6 +1,12 @@
 # Changelog
 Format mengikuti Keep a Changelog; versi mengikuti SemVer.
 
+## Byremote 111 / Probe 0.53
+- **Log 19 Des (POCO F4 GT = pengirim, Xiaomi 17 Ultra = host Probe, Android 17):** di pengirim `registerApp` diterima (`hid_register_result accepted=true`) tetapi `onAppStatusChanged` tidak pernah datang dalam ±2 menit (tidak ada `hid_cb_app_status`), lalu `hid_timeout state=Registering` → `RegisterConflict`. Akibatnya tidak ada rekaman SDP HID: log Probe menunjukkan pengirim hanya menawarkan layanan ponsel (0x1105, 0x110A, 0x110E, 0x1112, 0x1115, 0x1116, 0x111F, 0x112D, 0x112F, 0x1132) tanpa 0x1124. Sisi host (cari, pasang, ambil SDP, ACL) berfungsi; tidak ada yang bisa disambung host selama pengirim tidak mengiklankan HID.
+- **Perbaikan (belum terbukti di perangkat; penyebab pasti belum diketahui):** registrasi yang tidak dijawab kini diulang dulu: percobaan 2 = lepas registrasi lalu daftar lagi tanpa QoS; percobaan 3 = lepas, ikat ulang proxy, daftar lagi; baru sesudahnya dinyatakan konflik. Log `hid_register_retry attempt=…` dan `hid_register_profile … attempt=… qos=…`. Tes baru: pemulihan saat sistem akhirnya menjawab, dan konflik setelah semua percobaan.
+- **Probe 0.53, log:** tombol Salin kini memasang header (versi, perangkat, ringkasan peristiwa) dan melaporkan hasil lewat toast; teks dipotong ke 400 ribu karakter terbaru agar tidak melebihi batas clipboard (gagal diam-diam sebelumnya diduga karena ukuran, belum dipastikan); baris log dapat dipilih; tiap perangkat mencatat `hid_sdp=ADA/TIDAK` dan nama layanan klasik umum (OBEX Push, AVRCP, Handsfree AG, dll.).
+- Tanda tangan sama dengan 109/110 (pembaruan tanpa mencopot).
+
 ## Byremote 110 / Probe 0.52
 - **Logo Disney+:** pada tangkapan layar pengguna, ikon asli Disney+ belum tampil karena aplikasinya sedang diunduh di Play Store (belum terpasang), sehingga yang tampil adalah tanda cadangan (biru, mirip Hotstar lama). Warna cadangan diganti teal agar mendekati Disney+ sekarang. Setelah Disney+ terpasang, ikon aslinya dibaca otomatis lewat paket `com.disney.disneyplus` (belum diuji di perangkat dengan Disney+ terpasang).
 - Ikon asli YouTube, Prime Video, Vidio, Spotify, Play Store, dan Netflix sudah tampil di HP pengguna (terlihat di tangkapan layar).
