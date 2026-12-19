@@ -1,6 +1,12 @@
 # Changelog
 Format mengikuti Keep a Changelog; versi mengikuti SemVer.
 
+## Byremote 110 / Probe 0.52
+- **Logo Disney+:** pada tangkapan layar pengguna, ikon asli Disney+ belum tampil karena aplikasinya sedang diunduh di Play Store (belum terpasang), sehingga yang tampil adalah tanda cadangan (biru, mirip Hotstar lama). Warna cadangan diganti teal agar mendekati Disney+ sekarang. Setelah Disney+ terpasang, ikon aslinya dibaca otomatis lewat paket `com.disney.disneyplus` (belum diuji di perangkat dengan Disney+ terpasang).
+- Ikon asli YouTube, Prime Video, Vidio, Spotify, Play Store, dan Netflix sudah tampil di HP pengguna (terlihat di tangkapan layar).
+- Tanda tangan APK sama dengan build 109 (pembaruan 109→110 tanpa mencopot).
+- Probe 0.52: penyamaan versi.
+
 ## Byremote 109 / Probe 0.51
 - **Keyboard IME (diagnostik):** setelah teks dikirim lewat IME, aplikasi mengamati 1,5 dtk apakah TV memperbarui counter kolom/IME dan mencatat `atv_ime_ack changed=… waited_ms=… counter_before=… field_before=…` (tanpa isi teks). Tidak mengubah perilaku. `changed=false` bukan bukti teks hilang, tetapi bersama keluhan "tidak muncul di TV" membedakan "TV menolak" dari "kolom sudah tidak aktif". Tes `imeTextSendIsObservedAndNeverLogsTheText`.
 - **Belum bisa saya perbaiki tanpa perangkat/log nyata:** keyboard di TV Polytron, BLE menyambung sendiri dan stabil, BT klasik setelah adopsi peer, kode AC Polytron, ADB di TV hotel, pemisahan TV campuran. Semuanya sudah punya jalur kode dan tes terhadap tiruan; kebenaran di perangkat hanya bisa dipastikan dari log.

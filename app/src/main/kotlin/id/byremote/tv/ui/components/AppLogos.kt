@@ -89,7 +89,7 @@ private fun AppLogoDrawn(kind: AppLogoKind, size: Dp, modifier: Modifier) {
                 drawArc(Color.White, 20f, 140f, false, Offset(this.size.width * 0.22f, this.size.height * 0.52f), Size(this.size.width * 0.56f, this.size.height * 0.30f), style = Stroke(this.size.width * 0.07f))
             }
             AppLogoKind.DISNEY -> {
-                rounded(Color(0xFF113CCF), 0.22f)
+                rounded(Color(0xFF0E6B7C), 0.22f)
                 val w = this.size.width; val h = this.size.height
                 drawArc(Color.White, -90f, 180f, false, Offset(w * 0.18f, h * 0.28f), Size(w * 0.34f, h * 0.44f), style = Stroke(w * 0.08f))
                 drawLine(Color.White, Offset(w * 0.22f, h * 0.28f), Offset(w * 0.22f, h * 0.72f), strokeWidth = w * 0.08f)
