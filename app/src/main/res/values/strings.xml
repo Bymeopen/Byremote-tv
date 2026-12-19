@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Byremote TV</string>
-    <string name="tile_label">Remote TV</string>
+    <string name="app_name">Byremote</string>
+    <string name="tile_label">Byremote</string>
     <string name="action_cancel">Batal</string>
     <string name="action_check">Periksa</string>
     <string name="action_delete">Hapus</string>
@@ -106,7 +106,7 @@
     <string name="action_repair">Pasangkan ulang</string>
     <string name="action_retry">Coba lagi</string>
     <string name="notif_channel_name">Sesi remote</string>
-    <string name="notif_title">Byremote TV terhubung</string>
+    <string name="notif_title">Byremote terhubung</string>
     <string name="notif_text">Remote aktif di latar belakang</string>
     <string name="action_vol_up">Vol +</string>
     <string name="action_vol_down">Vol −</string>

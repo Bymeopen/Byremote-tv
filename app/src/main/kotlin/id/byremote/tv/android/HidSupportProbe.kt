@@ -70,7 +70,7 @@ class HidSupportProbe(private val context: Context, private val executor: Execut
                     appRegistered.complete(registered)
                 }
             }
-            val sdp = BluetoothHidDeviceAppSdpSettings("Byremote TV", "Cek dukungan", "Byremote",
+            val sdp = BluetoothHidDeviceAppSdpSettings("Byremote", "Cek dukungan", "Byremote",
                 BluetoothHidDevice.SUBCLASS2_REMOTE_CONTROL, HidDescriptors.descriptor(HidProfile.CONSUMER_ONLY))
             val accepted = proxy.registerApp(sdp, null, null, executor, callback)
             log.log("hid_probe_register", mapOf("accepted" to accepted))

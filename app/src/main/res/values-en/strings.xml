@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Byremote TV</string>
-    <string name="tile_label">TV remote</string>
+    <string name="app_name">Byremote</string>
+    <string name="tile_label">Byremote</string>
     <string name="action_cancel">Cancel</string>
     <string name="action_check">Check</string>
     <string name="action_delete">Delete</string>
@@ -106,7 +106,7 @@
     <string name="action_repair">Pair again</string>
     <string name="action_retry">Try again</string>
     <string name="notif_channel_name">Remote session</string>
-    <string name="notif_title">Byremote TV connected</string>
+    <string name="notif_title">Byremote connected</string>
     <string name="notif_text">Remote is active in the background</string>
     <string name="action_vol_up">Vol +</string>
     <string name="action_vol_down">Vol −</string>

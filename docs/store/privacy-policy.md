@@ -1,8 +1,8 @@
-# Kebijakan privasi Byremote TV (draf)
+# Kebijakan privasi Byremote (draf)
 
 > Draf untuk ditinjau pemilik. Sebelum dipakai di Play Console, harus dihosting di URL publik yang stabil (belum ada URL resmi proyek, lihat UXR-127) dan diterjemahkan ke bahasa Inggris bila toko memerlukannya. Setiap klaim di bawah dicocokkan ke kode pada commit penyusunan; ubah draf ini bila perilaku aplikasi berubah.
 
-**Ringkas:** Byremote TV tidak memiliki server, akun, iklan, analitik, atau pelacak. Pengembang tidak menerima data apa pun dari aplikasi.
+**Ringkas:** Byremote tidak memiliki server, akun, iklan, analitik, atau pelacak. Pengembang tidak menerima data apa pun dari aplikasi.
 
 ## Data yang ada di perangkat
 - Daftar TV yang ditambahkan pengguna (nama, alamat IP lokal, pengenal jaringan) dan pengaturan aplikasi, disimpan lokal.

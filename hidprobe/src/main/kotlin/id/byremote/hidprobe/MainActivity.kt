@@ -52,7 +52,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
 /**
- * Aplikasi uji kedua (pasangan Byremote TV): dipasang di HP KEDUA dan berperan sebagai "TV palsu".
+ * Aplikasi uji kedua (pasangan Byremote): dipasang di HP KEDUA dan berperan sebagai "TV palsu".
  * HP pertama menjalankan Byremote (jenis Remote/Keyboard/Kombo/Gamepad, transport Klasik atau LE); HP ini memasangkan, lalu menampilkan
  * apa yang sebenarnya diterima: perangkat input yang muncul di sistem, tiap tombol/gerakan, serta layanan GATT yang diiklankan.
  */

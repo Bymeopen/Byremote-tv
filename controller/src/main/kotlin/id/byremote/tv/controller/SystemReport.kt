@@ -27,7 +27,7 @@ object SystemReport {
     /** Laporan teks: header sistem, lalu log. Semua nilai bebas disamarkan lewat [DiagLog.mask]. */
     fun render(info: SystemInfo, nowMs: Long, logLines: List<String>): String = buildString {
         fun v(x: String) = DiagLog.mask(x).map { if (it.isISOControl()) ' ' else it }.joinToString("").take(120)
-        appendLine("Byremote TV - laporan sistem")
+        appendLine("Byremote - laporan sistem")
         appendLine("waktu_ms=$nowMs")
         appendLine("aplikasi=${v(info.appVersion)} (${info.versionCode}) build=${v(info.buildId)}")
         appendLine("android_sdk=${info.sdk} perangkat=${v(info.manufacturer)} ${v(info.model)} bahasa=${v(info.locale)}")

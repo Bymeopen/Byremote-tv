@@ -177,7 +177,7 @@ class HidPlatformAdapter(
     fun isBluetoothEnabled(): Boolean = try { adapter?.isEnabled == true } catch (_: SecurityException) { false }
 
     private companion object {
-        const val APP_NAME = "Byremote TV"
+        const val APP_NAME = "Byremote"
         const val APP_DESCRIPTION = "Remote TV"
         const val APP_PROVIDER = "Byremote"
     }

@@ -12,8 +12,8 @@ S = {}
 def s(key, idn, en): S[key] = (idn, en)
 
 # --- umum
-s("app_name", "Byremote TV", "Byremote TV")
-s("tile_label", "Remote TV", "TV remote")
+s("app_name", "Byremote", "Byremote")
+s("tile_label", "Byremote", "Byremote")
 s("action_cancel", "Batal", "Cancel"); s("action_check", "Periksa", "Check"); s("action_delete", "Hapus", "Delete")
 s("action_done", "Selesai", "Done"); s("action_forget", "Hapus TV", "Remove TV"); s("action_pair", "Pasangkan", "Pair")
 s("tv_export", "Ekspor daftar TV", "Export TV list"); s("tv_import", "Impor daftar TV", "Import TV list")
@@ -83,7 +83,7 @@ s("more_text", "Selengkapnya", "Show more"); s("less_text", "Lebih sedikit", "Sh
 
 s("action_move_top", "Pindah ke atas", "Move to top"); s("action_rename", "Ganti nama", "Rename"); s("action_repair", "Pasangkan ulang", "Pair again"); s("action_retry", "Coba lagi", "Try again")
 # --- notifikasi (FGS)
-s("notif_channel_name", "Sesi remote", "Remote session"); s("notif_title", "Byremote TV terhubung", "Byremote TV connected")
+s("notif_channel_name", "Sesi remote", "Remote session"); s("notif_title", "Byremote terhubung", "Byremote connected")
 s("notif_text", "Remote aktif di latar belakang", "Remote is active in the background")
 s("action_vol_up", "Vol +", "Vol +"); s("action_vol_down", "Vol −", "Vol −")
 s("action_play_pause", "Putar/Jeda", "Play/Pause"); s("action_disconnect", "Putuskan", "Disconnect")
