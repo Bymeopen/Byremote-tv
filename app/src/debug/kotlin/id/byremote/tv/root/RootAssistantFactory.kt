@@ -18,19 +18,33 @@ object RootAssistantFactory {
 
 private class RootAssistantImpl(private val log: DiagLog) : RootAssistant {
     override val supported = true
+    private val SU_CANDIDATES = listOf("su", "/system/bin/su", "/system/xbin/su", "/sbin/su", "/data/adb/ksu/bin/su", "/data/adb/ap/bin/su")
 
     /** Menjalankan satu perintah sebagai root dengan batas waktu; keluaran dibatasi supaya log tidak banjir. */
     private suspend fun su(label: String, command: String, timeoutMs: Long = 10_000, maxLines: Int = 60): Pair<Int, List<String>> = withContext(Dispatchers.IO) {
         val out = ArrayList<String>()
         var exit = -1
+        // Beberapa pengelola root tidak menaruh `su` di PATH aplikasi: coba jalur lazim satu per satu dan catat alasan tiap kegagalan (kandidat; tidak semua ada di semua ROM).
+        val errors = ArrayList<String>()
+        var started: Process? = null
+        var usedPath = ""
+        for (path in SU_CANDIDATES) {
+            try { started = ProcessBuilder(path, "-c", command).redirectErrorStream(true).start(); usedPath = path; break }
+            catch (e: IOException) { errors += "$path: ${e.message.orEmpty().take(70)}" }
+        }
+        val p = started
+        if (p == null) {
+            out += "su tidak bisa dijalankan"
+            log.log("root_cmd", mapOf("name" to label, "exit" to -2, "reason" to "su_unavailable", "errors" to errors.joinToString(" | ")), LogLevel.WARN)
+            return@withContext -2 to out
+        }
         try {
-            val p = ProcessBuilder("su", "-c", command).redirectErrorStream(true).start()
             val reader = Thread { p.inputStream.bufferedReader().useLines { seq -> seq.take(maxLines).forEach { out += it } } }.apply { isDaemon = true; start() }
             if (!p.waitFor(timeoutMs, TimeUnit.MILLISECONDS)) { p.destroyForcibly(); out += "(waktu habis ${timeoutMs / 1000} dtk)" } else exit = p.exitValue()
             reader.join(500)
         } catch (e: IOException) {
-            out += "su tidak bisa dijalankan"
-            log.log("root_cmd", mapOf("name" to label, "exit" to -2, "reason" to "su_unavailable"), LogLevel.WARN)
+            out += "su gagal di tengah jalan"
+            log.log("root_cmd", mapOf("name" to label, "exit" to -2, "reason" to "su_io_error", "path" to usedPath, "error" to e.message.orEmpty().take(80)), LogLevel.WARN)
             return@withContext -2 to out
         }
         log.log("root_cmd", mapOf("name" to label, "exit" to exit, "lines" to out.size))

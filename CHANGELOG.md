@@ -1,6 +1,11 @@
 # Changelog
 Format mengikuti Keep a Changelog; versi mengikuti SemVer.
 
+## Byremote 118 / Probe 0.60
+- **Log 116b (POCO F4 GT):** (1) 74× `root_cmd … su_unavailable`: `ProcessBuilder("su")` gagal, jadi Byremote belum mendapat root (belum ada izin Superuser di pengelola root, atau `su` tidak ada di jalur aplikasi); (2) `hid_support_checked verdict=REGISTER_REJECTED`: pada layar Cek dukungan, `registerApp` untuk HID klasik langsung mengembalikan `false` (di jalur utama sebelumnya `true` tetapi tanpa jawaban); (3) BLE: pendaftaran `Registered` dan iklan menyala berulang kali, tetapi sambungan LE hanya terjadi sekali (±7 dtk, bond LE berhasil, tanpa satu pun `ble_read`/`ble_cccd`) dan tidak pernah tersambung lagi; ACL berikutnya dari alamat yang sama adalah sambungan klasik, bukan GATT HID.
+- Diagnostik root (hanya build debug): kini mencoba `su`, `/system/bin/su`, `/system/xbin/su`, `/sbin/su`, `/data/adb/ksu/bin/su`, `/data/adb/ap/bin/su` (kandidat, tidak semua ada di semua ROM) dan mencatat alasan tiap kegagalan (`root_cmd … errors=`).
+- Probe 0.60: penyamaan versi.
+
 ## Byremote 117 / Probe 0.59
 - **Log 116 (POCO F4 GT):** alih otomatis ke BLE (build 114) **berhasil di sisi POCO**: `bt_auto_fallback_ble` → `ble_bind advertiser=true` → `ble_service_added` 1812/180F/180A `status=0` → `ble_adv_started` → `hid_state Registering→Registered`. Jadi pendaftaran HID lewat BLE jalan di POCO, berbeda dengan HID klasik. Satu perangkat (5E:7B:0A…, kemungkinan Xiaomi 17/Probe) menyambung (`ble_conn state=2`), memasangkan (bond LE BONDING→BONDED, ±5,5 dtk), lalu terputus ±1 dtk setelah bond (`ble_conn state=0 status=0`, putus bersih dari sisi lawan); iklan menyala kembali. Alasan pemutusan belum diketahui: butuh log Probe pada rentang waktu yang sama.
 - **Regresi saya (build 116) diperbaiki:** pembacaan SharedPreferences jenis perangkat berjalan di thread utama (`strictmode_thread DiskReadViolation` di log); kini dimuat dan ditulis di thread latar.
