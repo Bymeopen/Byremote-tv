@@ -121,66 +121,13 @@ class PointerAccumulator(private val unit: Float) {
     fun reset() { rem = 0f }
 }
 
-private val SENS = floatArrayOf(1f, 1.8f, 3f)
-private const val TAP_MAX_MS = 250L
-private const val DOUBLE_TAP_MS = 300L
-private const val TAP_SLOP_DP = 10f
-private const val SCROLL_STEP_DP = 18f
 
 @Composable
 private fun MouseTab(settings: Settings, input: InputActions, usable: Boolean) {
-    val density = LocalDensity.current.density
-    val haptic = LocalHapticFeedback.current
     var locked by rememberSaveable { mutableStateOf(false) }
-    val sens = SENS[(settings.touchpadSensitivity - 1).coerceIn(0, 2)]
     val hint = stringResource(R.string.ic_mouse_hint)
     val landscape = androidx.compose.ui.platform.LocalConfiguration.current.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE
-    @Composable fun Pad(padMod: Modifier) {
-        val shape = androidx.compose.foundation.shape.RoundedCornerShape(id.byremote.tv.controller.ui.Radius.XL.dp)
-        Box(
-            padMod.background(MaterialTheme.colorScheme.surface, shape).hcBorder(shape)
-                .semantics { contentDescription = hint }
-                .pointerInput(usable, sens, locked) {
-                    if (!usable) return@pointerInput
-                    var lastTapEnd = 0L
-                    awaitEachGesture {
-                        val down = awaitFirstDown(requireUnconsumed = false)
-                        val startMs = down.uptimeMillis
-                        val dragMode = !locked && startMs - lastTapEnd in 1..DOUBLE_TAP_MS // ketuk lalu sentuh-geser = seret
-                        if (dragMode) input.inputMouseButtons(1)
-                        val motion = PointerMotion(sens); val wheel = PointerAccumulator(SCROLL_STEP_DP * density); val pan = PointerAccumulator(SCROLL_STEP_DP * density)
-                        var maxPointers = 1; var travel = 0f; var endMs = startMs
-                        do {
-                            val event = awaitPointerEvent()
-                            endMs = event.changes.maxOf { it.uptimeMillis }
-                            val pressed = event.changes.filter { it.pressed }
-                            maxPointers = maxOf(maxPointers, pressed.size)
-                            if (pressed.size >= 2) {
-                                // Dua jari: gulir ala "natural" (jari turun = isi turun = roda naik).
-                                val dx = pressed.map { it.positionChange().x }.average().toFloat(); val dy = pressed.map { it.positionChange().y }.average().toFloat()
-                                travel += abs(dx) + abs(dy)
-                                val w = wheel.add(dy); val p = pan.add(-dx)
-                                if (w != 0 || p != 0) input.inputScroll(w, p)
-                            } else if (pressed.size == 1) {
-                                val c = pressed[0].positionChange()
-                                travel += abs(c.x) + abs(c.y)
-                                val st = motion.move(c.x / density, c.y / density, pressed[0].uptimeMillis - pressed[0].previousUptimeMillis)
-                                if (st.dx != 0 || st.dy != 0) input.inputMouseMove(st.dx, st.dy)
-                            }
-                            event.changes.forEach { it.consume() }
-                        } while (event.changes.any { it.pressed })
-                        val duration = endMs - startMs
-                        if (dragMode) input.inputMouseButtons(if (locked) 1 else 0)
-                        else if (duration <= TAP_MAX_MS && travel <= TAP_SLOP_DP * density) {
-                            if (settings.haptics) haptic.performHapticFeedback(HapticFeedbackType.Confirm)
-                            input.inputMouseClick(when (maxPointers) { 1 -> 1; 2 -> 2; else -> 4 })
-                            lastTapEnd = endMs
-                        }
-                    }
-                },
-            contentAlignment = Alignment.Center,
-        ) { Text(hint, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(Spacing.L.dp)) }
-    }
+    @Composable fun Pad(padMod: Modifier) = MousePad(settings, input, usable, locked, hint, padMod)
     @Composable fun Buttons() {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.S.dp)) {
             val left = stringResource(R.string.pad_click_left); val mid = stringResource(R.string.ic_click_middle); val right = stringResource(R.string.pad_click_right)

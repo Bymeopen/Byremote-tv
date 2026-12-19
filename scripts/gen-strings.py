@@ -369,6 +369,11 @@ s("msg_hid_non_ascii", "Tidak didukung via Bluetooth dan dilewati: %1$s", "Not s
 s("msg_bt_device_added", "Perangkat baru tersambung: %1$s", "New device connected: %1$s")
 s("kb_hid_unsupported", "Tidak bisa diketik lewat Bluetooth: %1$s", "Cannot be typed over Bluetooth: %1$s")
 
+# Layar utama perangkat Bluetooth bukan TV (mouse di tengah, tombol arah, bilah Ketik)
+s("peer_pad_hint", "Geser satu jari untuk menggerakkan kursor. Ketuk = klik kiri, ketuk dua jari = klik kanan, geser dua jari = gulir, ketuk lalu geser = seret", "Slide one finger to move the pointer. Tap = left click, two-finger tap = right click, two-finger slide = scroll, tap then slide = drag")
+s("peer_type_label", "Ketik di sini", "Type here")
+s("peer_dpad_group", "Tombol arah", "Direction keys")
+
 def used_keys():
     keys = set()
     for p in list((ROOT / "app/src/main").rglob("*.kt")) + list((ROOT / "app/src/main").rglob("*.xml")):
