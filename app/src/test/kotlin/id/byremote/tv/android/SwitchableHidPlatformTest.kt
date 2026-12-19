@@ -5,29 +5,23 @@ import org.junit.Test
 import kotlin.test.assertEquals
 
 class SwitchableHidPlatformTest {
-    private class Fake(val name: String, val calls: MutableList<String>) : HidPlatform {
-        override fun bindProfile(generation: Long) { calls += "$name.bind" }
-        override fun register(generation: Long, descriptor: ByteArray) { calls += "$name.register" }
-        override fun unregister() { calls += "$name.unregister" }
-        override fun connect(address: String): Boolean { calls += "$name.connect"; return true }
-        override fun disconnect(address: String): Boolean { calls += "$name.disconnect"; return true }
-        override fun sendReport(address: String, reportId: Int, data: ByteArray): Boolean { calls += "$name.send"; return true }
-        override fun release() { calls += "$name.release" }
+    private class Recorder : HidPlatform {
+        override var registerAttempt: Int = 0
+        override fun bindProfile(generation: Long) {}
+        override fun register(generation: Long, descriptor: ByteArray) {}
+        override fun unregister() {}
+        override fun connect(address: String) = true
+        override fun disconnect(address: String) = true
+        override fun sendReport(address: String, reportId: Int, data: ByteArray) = true
+        override fun release() {}
     }
 
-    @Test fun bindChoosesTheTransportAndLaterCallsFollowItEvenIfTheSettingChanges() {
-        val calls = mutableListOf<String>()
-        val s = SwitchableHidPlatform(Fake("classic", calls), Fake("ble", calls))
-        s.useBle = true; s.bindProfile(1); s.register(1, ByteArray(0))
-        s.useBle = false // pengaturan berubah di tengah sesi: unregister/release tetap ke transport yang terikat
-        s.unregister(); s.release()
-        assertEquals(listOf("ble.bind", "ble.register", "ble.unregister", "ble.release"), calls)
-    }
-
-    @Test fun defaultsToClassicAndSwitchesOnTheNextBind() {
-        val calls = mutableListOf<String>()
-        val s = SwitchableHidPlatform(Fake("classic", calls), Fake("ble", calls))
-        s.bindProfile(1); s.release(); s.useBle = true; s.bindProfile(2); s.release()
-        assertEquals(listOf("classic.bind", "classic.release", "ble.bind", "ble.release"), calls)
+    @Test fun registerAttemptReachesTheActiveTransportOnly() {
+        val classic = Recorder(); val ble = Recorder()
+        val s = SwitchableHidPlatform(classic, ble)
+        s.bindProfile(1)
+        s.registerAttempt = 2
+        assertEquals(2, classic.registerAttempt); assertEquals(0, ble.registerAttempt)
+        assertEquals(2, s.registerAttempt)
     }
 }

@@ -135,11 +135,14 @@ class HidPlatformAdapter(
             }
         }
         log.log("hid_register_profile", mapOf("profile" to manager.profile.name, "compat" to compat, "subclass" to subclass, "qos" to (if (withQos) "best_effort" else "none"), "attempt" to registerAttempt, "descriptor_bytes" to descriptor.size))
+        // Diagnostik registrasi yang tak dijawab: perangkat yang sudah terhubung/terpasang lewat profil ini menunjukkan apakah layanan HID Device hidup.
+        val held = guarded("connectedDevices") { proxy.connectedDevices.size }
+        log.log("hid_register_context", mapOf("connected_devices" to held, "attempt" to registerAttempt), LogLevel.DEBUG)
         val accepted = guarded("registerApp") { proxy.registerApp(sdp, null, outQos, executor, callback) }
         log.log("hid_register_result", mapOf("accepted" to accepted), if (accepted == true) LogLevel.INFO else LogLevel.WARN)
     }
 
-    override fun unregister() { guarded("unregisterApp") { hid?.unregisterApp() } }
+    override fun unregister() { val ok = guarded("unregisterApp") { hid?.unregisterApp() }; log.log("hid_unregister_result", mapOf("result" to ok), LogLevel.DEBUG) }
 
     override fun connect(address: String): Boolean = guarded("connect") { hid?.connect(remote(address)) } ?: false
     override fun disconnect(address: String): Boolean = guarded("disconnect") { hid?.disconnect(remote(address)) } ?: false

@@ -1,6 +1,12 @@
 # Changelog
 Format mengikuti Keep a Changelog; versi mengikuti SemVer.
 
+## Byremote 112 / Probe 0.54
+- **Log build 111 (POCO F4 GT, Android 17):** percobaan registrasi ulang berjalan (`hid_register_retry attempt=1` dan `attempt=2` dengan bind ulang proxy), tetapi `hid_register_profile` tetap `qos=best_effort attempt=0` pada ketiga percobaan, dan `onAppStatusChanged` tidak pernah datang (`RegisterConflict` lagi). **Bug saya:** nomor percobaan tidak diteruskan oleh `SwitchableHidPlatform` dan `LoggingHidPlatform`, jadi hipotesis "buang QoS" belum pernah benar-benar diuji. Diperbaiki, dengan tes (`PlatformWrapperTest`, `SwitchableHidPlatformTest`).
+- Diagnostik baru: `hid_unregister_result` dan `hid_register_context connected_devices=… attempt=…`.
+- Belum diketahui apakah buang QoS menolong; jika log 112 masih tanpa `hid_cb_app_status`, penyebabnya lebih mungkin di layanan HID Device ROM (bukan parameter kita) dan langkah berikutnya adalah membandingkan dengan "Cek dukungan Bluetooth HID" di aplikasi.
+- Probe 0.54: penyamaan versi.
+
 ## Byremote 111 / Probe 0.53
 - **Log 19 Des (POCO F4 GT = pengirim, Xiaomi 17 Ultra = host Probe, Android 17):** di pengirim `registerApp` diterima (`hid_register_result accepted=true`) tetapi `onAppStatusChanged` tidak pernah datang dalam ±2 menit (tidak ada `hid_cb_app_status`), lalu `hid_timeout state=Registering` → `RegisterConflict`. Akibatnya tidak ada rekaman SDP HID: log Probe menunjukkan pengirim hanya menawarkan layanan ponsel (0x1105, 0x110A, 0x110E, 0x1112, 0x1115, 0x1116, 0x111F, 0x112D, 0x112F, 0x1132) tanpa 0x1124. Sisi host (cari, pasang, ambil SDP, ACL) berfungsi; tidak ada yang bisa disambung host selama pengirim tidak mengiklankan HID.
 - **Perbaikan (belum terbukti di perangkat; penyebab pasti belum diketahui):** registrasi yang tidak dijawab kini diulang dulu: percobaan 2 = lepas registrasi lalu daftar lagi tanpa QoS; percobaan 3 = lepas, ikat ulang proxy, daftar lagi; baru sesudahnya dinyatakan konflik. Log `hid_register_retry attempt=…` dan `hid_register_profile … attempt=… qos=…`. Tes baru: pemulihan saat sistem akhirnya menjawab, dan konflik setelah semua percobaan.

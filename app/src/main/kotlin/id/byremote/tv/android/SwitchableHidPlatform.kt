@@ -18,4 +18,8 @@ class SwitchableHidPlatform(private val classic: HidPlatform, private val ble: H
     override fun sendReport(address: String, reportId: Int, data: ByteArray) = active.sendReport(address, reportId, data)
     override val peerAddressStable: Boolean get() = active.peerAddressStable
     override fun release() = active.release()
+    // Harus diteruskan: tanpa ini percobaan registrasi ulang tetap memakai parameter percobaan pertama (terlihat di log build 111: attempt=0 pada ketiga percobaan).
+    override var registerAttempt: Int
+        get() = active.registerAttempt
+        set(value) { active.registerAttempt = value }
 }

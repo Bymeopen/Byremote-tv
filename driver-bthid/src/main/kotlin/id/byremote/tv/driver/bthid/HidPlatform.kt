@@ -72,4 +72,7 @@ class LoggingHidPlatform(private val inner: HidPlatform, private val log: DiagLo
         inner.sendReport(address, reportId, data).also { if (!it) log.log("hid_report_failed", mapOf("report_id" to reportId, "bytes" to data.size), LogLevel.WARN) }
     override val peerAddressStable: Boolean get() = inner.peerAddressStable
     override fun release() { log.log("hid_platform_release", level = LogLevel.DEBUG); inner.release() }
+    override var registerAttempt: Int
+        get() = inner.registerAttempt
+        set(value) { inner.registerAttempt = value }
 }
