@@ -143,7 +143,7 @@ private fun Routes(vm: AppViewModel, screen: Screen, canGoBack: Boolean) {
             val hasTv by vm.hasTv.collectAsState()
             // Sesi dinonaktifkan layanan (Putuskan / idle 5 menit) → controller null. Tampilkan keadaan "terputus" dengan tombol sambung ulang, bukan layar kosong.
             val state = SessionRecovery.remoteState(ui, hasTv)
-            if (state != null) RemoteScreen(tvName, state, settings, nav, field, tick, vm, shortcuts = shortcuts)
+            if (state != null) { val peer by vm.activePeer.collectAsState(); RemoteScreen(tvName, state, settings, nav, field, tick, vm, shortcuts = shortcuts, peer = peer) }
         }
         Screen.InputCenter -> ui?.let { InputCenterScreen(it, settings, vm, onBack = { vm.goBack() }) }
         Screen.Touchpad -> ui?.let { TouchpadFullScreen(it, settings, vm, onBack = { vm.goBack() }) }
