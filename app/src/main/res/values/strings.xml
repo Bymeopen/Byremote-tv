@@ -646,5 +646,6 @@
     <string name="hidsup_t_busy">Sesi Bluetooth aplikasi sedang berjalan</string>
     <string name="hidsup_d_busy">Tunggu sebentar sampai pendaftaran selesai, lalu cek ulang</string>
     <string name="msg_hid_non_ascii">Tidak didukung via Bluetooth dan dilewati: %1$s</string>
+    <string name="msg_bt_device_added">Perangkat baru tersambung: %1$s</string>
     <string name="kb_hid_unsupported">Tidak bisa diketik lewat Bluetooth: %1$s</string>
 </resources>

@@ -95,6 +95,21 @@ class BtDevices(private val context: Context, private val log: DiagLog) {
         awaitClose { context.unregisterReceiver(receiver) }
     }
 
+    private fun remoteOrNull(address: String): BluetoothDevice? = try { adapter?.getRemoteDevice(address) } catch (e: IllegalArgumentException) { null }
+
+    /** Nama perangkat untuk alamat itu (butuh BLUETOOTH_CONNECT); null bila izin tidak ada, alamat tidak valid, atau namanya tidak diketahui. */
+    @SuppressLint("MissingPermission")
+    fun nameOf(address: String): String? = try {
+        remoteOrNull(address)?.name?.trim()?.takeIf { it.isNotEmpty() }
+    } catch (e: SecurityException) { log.log("bt_name_denied"); null }
+
+    /** Data perangkat (nama, kelas, pilihan jenis pengguna) untuk alamat itu, atau null bila alamat tidak valid. Tidak menyentuh SharedPreferences. */
+    @SuppressLint("MissingPermission")
+    fun itemOf(address: String): BtDeviceItem? {
+        val d = remoteOrNull(address) ?: return null
+        return try { d.toItem(bonded = d.bondState == BluetoothDevice.BOND_BONDED) } catch (e: SecurityException) { log.log("bt_name_denied"); null }
+    }
+
     @Suppress("DEPRECATION")
     private fun deviceOf(intent: Intent): BluetoothDevice? =
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) intent.getParcelableExtra(BluetoothDevice.EXTRA_DEVICE, BluetoothDevice::class.java)

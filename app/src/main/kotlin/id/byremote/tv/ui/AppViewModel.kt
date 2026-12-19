@@ -48,6 +48,10 @@ import id.byremote.tv.controller.ui.AppShortcut
 import id.byremote.tv.controller.ui.BtDeviceItem
 import id.byremote.tv.controller.ui.BtPickError
 import id.byremote.tv.controller.ui.BtPicker
+import id.byremote.tv.controller.ui.BtPeerIdentity
+import id.byremote.tv.controller.ui.BtEntryPolicy
+import id.byremote.tv.controller.ui.BtDeviceKinds
+import id.byremote.tv.controller.ui.RemotePeer
 import id.byremote.tv.controller.ui.BtPickerUi
 import id.byremote.tv.controller.ui.DiscoveryPermissions
 import id.byremote.tv.controller.ui.TvKind
@@ -182,6 +186,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application), Re
         container.log.minLevel = if (mutableSettings.value.verboseLog) LogLevel.DEBUG else LogLevel.INFO
         // Status kontrol diturunkan dari kesehatan driver; polling ringan lebih sederhana daripada menggabung banyak StateFlow.
         flow { while (true) { emit(snapshot()); delay(UI_POLL_MS) } }.distinctUntilChanged().onEach { mutableRemoteUi.value = it }.launchIn(viewModelScope)
+        startBtAutoEntry()
         viewModelScope.launch {
             splitMixedTvsOnce()
             restoreLastTv()
@@ -495,13 +500,43 @@ class AppViewModel(application: Application) : AndroidViewModel(application), Re
         }
     }
 
+    /** Jenis perangkat untuk entri Bluetooth-saja (tanpa REMOTE_V2): tebakan nama/kelas, pilihan pengguna mengalahkan; null bila bukan entri Bluetooth. */
+    private suspend fun btKindOf(channels: List<ChannelEntity>): id.byremote.tv.controller.ui.BtDeviceKind? {
+        if (channels.none { it.type == ChannelType.BT_HID.name } || channels.any { it.type == ChannelType.REMOTE_V2.name }) return null
+        val mac = channels.firstOrNull { it.type == ChannelType.BT_HID.name }?.config?.let { BtEntryPolicy.macOf(it) } ?: return null
+        val item = withContext(Dispatchers.IO) { container.btDevices.itemOf(mac) } ?: return id.byremote.tv.controller.ui.BtDeviceKind.OTHER
+        return item.kind
+    }
+
+    /**
+     * Perangkat Bluetooth entri aktif untuk layar Remote (parameter `peer` pada RemoteScreen): null bila entri aktif punya saluran REMOTE_V2 atau tidak punya BT_HID.
+     * Diperbarui berkala (sama seperti [pickerRooms]) dan mengikuti status HID.
+     */
+    val activePeer: StateFlow<RemotePeer?> = run {
+        val state = MutableStateFlow<RemotePeer?>(null)
+        flow {
+            while (true) {
+                val tv = activeTv
+                val channels = if (tv != null) container.database.channels().forTv(tv.id) else emptyList()
+                val mac = channels.firstOrNull { it.type == ChannelType.BT_HID.name }?.config?.let { BtEntryPolicy.macOf(it) }
+                val item = if (mac != null) withContext(Dispatchers.IO) { container.btDevices.itemOf(mac) } else null
+                val kind = item?.kind ?: BtDeviceKinds.guess(tv?.name, null, null)
+                val connected = (container.hidManager.state.value as? HidState.Connected)?.address
+                emit(if (tv == null) null else BtEntryPolicy.peerFor(tv.name, item?.name, kind, channels.map { it.type }, mac, connected))
+                delay(UI_POLL_MS)
+            }
+        }.distinctUntilChanged().onEach { state.value = it }.launchIn(viewModelScope)
+        state.asStateFlow()
+    }
+
     val pickerRooms: StateFlow<List<PickerRoom>> = flow {
         while (true) {
             val db = container.database
             val rooms = db.rooms().all()
             emit(rooms.map { r ->
                 PickerRoom(r.name, db.tvs().byRoomRecent(r.id).map { tv ->
-                    PickerTv(tv.id, tv.name, db.channels().forTv(tv.id).mapNotNull { c -> ChannelType.entries.firstOrNull { it.name == c.type } }, null, tv.id == activeTv?.id)
+                    val channels = db.channels().forTv(tv.id)
+                    PickerTv(tv.id, tv.name, channels.mapNotNull { c -> ChannelType.entries.firstOrNull { it.name == c.type } }, null, tv.id == activeTv?.id, kind = btKindOf(channels))
                 })
             }.filter { it.tvs.isNotEmpty() })
             delay(UI_POLL_MS)
@@ -1495,15 +1530,16 @@ class AppViewModel(application: Application) : AndroidViewModel(application), Re
                             container.log.log("bt_pairing_wrong_peer", level = LogLevel.WARN)
                             return@collect
                         }
-                        // Tersambung BELUM berarti berhasil: TV bisa menerima lalu langsung memutus (terlihat di uji nyata: 8-46 ms).
-                        // Hanya sambungan yang bertahan [BT_STABLE_MS] dianggap berhasil dan membuka layar Remote.
-                        val dropped = withTimeoutOrNull(BT_STABLE_MS) { container.hidManager.state.first { it !is HidState.Connected } }
+                        // BLE: HID host Android memutus lalu menyambung ulang beberapa detik setelah berlangganan (log: lived_ms=1564), jadi tidak ada
+                        // tunggu stabil dan tidak ada disconnect. Klasik: TV bisa menerima lalu langsung memutus (8-46 ms), jadi harus bertahan dulu.
+                        val transport = mutableSettings.value.btTransport
+                        val dropped = if (BtEntryPolicy.requiresStableLink(transport)) withTimeoutOrNull(BT_STABLE_MS) { container.hidManager.state.first { it !is HidState.Connected } } else null
                         if (dropped != null) {
                             container.log.log("bt_pairing_unstable", mapOf("to" to dropped::class.simpleName), LogLevel.WARN)
                             container.hidManager.disconnect() // hentikan sambung-ulang tanpa akhir
                             mutableBtPicker.value = mutableBtPicker.value.copy(busyAddress = null, error = BtPickError.PEER_DROPPED)
                         } else {
-                            container.log.log("bt_pairing_connected"); val job = btPairingJob; btPairingJob = null; connectBluetooth(s.address); job?.cancel()
+                            container.log.log("bt_pairing_connected", mapOf("transport" to transport)); val job = btPairingJob; btPairingJob = null; connectBluetooth(s.address); job?.cancel()
                         }
                     }
                     HidState.ProfileUnavailable -> mutableHidProblem.value = HidProblem.PROFILE_UNAVAILABLE
@@ -1684,24 +1720,56 @@ class AppViewModel(application: Application) : AndroidViewModel(application), Re
             openTouchpadIfTouchpadType()
             return@launch
         }
-        // Alamat LE penerima acak dan berganti tiap pemasangan: tanpa ini setiap pasang ulang menambah entri TV baru. Klasik: hanya alamat yang sama dipakai ulang.
-        val existing = db.tvs().bluetoothOnly().let { list ->
-            list.firstOrNull { tv -> db.channels().forTv(tv.id).any { it.type == ChannelType.BT_HID.name && it.config == "mac=$mac" } }
-                ?: if (mutableSettings.value.btTransport == "BLE") list.firstOrNull() else null
-        }
-        if (existing != null) {
-            db.channels().upsert(ChannelEntity(existing.id, ChannelType.BT_HID.name, 1, true, null, 0, "mac=$mac"))
-            container.log.log("bt_entry_reused", mapOf("tv" to existing.id))
-            pendingTvId = existing.id
-            finishOnboarding()
-            openTouchpadIfTouchpadType()
-            return@launch
-        }
-        val tvId = db.tvs().insert(TvEntity(roomId = defaultRoomId(), name = btEntryName(), brand = "", os = "", lastIp = null, macWifi = null, macLan = null, mdnsId = null, certFingerprint = null))
-        db.channels().upsert(ChannelEntity(tvId, ChannelType.BT_HID.name, 1, true, null, 0, "mac=$mac"))
+        val (tvId, _) = ensureBtEntry(mac)
         pendingTvId = tvId
         finishOnboarding()
         openTouchpadIfTouchpadType()
+    }
+
+    /** Mencegah dua jalur (pairing dan entri otomatis) membuat entri ganda untuk perangkat yang sama. */
+    private val btEntryMutex = kotlinx.coroutines.sync.Mutex()
+
+    /**
+     * Entri Bluetooth-saja untuk perangkat [mac]: dipakai ulang bila alamat atau nama perangkat cocok ([BtPeerIdentity]), selain itu entri BARU
+     * bernama perangkat itu (bukan menumpang entri TV lain). Mengembalikan id entri dan apakah baru dibuat. Saluran BT_HID diperbarui ke [mac].
+     */
+    private suspend fun ensureBtEntry(mac: String): Pair<Long, Boolean> = btEntryMutex.withLock {
+        val db = container.database
+        val label = ctx.getString(R.string.chip_bluetooth)
+        val peerName = withContext(Dispatchers.IO) { container.btDevices.nameOf(mac) }
+        val candidates = db.tvs().bluetoothOnly().map { tv ->
+            BtPeerIdentity.Candidate(tv.id, tv.name, db.channels().forTv(tv.id).filter { it.type == ChannelType.BT_HID.name }.mapNotNull { BtEntryPolicy.macOf(it.config) }.toSet())
+        }
+        val found = BtPeerIdentity.find(candidates, mac, peerName, " ($label)")
+        val channel = { id: Long -> ChannelEntity(id, ChannelType.BT_HID.name, 1, true, null, 0, "mac=$mac") }
+        if (found != null) {
+            db.channels().upsert(channel(found))
+            container.log.log("bt_entry_reused", mapOf("tv" to found))
+            return@withLock found to false
+        }
+        val name = if (peerName != null) TvNaming.bluetoothEntry(peerName, label) else btEntryName()
+        val id = db.tvs().insert(TvEntity(roomId = defaultRoomId(), name = name, brand = "", os = "", lastIp = null, macWifi = null, macLan = null, mdnsId = null, certFingerprint = null))
+        db.channels().upsert(channel(id))
+        container.log.log("bt_entry_created", mapOf("tv" to id, "named" to (peerName != null)))
+        id to true
+    }
+
+    /**
+     * Perangkat BLE yang tersambung di luar alur pairing (mis. HP lain memasangkan dari sisi mereka) otomatis mendapat entri sendiri.
+     * Entri baru diaktifkan hanya bila layar sekarang Remote atau panduan Bluetooth; entri yang sudah ada tidak pernah memindahkan layar.
+     */
+    private fun startBtAutoEntry() = viewModelScope.launch {
+        kotlinx.coroutines.yield() // properti di bawah blok init sudah terisi saat kolektor mulai
+        container.hidManager.state.collect { s ->
+            if (s !is HidState.Connected || mutableSettings.value.btTransport != "BLE") return@collect
+            if (btPairingJob?.isActive == true) return@collect // alur pairing yang membuat entri
+            val (id, created) = ensureBtEntry(s.address)
+            if (!created) return@collect
+            container.log.log("bt_auto_entry", mapOf("tv" to id))
+            val name = container.database.tvs().get(id)?.name.orEmpty()
+            message(R.string.msg_bt_device_added, name)
+            if (screen == Screen.Remote || screen == Screen.BluetoothGuide) { pendingTvId = id; finishOnboarding() }
+        }
     }
 
     /** Jenis perangkat Touchpad: setelah tersambung layar touchpad langsung dibuka (mode kursor), karena tidak ada tombol lain. */

@@ -362,6 +362,7 @@ s("hidsup_t_reg_rejected", "Pendaftaran perangkat HID ditolak", "HID device regi
 s("hidsup_t_reg_timeout", "Pendaftaran tidak dijawab", "Registration was not answered"); s("hidsup_d_reg_timeout", "HP menerima permintaan tetapi tidak membalas dalam 4 detik. Cek ulang. Bila berulang, dukungan HID di HP ini tidak bisa diandalkan", "The phone accepted the request but did not reply within 4 seconds. Check again. If it repeats, HID support on this phone cannot be relied on")
 s("hidsup_t_busy", "Sesi Bluetooth aplikasi sedang berjalan", "The app Bluetooth session is busy"); s("hidsup_d_busy", "Tunggu sebentar sampai pendaftaran selesai, lalu cek ulang", "Wait a moment until registration finishes, then check again")
 s("msg_hid_non_ascii", "Tidak didukung via Bluetooth dan dilewati: %1$s", "Not supported over Bluetooth and skipped: %1$s")
+s("msg_bt_device_added", "Perangkat baru tersambung: %1$s", "New device connected: %1$s")
 s("kb_hid_unsupported", "Tidak bisa diketik lewat Bluetooth: %1$s", "Cannot be typed over Bluetooth: %1$s")
 
 def used_keys():
