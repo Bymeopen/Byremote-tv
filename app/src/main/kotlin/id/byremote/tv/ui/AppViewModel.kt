@@ -253,6 +253,21 @@ class AppViewModel(application: Application) : AndroidViewModel(application), Re
     }
 
     // ---------------- pengaturan ----------------
+    private var autoBleFallbackDone = false
+
+    /**
+     * Log 19 Des (POCO F4 GT, Android 17): HID klasik tidak pernah dijawab sistem meski diulang 3 kali. HP yang dipakai sebagai remote uji tidak boleh
+     * buntu: sekali per proses, transport dialihkan ke BLE (HID-over-GATT, tidak memakai profil HID Device) dan pengguna diberi tahu.
+     */
+    private fun autoBleFallback() {
+        val s = mutableSettings.value
+        if (autoBleFallbackDone || s.btTransport == "BLE") return
+        autoBleFallbackDone = true
+        container.log.log("bt_auto_fallback_ble", mapOf("reason" to "register_unanswered"), LogLevel.WARN)
+        message(R.string.bt_auto_ble)
+        updateSettings(s.copy(btTransport = "BLE"))
+    }
+
     fun updateSettings(s: Settings) {
         val changed = s.changedFrom(mutableSettings.value)
         if (changed.isNotEmpty()) container.log.log("settings_changed", mapOf("names" to changed.joinToString(",")))
@@ -1492,7 +1507,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application), Re
                         }
                     }
                     HidState.ProfileUnavailable -> mutableHidProblem.value = HidProblem.PROFILE_UNAVAILABLE
-                    HidState.RegisterConflict -> mutableHidProblem.value = HidProblem.REGISTER_CONFLICT
+                    HidState.RegisterConflict -> { mutableHidProblem.value = HidProblem.REGISTER_CONFLICT; autoBleFallback() }
                     HidState.Registered, HidState.Registering -> if (mutableHidProblem.value != HidProblem.PERMISSION_MISSING) mutableHidProblem.value = null
                     else -> Unit
                 }

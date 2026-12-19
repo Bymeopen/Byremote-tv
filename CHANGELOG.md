@@ -1,6 +1,10 @@
 # Changelog
 Format mengikuti Keep a Changelog; versi mengikuti SemVer.
 
+## Byremote 114 / Probe 0.56
+- **Peran uji:** POCO F4 GT = Byremote (remote uji di banyak TV), Xiaomi 17 Ultra = Probe (host). Karena HID klasik tidak dijawab sistem di POCO (log 112), saat konflik registrasi aplikasi kini **beralih otomatis sekali per proses ke Bluetooth LE** (HID-over-GATT, tidak memakai profil HID Device), mencatat `bt_auto_fallback_ble`, dan memberi tahu pengguna; dapat dikembalikan di Pengaturan Bluetooth. **Belum teruji di perangkat**; jalur BLE masih berstatus percobaan dan belum terbukti diterima TV maupun Probe.
+- Probe 0.56: penyamaan versi.
+
 ## Byremote 113 / Probe 0.55
 - **Log build 112 (POCO F4 GT):** perbaikan nomor percobaan terbukti bekerja (`attempt=1,2`, `qos=none`), tetapi sistem tetap tidak menjawab: `registerApp accepted=true`, `connected_devices=0`, `unregister result=false`, `onAppStatusChanged` tidak pernah datang. Jadi penyebabnya BUKAN QoS dan bukan aplikasi lain (tidak ada yang terdaftar); layanan HID Device di HP ini (Android 17) tidak menjawab pendaftaran aplikasi biasa. Log Probe 0.54 yang rapi mengonfirmasi: POCO hanya menawarkan layanan ponsel dan `hid_sdp=TIDAK`.
 - **Byremote:** (1) tombol "Buka Pengaturan Bluetooth" kini selalu tampil di layar Pairing Bluetooth (sebelumnya hanya saat gagal; hilang di mode klasik); (2) daftar perangkat terpasang disegarkan setiap kembali ke layar (mis. dari Pengaturan Bluetooth sistem); (3) saat pendaftaran HID tidak dijawab, teks wajib PRD tetap, ditambah keterangan jujur (tanpa aplikasi lain pun sistem bisa tidak menjawab) dan tombol "Coba lewat Bluetooth LE".

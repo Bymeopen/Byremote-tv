@@ -350,6 +350,7 @@
     <string name="bt_advanced">Lanjutan: sambung lewat alamat MAC</string>
     <string name="err_hid_conflict">Aplikasi lain sedang memakai fitur Bluetooth HID. Tutup aplikasi remote Bluetooth lain lalu coba lagi.</string>
     <string name="err_hid_conflict_detail">Bila tidak ada aplikasi remote Bluetooth lain: sistem tidak menjawab pendaftaran HID meski sudah diulang 3 kali. Penyebab umum adalah ROM HP ini yang tidak mengaktifkan HID Device untuk aplikasi biasa. Matikan lalu nyalakan Bluetooth, atau coba lewat Bluetooth LE.</string>
+    <string name="bt_auto_ble">Sistem HP tidak menjawab Bluetooth HID klasik. Beralih otomatis ke Bluetooth LE (percobaan); dapat dikembalikan di Pengaturan Bluetooth.</string>
     <string name="perm_bluetooth_rationale">Izin Bluetooth diperlukan untuk memasangkan TV lewat Bluetooth</string>
     <string name="identity_changed_title">Identitas TV berubah</string>
     <string name="identity_changed_body">Sertifikat %1$s tidak cocok dengan yang tersimpan. Pair ulang?</string>
