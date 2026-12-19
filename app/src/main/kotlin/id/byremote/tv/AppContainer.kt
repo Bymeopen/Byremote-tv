@@ -46,7 +46,7 @@ class AppContainer(val context: Context, private val appLog: AppLog) {
     val hidSwitch = id.byremote.tv.android.SwitchableHidPlatform(hidAdapter, bleHid)
     private val hidPlatform = LoggingHidPlatform(hidSwitch, log)
     val hidManager = BtHidManager(hidPlatform, scope, log = log).also { hidAdapter.manager = it; bleHid.manager = it }
-    init { val st = SettingsStore(context).load(); hidAdapter.compat = st.btCompat; hidAdapter.subclass = st.btSubclass; hidManager.profile = hidProfileFor(st.btSubclass); hidSwitch.useBle = st.btTransport == "BLE" }
+    init { val st = SettingsStore(context).load(); hidAdapter.compat = st.btCompat; hidAdapter.subclass = st.btSubclass; hidManager.profile = hidProfileFor(st.btSubclass, st.btTransport); hidSwitch.useBle = st.btTransport == "BLE" }
     val hidInput = HidInput(hidPlatform, { (hidManager.state.value as? HidState.Connected)?.address }, log = log)
 
     val irTransmitter = IrTransmitterAdapter(context)
@@ -129,10 +129,13 @@ class AppContainer(val context: Context, private val appLog: AppLog) {
         watchNetwork()
     }
 
+    /** Perubahan Settings yang dibuat di luar ViewModel (mis. tombol "Matikan HID" di notifikasi); ViewModel menerapkannya ke state UI. */
+    val settingsPatches = kotlinx.coroutines.flow.MutableSharedFlow<id.byremote.tv.controller.ui.Settings>(extraBufferCapacity = 4)
+
     /** Diatur MainActivity; layanan latar berhenti sendiri bila UI tidak terlihat ≥5 menit. */
     @Volatile var uiVisible: Boolean = false
 }
 
-/** Profil deskriptor HID untuk pilihan jenis perangkat: GAMEPAD memakai deskriptor gamepad, lainnya deskriptor lengkap. */
-fun hidProfileFor(subclass: String): id.byremote.tv.driver.bthid.HidProfile =
-    when (subclass) { "GAMEPAD" -> id.byremote.tv.driver.bthid.HidProfile.GAMEPAD; "TOUCHPAD" -> id.byremote.tv.driver.bthid.HidProfile.MOUSE; "ALL" -> id.byremote.tv.driver.bthid.HidProfile.ALL; else -> id.byremote.tv.driver.bthid.HidProfile.FULL }
+/** Profil deskriptor HID untuk jenis perangkat dan transport (lihat [id.byremote.tv.driver.bthid.HidProfiles]). */
+fun hidProfileFor(subclass: String, transport: String = "CLASSIC"): id.byremote.tv.driver.bthid.HidProfile =
+    id.byremote.tv.driver.bthid.HidProfiles.forSubclass(subclass, transport)

@@ -32,6 +32,8 @@ data class Settings(
     val btHostConnect: Boolean = false,
     /** CLASSIC = BluetoothHidDevice (bawaan); BLE = percobaan HID over GATT (butuh izin BLUETOOTH_ADVERTISE, belum terbukti diterima TV). */
     val btTransport: String = "CLASSIC",
+    /** HID Bluetooth yang sudah dinyalakan tetap hidup (layanan latar tidak berhenti karena idle, pendaftaran tidak dilepas saat aplikasi ke latar) sampai dimatikan eksplisit; juga dipulihkan otomatis saat aplikasi dibuka kembali. */
+    val hidAlwaysOn: Boolean = true,
 ) {
     init { require(touchpadSensitivity in 1..3) { "sensitivitas 1..3" } }
 
@@ -44,6 +46,6 @@ data class Settings(
         if (haptics != old.haptics) add("haptics"); if (holdToRepeat != old.holdToRepeat) add("holdToRepeat"); if (enterAsOk != old.enterAsOk) add("enterAsOk")
         if (physicalVolumeKeys != old.physicalVolumeKeys) add("physicalVolumeKeys"); if (notificationActions != old.notificationActions) add("notificationActions")
         if (touchpadSensitivity != old.touchpadSensitivity) add("touchpadSensitivity"); if (swipeThresholdDp != old.swipeThresholdDp) add("swipeThresholdDp")
-        if (highContrast != old.highContrast) add("highContrast"); if (verboseLog != old.verboseLog) add("verboseLog"); if (btCompat != old.btCompat) add("btCompat"); if (voicePhone != old.voicePhone) add("voicePhone"); if (btSubclass != old.btSubclass) add("btSubclass"); if (btHostConnect != old.btHostConnect) add("btHostConnect"); if (btTransport != old.btTransport) add("btTransport")
+        if (highContrast != old.highContrast) add("highContrast"); if (verboseLog != old.verboseLog) add("verboseLog"); if (btCompat != old.btCompat) add("btCompat"); if (voicePhone != old.voicePhone) add("voicePhone"); if (btSubclass != old.btSubclass) add("btSubclass"); if (btHostConnect != old.btHostConnect) add("btHostConnect"); if (btTransport != old.btTransport) add("btTransport"); if (hidAlwaysOn != old.hidAlwaysOn) add("hidAlwaysOn")
     }
 }

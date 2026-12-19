@@ -63,8 +63,14 @@ class TvSessionManager(private val c: AppContainer) {
     data class VendorParams(val brand: String, val host: String, val secret: String?, val pin: String? = null)
 
     // @Synchronized: watchdog layanan (thread lain) dan UI bisa memanggil activate/deactivate hampir bersamaan; tanpa ini referensi loop baru bisa tertimpa.
-    @Synchronized fun activate(tv: TvEntity, irAssetPath: String?, hidAddress: String?, vendor: VendorParams? = null) {
+    /**
+     * @param startHid false = saluran BT_HID tetap dipasang sebagai driver tetapi HID TIDAK dinyalakan (sakelar "HID selalu aktif" mati
+     * dan aplikasi baru dibuka dari awal); dinyalakan kemudian lewat [resumeHid].
+     */
+    @Synchronized fun activate(tv: TvEntity, irAssetPath: String?, hidAddress: String?, vendor: VendorParams? = null, startHid: Boolean = true) {
         deactivate(releaseHid = false)
+        savedHidAddress = hidAddress
+        hidRequested = hidAddress != null && startHid
         val myGen = generation // HID diputus/dipindah di bawah sesuai alamat baru, supaya koneksi yang sama tidak putus-sambung
         activeTvId = tv.id
         c.log.log("tv_activate", mapOf("tv" to tv.id, "paired" to (tv.certFingerprint != null), "ir" to (irAssetPath != null), "hid" to (hidAddress != null)))
@@ -83,7 +89,7 @@ class TvSessionManager(private val c: AppContainer) {
         vendorDriverRef = vendorDriver
         mutableController.value = RemoteController(listOfNotNull(if (vendorDriver == null) atv else null, vendorDriver, hid, ir), c.log, { flags }, clock = SystemClock::elapsedRealtime)
         if (hidAddress == null) c.hidManager.disconnect()
-        if (hidAddress != null) {
+        if (hidAddress != null && startHid) {
             c.hidManager.start()
             c.hidManager.onBluetoothStateChanged(c.hidAdapter.isBluetoothEnabled()) // tanpa ini, Bluetooth yang sudah mati dilaporkan sebagai "profil tidak tersedia"
             c.hidManager.connect(hidAddress)
@@ -102,6 +108,28 @@ class TvSessionManager(private val c: AppContainer) {
     }
 
     @Volatile private var reconnector: Reconnector? = null
+
+    /** true selama HID Bluetooth sengaja dinyalakan (entri BT_HID aktif atau panduan pairing); dibaca kebijakan idle layanan latar. */
+    @Volatile var hidRequested: Boolean = false
+    @Volatile private var savedHidAddress: String? = null
+
+    /** Menyalakan HID untuk entri aktif tanpa mengganti layar (sakelar "HID selalu aktif" dinyalakan lagi). */
+    @Synchronized fun resumeHid() {
+        val address = savedHidAddress ?: return
+        if (hidRequested) return
+        hidRequested = true
+        c.log.log("hid_resume")
+        c.hidManager.start()
+        c.hidManager.onBluetoothStateChanged(c.hidAdapter.isBluetoothEnabled())
+        c.hidManager.connect(address)
+    }
+
+    /** Mematikan HID secara eksplisit (tombol notifikasi / sakelar); entri dan saluran lain tidak disentuh. */
+    @Synchronized fun stopHid() {
+        hidRequested = false
+        c.log.log("hid_stopped_explicit")
+        c.hidManager.stop()
+    }
 
     /** TV yang menolak sertifikat HP berulang kali (pairing hilang); UI menawarkan pasang ulang lalu [clearPairingLost]. */
     private val mutablePairingLost = kotlinx.coroutines.flow.MutableStateFlow<Long?>(null)
@@ -170,7 +198,7 @@ class TvSessionManager(private val c: AppContainer) {
         hidDriver?.close(); hidDriver = null
         vendorDriverRef?.detach(); vendorDriverRef = null // menutup soket TV merek lain (jangan jadi sambungan zombie)
         // Tanpa ini link Bluetooth dan reconnect otomatis tetap hidup untuk TV yang sudah dilepas (perintah bisa nyasar ke TV lama).
-        if (releaseHid) c.hidManager.disconnect()
+        if (releaseHid) { hidRequested = false; c.hidManager.disconnect() }
         mutableAtv.value?.detach(closeSession = false) // hentikan pengamat status; sesi ditutup di bawah
         // close() pada SSLSocket bisa menulis ke jaringan: jangan di thread utama (deactivate dipanggil dari UI dan layanan).
         currentSession?.let { s -> c.scope.launch(kotlinx.coroutines.Dispatchers.IO) { s.close() } }
