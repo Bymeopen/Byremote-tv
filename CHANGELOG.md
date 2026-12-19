@@ -1,6 +1,11 @@
 # Changelog
 Format mengikuti Keep a Changelog; versi mengikuti SemVer.
 
+## Byremote 117 / Probe 0.59
+- **Log 116 (POCO F4 GT):** alih otomatis ke BLE (build 114) **berhasil di sisi POCO**: `bt_auto_fallback_ble` → `ble_bind advertiser=true` → `ble_service_added` 1812/180F/180A `status=0` → `ble_adv_started` → `hid_state Registering→Registered`. Jadi pendaftaran HID lewat BLE jalan di POCO, berbeda dengan HID klasik. Satu perangkat (5E:7B:0A…, kemungkinan Xiaomi 17/Probe) menyambung (`ble_conn state=2`), memasangkan (bond LE BONDING→BONDED, ±5,5 dtk), lalu terputus ±1 dtk setelah bond (`ble_conn state=0 status=0`, putus bersih dari sisi lawan); iklan menyala kembali. Alasan pemutusan belum diketahui: butuh log Probe pada rentang waktu yang sama.
+- **Regresi saya (build 116) diperbaiki:** pembacaan SharedPreferences jenis perangkat berjalan di thread utama (`strictmode_thread DiskReadViolation` di log); kini dimuat dan ditulis di thread latar.
+- Probe 0.59: penyamaan versi.
+
 ## Byremote 116 / Probe 0.58
 - **Jenis perangkat di daftar Bluetooth:** tiap perangkat kini berikon sesuai jenisnya (TV, kotak TV, host/komputer, ponsel, audio, lainnya). Jenis ditebak dari kelas Bluetooth lengkap lalu nama (nama TV menang atas kelas audio generik, jadi "102 Polytron TV" tidak lagi berikon headset), dan dapat **ditimpa pengguna** lewat menu titik tiga "Anggap sebagai: TV / Kotak TV / Host (komputer) / Ponsel / Audio / Otomatis". Pilihan tersimpan per alamat (`bt_device_kinds`) dan tercatat `bt_kind_set`. Tes `BtDeviceKindTest`, render `72-bt-jenis-perangkat.png`.
 - **Batas yang tidak bisa saya lewati:** ikon perangkat di Pengaturan Bluetooth bawaan Android dan nama kelas yang dilihat TV ditentukan kelas perangkat (CoD) HP itu sendiri; aplikasi biasa tidak bisa mengubahnya (butuh izin sistem). Karena itu Xiaomi 17 (ponsel) tetap tampil sebagai ponsel di luar aplikasi; di dalam Byremote pengguna menandainya sebagai TV/kotak TV/host.

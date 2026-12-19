@@ -110,16 +110,27 @@ class BtDevices(private val context: Context, private val log: DiagLog) {
         kindOverride = kindOverrides[address.uppercase()],
     )
 
-    // Pilihan jenis perangkat per alamat (dari pengguna), disimpan di preferensi; dimuat sekali lalu diperbarui di memori.
-    private val kindPrefs by lazy { context.getSharedPreferences("bt_device_kinds", Context.MODE_PRIVATE) }
-    private val kindOverrides: MutableMap<String, BtDeviceKind> by lazy {
-        kindPrefs.all.mapNotNull { (k, v) -> (v as? String)?.let { n -> BtDeviceKind.values().firstOrNull { it.name == n }?.let { k to it } } }.toMap().toMutableMap()
+    // Pilihan jenis perangkat per alamat (dari pengguna). SharedPreferences TIDAK boleh disentuh di thread utama (StrictMode DiskReadViolation
+    // di log build 116): dimuat di thread latar saat objek dibuat; sebelum selesai, daftar memakai tebakan otomatis dan pilihan muncul pada penyegaran berikutnya.
+    private val kindOverrides = java.util.concurrent.ConcurrentHashMap<String, BtDeviceKind>()
+    private val kindIo = java.util.concurrent.Executors.newSingleThreadExecutor { r -> Thread(r, "bt-kind-prefs").apply { isDaemon = true } }
+    private val kindPrefsRef = java.util.concurrent.atomic.AtomicReference<android.content.SharedPreferences?>(null)
+
+    init {
+        kindIo.execute {
+            val prefs = context.getSharedPreferences("bt_device_kinds", Context.MODE_PRIVATE)
+            for ((k, v) in prefs.all) (v as? String)?.let { n -> BtDeviceKind.values().firstOrNull { it.name == n }?.let { kindOverrides[k] = it } }
+            kindPrefsRef.set(prefs)
+        }
     }
 
     fun setKind(address: String, kind: BtDeviceKind?) {
         val key = address.uppercase()
         if (kind == null) kindOverrides.remove(key) else kindOverrides[key] = kind
-        kindPrefs.edit().apply { if (kind == null) remove(key) else putString(key, kind.name) }.apply()
+        kindIo.execute { // berjalan setelah pemuatan awal (satu thread, berurutan)
+            val prefs = kindPrefsRef.get() ?: context.getSharedPreferences("bt_device_kinds", Context.MODE_PRIVATE)
+            prefs.edit().apply { if (kind == null) remove(key) else putString(key, kind.name) }.apply()
+        }
         log.log("bt_kind_set", mapOf("kind" to (kind?.name ?: "AUTO")))
     }
 }
