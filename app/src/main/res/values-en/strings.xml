@@ -348,7 +348,7 @@
     <string name="bt_hid_unsupported_hint">Android on this phone does not provide the Bluetooth remote (HID) service, or Bluetooth was not ready. Turn Bluetooth off and on, then open this screen again. If it stays the same, use Wi-Fi or IR.</string>
     <string name="bt_other_kind">Choose another TV type</string>
     <string name="bt_advanced">Advanced: connect by MAC address</string>
-    <string name="err_hid_conflict">Another app is using the Bluetooth HID feature. Close other Bluetooth remote apps and try again.</string>
+    <string name="err_hid_conflict">The system did not answer the Bluetooth HID registration (retried 3 times). Common causes: this phone\'s ROM does not enable HID Device for regular apps, or another app holds it. Turn Bluetooth off and on, or try Bluetooth LE.</string>
     <string name="perm_bluetooth_rationale">Bluetooth permission is needed to pair a TV over Bluetooth</string>
     <string name="identity_changed_title">TV identity changed</string>
     <string name="identity_changed_body">The certificate of %1$s does not match the stored one. Pair again?</string>

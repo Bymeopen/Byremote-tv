@@ -175,6 +175,8 @@ private fun Routes(vm: AppViewModel, screen: Screen, canGoBack: Boolean) {
             // HP didaftarkan sebagai remote HID selama panduan terbuka, supaya TV yang memasangkan langsung terhubung.
             val activity = androidx.compose.ui.platform.LocalContext.current.findActivity()
             // Rotasi layar membongkar komposisi tanpa mengakhiri panduan: jangan membatalkan pemilihan/pairing yang sedang berjalan.
+            // Kembali dari Pengaturan Bluetooth sistem (atau dari aplikasi lain): daftar perangkat terpasang disegarkan, bukan basi.
+            androidx.lifecycle.compose.LifecycleEventEffect(androidx.lifecycle.Lifecycle.Event.ON_RESUME) { vm.btRefresh() }
             androidx.compose.runtime.DisposableEffect(Unit) { vm.startBluetoothPairing(); vm.btRefresh(); onDispose { if (activity?.isChangingConfigurations != true) vm.stopBluetoothPairing() } }
             val picker by vm.btPicker.collectAsState()
             val lePeer by vm.lePeer.collectAsState()

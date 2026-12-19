@@ -36,7 +36,7 @@ class ProbeViewModel(app: Application) : AndroidViewModel(app) {
     val inputEvents = MutableStateFlow<List<String>>(emptyList())
     val devices = MutableStateFlow<List<InputInfo>>(emptyList())
     /** true = catat setiap event gerak; false = paling sering tiap [MOTION_THROTTLE_MS] (gerak kursor/stik bisa ratusan event per detik). */
-    val logAllMotion = MutableStateFlow(false)
+    val logAllMotion = MutableStateFlow(true) // bawaan aktif: semua event gerak tercatat (bukan hanya tiap 100 ms)
     private val coverageTracker = InputCoverage()
     /** Kemampuan input yang sudah terlihat (daftar uji di tab Input). */
     val coverage = MutableStateFlow<Set<Feature>>(emptySet())

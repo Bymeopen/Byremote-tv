@@ -67,5 +67,32 @@ class ClassicScanner(private val context: Context, private val log: (String) -> 
     }
 
     fun bond(address: String) { val d = adapter?.getRemoteDevice(address) ?: return; log("Klasik: createBond($address) -> ${d.createBond()}") }
+    /**
+     * Host aktif: minta sistem menyambung profil HID Host ke [address] (profil 4 = HID_HOST). Metode `connect` pada proxy ini tersembunyi
+     * dan umumnya butuh izin sistem, jadi pemanggilan sering ditolak; hasil dan alasannya dicatat agar jelas apakah penolakan berasal dari Android atau dari pengirim.
+     * Pada pengirim yang tidak mengiklankan HID (0x1124) tidak ada yang bisa disambung apa pun hasilnya.
+     */
+    fun connectHost(address: String) {
+        val bt = adapter ?: return
+        val d = bt.getRemoteDevice(address)
+        log("Klasik: sambung host ke $address; HID 0x1124 di SDP: ${d.uuids?.any { GattNames.short16(it.uuid) == GattNames.CLASSIC_HID } ?: "belum diketahui"}")
+        val listener = object : android.bluetooth.BluetoothProfile.ServiceListener {
+            override fun onServiceConnected(profile: Int, proxy: android.bluetooth.BluetoothProfile) {
+                try {
+                    val ok = proxy.javaClass.getMethod("connect", BluetoothDevice::class.java).invoke(proxy, d)
+                    log("Klasik: HID host connect($address) -> $ok")
+                } catch (e: Exception) {
+                    log("Klasik: HID host connect($address) DITOLAK ${(e.cause ?: e).javaClass.simpleName}: ${(e.cause ?: e).message}")
+                } finally { bt.closeProfileProxy(profile, proxy) }
+            }
+            override fun onServiceDisconnected(profile: Int) {}
+        }
+        val started = try { bt.getProfileProxy(context, listener, HID_HOST_PROFILE) } catch (e: SecurityException) { log("Klasik: getProfileProxy ditolak: ${e.message}"); false }
+        log("Klasik: getProfileProxy(HID_HOST) -> $started")
+        // Cadangan yang selalu tersedia: ambil ulang layanan (SDP) supaya HID yang baru diiklankan terbaca.
+        d.fetchUuidsWithSdp()
+    }
+    private companion object { const val HID_HOST_PROFILE = 4 }
+
     fun refreshUuids(address: String) { val d = adapter?.getRemoteDevice(address) ?: return; log("Klasik: fetchUuidsWithSdp($address) -> ${d.fetchUuidsWithSdp()}") }
 }

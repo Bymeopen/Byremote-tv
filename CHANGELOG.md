@@ -1,6 +1,12 @@
 # Changelog
 Format mengikuti Keep a Changelog; versi mengikuti SemVer.
 
+## Byremote 113 / Probe 0.55
+- **Log build 112 (POCO F4 GT):** perbaikan nomor percobaan terbukti bekerja (`attempt=1,2`, `qos=none`), tetapi sistem tetap tidak menjawab: `registerApp accepted=true`, `connected_devices=0`, `unregister result=false`, `onAppStatusChanged` tidak pernah datang. Jadi penyebabnya BUKAN QoS dan bukan aplikasi lain (tidak ada yang terdaftar); layanan HID Device di HP ini (Android 17) tidak menjawab pendaftaran aplikasi biasa. Log Probe 0.54 yang rapi mengonfirmasi: POCO hanya menawarkan layanan ponsel dan `hid_sdp=TIDAK`.
+- **Byremote:** (1) tombol "Buka Pengaturan Bluetooth" kini selalu tampil di layar Pairing Bluetooth (sebelumnya hanya saat gagal; hilang di mode klasik); (2) daftar perangkat terpasang disegarkan setiap kembali ke layar (mis. dari Pengaturan Bluetooth sistem); (3) saat pendaftaran HID tidak dijawab, pesan kini jujur (bukan menuduh aplikasi lain) dan menawarkan tombol "Coba lewat Bluetooth LE".
+- **Probe 0.55:** fitur bawaan aktif ("Catat setiap event gerak" dan "Coba baca karakteristik HID" kini menyala); tombol baru **Sambung (host)** per perangkat: meminta profil HID Host menyambung dan mencatat hasil/penolakannya (metode itu tersembunyi di Android, sering ditolak; hasilnya dicatat sebagai bukti). Sambungan nyata tetap butuh pengirim yang mengiklankan HID (0x1124).
+- Rekomendasi uji: jalankan Byremote di Xiaomi 17 Ultra (di sana registrasi HID klasik terbukti berhasil pada log build 99) dan Probe di POCO F4 GT sebagai host; atau coba Bluetooth LE di POCO.
+
 ## Byremote 112 / Probe 0.54
 - **Log build 111 (POCO F4 GT, Android 17):** percobaan registrasi ulang berjalan (`hid_register_retry attempt=1` dan `attempt=2` dengan bind ulang proxy), tetapi `hid_register_profile` tetap `qos=best_effort attempt=0` pada ketiga percobaan, dan `onAppStatusChanged` tidak pernah datang (`RegisterConflict` lagi). **Bug saya:** nomor percobaan tidak diteruskan oleh `SwitchableHidPlatform` dan `LoggingHidPlatform`, jadi hipotesis "buang QoS" belum pernah benar-benar diuji. Diperbaiki, dengan tes (`PlatformWrapperTest`, `SwitchableHidPlatformTest`).
 - Diagnostik baru: `hid_unregister_result` dan `hid_register_context connected_devices=… attempt=…`.

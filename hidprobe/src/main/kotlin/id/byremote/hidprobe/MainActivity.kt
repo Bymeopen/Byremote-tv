@@ -155,7 +155,7 @@ private fun BleTab(vm: ProbeViewModel) {
     val inputDevices by vm.devices.collectAsState()
     val found by ble.found.collectAsState(); val scanning by ble.scanning.collectAsState(); val report by ble.report.collectAsState(); val inspecting by ble.inspecting.collectAsState()
     var hidOnly by rememberSaveable { mutableStateOf(false) }
-    var tryHid by rememberSaveable { mutableStateOf(false) } // bawaan: tampilkan semua, perangkat HID ditandai ●
+    var tryHid by rememberSaveable { mutableStateOf(true) } // bawaan aktif: baca karakteristik HID bila Android mengizinkan; perangkat HID ditandai ●
     // Alamat BLE yang belum dipasangkan berganti-ganti (alamat acak): entri yang sudah lama tidak terlihat dibuang supaya tidak dipilih yang sudah tidak berlaku.
     var now by remember { mutableStateOf(System.currentTimeMillis()) }
     LaunchedEffect(Unit) { while (true) { delay(1000); now = System.currentTimeMillis() } }
@@ -209,6 +209,7 @@ private fun ClassicTab(vm: ProbeViewModel) {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedButton({ c.bond(d.address) }) { Text("Pasangkan") }
                 OutlinedButton({ c.refreshUuids(d.address) }) { Text("Periksa UUID") }
+                OutlinedButton({ c.connectHost(d.address) }) { Text("Sambung (host)") }
             }
         }
     }

@@ -307,7 +307,7 @@ fun BluetoothGuideScreen(
         when (problem) {
             // Jalan keluar nyata (UXR-122): HP tanpa profil HID diarahkan ke jenis TV lain, bukan buntu.
             HidProblem.PROFILE_UNAVAILABLE -> { Hint(stringResource(R.string.err_hid_profile), error = true); Hint(stringResource(R.string.bt_hid_unsupported_hint)); onTryLe?.let { Hint(stringResource(R.string.bt_try_le_hint)); PrimaryAction(stringResource(R.string.bt_try_le), it) }; PrimaryAction(stringResource(R.string.bt_other_kind), onPickOther) }
-            HidProblem.REGISTER_CONFLICT -> Hint(stringResource(R.string.err_hid_conflict), error = true)
+            HidProblem.REGISTER_CONFLICT -> { Hint(stringResource(R.string.err_hid_conflict), error = true); onTryLe?.let { Hint(stringResource(R.string.bt_try_le_hint)); PrimaryAction(stringResource(R.string.bt_try_le), it) } }
             HidProblem.PERMISSION_MISSING -> { Hint(stringResource(R.string.perm_bluetooth_rationale), error = true); PrimaryAction(stringResource(R.string.disc_grant), onGrant) }
             null -> Unit
         }
@@ -369,6 +369,8 @@ private fun BtDevicePicker(ui: id.byremote.tv.controller.ui.BtPickerUi, onScan: 
     if (ui.needsScanPermission) Hint(stringResource(R.string.bt_scan_permission))
     if (ui.scanAvailable) PrimaryAction(stringResource(if (ui.scanning) R.string.bt_scanning else R.string.bt_scan), onScan, Modifier.fillMaxWidth(), enabled = !ui.scanning && ui.busyAddress == null)
     else Hint(stringResource(R.string.bt_scan_unavailable))
+    // Selalu tersedia (bukan hanya saat gagal): memasangkan atau melepas perangkat lewat Pengaturan Bluetooth sistem, lalu daftar ini disegarkan saat kembali.
+    SecondaryAction(stringResource(R.string.bt_open_settings), onBtSettings, Modifier.fillMaxWidth())
     if (ui.busyAddress != null) Hint(stringResource(if (ui.waitingForTv) R.string.bt_wait_tv else R.string.bt_pairing_busy))
     if (ui.devices.isEmpty() && ui.scanAvailable) Hint(stringResource(R.string.bt_no_devices))
     if (ui.devices.isNotEmpty()) GroupCard { // kartu kosong tampil sebagai batang kosong
