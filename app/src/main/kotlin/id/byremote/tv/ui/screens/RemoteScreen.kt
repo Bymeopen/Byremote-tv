@@ -103,7 +103,11 @@ fun RemoteScreen(
     modifier: Modifier = Modifier,
     sheetModel: KeyboardSheetModel = remember { KeyboardSheetModel() },
     shortcuts: List<id.byremote.tv.controller.ui.AppShortcut> = id.byremote.tv.controller.ui.AppShortcuts.DEFAULTS,
+    /** Perangkat Bluetooth aktif. Bukan TV (ponsel/komputer/lainnya): bahasa netral, tanpa "Tampil di TV", dan Pusat Input ditonjolkan. null = perilaku lama. */
+    peer: id.byremote.tv.controller.ui.RemotePeer? = null,
 ) {
+    val nonTv = peer != null && !peer.isTv
+    androidx.compose.runtime.CompositionLocalProvider(LocalPeerNeutral provides nonTv) {
     val keyH = settings.keyHeightDp().dp
     LaunchedEffect(imeRequestTick) { if (imeRequestTick > 0) sheetModel.onImeShowRequest() }
     BoxWithConstraints(modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing).imePadding(), contentAlignment = Alignment.TopCenter) {
@@ -125,7 +129,8 @@ fun RemoteScreen(
             VolumeRow(state, settings, actions, keyH)
         }
         val controls: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit = {
-            TopBar(tvName, state, settings, actions)
+            TopBar(tvName, state, settings, actions, if (nonTv) peer else null)
+            if (nonTv && peer != null && state.banner == null) Text(stringResource(R.string.info_peer_connected, peer.name), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, modifier = Modifier.fillMaxWidth().padding(horizontal = Spacing.XS.dp))
             // Satu baris berukuran tetap (48 dp): info/banner di kiri, tombol navigasi di kanan, sejajar dengan Power dan Pengaturan di atasnya.
             // Tinggi tetap sehingga D-pad tidak bergeser saat koneksi naik-turun (UXR-134). Saat terputus, banner memakai seluruh lebar (D-pad nonaktif, tombol navigasi disembunyikan).
             Row(Modifier.fillMaxWidth().heightIn(min = Sizes.MIN_TOUCH.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.S.dp)) {
@@ -138,13 +143,13 @@ fun RemoteScreen(
                     val nowMs by androidx.compose.runtime.produceState(android.os.SystemClock.elapsedRealtime(), retryAt) {
                         while (retryAt != null) { value = android.os.SystemClock.elapsedRealtime(); kotlinx.coroutines.delay(1_000) }
                     }
-                    val bannerText = if (banner.bleWaiting) stringResource(R.string.banner_ble_waiting) else if (banner.phoneOffWifi) stringResource(R.string.banner_no_wifi) else if (banner.attempt >= 2 && retryAt != null) stringResource(R.string.banner_retrying, banner.attempt, ((retryAt - nowMs).coerceAtLeast(0) + 999) / 1000) else stringResource(R.string.banner_disconnected)
-                    val message: @Composable (Modifier) -> Unit = { m -> Text(bannerText, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.error, maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, modifier = m) }
+                    val bannerText = if (nonTv && !banner.bleWaiting && !banner.phoneOffWifi) stringResource(R.string.banner_peer_disconnected, peer?.name.orEmpty()) else if (banner.bleWaiting) stringResource(R.string.banner_ble_waiting) else if (banner.phoneOffWifi) stringResource(R.string.banner_no_wifi) else if (banner.attempt >= 2 && retryAt != null) stringResource(R.string.banner_retrying, banner.attempt, ((retryAt - nowMs).coerceAtLeast(0) + 999) / 1000) else stringResource(R.string.banner_disconnected)
+                    val message: @Composable (Modifier) -> Unit = { m -> Text(bannerText, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.error, maxLines = if (nonTv) 3 else 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, modifier = m) }
                     val actionsRow: @Composable () -> Unit = {
                         if (banner.bleWaiting) SecondaryAction(stringResource(R.string.bt_open_settings), actions::openBluetoothSettings)
                         else SecondaryAction(stringResource(R.string.banner_reconnect), actions::reconnect)
-                        if (banner.btDiscoverable && !banner.bleWaiting) androidx.compose.material3.TextButton(actions::makeDiscoverable, Modifier.heightIn(min = Sizes.MIN_TOUCH.dp)) { Text(stringResource(R.string.banner_show_to_tv), style = MaterialTheme.typography.labelLarge) }
-                        if (banner.irAlternative) androidx.compose.material3.TextButton(actions::useIr, Modifier.heightIn(min = Sizes.MIN_TOUCH.dp)) { Text(stringResource(R.string.banner_use_ir), style = MaterialTheme.typography.labelLarge) }
+                        if (banner.btDiscoverable && !banner.bleWaiting && !nonTv) androidx.compose.material3.TextButton(actions::makeDiscoverable, Modifier.heightIn(min = Sizes.MIN_TOUCH.dp)) { Text(stringResource(R.string.banner_show_to_tv), style = MaterialTheme.typography.labelLarge) }
+                        if (banner.irAlternative && !nonTv) androidx.compose.material3.TextButton(actions::useIr, Modifier.heightIn(min = Sizes.MIN_TOUCH.dp)) { Text(stringResource(R.string.banner_use_ir), style = MaterialTheme.typography.labelLarge) }
                     }
                     if (stack) Column(Modifier.fillMaxWidth()) { message(Modifier.fillMaxWidth()); Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S.dp), verticalAlignment = Alignment.CenterVertically) { actionsRow() } }
                     else { message(Modifier.weight(1f)); actionsRow() }
@@ -156,11 +161,15 @@ fun RemoteScreen(
                         state.currentApp != null -> stringResource(R.string.info_current_app, id.byremote.tv.ui.TvAppNames.friendly(state.currentApp) ?: state.currentApp.orEmpty())
                         else -> null
                     }
+                    // Perangkat bukan TV: nama perangkat yang tersambung menggantikan info aplikasi TV.
+                    // Nama ada di baris tersendiri di atas (lihat di bawah): baris ini terlalu sempit untuk teks panjang di samping chip dan tombol berlabel.
+                    val shownInfo = if (nonTv) null else info
                     Box(Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
-                        if (info != null) Text(info, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                        if (shownInfo != null) Text(shownInfo, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
                     }
                     // Touchpad layar penuh (dan mode mouse HID) hanya terjangkau dari sini; tanpa tombol ini layar itu tidak punya pintu masuk.
-                    KeyButton(null, stringResource(R.string.ic_open), KeyboardIcon, true, actions::openInputCenter, {}, height = Sizes.MIN_TOUCH.dp)
+                    if (nonTv) SecondaryAction(stringResource(R.string.peer_input_center), actions::openInputCenter)
+                    else KeyButton(null, stringResource(R.string.ic_open), KeyboardIcon, true, actions::openInputCenter, {}, height = Sizes.MIN_TOUCH.dp)
                     if (nav == NavMode.TOUCHPAD) KeyButton(null, stringResource(R.string.cd_touchpad_fullscreen), ExpandIcon, true, actions::openTouchpad, {}, height = Sizes.MIN_TOUCH.dp)
                     KeyButton(
                         null, stringResource(if (nav == NavMode.DPAD) R.string.cd_nav_to_touchpad else R.string.cd_nav_to_dpad), if (nav == NavMode.DPAD) TouchpadIcon else DpadIcon, true,
@@ -190,11 +199,15 @@ fun RemoteScreen(
             }
         }
     }
+    }
 }
 
+/** Benar bila perangkat aktif bukan TV: teks alasan panel bawah memakai bahasa netral. */
+val LocalPeerNeutral = androidx.compose.runtime.compositionLocalOf { false }
+
 @Composable
-private fun TopBar(tvName: String, state: RemoteUiState, settings: Settings, actions: RemoteActions) {
-    val pick = stringResource(R.string.cd_tv_picker, tvName)
+private fun TopBar(tvName: String, state: RemoteUiState, settings: Settings, actions: RemoteActions, peer: id.byremote.tv.controller.ui.RemotePeer? = null) {
+    val pick = if (peer != null) stringResource(R.string.cd_peer_picker, tvName) else stringResource(R.string.cd_tv_picker, tvName)
     Row(Modifier.fillMaxWidth().heightIn(min = Sizes.TOP_BAR.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.M.dp)) { // 12 dp: Power tidak berdempet dengan Pengaturan (UXR-132)
         val pill = RoundedCornerShape(Radius.FULL.dp)
         Row(
@@ -202,10 +215,11 @@ private fun TopBar(tvName: String, state: RemoteUiState, settings: Settings, act
                 .semantics { role = Role.Button; contentDescription = pick }.clickable(onClick = actions::openTvPicker).padding(horizontal = Spacing.M.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
+            if (peer != null) androidx.compose.material3.Icon(btKindIcon(peer.kind), null, tint = MaterialTheme.colorScheme.onPrimaryContainer, modifier = Modifier.padding(end = Spacing.S.dp).size(20.dp))
             Text(tvName, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onPrimaryContainer, maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
             androidx.compose.material3.Icon(DropDownIcon, null, tint = MaterialTheme.colorScheme.onPrimaryContainer)
         }
-        if (state.banner != null) StatusChip(state.chip, chipText(state.chip), onClick = actions::openHealth) // terputus: banner memakai seluruh baris info, chip tetap di bilah atas
+        if (state.banner != null && peer == null) StatusChip(state.chip, chipText(state.chip), onClick = actions::openHealth) // terputus: banner memakai seluruh baris info, chip tetap di bilah atas
         val power = state.key(RemoteKey.POWER); val powerOn = state.cap(Cap.POWER_ON)
         val enabled = power.enabled || powerOn.enabled
         PowerHoldButton(

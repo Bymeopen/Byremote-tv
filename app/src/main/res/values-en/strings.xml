@@ -70,7 +70,7 @@
     <string name="ac_control_hint">Every change sends the full AC state (mode, fan, temperature) over IR.</string>
     <string name="msg_ac_scan_done">All codes were tried with no response. Try another brand, or make sure the phone\'s IR emitter points at the AC.</string>
     <string name="chan_vendor">Wi-Fi (Samsung/LG)</string>
-    <string name="set_menu_tvs_sub">Switch, rename, reorder, remove, and back up your TV list</string>
+    <string name="set_menu_tvs_sub">Switch, rename, reorder, remove, and back up the device list</string>
     <string name="set_bt_sec_pair">Pairing and checks</string>
     <string name="set_bt_sec_device">Device type and path</string>
     <string name="set_bt_sec_adv">Advanced</string>
@@ -162,6 +162,11 @@
     <string name="cd_input">Input</string>
     <string name="pad_mouse_mode">Mouse mode (Bluetooth HID)</string>
     <string name="pad_hint">Swipe for direction, tap for OK</string>
+    <string name="banner_peer_disconnected">Not connected to %1$s. It may be off, out of range, or have Bluetooth off</string>
+    <string name="info_peer_connected">Connected to %1$s</string>
+    <string name="peer_input_center">Input Center</string>
+    <string name="cd_peer_picker">Choose device, currently %1$s</string>
+    <string name="reason_not_connected_peer">Not connected to the device. Reconnecting when it is ready</string>
     <string name="reason_not_connected">Not connected to the TV. Reconnecting when the TV is on</string>
     <string name="reason_needs_wifi">Only available over Wi-Fi</string>
     <string name="reason_needs_bluetooth">Needs Bluetooth HID</string>
@@ -553,7 +558,7 @@
     <string name="about_source">Open source; bug reports and new IR codes are welcome in the project repository.</string>
     <string name="picker_empty">No TVs yet. Tap Add TV to get started.</string>
     <string name="cd_more">More actions</string>
-    <string name="picker_title">Choose TV</string>
+    <string name="picker_title">Devices</string>
     <string name="picker_add">Add TV</string>
     <string name="forget_body">The key and certificate pin of this TV are deleted. Pairing must be repeated.</string>
     <string name="msg_power_hold">Hold for half a second to send Power</string>

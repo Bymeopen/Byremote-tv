@@ -398,7 +398,7 @@ private fun BtDevicePicker(ui: id.byremote.tv.controller.ui.BtPickerUi, onScan: 
 }
 
 /** Ikon per jenis perangkat Bluetooth; jenis "lainnya" memakai lambang Bluetooth. */
-private fun btKindIcon(kind: id.byremote.tv.controller.ui.BtDeviceKind) = when (kind) {
+internal fun btKindIcon(kind: id.byremote.tv.controller.ui.BtDeviceKind) = when (kind) {
     id.byremote.tv.controller.ui.BtDeviceKind.TV -> id.byremote.tv.ui.components.TvIcon
     id.byremote.tv.controller.ui.BtDeviceKind.TV_BOX -> id.byremote.tv.ui.components.SetTopBoxIcon
     id.byremote.tv.controller.ui.BtDeviceKind.HOST -> id.byremote.tv.ui.components.ComputerIcon

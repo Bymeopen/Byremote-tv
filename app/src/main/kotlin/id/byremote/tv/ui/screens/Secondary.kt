@@ -409,6 +409,7 @@ fun TvPickerScreen(rooms: List<PickerRoom>, onSelect: (Long) -> Unit, onAdd: () 
             SectionLabel(room.name)
             for (tv in room.tvs) ListRow(
                 tv.name, Modifier.staggerIn(rowIdx++), subtitle = tv.subtitle, onClick = { onSelect(tv.id) },
+                leading = tv.kind?.let { k -> { androidx.compose.material3.Icon(btKindIcon(k), null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(24.dp)) } },
                 stackOnLargeFont = true, trailing = {
                     Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
                         for (c in tv.chips) Text(stringResource(channelName(c)).uppercase(), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)

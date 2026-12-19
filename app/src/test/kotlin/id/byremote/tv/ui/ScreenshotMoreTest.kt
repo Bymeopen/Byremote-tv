@@ -110,6 +110,27 @@ class ScreenshotMoreTest {
         rule.waitForIdle(); shot("72-bt-jenis-perangkat")
     }
 
+    private fun peerShot(name: String, connected: Boolean, theme: id.byremote.tv.controller.ui.ThemeMode) {
+        val s = Settings(theme = theme)
+        val state = if (connected) States.ui(States.hid()) else States.ui(States.v2(id.byremote.tv.controller.Health.FAILED), States.hid(id.byremote.tv.controller.Health.FAILED), active = null)
+        val peer = id.byremote.tv.controller.ui.RemotePeer("Xiaomi 17", id.byremote.tv.controller.ui.BtDeviceKind.PHONE, connected)
+        rule.setContent { Themed(s) { id.byremote.tv.ui.screens.RemoteScreen("Xiaomi 17", state, s, id.byremote.tv.controller.ui.NavMode.DPAD, false, 0, FakeActions(), peer = peer) } }
+        rule.waitForIdle(); shot(name)
+    }
+    @Test fun peerPhoneDisconnectedLight() = peerShot("73-peer-ponsel-terputus-terang", false, id.byremote.tv.controller.ui.ThemeMode.LIGHT)
+    @Test fun peerPhoneConnectedLight() = peerShot("74-peer-ponsel-tersambung-terang", true, id.byremote.tv.controller.ui.ThemeMode.LIGHT)
+    @Test fun peerPhoneDisconnectedDark() = peerShot("75-peer-ponsel-terputus-gelap", false, id.byremote.tv.controller.ui.ThemeMode.DARK)
+    @Test fun peerPhoneConnectedDark() = peerShot("76-peer-ponsel-tersambung-gelap", true, id.byremote.tv.controller.ui.ThemeMode.DARK)
+    @Test fun deviceListWithKindIcons() {
+        val k = id.byremote.tv.controller.ui.BtDeviceKind.entries
+        rule.setContent { Themed { id.byremote.tv.ui.screens.TvPickerScreen(listOf(id.byremote.tv.ui.screens.PickerRoom("Bluetooth", listOf(
+            id.byremote.tv.ui.screens.PickerTv(1, "Polytron TV", listOf(ChannelType.BT_HID), null, false, k[0]),
+            id.byremote.tv.ui.screens.PickerTv(2, "DESKTOP-CS5Q8OV", listOf(ChannelType.BT_HID), null, false, id.byremote.tv.controller.ui.BtDeviceKind.HOST),
+            id.byremote.tv.ui.screens.PickerTv(3, "Xiaomi 17", listOf(ChannelType.BT_HID), null, true, id.byremote.tv.controller.ui.BtDeviceKind.PHONE),
+            id.byremote.tv.ui.screens.PickerTv(4, "Perangkat lain", listOf(ChannelType.BT_HID), null, false, id.byremote.tv.controller.ui.BtDeviceKind.OTHER)))), {}, {}, { _, _ -> }, {}, {}) } }
+        rule.waitForIdle(); shot("77-daftar-perangkat-ikon")
+    }
+
     @Test fun appsPanelWithLogos() {
         val sheet = id.byremote.tv.controller.ui.KeyboardSheetModel().also { it.onHandleTap() }
         rule.setContent { Themed { id.byremote.tv.ui.screens.RemoteScreen("102 Polytron TV", States.ui(States.v2(), States.hid(), States.ir(), volume = id.byremote.tv.controller.ui.VolumeLevel(7, 15, false), app = "com.google.android.youtube.tv"), id.byremote.tv.controller.ui.Settings(), id.byremote.tv.controller.ui.NavMode.DPAD, false, 0, FakeActions(), sheetModel = sheet) } }

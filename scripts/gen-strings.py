@@ -59,7 +59,7 @@ s("ac_control_hint", "Setiap perubahan mengirim keadaan lengkap AC (mode, kipas,
 
 s("msg_ac_scan_done", "Semua kode sudah dicoba tanpa respons. Coba merek lain, atau pastikan pemancar IR HP mengarah ke AC.", "All codes were tried with no response. Try another brand, or make sure the phone's IR emitter points at the AC.")
 s("chan_vendor", "Wi-Fi (Samsung/LG)", "Wi-Fi (Samsung/LG)")
-s("set_menu_tvs_sub", "Ganti, ubah nama, urutkan, hapus, dan cadangkan daftar TV", "Switch, rename, reorder, remove, and back up your TV list")
+s("set_menu_tvs_sub", "Ganti, ubah nama, urutkan, hapus, dan cadangkan daftar perangkat", "Switch, rename, reorder, remove, and back up the device list")
 s("set_bt_sec_pair", "Pairing dan pengecekan", "Pairing and checks"); s("set_bt_sec_device", "Jenis perangkat dan jalur", "Device type and path"); s("set_bt_sec_adv", "Lanjutan", "Advanced")
 
 s("adb_title", "Log sistem TV (ADB)", "TV system log (ADB)"); s("adb_menu_sub", "Ambil log sistem langsung dari TV lewat jaringan (perlu ADB aktif di TV)", "Fetch the system log straight from the TV over the network (ADB must be on)")
@@ -110,6 +110,10 @@ s("cd_guide", "Panduan", "Guide"); s("cd_info", "Info", "Info"); s("cd_input", "
 s("pad_mouse_mode", "Mode mouse (Bluetooth HID)", "Mouse mode (Bluetooth HID)")
 s("pad_hint", "Geser untuk arah, ketuk untuk OK", "Swipe for direction, tap for OK")
 # --- alasan kontrol nonaktif
+s("banner_peer_disconnected", "Tidak terhubung ke %1$s. Mungkin mati, jauh, atau Bluetooth-nya mati", "Not connected to %1$s. It may be off, out of range, or have Bluetooth off")
+s("info_peer_connected", "Tersambung ke %1$s", "Connected to %1$s"); s("peer_input_center", "Pusat Input", "Input Center")
+s("cd_peer_picker", "Pilih perangkat, sekarang %1$s", "Choose device, currently %1$s")
+s("reason_not_connected_peer", "Belum terhubung ke perangkat. Menyambung ulang bila perangkat siap", "Not connected to the device. Reconnecting when it is ready")
 s("reason_not_connected", "Belum terhubung ke TV. Menyambung ulang bila TV menyala", "Not connected to the TV. Reconnecting when the TV is on")
 s("reason_needs_wifi", "Hanya tersedia lewat Wi-Fi", "Only available over Wi-Fi")
 s("reason_needs_bluetooth", "Butuh Bluetooth HID", "Needs Bluetooth HID")
@@ -338,7 +342,7 @@ s("about_tp_irdb", "flipperdevices/IRDB: database IR (MIT)", "flipperdevices/IRD
 s("about_source", "Kode sumber terbuka; laporan masalah dan kode IR baru diterima lewat repositori proyek.", "Open source; bug reports and new IR codes are welcome in the project repository.")
 # --- pemilih TV
 s("picker_empty", "Belum ada TV. Ketuk Tambah TV untuk memulai.", "No TVs yet. Tap Add TV to get started."); s("cd_more", "Aksi lainnya", "More actions")
-s("picker_title", "Pilih TV", "Choose TV"); s("picker_add", "Tambah TV", "Add TV")
+s("picker_title", "Perangkat", "Devices"); s("picker_add", "Tambah TV", "Add TV")
 s("forget_body", "Data sambungan TV ini dihapus. TV perlu dipasangkan lagi.", "The key and certificate pin of this TV are deleted. Pairing must be repeated.")
 # --- pesan sementara (snackbar)
 s("msg_power_hold", "Tahan setengah detik untuk mengirim Power", "Hold for half a second to send Power")

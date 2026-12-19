@@ -16,4 +16,5 @@ fun reasonRes(reason: DisabledReason): Int = when (reason) {
 }
 
 @Composable
-fun reasonText(reason: DisabledReason): String = stringResource(reasonRes(reason))
+fun reasonText(reason: DisabledReason): String =
+    if (reason == DisabledReason.NOT_CONNECTED && LocalPeerNeutral.current) stringResource(R.string.reason_not_connected_peer) else stringResource(reasonRes(reason))

@@ -24,6 +24,7 @@ class FakeActions : RemoteActions {
     override fun pressGrid(key: RemoteKey) { gridPressed += key }
     override fun resetGrid() { gridResets++ }
     override fun openShortcuts() { calls += "shortcuts" }
+    override fun openInputCenter() { calls += "openInputCenter" }
     override fun micToggle() { calls += "micToggle" }
     override fun holdStart(key: RemoteKey) { calls += "holdStart:$key" }
     override fun holdEnd() { calls += "holdEnd" }
