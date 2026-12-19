@@ -203,7 +203,7 @@ private fun Routes(vm: AppViewModel, screen: Screen, canGoBack: Boolean) {
                 onTvList = vm::openTvPicker, onInputCenter = vm::openInputCenter, onAc = vm::openAcRemote, onSendFile = vm::openSendFile, onShortcuts = vm::openShortcuts, onAdbLog = vm::openAdbLog,
                 onBluetoothSettings = { vm.go(Screen.BluetoothSettings) })
         }
-        Screen.BluetoothSettings -> id.byremote.tv.ui.screens.BluetoothSettingsScreen(settings, vm::updateSettings, onBluetoothSetup = vm::startBluetoothForActiveTv, onHidSupport = { vm.resetHidSupport(); vm.go(Screen.HidSupport) }, onBack = { vm.goBack() })
+        Screen.BluetoothSettings -> id.byremote.tv.ui.screens.BluetoothSettingsScreen(settings, vm::updateSettings, onBluetoothSetup = vm::startBluetoothForActiveTv, onHidSupport = { vm.resetHidSupport(); vm.go(Screen.HidSupport) }, onHidAlwaysOn = vm::setHidAlwaysOn, onBack = { vm.goBack() })
         Screen.HidSupport -> {
             val ui by vm.hidSupport.collectAsState()
             val rootUi by vm.rootUi.collectAsState()

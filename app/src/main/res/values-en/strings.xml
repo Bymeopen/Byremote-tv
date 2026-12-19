@@ -658,4 +658,6 @@
     <string name="peer_pad_hint">Slide one finger to move the pointer. Tap = left click, two-finger tap = right click, two-finger slide = scroll, tap then slide = drag</string>
     <string name="peer_type_label">Type here</string>
     <string name="peer_dpad_group">Direction keys</string>
+    <string name="set_hid_always_on">Keep Bluetooth HID on</string>
+    <string name="set_hid_always_on_sub">The background service stays running and the phone keeps advertising, so the receiver can connect anytime. Turn it off here or with the Turn off HID button in the notification</string>
 </resources>

@@ -1,6 +1,14 @@
 # Changelog
 Format mengikuti Keep a Changelog; versi mengikuti SemVer.
 
+## Byremote 121 / Probe 0.63
+Log 190452 (build 120): HID BLE POCO→Xiaomi 17 terbukti bekerja (mouse report 3, keyboard teks, Back/consumer, `failed=0`; `bt_entry_created` membuat entri baru). Dikerjakan paralel oleh agen, digabung; tes JVM lulus, **belum diuji di perangkat**.
+- **Nama aplikasi menjadi "Byremote"** (tanpa TV): label launcher/notifikasi/tile, nama klien pairing Wi-Fi, nama SDP HID, laporan sistem, dokumen toko. ID paket `id.byremote.tv` dan kunci tanda tangan TIDAK berubah (pembaruan tetap menimpa).
+- **HID permanen:** `svc_idle_stop` lima menit mematikan HID; kini layanan latar tidak berhenti selama HID dinyalakan (`ServiceIdlePolicy`), HID dipulihkan saat aplikasi dibuka bila `hidAlwaysOn`, ada sakelar "HID Bluetooth selalu aktif" (Pengaturan Bluetooth) dan tombol "Matikan HID" di notifikasi. Risiko: tanpa wake lock; penghemat baterai MIUI/Doze belum terbukti tidak mengganggu iklan BLE; `START_NOT_STICKY`.
+- **Profil lengkap:** pairing BLE bawaan (COMBO) kini memakai profil ALL = keyboard + media + mouse + gamepad (sebelumnya FULL tanpa gamepad); klasik tetap FULL. Karena peta laporan berubah, host harus "Lupakan" pemasangan lama lalu memasangkan ulang (pesan muncul saat profil berubah).
+- **Layar utama perangkat bukan TV:** touchpad mouse besar di tengah (ketuk=klik kiri, 2 jari=klik kanan, geser 2 jari=gulir, ketuk-geser=seret), tombol arah + OK, Kembali/Beranda/Menu, bilah "Ketik di sini" yang mengirim ketikan HP langsung ke perangkat, volume/media; tanpa tombol pindah mode. Tata letak TV tidak berubah.
+- Probe 0.63: penyamaan versi.
+
 ## Byremote 120 / Probe 0.62
 Dikerjakan paralel oleh lima agen (inti, tampilan, server GATT, Probe, peninjau) lalu digabung; semua tes JVM lulus, **tidak ada yang diuji di perangkat nyata**.
 - **Perangkat baru = entri baru (keluhan 19 Des):** `connectBluetooth` tidak lagi memakai ulang entri Bluetooth pertama pada BLE; identitas lewat alamat atau nama perangkat (`BtPeerIdentity`, `BtEntryPolicy`). Xiaomi 17 menjadi entri "Xiaomi 17 ultra (Bluetooth)", bukan "102 Polytron TV (Bluetooth)". Perangkat yang tersambung tanpa entri dibuatkan entri otomatis (`bt_entry_created`, pesan "Perangkat baru tersambung: …").

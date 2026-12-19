@@ -343,7 +343,7 @@ fun SettingsScreen(settings: Settings, channels: List<ChannelSwitch>, onChange: 
 }
 
 @Composable
-fun BluetoothSettingsScreen(settings: Settings, onChange: (Settings) -> Unit, onBluetoothSetup: (() -> Unit)?, onHidSupport: (() -> Unit)?, onBack: () -> Unit) {
+fun BluetoothSettingsScreen(settings: Settings, onChange: (Settings) -> Unit, onBluetoothSetup: (() -> Unit)?, onHidSupport: (() -> Unit)?, onBack: () -> Unit, onHidAlwaysOn: ((Boolean) -> Unit)? = null) {
     ScreenScaffold(stringResource(R.string.set_bluetooth), onBack) {
         SectionLabel(stringResource(R.string.set_bt_sec_pair))
         if (onBluetoothSetup != null) id.byremote.tv.ui.components.SecondaryAction(stringResource(R.string.set_bt_setup), onBluetoothSetup, Modifier.fillMaxWidth())
@@ -354,6 +354,8 @@ fun BluetoothSettingsScreen(settings: Settings, onChange: (Settings) -> Unit, on
         if (settings.btSubclass == "GAMEPAD") Hint(stringResource(R.string.set_bt_gamepad_sub))
         GroupCard { ChoiceRow(stringResource(R.string.set_bt_transport), listOf("CLASSIC" to stringResource(R.string.bt_tr_classic), "BLE" to stringResource(R.string.bt_tr_ble)), settings.btTransport) { onChange(settings.copy(btTransport = it)) } }
         id.byremote.tv.ui.components.LongHint(stringResource(R.string.set_bt_transport_sub))
+        // HID permanen: layanan latar dan iklan/pendaftaran HID tetap hidup walau aplikasi di latar; dimatikan di sini atau lewat tombol notifikasi.
+        GroupCard { SwitchRow(stringResource(R.string.set_hid_always_on), settings.hidAlwaysOn, { onHidAlwaysOn?.invoke(it) ?: onChange(settings.copy(hidAlwaysOn = it)) }, stringResource(R.string.set_hid_always_on_sub)) }
         SectionLabel(stringResource(R.string.set_bt_sec_adv))
         GroupCard { SwitchRow(stringResource(R.string.set_bt_host), settings.btHostConnect, { onChange(settings.copy(btHostConnect = it)) }, stringResource(R.string.set_bt_host_sub)) }
         GroupCard { SwitchRow(stringResource(R.string.set_bt_compat), settings.btCompat, { onChange(settings.copy(btCompat = it)) }, stringResource(R.string.set_bt_compat_sub)) }
