@@ -1,5 +1,8 @@
 package id.byremote.tv.ui.screens
 
+import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -69,12 +72,14 @@ internal fun EnterOrDownKey(
 ) {
     // "Sudah ditahan" ditentukan oleh penghitung waktu di coroutine komposisi (bukan jam dinding), jadi konsisten dengan jam uji dan pengulangan tombol.
     val scope = androidx.compose.runtime.rememberCoroutineScope()
+    val downLabel = stringResource(R.string.cd_enter_action_down)
     var held by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
     var timer by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf<kotlinx.coroutines.Job?>(null) }
     KeyButton(
         null, stringResource(R.string.cd_enter_hold), EnterIcon, enabled,
         { if (!held) onEnter() },
-        onDisabledTap, modifier, haptics = haptics, height = height,
+        // TalkBack tidak bisa menahan: ketuk ganda = Enter, dan "Panah bawah" tersedia sebagai aksi kustom (menu aksi TalkBack).
+        onDisabledTap, modifier.semantics { customActions = listOf(CustomAccessibilityAction(downLabel) { if (enabled) actions.press(RemoteKey.DOWN) else onDisabledTap(); true }) }, haptics = haptics, height = height,
         onHoldStart = {
             held = false; timer?.cancel()
             timer = scope.launch { kotlinx.coroutines.delay(id.byremote.tv.ui.components.HOLD_INDICATOR_MS); held = true }

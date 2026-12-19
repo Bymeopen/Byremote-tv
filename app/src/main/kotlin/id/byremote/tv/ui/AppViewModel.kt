@@ -2033,10 +2033,11 @@ class AppViewModel(application: Application) : AndroidViewModel(application), Re
             irEmitterPresent = container.irTransmitter.hasEmitter,
             batteryOptimizationIgnored = pm?.isIgnoringBatteryOptimizations(ctx.packageName) == true,
             powerSaveActive = pm?.isPowerSaveMode == true,
+            networkChecksApply = activeChannelTypes().let { it == null || ChannelType.REMOTE_V2 in it },
         )
         mutableHealth.value = HealthChecks.evaluate(inputs)
         // Baris "TV ditemukan" membutuhkan discovery beberapa detik: tampil dulu sebagai tidak diketahui, lalu diperbarui.
-        if (tv != null && inputs.wifiConnected) {
+        if (tv != null && inputs.wifiConnected && inputs.networkChecksApply) {
             val found = try { TvPresence.isVisible(tv.mdnsId, tv.lastIp, container.discovery.discover()) } catch (e: SecurityException) { null } catch (e: IllegalArgumentException) { null }
             mutableHealth.value = HealthChecks.evaluate(inputs.copy(tvFoundByDiscovery = found))
         }

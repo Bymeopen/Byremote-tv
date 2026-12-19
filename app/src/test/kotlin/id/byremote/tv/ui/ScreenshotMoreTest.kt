@@ -32,6 +32,12 @@ import id.byremote.tv.ui.screens.KindScreen
 import id.byremote.tv.ui.screens.LogScreen
 import id.byremote.tv.ui.screens.PairingScreen
 import id.byremote.tv.ui.screens.ProbeUi
+import id.byremote.tv.ui.screens.PickerRoom
+import id.byremote.tv.ui.screens.PickerTv
+import id.byremote.tv.ui.screens.RemoteScreen
+import id.byremote.tv.ui.screens.TvPickerScreen
+import id.byremote.tv.controller.ui.NavMode
+import androidx.compose.ui.test.onAllNodesWithContentDescription
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -73,6 +79,24 @@ class ScreenshotMoreTest {
     @Test fun health() {
         val rows = HealthChecks.evaluate(HealthInputs(true, "192.168.1.20", "192.168.1.7", true, false, true, true, true, true, false, true, false))
         rule.setContent { Themed { HealthScreen(rows, null, false, {}, {}, {}, {}) } }; shot("35-kesehatan")
+    }
+    @Test fun healthBluetoothPeerHasNoWifiRows() {
+        val rows = HealthChecks.evaluate(HealthInputs(true, null, null, null, true, true, true, true, true, false, true, true, networkChecksApply = false))
+        rule.setContent { Themed { HealthScreen(rows, null, false, {}, {}, {}, {}) } }; shot("peer-kesehatan")
+    }
+    @Test fun pickerMixedWithBluetoothForgetDialog() {
+        val rooms = listOf(PickerRoom("Kamar", listOf(
+            PickerTv(1, "Sharp", listOf(ChannelType.REMOTE_V2, ChannelType.IR), null, false),
+            PickerTv(2, "Xiaomi 17", listOf(ChannelType.BT_HID), null, true, id.byremote.tv.controller.ui.BtDeviceKind.PHONE),
+        )))
+        rule.setContent { Themed { TvPickerScreen(rooms, {}, {}, { _, _ -> }, {}, {}, onExport = {}, onImport = {}) } }; shot("peer-pemilih")
+        rule.onAllNodesWithContentDescription(androidx.test.core.app.ApplicationProvider.getApplicationContext<android.content.Context>().getString(id.byremote.tv.R.string.cd_more))[1].performClick()
+        rule.onNodeWithText(androidx.test.core.app.ApplicationProvider.getApplicationContext<android.content.Context>().getString(id.byremote.tv.R.string.action_forget)).performClick()
+        shot("peer-hapus-bluetooth")
+    }
+    @Test fun peerRemoteWithoutHidShowsDisabledMouseSwitch() {
+        val peer = id.byremote.tv.controller.ui.RemotePeer("Xiaomi 17", id.byremote.tv.controller.ui.BtDeviceKind.PHONE, true)
+        rule.setContent { Themed { RemoteScreen("Xiaomi 17", States.ui(States.v2()), Settings(), NavMode.DPAD, false, 0, FakeActions(), sheetModel = id.byremote.tv.controller.ui.KeyboardSheetModel(), peer = peer) } }; shot("peer-remote-tanpa-hid")
     }
     @Test fun log() {
         val sample = listOf("1797358055377 WARN atv_idle_timeout after_ms=16000", "1797358055384 WARN atv_closed cause=IDLE_TIMEOUT uptime_ms=137101", "1797358079720 INFO sys_env power_save=false", "1797358079764 INFO app_start version=0.0.1")
