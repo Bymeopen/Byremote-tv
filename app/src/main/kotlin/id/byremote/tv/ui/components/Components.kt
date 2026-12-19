@@ -408,6 +408,8 @@ fun ListRow(
     title: String, modifier: Modifier = Modifier, subtitle: String? = null, trailing: @Composable (() -> Unit)? = null, onClick: (() -> Unit)? = null,
     /** Pada font besar (≥1,3) aksi trailing pindah ke bawah teks: tanpa ini judul menyusut ke lebar nol di samping tombol (UXR-130). Jangan dipakai untuk saklar. */
     stackOnLargeFont: Boolean = false,
+    /** Ikon/penanda di depan teks (mis. jenis perangkat Bluetooth). */
+    leading: (@Composable () -> Unit)? = null,
 ) {
     val rowModifier = modifier.fillMaxWidth().heightIn(min = Sizes.MIN_TOUCH.dp).let { if (onClick != null) it.clickable(role = Role.Button, onClick = onClick) else it }.padding(vertical = Spacing.XS.dp)
     val texts: @Composable (Modifier) -> Unit = { m ->
@@ -423,6 +425,7 @@ fun ListRow(
         }
     } else {
         Row(rowModifier, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.M.dp)) {
+            leading?.invoke()
             texts(Modifier.weight(1f))
             trailing?.invoke()
         }

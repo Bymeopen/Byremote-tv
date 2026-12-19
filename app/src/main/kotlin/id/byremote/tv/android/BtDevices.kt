@@ -14,6 +14,7 @@ import android.os.Build
 import androidx.core.content.ContextCompat
 import id.byremote.tv.controller.DiagLog
 import id.byremote.tv.controller.ui.BtDeviceItem
+import id.byremote.tv.controller.ui.BtDeviceKind
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
@@ -105,5 +106,20 @@ class BtDevices(private val context: Context, private val log: DiagLog) {
         name = try { name } catch (e: SecurityException) { null },
         bonded = bonded,
         majorClass = try { bluetoothClass?.majorDeviceClass } catch (e: SecurityException) { null },
+        deviceClass = try { bluetoothClass?.deviceClass } catch (e: SecurityException) { null },
+        kindOverride = kindOverrides[address.uppercase()],
     )
+
+    // Pilihan jenis perangkat per alamat (dari pengguna), disimpan di preferensi; dimuat sekali lalu diperbarui di memori.
+    private val kindPrefs by lazy { context.getSharedPreferences("bt_device_kinds", Context.MODE_PRIVATE) }
+    private val kindOverrides: MutableMap<String, BtDeviceKind> by lazy {
+        kindPrefs.all.mapNotNull { (k, v) -> (v as? String)?.let { n -> BtDeviceKind.values().firstOrNull { it.name == n }?.let { k to it } } }.toMap().toMutableMap()
+    }
+
+    fun setKind(address: String, kind: BtDeviceKind?) {
+        val key = address.uppercase()
+        if (kind == null) kindOverrides.remove(key) else kindOverrides[key] = kind
+        kindPrefs.edit().apply { if (kind == null) remove(key) else putString(key, kind.name) }.apply()
+        log.log("bt_kind_set", mapOf("kind" to (kind?.name ?: "AUTO")))
+    }
 }

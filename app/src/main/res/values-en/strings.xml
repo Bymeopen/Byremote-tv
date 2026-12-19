@@ -351,6 +351,14 @@
     <string name="err_hid_conflict">Another app is using the Bluetooth HID feature. Close other Bluetooth remote apps and try again.</string>
     <string name="err_hid_conflict_detail">If no other Bluetooth remote app is running: the system did not answer the HID registration even after 3 retries. A common cause is this phone\'s ROM not enabling HID Device for regular apps. Turn Bluetooth off and on, or try Bluetooth LE.</string>
     <string name="bt_auto_ble">The phone\'s system did not answer classic Bluetooth HID. Switched to Bluetooth LE automatically (experimental); it can be changed back in Bluetooth settings.</string>
+    <string name="bt_kind_title">Treat as</string>
+    <string name="bt_kind_tv">TV</string>
+    <string name="bt_kind_box">TV box</string>
+    <string name="bt_kind_host">Host (computer)</string>
+    <string name="bt_kind_phone">Phone</string>
+    <string name="bt_kind_audio">Audio</string>
+    <string name="bt_kind_auto">Automatic (guess)</string>
+    <string name="bt_kind_more">Device type</string>
     <string name="perm_bluetooth_rationale">Bluetooth permission is needed to pair a TV over Bluetooth</string>
     <string name="identity_changed_title">TV identity changed</string>
     <string name="identity_changed_body">The certificate of %1$s does not match the stored one. Pair again?</string>

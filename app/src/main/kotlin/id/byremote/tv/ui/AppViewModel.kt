@@ -1599,6 +1599,9 @@ class AppViewModel(application: Application) : AndroidViewModel(application), Re
     fun resetHidSupport() { hidSupportJob?.cancel(); mutableHidSupport.value = id.byremote.tv.controller.HidSupportUi.Idle }
     fun requestHidSupportPermission() { mutableEvents.tryEmit(UiEvent.RequestPermission(Manifest.permission.BLUETOOTH_CONNECT)) }
 
+    /** Pilihan pengguna: perangkat ini dianggap TV/kotak TV/host/ponsel/audio (null = otomatis); daftar langsung disegarkan. */
+    fun btSetKind(address: String, kind: id.byremote.tv.controller.ui.BtDeviceKind?) { container.btDevices.setKind(address, kind); btRefresh() }
+
     fun btOpenSettings() { mutableEvents.tryEmit(UiEvent.Launch(Intent(android.provider.Settings.ACTION_BLUETOOTH_SETTINGS))) }
 
     fun btScan() {

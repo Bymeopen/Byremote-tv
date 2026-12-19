@@ -98,6 +98,18 @@ class ScreenshotMoreTest {
         shot("44-ac-progres")
     }
 
+    @Test fun bluetoothPickerKinds() {
+        val devices = listOf(
+            id.byremote.tv.controller.ui.BtDeviceItem("A4:C7:88:00:00:01", "102 Polytron TV", true, 0x0400, 0x0404),
+            id.byremote.tv.controller.ui.BtDeviceItem("A4:C7:88:00:00:02", "Xiaomi 17 ultra", true, 0x0200, 0x020C, id.byremote.tv.controller.ui.BtDeviceKind.TV_BOX),
+            id.byremote.tv.controller.ui.BtDeviceItem("A4:C7:88:00:00:03", "DESKTOP-CS5Q8OV", true, 0x0100, 0x010C),
+            id.byremote.tv.controller.ui.BtDeviceItem("A4:C7:88:00:00:04", "POCO F4 GT", true, 0x0200, 0x020C),
+            id.byremote.tv.controller.ui.BtDeviceItem("A4:C7:88:00:00:05", "EarFun Air Pro 4", true, 0x0400, 0x0404),
+        )
+        rule.setContent { Themed { BluetoothGuideScreen(problem = null, onDiscoverable = {}, onGrant = {}, onConnect = {}, onBack = {}, picker = id.byremote.tv.controller.ui.BtPickerUi(devices = devices), leMode = false) } }
+        rule.waitForIdle(); shot("72-bt-jenis-perangkat")
+    }
+
     @Test fun appsPanelWithLogos() {
         val sheet = id.byremote.tv.controller.ui.KeyboardSheetModel().also { it.onHandleTap() }
         rule.setContent { Themed { id.byremote.tv.ui.screens.RemoteScreen("102 Polytron TV", States.ui(States.v2(), States.hid(), States.ir(), volume = id.byremote.tv.controller.ui.VolumeLevel(7, 15, false), app = "com.google.android.youtube.tv"), id.byremote.tv.controller.ui.Settings(), id.byremote.tv.controller.ui.NavMode.DPAD, false, 0, FakeActions(), sheetModel = sheet) } }

@@ -4,7 +4,46 @@ package id.byremote.tv.controller.ui
  * Satu perangkat Bluetooth di daftar pilihan TV. [majorClass] adalah kelas utama perangkat (BluetoothClass.Device.Major),
  * null bila tidak diketahui; TV dan perangkat audio/video memakai [BtPicker.MAJOR_AUDIO_VIDEO].
  */
-data class BtDeviceItem(val address: String, val name: String?, val bonded: Boolean, val majorClass: Int? = null)
+data class BtDeviceItem(
+    val address: String, val name: String?, val bonded: Boolean, val majorClass: Int? = null,
+    /** Kelas perangkat Bluetooth lengkap (major+minor, `BluetoothClass.getDeviceClass()`), bila terbaca. */
+    val deviceClass: Int? = null,
+    /** Pilihan pengguna: perangkat ini dianggap jenis tertentu (mengalahkan tebakan otomatis). */
+    val kindOverride: BtDeviceKind? = null,
+) { val kind: BtDeviceKind get() = kindOverride ?: BtDeviceKinds.guess(name, majorClass, deviceClass) }
+
+/** Jenis perangkat untuk ikon dan penamaan di daftar: TV, kotak TV, host (komputer), ponsel, audio, lainnya. */
+enum class BtDeviceKind { TV, TV_BOX, HOST, PHONE, AUDIO, OTHER }
+
+object BtDeviceKinds {
+    // Kelas minor Audio/Video (Bluetooth Assigned Numbers, nilai BluetoothClass.Device.*).
+    private const val SET_TOP_BOX = 0x0424
+    private const val VIDEO_MONITOR = 0x0438
+    private const val VIDEO_DISPLAY_AND_LOUDSPEAKER = 0x043C
+    private val TV_NAME = Regex("""(?i)\b(tv|bravia|polytron|chromecast|android ?tv|google ?tv|fire ?tv)\b""")
+    private val BOX_NAME = Regex("""(?i)\b(box|mi ?box|shield|stb|set.?top)\b""")
+
+    /**
+     * Tebakan dari kelas perangkat lalu nama. Nama dipakai karena banyak TV dan HP melaporkan kelas generik (log: "102 Polytron TV" terbaca sebagai headset).
+     * Hanya tebakan; pengguna dapat menimpa lewat [BtDeviceItem.kindOverride].
+     */
+    fun guess(name: String?, majorClass: Int?, deviceClass: Int?): BtDeviceKind {
+        when (deviceClass) {
+            SET_TOP_BOX -> return BtDeviceKind.TV_BOX
+            VIDEO_MONITOR, VIDEO_DISPLAY_AND_LOUDSPEAKER -> return BtDeviceKind.TV
+        }
+        if (name != null) {
+            if (BOX_NAME.containsMatchIn(name)) return BtDeviceKind.TV_BOX
+            if (TV_NAME.containsMatchIn(name)) return BtDeviceKind.TV
+        }
+        return when (majorClass) {
+            0x0100 -> BtDeviceKind.HOST
+            0x0200 -> BtDeviceKind.PHONE
+            0x0400 -> BtDeviceKind.AUDIO
+            else -> BtDeviceKind.OTHER
+        }
+    }
+}
 
 enum class BtPickError { PAIR_FAILED, CONNECT_FAILED, PEER_DROPPED }
 
@@ -38,6 +77,8 @@ object BtPicker {
                 name = old.name ?: i.name?.takeIf { it.isNotBlank() },
                 bonded = old.bonded || i.bonded,
                 majorClass = old.majorClass ?: i.majorClass,
+                deviceClass = old.deviceClass ?: i.deviceClass,
+                kindOverride = old.kindOverride ?: i.kindOverride,
             )
         }
         return merged.values.sortedWith(

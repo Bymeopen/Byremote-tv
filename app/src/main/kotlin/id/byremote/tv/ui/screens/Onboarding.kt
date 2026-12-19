@@ -295,6 +295,7 @@ fun BluetoothGuideScreen(
     onPickOther: () -> Unit = {},
     picker: id.byremote.tv.controller.ui.BtPickerUi = id.byremote.tv.controller.ui.BtPickerUi(), onScan: () -> Unit = {}, onPick: (String) -> Unit = {}, onBtSettings: () -> Unit = {},
     deviceType: String? = null, onDeviceType: (String) -> Unit = {}, onTryLe: (() -> Unit)? = null,
+    onKind: (String, id.byremote.tv.controller.ui.BtDeviceKind?) -> Unit = { _, _ -> },
     /** Transport Bluetooth LE: perangkat penerima yang menyambung ke HP ini, jadi daftar pilih-TV klasik tidak berlaku. */
     leMode: Boolean = false,
     /** Alamat penerima LE yang baru terpasang (bond), atau null. */
@@ -335,7 +336,7 @@ fun BluetoothGuideScreen(
             return@ScreenScaffold
         }
         // Jalur utama: HP yang mencari dan memasangkan TV (seperti aplikasi remote Bluetooth lain); tiga langkah di bawah = cara lain dari sisi TV.
-        if (problem != HidProblem.PROFILE_UNAVAILABLE && problem != HidProblem.PERMISSION_MISSING) BtDevicePicker(picker, onScan, onPick, onBtSettings)
+        if (problem != HidProblem.PROFILE_UNAVAILABLE && problem != HidProblem.PERMISSION_MISSING) BtDevicePicker(picker, onScan, onPick, onBtSettings, onKind)
         // Tiga langkah berurutan dalam satu kartu; tombol "Jadikan HP terlihat" tepat di bawah langkah 2.
         GroupCard {
             ListRow(stringResource(R.string.bt_step1))
@@ -354,7 +355,7 @@ fun BluetoothGuideScreen(
 
 /** Daftar perangkat Bluetooth untuk dipilih sebagai TV: yang sudah dipasangkan langsung, lainnya lewat pencarian. */
 @Composable
-private fun BtDevicePicker(ui: id.byremote.tv.controller.ui.BtPickerUi, onScan: () -> Unit, onPick: (String) -> Unit, onBtSettings: () -> Unit) {
+private fun BtDevicePicker(ui: id.byremote.tv.controller.ui.BtPickerUi, onScan: () -> Unit, onPick: (String) -> Unit, onBtSettings: () -> Unit, onKind: (String, id.byremote.tv.controller.ui.BtDeviceKind?) -> Unit) {
     Text(stringResource(R.string.bt_pick_title), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
     Hint(stringResource(R.string.bt_pick_hint))
     ui.error?.let {
@@ -374,9 +375,36 @@ private fun BtDevicePicker(ui: id.byremote.tv.controller.ui.BtPickerUi, onScan: 
     if (ui.devices.isNotEmpty()) GroupCard { // kartu kosong tampil sebagai batang kosong
         for (d in ui.devices) {
             val title = d.name ?: stringResource(R.string.bt_unnamed, id.byremote.tv.controller.ui.BtPicker.shortAddress(d.address))
-            ListRow(title, subtitle = if (d.bonded) stringResource(R.string.bt_paired_badge) else null, onClick = if (ui.busyAddress == null) ({ onPick(d.address) }) else null)
+            val kind = d.kind
+            ListRow(
+                title, subtitle = if (d.bonded) stringResource(R.string.bt_paired_badge) else null, onClick = if (ui.busyAddress == null) ({ onPick(d.address) }) else null,
+                leading = { androidx.compose.material3.Icon(btKindIcon(kind), contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant) },
+                trailing = {
+                    var menu by remember { mutableStateOf(false) }
+                    androidx.compose.foundation.layout.Box {
+                        androidx.compose.material3.IconButton({ menu = true }) { androidx.compose.material3.Icon(id.byremote.tv.ui.components.MoreIcon, stringResource(R.string.bt_kind_more)) }
+                        androidx.compose.material3.DropdownMenu(menu, { menu = false }) {
+                            Text(stringResource(R.string.bt_kind_title), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp))
+                            for ((k, label) in listOf(id.byremote.tv.controller.ui.BtDeviceKind.TV to R.string.bt_kind_tv, id.byremote.tv.controller.ui.BtDeviceKind.TV_BOX to R.string.bt_kind_box, id.byremote.tv.controller.ui.BtDeviceKind.HOST to R.string.bt_kind_host, id.byremote.tv.controller.ui.BtDeviceKind.PHONE to R.string.bt_kind_phone, id.byremote.tv.controller.ui.BtDeviceKind.AUDIO to R.string.bt_kind_audio)) {
+                                androidx.compose.material3.DropdownMenuItem({ Text(stringResource(label)) }, { menu = false; onKind(d.address, k) }, leadingIcon = { androidx.compose.material3.Icon(btKindIcon(k), null) })
+                            }
+                            androidx.compose.material3.DropdownMenuItem({ Text(stringResource(R.string.bt_kind_auto)) }, { menu = false; onKind(d.address, null) })
+                        }
+                    }
+                },
+            )
         }
     }
+}
+
+/** Ikon per jenis perangkat Bluetooth; jenis "lainnya" memakai lambang Bluetooth. */
+private fun btKindIcon(kind: id.byremote.tv.controller.ui.BtDeviceKind) = when (kind) {
+    id.byremote.tv.controller.ui.BtDeviceKind.TV -> id.byremote.tv.ui.components.TvIcon
+    id.byremote.tv.controller.ui.BtDeviceKind.TV_BOX -> id.byremote.tv.ui.components.SetTopBoxIcon
+    id.byremote.tv.controller.ui.BtDeviceKind.HOST -> id.byremote.tv.ui.components.ComputerIcon
+    id.byremote.tv.controller.ui.BtDeviceKind.PHONE -> id.byremote.tv.ui.components.PhoneIcon
+    id.byremote.tv.controller.ui.BtDeviceKind.AUDIO -> id.byremote.tv.ui.components.HeadphonesIcon
+    id.byremote.tv.controller.ui.BtDeviceKind.OTHER -> id.byremote.tv.ui.components.BluetoothDeviceIcon
 }
 
 /** FR-SEC-002: sertifikat TV berubah → tidak ada koneksi otomatis; tanya pair ulang. */

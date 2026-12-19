@@ -1,6 +1,12 @@
 # Changelog
 Format mengikuti Keep a Changelog; versi mengikuti SemVer.
 
+## Byremote 116 / Probe 0.58
+- **Jenis perangkat di daftar Bluetooth:** tiap perangkat kini berikon sesuai jenisnya (TV, kotak TV, host/komputer, ponsel, audio, lainnya). Jenis ditebak dari kelas Bluetooth lengkap lalu nama (nama TV menang atas kelas audio generik, jadi "102 Polytron TV" tidak lagi berikon headset), dan dapat **ditimpa pengguna** lewat menu titik tiga "Anggap sebagai: TV / Kotak TV / Host (komputer) / Ponsel / Audio / Otomatis". Pilihan tersimpan per alamat (`bt_device_kinds`) dan tercatat `bt_kind_set`. Tes `BtDeviceKindTest`, render `72-bt-jenis-perangkat.png`.
+- **Batas yang tidak bisa saya lewati:** ikon perangkat di Pengaturan Bluetooth bawaan Android dan nama kelas yang dilihat TV ditentukan kelas perangkat (CoD) HP itu sendiri; aplikasi biasa tidak bisa mengubahnya (butuh izin sistem). Karena itu Xiaomi 17 (ponsel) tetap tampil sebagai ponsel di luar aplikasi; di dalam Byremote pengguna menandainya sebagai TV/kotak TV/host.
+- Belum: ikon jenis di bilah atas layar Remote dan daftar TV tersimpan (baru di pemilih Bluetooth).
+- Probe 0.58: penyamaan versi.
+
 ## Byremote 115 / Probe 0.57
 - **Log lebih lengkap untuk diagnosis HID/BLE:** laporan sistem Byremote kini memuat `radio.ble_advertiser`, `ble_multi_adv`, `ble_ext_adv`, `ble_2m_phy`, `hid_device_profile_state`, `bt_scan_mode`; header log Probe memuat baris `SYS: kemampuan BLE …` (pemindai, pengiklan, iklan ganda/diperluas, PHY 2M, status profil HID_DEVICE/HID_HOST). Log BLE yang sudah ada (iklan, GATT, notifikasi, pemindaian mentah) tidak diubah.
 - **Variasi registrasi HID klasik:** percobaan ke-3 (setelah bind ulang proxy) memakai subclass tak terkategori selain tanpa QoS; tercatat di `hid_register_profile subclass=UNCATEGORIZED(retry)`. Jika tetap tanpa `hid_cb_app_status`, semua variasi parameter yang masuk akal sudah dicoba dan sistem HP-lah yang tidak menjawab. Variasi deskriptor HID per percobaan belum dibuat (butuh perubahan manager); dicatat sebagai kemungkinan berikutnya.
