@@ -1,5 +1,6 @@
 package id.byremote.tv.ui.screens
 
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.border
@@ -146,7 +147,7 @@ fun RemoteScreen(
                     val nowMs by androidx.compose.runtime.produceState(android.os.SystemClock.elapsedRealtime(), retryAt) {
                         while (retryAt != null) { value = android.os.SystemClock.elapsedRealtime(); kotlinx.coroutines.delay(1_000) }
                     }
-                    val bannerText = if (nonTv && !banner.bleWaiting && !banner.phoneOffWifi) stringResource(R.string.banner_peer_disconnected, peer?.name.orEmpty()) else if (banner.bleWaiting) stringResource(R.string.banner_ble_waiting) else if (banner.phoneOffWifi) stringResource(R.string.banner_no_wifi) else if (banner.attempt >= 2 && retryAt != null) stringResource(R.string.banner_retrying, banner.attempt, ((retryAt - nowMs).coerceAtLeast(0) + 999) / 1000) else stringResource(R.string.banner_disconnected)
+                    val bannerText = if (nonTv && !banner.bleWaiting) stringResource(R.string.banner_peer_disconnected, peer?.name.orEmpty()) else if (banner.bleWaiting) stringResource(R.string.banner_ble_waiting) else if (banner.phoneOffWifi) stringResource(R.string.banner_no_wifi) else if (banner.attempt >= 2 && retryAt != null) stringResource(R.string.banner_retrying, banner.attempt, ((retryAt - nowMs).coerceAtLeast(0) + 999) / 1000) else stringResource(R.string.banner_disconnected)
                     val message: @Composable (Modifier) -> Unit = { m -> Text(bannerText, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.error, maxLines = if (nonTv) 3 else 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, modifier = m) }
                     val actionsRow: @Composable () -> Unit = {
                         if (banner.bleWaiting) SecondaryAction(stringResource(R.string.bt_open_settings), actions::openBluetoothSettings)
@@ -186,7 +187,8 @@ fun RemoteScreen(
             if (nonTv && peer != null && state.banner == null) Text(stringResource(R.string.info_peer_connected, peer.name), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, modifier = Modifier.fillMaxWidth().padding(horizontal = Spacing.XS.dp))
             statusRow()
             // Sakelar mode mouse (Bluetooth HID) di layar utama: kursor bergerak dari pad, tombol arah di tepi tetap panah; HID tetap hidup di latar.
-            if (navShown == NavMode.TOUCHPAD && mouseCap.enabled) id.byremote.tv.ui.components.ListRow(stringResource(R.string.pad_mouse_mode), onClick = { mouseSwitch = !mouseSwitch }, trailing = { androidx.compose.material3.Switch(mouseOn, null) })
+            // Tetap tampil saat HID belum tersambung (nonaktif, dengan alasannya), bukan menghilang tanpa penjelasan.
+            if (navShown == NavMode.TOUCHPAD) MouseModeRow(mouseOn, mouseCap.enabled, if (mouseCap.enabled) null else reasonText(mouseCap.reason ?: id.byremote.tv.controller.DisabledReason.NEEDS_BLUETOOTH)) { mouseSwitch = it }
             Box((if (compact) Modifier.height(DPAD_AREA_COMPACT_DP.dp) else Modifier.weight(1f).heightIn(min = DPAD_MIN_DP.dp)).fillMaxWidth()) {
                 if (navShown == NavMode.DPAD) Dpad(state, settings, actions, Modifier.fillMaxSize()) else { TouchpadSurface(settings, mouseMode = mouseOn, actions = actions, modifier = Modifier.fillMaxSize()); EdgeArrows(state, settings, actions) }
             }
@@ -210,6 +212,19 @@ fun RemoteScreen(
         }
     }
     }
+}
+
+/**
+ * Baris sakelar "Mode mouse (Bluetooth HID)". Sakelar dibaca TalkBack sebagai sakelar bernilai nyala/mati (toggleable + Role.Switch), bukan tombol;
+ * saat nonaktif, [subtitle] menjelaskan alasannya.
+ */
+@Composable
+internal fun MouseModeRow(on: Boolean, enabled: Boolean, subtitle: String?, onChange: (Boolean) -> Unit) {
+    id.byremote.tv.ui.components.ListRow(
+        stringResource(R.string.pad_mouse_mode), subtitle = subtitle,
+        modifier = Modifier.toggleable(on && enabled, enabled = enabled, role = androidx.compose.ui.semantics.Role.Switch, onValueChange = onChange),
+        trailing = { androidx.compose.material3.Switch(on && enabled, null, enabled = enabled) },
+    )
 }
 
 /** Benar bila perangkat aktif bukan TV: teks alasan panel bawah memakai bahasa netral. */

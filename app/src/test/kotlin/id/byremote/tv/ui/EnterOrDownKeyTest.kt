@@ -42,4 +42,13 @@ class EnterOrDownKeyTest {
         assertTrue(fake.calls.any { it == "holdStart:DOWN" }, fake.calls.toString())
         assertEquals(emptyList<String>(), enters)
     }
+
+    @Test fun talkBackGetsAnArrowDownCustomActionBesideEnter() {
+        val fake = FakeActions(); val enters = ArrayList<String>(); setup(fake, enters)
+        val actions = rule.onNodeWithContentDescription(desc).fetchSemanticsNode().config[androidx.compose.ui.semantics.SemanticsActions.CustomActions]
+        val down = actions.single { it.label == androidx.test.core.app.ApplicationProvider.getApplicationContext<android.content.Context>().getString(R.string.cd_enter_action_down) }
+        rule.runOnUiThread { down.action() }
+        assertEquals(listOf(id.byremote.tv.controller.RemoteKey.DOWN), fake.pressed)
+        assertEquals(emptyList<String>(), enters)
+    }
 }

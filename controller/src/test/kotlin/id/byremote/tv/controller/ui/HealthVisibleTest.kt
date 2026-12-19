@@ -36,4 +36,21 @@ class HealthVisibleTest {
         assertEquals(1, s.problems); assertEquals(2, s.warnings); assertFalse(s.allGood)
         assertTrue(HealthChecks.summarize(listOf(row(HealthItem.WIFI, HealthStatus.OK))).allGood)
     }
+
+    private fun inputs(networkChecksApply: Boolean) = HealthInputs(
+        wifiConnected = true, phoneIp = "192.168.1.20", tvIp = null, tvFoundByDiscovery = null, notificationsGranted = true, bluetoothPermissionGranted = true,
+        microphoneGranted = true, bluetoothEnabled = true, hidProfileAvailable = true, hidRegisterConflict = false, irEmitterPresent = true,
+        batteryOptimizationIgnored = true, networkChecksApply = networkChecksApply,
+    )
+
+    @Test fun peerWithoutWifiChannelHasNoWifiSubnetOrDiscoveryRows() {
+        val items = HealthChecks.evaluate(inputs(networkChecksApply = false)).map { it.item }
+        assertFalse(HealthItem.WIFI in items || HealthItem.SAME_SUBNET in items || HealthItem.DISCOVERY in items)
+        assertTrue(HealthItem.BLUETOOTH_ENABLED in items && HealthItem.HID_PROFILE in items)
+    }
+
+    @Test fun wifiEntryKeepsNetworkRowsByDefault() {
+        val items = HealthChecks.evaluate(inputs(networkChecksApply = true)).map { it.item }
+        assertTrue(HealthItem.WIFI in items && HealthItem.SAME_SUBNET in items && HealthItem.DISCOVERY in items)
+    }
 }

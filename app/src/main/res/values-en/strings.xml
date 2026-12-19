@@ -6,12 +6,12 @@
     <string name="action_check">Check</string>
     <string name="action_delete">Delete</string>
     <string name="action_done">Done</string>
-    <string name="action_forget">Remove TV</string>
+    <string name="action_forget">Remove device</string>
     <string name="action_pair">Pair</string>
-    <string name="tv_export">Export TV list</string>
-    <string name="tv_import">Import TV list</string>
-    <string name="tv_backup_hint">The backup file holds TV names, IP and MAC addresses. Keep it somewhere safe. Wi-Fi pairing is not included: pair Wi-Fi TVs again after importing. Import only adds, it never overwrites or deletes</string>
-    <string name="tv_export_done">List exported: %1$d TVs</string>
+    <string name="tv_export">Export device list</string>
+    <string name="tv_import">Import device list</string>
+    <string name="tv_backup_hint">The backup file holds device names, IP and MAC addresses. Keep it somewhere safe. Wi-Fi pairing is not included: pair Wi-Fi devices again after importing. Import only adds, it never overwrites or deletes</string>
+    <string name="tv_export_done">List exported: %1$d devices</string>
     <string name="tv_export_failed">Could not write the backup file</string>
     <string name="tv_import_done">Import done: %1$d added, %2$d skipped (already present)</string>
     <string name="tv_import_failed">Not a valid Byremote backup. Nothing was changed</string>
@@ -178,13 +178,13 @@
     <string name="tab_numbers">Numbers and channels</string>
     <string name="tab_media">Media</string>
     <string name="tab_apps">Apps</string>
-    <string name="kb_hint">Type to send to the TV</string>
+    <string name="kb_hint">Type to send to the device</string>
     <string name="kb_send">Send</string>
     <string name="kb_key_char">Key %1$s</string>
     <string name="kb_space">space</string>
     <string name="kb_layer_symbols">\?123</string>
     <string name="kb_layer_letters">ABC</string>
-    <string name="kb_inapp_hint">In-app keyboard: each tap is sent straight to the TV. Select a text field on the TV first. Lowercase letters, digits, and a few symbols only</string>
+    <string name="kb_inapp_hint">In-app keyboard: each tap is sent straight to the device. Select a text field on the device first. Lowercase letters, digits, and a few symbols only</string>
     <string name="kb_use_phone">Use the phone keyboard (capitals, emoji, paste)</string>
     <string name="kb_use_inapp">Use the in-app keyboard</string>
     <string name="kb_net_no_field">Select a text field on the TV, then send. If the text does not appear, use Type letter by letter</string>
@@ -216,7 +216,7 @@
     <string name="vol_label">Volume %1$d</string>
     <string name="vol_desc">Volume %1$d of %2$d</string>
     <string name="tab_numbers_short">Numbers</string>
-    <string name="kind_question">Which kind of TV is it?</string>
+    <string name="kind_question">Which kind of device is it?</string>
     <string name="kind_hint">Pick the closest one. It can be changed later.</string>
     <string name="kind_ir_yes">This phone IR emitter: available</string>
     <string name="kind_ir_no">This phone IR emitter: none</string>
@@ -228,7 +228,7 @@
     <string name="card_google_tv">Google TV / Android TV</string>
     <string name="card_google_tv_sub">Remote over Wi-Fi, Bluetooth optional</string>
     <string name="card_bluetooth">Bluetooth pairing</string>
-    <string name="card_bluetooth_sub">The phone becomes a TV input device (remote, keyboard, mouse, gamepad) over Bluetooth, no Wi-Fi needed</string>
+    <string name="card_bluetooth_sub">The phone becomes an input device (remote, keyboard, mouse, gamepad) for a TV, phone, or computer over Bluetooth, no Wi-Fi needed</string>
     <string name="bt_type_title">Device type for the TV</string>
     <string name="bt_type_hint">Sets how the TV recognises the phone when pairing. Remote suits most TVs; try Keyboard or Combo if the TV does not respond. It can be changed any time</string>
     <string name="bt_le_forget">If this phone does not show up in the receiver search, forget the old pairing of this phone on the receiver, and of the receiver on this phone, then try again. An old pairing keeps this phone from appearing as a new device</string>
@@ -305,7 +305,7 @@
     <string name="ic_open">Input Center: keyboard, mouse, gamepad</string>
     <string name="kb_open_inapp">Open the app keyboard</string>
     <string name="bt_try_le">Try over Bluetooth LE (experimental)</string>
-    <string name="bt_try_le_hint">Bluetooth LE does not need the classic HID profile, so it may work on this phone. It is still experimental and not proven to be accepted by TVs. The app will ask for the Nearby devices permission to advertise over Bluetooth</string>
+    <string name="bt_try_le_hint">Bluetooth LE does not need the classic HID profile, so it may work on this phone. It is still experimental and not proven to be accepted by receiving devices. The app will ask for the Nearby devices permission to advertise over Bluetooth</string>
     <string name="card_samsung_lg">Samsung / LG smart TV</string>
     <string name="card_samsung_lg_sub">Wi-Fi (experimental), infrared, and Bluetooth</string>
     <string name="card_non_smart">Regular TV (non-smart)</string>
@@ -381,8 +381,8 @@
     <string name="ir_no_emitter">This phone has no IR emitter</string>
     <string name="health_title">Connection health</string>
     <string name="health_wifi">Wi-Fi</string>
-    <string name="health_subnet">Same network as the TV</string>
-    <string name="health_discovery">TV found on the network</string>
+    <string name="health_subnet">Same network as the device</string>
+    <string name="health_discovery">Device found on the network</string>
     <string name="health_notifications">Notification permission</string>
     <string name="health_bt_permission">Bluetooth permission</string>
     <string name="health_microphone">Microphone permission</string>
@@ -399,7 +399,7 @@
     <string name="fix_open_wifi">Open Wi-Fi</string>
     <string name="fix_open_bluetooth">Open Bluetooth</string>
     <string name="fix_open_battery">Exempt</string>
-    <string name="fix_run_discovery">Find TV</string>
+    <string name="fix_run_discovery">Find device</string>
     <string name="fix_open_app_settings">Open app settings</string>
     <string name="diag_healthy">The phone-to-TV path is healthy: every attempt succeeded and was fast</string>
     <string name="diag_slow">The path to the TV is slow or uneven. The TV Wi-Fi may be power saving or weak</string>
@@ -412,7 +412,7 @@
     <string name="health_all_ok">All good</string>
     <string name="health_problems">Problems: %1$d</string>
     <string name="health_warnings">Warnings: %1$d</string>
-    <string name="health_latency_none">The TV could not be reached for the connection test</string>
+    <string name="health_latency_none">The device could not be reached over the network for the connection test</string>
     <string name="health_test">Test connection</string>
     <string name="health_copy">Copy report</string>
     <string name="err_subnet_different">The phone and the TV are on different networks (%1$s vs %2$s). Connect the phone to the same Wi-Fi as the TV.</string>
@@ -448,7 +448,7 @@
     <string name="size_large">Large</string>
     <string name="set_high_contrast">High contrast</string>
     <string name="set_forget_all">Remove all pairings</string>
-    <string name="set_forget_all_body">Keys and certificate pins of all TVs are deleted. Pairing must be repeated.</string>
+    <string name="set_forget_all_body">Keys and certificate pins of all devices are deleted. Pairing must be repeated. Bluetooth pairings must also be forgotten on the receiving device.</string>
     <string name="shortcuts_move_up">Move %1$s up</string>
     <string name="shortcuts_move_down">Move %1$s down</string>
     <string name="shortcuts_title">App shortcuts</string>
@@ -556,11 +556,11 @@
     <string name="about_tp_louis49">louis49: Remote v2 protocol (MIT)</string>
     <string name="about_tp_irdb">flipperdevices/IRDB: IR database (MIT)</string>
     <string name="about_source">Open source; bug reports and new IR codes are welcome in the project repository.</string>
-    <string name="picker_empty">No TVs yet. Tap Add TV to get started.</string>
+    <string name="picker_empty">No devices yet. Tap Add device to get started.</string>
     <string name="cd_more">More actions</string>
     <string name="picker_title">Devices</string>
-    <string name="picker_add">Add TV</string>
-    <string name="forget_body">The key and certificate pin of this TV are deleted. Pairing must be repeated.</string>
+    <string name="picker_add">Add device</string>
+    <string name="forget_body">The key and certificate pin of this device are deleted. Pairing must be repeated.</string>
     <string name="msg_power_hold">Hold for half a second to send Power</string>
     <string name="msg_send_failed">The command could not be sent</string>
     <string name="msg_mic_permission">Microphone permission is needed to speak to the TV</string>
@@ -654,8 +654,11 @@
     <string name="msg_bt_device_added">New device connected: %1$s</string>
     <string name="kb_hid_unsupported">Cannot be typed over Bluetooth: %1$s</string>
     <string name="action_hid_off">Turn off HID</string>
-    <string name="msg_hid_profile_changed">The HID profile changed. On the receiving device, choose Forget for the old Byremote TV pairing, then pair again so the new input list is read</string>
+    <string name="msg_hid_profile_changed">The HID profile changed. On the receiving device, choose Forget for the old Byremote pairing, then pair again so the new input list is read. Forget it on the receiver as well if an old entry is left over</string>
     <string name="set_hid_always_on">Keep Bluetooth HID on</string>
     <string name="set_hid_always_on_sub">The background service stays running and the phone keeps advertising, so the receiver can connect anytime. Turn it off here or with the Turn off HID button in the notification</string>
     <string name="cd_enter_hold">Enter. Hold for arrow down</string>
+    <string name="reason_power_on_unavailable_peer">Turning the device on over Bluetooth is not available. Turn it on at the device itself</string>
+    <string name="cd_enter_action_down">Arrow down</string>
+    <string name="forget_body_bluetooth">This entry is removed from the app. Also forget the Byremote pairing in the receiving device\'s Bluetooth list, then pair again if you want to use it later.</string>
 </resources>

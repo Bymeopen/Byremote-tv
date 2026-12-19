@@ -49,7 +49,7 @@ fun TouchpadFullScreen(state: RemoteUiState, settings: Settings, actions: Remote
     ScreenScaffold(stringResource(R.string.nav_touchpad), onBack, scroll = false) {
         // Mode kursor hanya bila Bluetooth HID terhubung; selain itu touchpad bekerja sebagai panah lewat Wi-Fi dan itu dijelaskan
         // (dulu mengetuk baris ini menampilkan "tidak terhubung" padahal Wi-Fi sehat dan touchpad panah berfungsi).
-        ListRow(stringResource(R.string.pad_mouse_mode), onClick = if (mouseState.enabled) ({ mouse = !mouse }) else null, trailing = { Switch(mouse && mouseState.enabled, null, enabled = mouseState.enabled) })
+        MouseModeRow(mouse, mouseState.enabled, null) { mouse = it }
         if (!mouseState.enabled) Hint(stringResource(R.string.pad_dpad_mode_hint))
         Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(Spacing.S.dp)) {
             Box(Modifier.weight(1f).fillMaxWidth()) {

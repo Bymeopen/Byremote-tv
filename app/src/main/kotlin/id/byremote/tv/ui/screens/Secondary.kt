@@ -445,8 +445,10 @@ fun TvPickerScreen(rooms: List<PickerRoom>, onSelect: (Long) -> Unit, onAdd: () 
         )
     }
     forget?.let { id ->
+        // Entri Bluetooth: pemasangan juga tersimpan di perangkat penerima, jadi dialog mengajak melupakannya di sana.
+        val isBluetooth = rooms.asSequence().flatMap { it.tvs }.firstOrNull { it.id == id }?.let { it.kind != null || ChannelType.BT_HID in it.chips } == true
         AlertDialog(
-            onDismissRequest = { forget = null }, title = { Text(stringResource(R.string.action_forget)) }, text = { Text(stringResource(R.string.forget_body)) },
+            onDismissRequest = { forget = null }, title = { Text(stringResource(R.string.action_forget)) }, text = { Text(stringResource(if (isBluetooth) R.string.forget_body_bluetooth else R.string.forget_body)) },
             confirmButton = { TextButton({ onForget(id); forget = null }) { Text(stringResource(R.string.action_forget), color = MaterialTheme.colorScheme.error) } },
             dismissButton = { TextButton({ forget = null }) { Text(stringResource(R.string.action_cancel)) } },
         )

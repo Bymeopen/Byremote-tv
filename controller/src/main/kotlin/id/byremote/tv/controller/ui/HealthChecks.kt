@@ -29,6 +29,11 @@ data class HealthInputs(
     val batteryOptimizationIgnored: Boolean,
     /** Mode hemat daya sistem aktif: bisa menunda lalu lintas Wi-Fi dan Bluetooth latar (dugaan penyebab sambungan tersendat; belum terbukti). */
     val powerSaveActive: Boolean = false,
+    /**
+     * false = entri aktif tidak punya saluran Wi-Fi (REMOTE_V2), mis. ponsel atau komputer lewat Bluetooth: baris Wi-Fi, jaringan sama dan
+     * penemuan tidak dinilai sama sekali (dulu muncul "ditemukan di jaringan: Bermasalah" padahal tidak berlaku).
+     */
+    val networkChecksApply: Boolean = true,
 )
 
 /** Ringkasan layar Kesehatan: jumlah masalah dan peringatan (UXR-125). */
@@ -63,13 +68,15 @@ object HealthChecks {
     }
 
     fun evaluate(i: HealthInputs): List<HealthRow> = buildList {
-        add(HealthRow(HealthItem.WIFI, if (i.wifiConnected) HealthStatus.OK else HealthStatus.PROBLEM, if (i.wifiConnected) FixAction.NONE else FixAction.OPEN_WIFI_SETTINGS))
-        when (sameSubnet24(i.phoneIp, i.tvIp)) {
-            true -> add(HealthRow(HealthItem.SAME_SUBNET, HealthStatus.OK, FixAction.NONE))
-            false -> add(HealthRow(HealthItem.SAME_SUBNET, HealthStatus.PROBLEM, FixAction.OPEN_WIFI_SETTINGS, "${mask(i.phoneIp)} / ${mask(i.tvIp)}"))
-            null -> add(HealthRow(HealthItem.SAME_SUBNET, HealthStatus.WARNING, FixAction.NONE))
+        if (i.networkChecksApply) {
+            add(HealthRow(HealthItem.WIFI, if (i.wifiConnected) HealthStatus.OK else HealthStatus.PROBLEM, if (i.wifiConnected) FixAction.NONE else FixAction.OPEN_WIFI_SETTINGS))
+            when (sameSubnet24(i.phoneIp, i.tvIp)) {
+                true -> add(HealthRow(HealthItem.SAME_SUBNET, HealthStatus.OK, FixAction.NONE))
+                false -> add(HealthRow(HealthItem.SAME_SUBNET, HealthStatus.PROBLEM, FixAction.OPEN_WIFI_SETTINGS, "${mask(i.phoneIp)} / ${mask(i.tvIp)}"))
+                null -> add(HealthRow(HealthItem.SAME_SUBNET, HealthStatus.WARNING, FixAction.NONE))
+            }
+            add(HealthRow(HealthItem.DISCOVERY, when (i.tvFoundByDiscovery) { true -> HealthStatus.OK; false -> HealthStatus.PROBLEM; null -> HealthStatus.WARNING }, if (i.tvFoundByDiscovery == true) FixAction.NONE else FixAction.RUN_DISCOVERY))
         }
-        add(HealthRow(HealthItem.DISCOVERY, when (i.tvFoundByDiscovery) { true -> HealthStatus.OK; false -> HealthStatus.PROBLEM; null -> HealthStatus.WARNING }, if (i.tvFoundByDiscovery == true) FixAction.NONE else FixAction.RUN_DISCOVERY))
         add(permission(HealthItem.NOTIFICATIONS, i.notificationsGranted))
         add(permission(HealthItem.BLUETOOTH_PERMISSION, i.bluetoothPermissionGranted))
         add(permission(HealthItem.MICROPHONE, i.microphoneGranted))

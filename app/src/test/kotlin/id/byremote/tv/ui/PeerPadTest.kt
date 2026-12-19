@@ -4,6 +4,9 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertIsOn
 import id.byremote.tv.controller.ui.BtDeviceKind
 import id.byremote.tv.controller.ui.NavMode
 import id.byremote.tv.controller.ui.RemotePeer
@@ -35,6 +38,25 @@ class PeerPadTest {
         val fake = FakeActions(); show(phone, fake)
         rule.onNodeWithText(str(id.byremote.tv.R.string.pad_mouse_mode)).assertIsDisplayed()
         rule.onNodeWithText(str(id.byremote.tv.R.string.pad_hint_mouse)).assertIsDisplayed() // pad utama berbahasa mouse
+    }
+
+    @Test fun mouseSwitchStaysVisibleButDisabledWithAReasonWhenHidIsNotConnected() {
+        val fake = FakeActions()
+        rule.setContent {
+            ByremoteTheme(Settings()) {
+                RemoteScreen("Xiaomi 17", States.ui(States.v2()), Settings(), NavMode.DPAD, false, 0, fake, sheetModel = id.byremote.tv.controller.ui.KeyboardSheetModel(), peer = phone)
+            }
+        }
+        rule.onNodeWithText(str(id.byremote.tv.R.string.pad_mouse_mode)).assertIsDisplayed()
+        rule.onNodeWithText(str(id.byremote.tv.R.string.reason_needs_bluetooth)).assertIsDisplayed()
+        // TalkBack membaca sakelar (bukan tombol) dan statusnya nonaktif.
+        rule.onNode(androidx.compose.ui.test.isToggleable()).assertIsNotEnabled()
+        rule.onNode(androidx.compose.ui.test.SemanticsMatcher.expectValue(androidx.compose.ui.semantics.SemanticsProperties.Role, androidx.compose.ui.semantics.Role.Switch)).assertExists()
+    }
+
+    @Test fun mouseSwitchIsAToggleableSwitchWhenHidIsConnected() {
+        val fake = FakeActions(); show(phone, fake)
+        rule.onNode(androidx.compose.ui.test.SemanticsMatcher.expectValue(androidx.compose.ui.semantics.SemanticsProperties.Role, androidx.compose.ui.semantics.Role.Switch)).assertIsEnabled().assertIsOn()
     }
 
     @Test fun tvStillGetsTheOriginalDpadWithoutTheMouseSwitch() {

@@ -16,5 +16,11 @@ fun reasonRes(reason: DisabledReason): Int = when (reason) {
 }
 
 @Composable
-fun reasonText(reason: DisabledReason): String =
-    if (reason == DisabledReason.NOT_CONNECTED && LocalPeerNeutral.current) stringResource(R.string.reason_not_connected_peer) else stringResource(reasonRes(reason))
+fun reasonText(reason: DisabledReason): String {
+    val peer = LocalPeerNeutral.current
+    return when {
+        peer && reason == DisabledReason.NOT_CONNECTED -> stringResource(R.string.reason_not_connected_peer)
+        peer && reason == DisabledReason.POWER_ON_UNAVAILABLE -> stringResource(R.string.reason_power_on_unavailable_peer)
+        else -> stringResource(reasonRes(reason))
+    }
+}

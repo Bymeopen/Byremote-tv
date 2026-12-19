@@ -578,5 +578,21 @@ class SecondaryScreensTest {
         rule.onAllNodesWithText(str(R.string.action_forget)).onLast().performClick()
         assertEquals("forget1", log.last())
     }
-}
 
+    @Test fun forgettingABluetoothEntryTellsToForgetThePairingOnTheReceiverToo() {
+        val rooms = listOf(PickerRoom("Kamar", listOf(PickerTv(2, "Xiaomi 17", listOf(ChannelType.BT_HID), null, true, id.byremote.tv.controller.ui.BtDeviceKind.PHONE))))
+        rule.setContent { Themed { TvPickerScreen(rooms, {}, {}, { _, _ -> }, {}, {}) } }
+        rule.onNodeWithContentDescription(str(R.string.cd_more)).performClick()
+        rule.onNodeWithText(str(R.string.action_forget)).performClick()
+        rule.onNodeWithText(str(R.string.forget_body_bluetooth)).assertExists()
+        rule.onNodeWithText(str(R.string.forget_body)).assertDoesNotExist()
+    }
+
+    @Test fun forgettingAWifiEntryKeepsTheOriginalBody() {
+        val rooms = listOf(PickerRoom("Ruang Tamu", listOf(PickerTv(1, "Sharp", listOf(ChannelType.REMOTE_V2), null, true))))
+        rule.setContent { Themed { TvPickerScreen(rooms, {}, {}, { _, _ -> }, {}, {}) } }
+        rule.onNodeWithContentDescription(str(R.string.cd_more)).performClick()
+        rule.onNodeWithText(str(R.string.action_forget)).performClick()
+        rule.onNodeWithText(str(R.string.forget_body)).assertExists()
+    }
+}

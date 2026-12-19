@@ -6,12 +6,12 @@
     <string name="action_check">Periksa</string>
     <string name="action_delete">Hapus</string>
     <string name="action_done">Selesai</string>
-    <string name="action_forget">Hapus TV</string>
+    <string name="action_forget">Hapus perangkat</string>
     <string name="action_pair">Pasangkan</string>
-    <string name="tv_export">Ekspor daftar TV</string>
-    <string name="tv_import">Impor daftar TV</string>
-    <string name="tv_backup_hint">Berkas cadangan berisi nama, alamat IP dan MAC TV. Simpan di tempat aman. Pasangan Wi-Fi tidak ikut: pasangkan ulang TV Wi-Fi setelah impor. Impor hanya menambah, tidak menimpa atau menghapus</string>
-    <string name="tv_export_done">Daftar diekspor: %1$d TV</string>
+    <string name="tv_export">Ekspor daftar perangkat</string>
+    <string name="tv_import">Impor daftar perangkat</string>
+    <string name="tv_backup_hint">Berkas cadangan berisi nama, alamat IP dan MAC perangkat. Simpan di tempat aman. Pasangan Wi-Fi tidak ikut: pasangkan ulang perangkat Wi-Fi setelah impor. Impor hanya menambah, tidak menimpa atau menghapus</string>
+    <string name="tv_export_done">Daftar diekspor: %1$d perangkat</string>
     <string name="tv_export_failed">Gagal menulis berkas cadangan</string>
     <string name="tv_import_done">Impor selesai: %1$d ditambah, %2$d dilewati (sudah ada)</string>
     <string name="tv_import_failed">Berkas bukan cadangan Byremote yang sah. Tidak ada yang diubah</string>
@@ -178,13 +178,13 @@
     <string name="tab_numbers">Angka dan kanal</string>
     <string name="tab_media">Media</string>
     <string name="tab_apps">Aplikasi</string>
-    <string name="kb_hint">Ketik untuk dikirim ke TV</string>
+    <string name="kb_hint">Ketik untuk dikirim ke perangkat</string>
     <string name="kb_send">Kirim</string>
     <string name="kb_key_char">Tombol %1$s</string>
     <string name="kb_space">spasi</string>
     <string name="kb_layer_symbols">\?123</string>
     <string name="kb_layer_letters">ABC</string>
-    <string name="kb_inapp_hint">Papan ketik aplikasi: tiap ketukan langsung dikirim ke TV. Pilih dulu kolom ketik di TV. Hanya huruf kecil, angka, dan beberapa simbol</string>
+    <string name="kb_inapp_hint">Papan ketik aplikasi: tiap ketukan langsung dikirim ke perangkat. Pilih dulu kolom ketik di perangkat tujuan. Hanya huruf kecil, angka, dan beberapa simbol</string>
     <string name="kb_use_phone">Pakai keyboard HP (huruf besar, emoji, tempel)</string>
     <string name="kb_use_inapp">Pakai papan ketik aplikasi</string>
     <string name="kb_net_no_field">Pilih kolom ketik di TV, lalu kirim. Bila teks tidak muncul, pakai Ketik huruf demi huruf</string>
@@ -216,7 +216,7 @@
     <string name="vol_label">Volume %1$d</string>
     <string name="vol_desc">Volume %1$d dari %2$d</string>
     <string name="tab_numbers_short">Angka</string>
-    <string name="kind_question">Jenis TV apa yang dipakai?</string>
+    <string name="kind_question">Jenis perangkat apa yang dipakai?</string>
     <string name="kind_hint">Pilih yang paling dekat. Bisa diubah nanti.</string>
     <string name="kind_ir_yes">Pemancar IR ponsel ini: tersedia</string>
     <string name="kind_ir_no">Pemancar IR ponsel ini: tidak ada</string>
@@ -228,7 +228,7 @@
     <string name="card_google_tv">Google TV / Android TV</string>
     <string name="card_google_tv_sub">Remote lewat Wi-Fi, opsi Bluetooth</string>
     <string name="card_bluetooth">Pairing Bluetooth</string>
-    <string name="card_bluetooth_sub">HP jadi perangkat input TV (remote, keyboard, mouse, gamepad) lewat Bluetooth, tanpa Wi-Fi</string>
+    <string name="card_bluetooth_sub">HP jadi perangkat input (remote, keyboard, mouse, gamepad) untuk TV, ponsel, atau komputer lewat Bluetooth, tanpa Wi-Fi</string>
     <string name="bt_type_title">Jenis perangkat untuk TV</string>
     <string name="bt_type_hint">Menentukan cara TV mengenali HP saat dipasangkan. Remote cocok untuk kebanyakan TV; coba Keyboard atau Kombo bila TV tidak merespons. Bisa diganti kapan saja</string>
     <string name="bt_le_forget">Bila HP ini tidak muncul di pencarian penerima, hapus (Lupakan) pemasangan lama HP ini di penerima, dan penerima di HP ini, lalu ulangi. Pemasangan lama membuat HP ini tidak tampil sebagai perangkat baru</string>
@@ -305,7 +305,7 @@
     <string name="ic_open">Pusat Input: keyboard, mouse, gamepad</string>
     <string name="kb_open_inapp">Buka papan ketik aplikasi</string>
     <string name="bt_try_le">Coba lewat Bluetooth LE (percobaan)</string>
-    <string name="bt_try_le_hint">Bluetooth LE tidak memerlukan profil HID klasik, jadi mungkin jalan di HP ini. Masih percobaan dan belum terbukti diterima TV. Aplikasi akan meminta izin Perangkat sekitar untuk iklan Bluetooth</string>
+    <string name="bt_try_le_hint">Bluetooth LE tidak memerlukan profil HID klasik, jadi mungkin jalan di HP ini. Masih percobaan dan belum terbukti diterima perangkat penerima. Aplikasi akan meminta izin Perangkat sekitar untuk iklan Bluetooth</string>
     <string name="card_samsung_lg">Samsung / LG smart TV</string>
     <string name="card_samsung_lg_sub">Wi-Fi (percobaan), infra merah, dan Bluetooth</string>
     <string name="card_non_smart">TV biasa (non-smart)</string>
@@ -381,8 +381,8 @@
     <string name="ir_no_emitter">Ponsel ini tidak punya pemancar IR</string>
     <string name="health_title">Kesehatan koneksi</string>
     <string name="health_wifi">Wi-Fi</string>
-    <string name="health_subnet">Jaringan yang sama dengan TV</string>
-    <string name="health_discovery">TV ditemukan di jaringan</string>
+    <string name="health_subnet">Jaringan yang sama dengan perangkat</string>
+    <string name="health_discovery">Perangkat ditemukan di jaringan</string>
     <string name="health_notifications">Izin notifikasi</string>
     <string name="health_bt_permission">Izin Bluetooth</string>
     <string name="health_microphone">Izin mikrofon</string>
@@ -399,7 +399,7 @@
     <string name="fix_open_wifi">Buka Wi-Fi</string>
     <string name="fix_open_bluetooth">Buka Bluetooth</string>
     <string name="fix_open_battery">Kecualikan</string>
-    <string name="fix_run_discovery">Cari TV</string>
+    <string name="fix_run_discovery">Cari perangkat</string>
     <string name="fix_open_app_settings">Buka pengaturan aplikasi</string>
     <string name="diag_healthy">Jalur HP ke TV sehat: semua percobaan berhasil dan cepat</string>
     <string name="diag_slow">Jalur ke TV lambat atau berfluktuasi. Wi-Fi TV kemungkinan hemat daya atau sinyalnya lemah</string>
@@ -412,7 +412,7 @@
     <string name="health_all_ok">Semua baik</string>
     <string name="health_problems">%1$d masalah</string>
     <string name="health_warnings">%1$d peringatan</string>
-    <string name="health_latency_none">TV tidak dapat dijangkau untuk uji koneksi</string>
+    <string name="health_latency_none">Perangkat tidak dapat dijangkau lewat jaringan untuk uji koneksi</string>
     <string name="health_test">Uji koneksi</string>
     <string name="health_copy">Salin laporan</string>
     <string name="err_subnet_different">Ponsel dan TV berada di jaringan berbeda (%1$s vs %2$s). Sambungkan ponsel ke Wi-Fi yang sama dengan TV.</string>
@@ -448,7 +448,7 @@
     <string name="size_large">Besar</string>
     <string name="set_high_contrast">Kontras tinggi</string>
     <string name="set_forget_all">Hapus semua pasangan</string>
-    <string name="set_forget_all_body">Data sambungan semua TV dihapus. TV perlu dipasangkan lagi.</string>
+    <string name="set_forget_all_body">Data sambungan semua perangkat dihapus. Perangkat perlu dipasangkan lagi. Pemasangan Bluetooth juga perlu dilupakan di perangkat penerima.</string>
     <string name="shortcuts_move_up">Naikkan %1$s</string>
     <string name="shortcuts_move_down">Turunkan %1$s</string>
     <string name="shortcuts_title">Pintasan aplikasi</string>
@@ -556,11 +556,11 @@
     <string name="about_tp_louis49">louis49: protokol Remote v2 (MIT)</string>
     <string name="about_tp_irdb">flipperdevices/IRDB: database IR (MIT)</string>
     <string name="about_source">Kode sumber terbuka; laporan masalah dan kode IR baru diterima lewat repositori proyek.</string>
-    <string name="picker_empty">Belum ada TV. Ketuk Tambah TV untuk memulai.</string>
+    <string name="picker_empty">Belum ada perangkat. Ketuk Tambah perangkat untuk memulai.</string>
     <string name="cd_more">Aksi lainnya</string>
     <string name="picker_title">Perangkat</string>
-    <string name="picker_add">Tambah TV</string>
-    <string name="forget_body">Data sambungan TV ini dihapus. TV perlu dipasangkan lagi.</string>
+    <string name="picker_add">Tambah perangkat</string>
+    <string name="forget_body">Data sambungan perangkat ini dihapus. Perangkat perlu dipasangkan lagi.</string>
     <string name="msg_power_hold">Tahan setengah detik untuk mengirim Power</string>
     <string name="msg_send_failed">Perintah gagal dikirim</string>
     <string name="msg_mic_permission">Izin mikrofon diperlukan untuk bicara ke TV</string>
@@ -654,8 +654,11 @@
     <string name="msg_bt_device_added">Perangkat baru tersambung: %1$s</string>
     <string name="kb_hid_unsupported">Tidak bisa diketik lewat Bluetooth: %1$s</string>
     <string name="action_hid_off">Matikan HID</string>
-    <string name="msg_hid_profile_changed">Profil HID berubah. Di perangkat penerima, pilih Lupakan pada pemasangan Byremote TV lama lalu pasangkan ulang agar daftar tombol baru terbaca</string>
+    <string name="msg_hid_profile_changed">Profil HID berubah. Di perangkat penerima, pilih Lupakan pada pemasangan Byremote yang lama, lalu pasangkan ulang agar daftar tombol baru terbaca. Lupakan juga di penerima bila entri lama masih tersisa</string>
     <string name="set_hid_always_on">HID Bluetooth selalu aktif</string>
     <string name="set_hid_always_on_sub">Layanan latar tetap berjalan dan HP tetap beriklan, jadi perangkat penerima bisa menyambung kapan saja. Matikan di sini atau lewat tombol Matikan HID di notifikasi</string>
     <string name="cd_enter_hold">Enter. Tahan untuk panah bawah</string>
+    <string name="reason_power_on_unavailable_peer">Menyalakan perangkat lewat Bluetooth tidak tersedia. Nyalakan langsung di perangkatnya</string>
+    <string name="cd_enter_action_down">Panah bawah</string>
+    <string name="forget_body_bluetooth">Entri ini dihapus dari aplikasi. Lupakan juga pemasangan Byremote di daftar Bluetooth perangkat penerima, lalu pasangkan ulang bila ingin dipakai lagi.</string>
 </resources>
