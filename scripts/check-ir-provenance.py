@@ -26,7 +26,7 @@ def check(root: pathlib.Path) -> list[str]:
         return ["PROVENANCE.json harus berupa objek {path: {...}}"]
     errors = []
     files = sorted(str(pathlib.PurePosixPath(p.relative_to(root).as_posix())) for p in root.rglob("*")
-                   if p.is_file() and not exempt(pathlib.PurePosixPath(p.relative_to(root).as_posix())))
+                   if p.is_file() and ".claude" not in p.relative_to(root).parts and not exempt(pathlib.PurePosixPath(p.relative_to(root).as_posix())))
     for f in files:
         e = entries.get(f)
         if not isinstance(e, dict):

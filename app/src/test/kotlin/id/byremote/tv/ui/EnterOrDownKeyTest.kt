@@ -5,6 +5,8 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.longClick
+import androidx.compose.ui.test.down
+import androidx.compose.ui.test.up
 import id.byremote.tv.R
 import id.byremote.tv.ui.screens.EnterOrDownKey
 import id.byremote.tv.ui.theme.ByremoteTheme
@@ -41,5 +43,28 @@ class EnterOrDownKeyTest {
         rule.waitForIdle()
         assertTrue(fake.calls.any { it == "holdStart:DOWN" }, fake.calls.toString())
         assertEquals(emptyList<String>(), enters)
+    }
+
+    @Test fun releaseAfterAHoldStopsTheRepeatAndSendsNoEnter() {
+        val fake = FakeActions(); val enters = ArrayList<String>(); setup(fake, enters)
+        rule.onNodeWithContentDescription(desc).performTouchInput { longClick(durationMillis = 900) }
+        rule.waitForIdle()
+        val start = fake.calls.indexOf("holdStart:DOWN"); val end = fake.calls.lastIndexOf("holdEnd")
+        assertTrue(start >= 0 && end > start, fake.calls.toString()) // pelepasan mengakhiri pengulangan
+        assertEquals(emptyList<String>(), enters)
+    }
+
+    @Test fun aShortHoldBelowTheThresholdIsStillEnter() {
+        val fake = FakeActions(); val enters = ArrayList<String>(); setup(fake, enters)
+        rule.onNodeWithContentDescription(desc).performTouchInput { down(center); advanceEventTime(150); up() } // 150 ms < HOLD_INDICATOR_MS (400)
+        rule.waitForIdle()
+        assertEquals(listOf("enter"), enters)
+        assertEquals("holdEnd", fake.calls.lastOrNull(), fake.calls.toString()) // pengulangan panah Bawah (bila sempat mulai) pasti dihentikan
+    }
+
+    @Test fun twoQuickTapsAreTwoEnters() {
+        val fake = FakeActions(); val enters = ArrayList<String>(); setup(fake, enters)
+        repeat(2) { rule.onNodeWithContentDescription(desc).performTouchInput { click() }; rule.waitForIdle() }
+        assertEquals(listOf("enter", "enter"), enters)
     }
 }

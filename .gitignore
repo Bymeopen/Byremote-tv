@@ -11,3 +11,4 @@ captures/
 .kotlin/
 .DS_Store
 dist/
+.claude/

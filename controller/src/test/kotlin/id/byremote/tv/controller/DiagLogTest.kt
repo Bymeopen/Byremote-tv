@@ -28,8 +28,27 @@ class DiagLogTest {
         assertTrue(out.contains("192.168.1.x"))
         assertTrue(out.contains("host=10.0.0.x"))
         assertTrue(out.contains("AA:BB:CC:xx:xx:xx"))
-        assertTrue(out.contains("mac=aa-bb-cc:xx:xx:xx"))
+        assertTrue(out.contains("mac=aa:bb:cc:xx:xx:xx")) // satu bentuk keluaran: pemisah selalu titik dua
         for (raw in listOf("192.168.1.23", "10.0.0.7", "DD:EE:FF", "dd-ee-ff")) assertFalse(out.contains(raw), raw)
+    }
+
+    @Test fun addressMaskKeepsOnlyOuiAndCoversPartialForms() {
+        assertEquals("AA:BB:CC:xx:xx:xx", DiagLog.maskAddress("AA:BB:CC:DD:EE:FF"))
+        assertEquals("aa:bb:cc:xx:xx:xx", DiagLog.maskAddress("aa-bb-cc-dd-ee-ff"))
+        // bentuk lama "..:" + 4 oktet terakhir tidak boleh meloloskan oktet unik
+        assertEquals("..:xx:xx:xx", DiagLog.maskAddress("..:7B:0A:11:22"))
+        assertEquals("xx:xx:xx", DiagLog.maskAddress("0A:11:22:33:44"))
+        assertEquals("dua AA:BB:CC:xx:xx:xx dan 11:22:33:xx:xx:xx", DiagLog.maskAddress("dua AA:BB:CC:DD:EE:FF dan 11:22:33:44:55:66"))
+        assertEquals("ipv6:x", DiagLog.mask("fe80::1a:2b:3c:4d")) // IPv6 tidak salah dikira alamat Bluetooth
+    }
+
+    @Test fun logNeverContainsFullOrUniqueAddressOctets() {
+        val l = log()
+        l.log("ble_conn", mapOf("addr" to "AA:BB:CC:DD:EE:FF", "legacy" to "..:CC:DD:EE:FF", "peer" to "11-22-33-44-55-66"))
+        val out = l.export()
+        for (raw in listOf("DD:EE:FF", "CC:DD", "44:55:66", "44-55-66", "DD:EE")) assertFalse(out.contains(raw), raw)
+        assertTrue(out.contains("addr=AA:BB:CC:xx:xx:xx"))
+        assertTrue(out.contains("peer=11:22:33:xx:xx:xx"))
     }
 
     // Regresi: IPv6 (mis. dari NSD) tidak disamarkan.
