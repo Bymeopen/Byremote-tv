@@ -25,3 +25,7 @@ Membuat kunci: `keytool -genkeypair -v -keystore kunci-rilis.jks -alias byremote
 Kunci hilang berarti pengguna tidak bisa memperbarui aplikasi; simpan cadangan terenkripsi di dua tempat.
 
 Verifikasi: `scripts/verify-signing.sh <apk> [--release]` (skema tanda tangan, sidik jari, bukan kunci debug untuk rilis, SHA-256 berkas).
+
+## Insiden 19 Des 2026: build 106–109 tidak bisa memperbarui build ≤105
+Lingkungan build berganti (kontainer baru) dan `signing/debug.keystore` tidak ikut, jadi AGP membuat kunci debug baru (SHA-256 `B3:10:A1:32:13:A2:12:B1:E6:C0:49:FC:F8:CF:89:C0:2B:92:2B:63:CE:CB:15:AB:33:85:62:E8:94:B9:EE:6B:23`), berbeda dari kunci lama (`04:74:F5:…` di atas). Akibatnya HP yang memasang build ≤105 menolak pembaruan (tanda tangan berbeda) dan satu-satunya jalan adalah mencopot. Kunci lama hilang bersama kontainer lama dan tidak dapat dipulihkan.
+Pencegahan: simpan `signing/debug.keystore` di luar kontainer (unggah kembali ke sesi baru sebelum membangun) dan cocokkan dengan `scripts/verify-signing.sh <apk>` sebelum mengirim APK.
