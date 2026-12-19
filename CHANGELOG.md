@@ -1,6 +1,9 @@
 # Changelog
 Format mengikuti Keep a Changelog; versi mengikuti SemVer.
 
+## Byremote 124 / Probe 0.66
+- **Probe: pairing kembali ke jalur yang terbukti.** Tombol pair memakai `createBond()` biasa (sama seperti Pengaturan Bluetooth), bukan bond paksa transport LE. Dasar: log Byremote 19 Des, sesi berhasil = bond classic lalu host membuka GATT dan menulis CCCD; sesi gagal = bond LE dari Probe, host tidak pernah membuka GATT dan ACL putus 5 dtk kemudian. Penyebab pasti (jalur bond vs headset aktif) belum terbukti; Byremote tidak berubah.
+
 ## Byremote 123 / Probe 0.65
 Hasil tinjauan oleh empat agen peninjau (suara/ketik, siklus hidup HID, UX/bahasa, tes/privasi/proses), diperbaiki oleh empat agen lalu digabung. Tes JVM dan pemeriksa lulus; **tidak ada yang diuji di perangkat nyata**.
 - **Siklus hidup HID permanen:** HID benar-benar dilepas (GATT+iklan) saat layanan berhenti atau pindah entri tanpa Bluetooth (sebelumnya iklan yatim); Bluetooth mati-nyala tidak mematikan layanan selama "HID selalu aktif" + HID diminta, dan HID dipulihkan saat Bluetooth menyala; satu keputusan `startHid` mengikuti sakelar; izin yang kurang menampilkan masalah izin; tombol "Matikan HID" di notifikasi mengikuti status + pesan; entri otomatis hanya untuk host terpasang saat HID diminta; data host dimuat sebelum sambungan pertama; panggilan binder BLE tidak lagi di thread utama.

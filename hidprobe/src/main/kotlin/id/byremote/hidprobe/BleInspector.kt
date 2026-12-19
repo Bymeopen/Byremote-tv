@@ -98,9 +98,9 @@ class BleInspector(private val context: Context, private val log: (String) -> Un
     /** Memasangkan (bond) lebih dulu: karakteristik HID meminta enkripsi, jadi tanpa ini pembacaan ditolak. */
     fun bond(address: String) {
         val dev = adapter?.getRemoteDevice(address) ?: return
-        // Perangkat dual: createBond() biasa memilih BR/EDR (terbukti di log 4 Des: sistem lalu tidak melihat layanan HID LE). Paksa jalur LE bila tersedia (hanya API 37+; createBond(int) baru ada di sana menurut lint, di bawah itu tetap AUTO).
-        val ok = if (android.os.Build.VERSION.SDK_INT >= 37) dev.createBond(BluetoothDevice.TRANSPORT_LE) else dev.createBond()
-        log("BLE: createBond($address, transport=${if (android.os.Build.VERSION.SDK_INT >= 37) "LE" else "AUTO"}) -> $ok")
+        // Jalur yang terbukti berhasil (log Byremote 19 Des: bond classic lalu host membuka GATT dan menulis CCCD): createBond() biasa, sama seperti memasangkan dari Pengaturan Bluetooth. Bond paksa transport LE (build lama) selesai tetapi host tidak pernah membuka GATT HID dan ACL putus 5 dtk kemudian.
+        val ok = dev.createBond()
+        log("BLE: createBond($address, transport=AUTO) -> $ok")
     }
 
     /** [tryHid]: coba juga membaca karakteristik HID. Di Android biasa ini diblokir untuk aplikasi non-sistem dan tidak pernah dijawab; nyalakan hanya di HP berizin khusus. */
