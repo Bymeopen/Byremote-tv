@@ -62,7 +62,7 @@ class AppContainer(val context: Context, private val appLog: AppLog) {
         context.registerReceiver(object : android.content.BroadcastReceiver() {
             override fun onReceive(c: Context, intent: android.content.Intent) {
                 when (intent.getIntExtra(android.bluetooth.BluetoothAdapter.EXTRA_STATE, android.bluetooth.BluetoothAdapter.ERROR)) {
-                    android.bluetooth.BluetoothAdapter.STATE_ON -> { log.log("bluetooth_state", mapOf("on" to true)); hidManager.onBluetoothStateChanged(true) }
+                    android.bluetooth.BluetoothAdapter.STATE_ON -> { log.log("bluetooth_state", mapOf("on" to true)); hidManager.onBluetoothStateChanged(true); sessions.onBluetoothOn() }
                     android.bluetooth.BluetoothAdapter.STATE_OFF -> { log.log("bluetooth_state", mapOf("on" to false)); hidManager.onBluetoothStateChanged(false) }
                 }
             }

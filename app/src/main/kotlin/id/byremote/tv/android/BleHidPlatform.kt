@@ -78,12 +78,30 @@ class BleHidPlatform(
     private val hostPrefs by lazy { context.getSharedPreferences("ble_hid_hosts", Context.MODE_PRIVATE) }
     // `executor` memposting ke thread UTAMA (callback Bluetooth): pembacaan/penulisan preferensi di situ memicu StrictMode DiskReadViolation (log build 122), jadi pakai thread latar sendiri.
     private val prefsIo = java.util.concurrent.Executors.newSingleThreadExecutor { r -> Thread(r, "ble-hosts-prefs").apply { isDaemon = true } }
-    private fun loadKnownHosts() { prefsIo.execute { knownHosts.addAll(hostPrefs.getStringSet("addresses", emptySet()).orEmpty()) } }
+    @Volatile private var hostsLoad: java.util.concurrent.Future<*>? = null
+    private fun loadKnownHosts() { hostsLoad = prefsIo.submit { knownHosts.addAll(hostPrefs.getStringSet("addresses", emptySet()).orEmpty()) } }
+    /**
+     * Menjamin knownHosts sudah termuat sebelum callback koneksi pertama. register() berjalan di thread latar (mesin status HID), jadi menunggu di sana
+     * (sebelum openGattServer) tidak menyentuh thread utama; di thread utama TIDAK menunggu (tanpa I/O/blokir di main), cukup mengandalkan urutan itu.
+     */
+    private fun awaitKnownHosts() {
+        val f = hostsLoad ?: return
+        if (f.isDone || android.os.Looper.myLooper() == android.os.Looper.getMainLooper()) return
+        try { f.get(HOSTS_WAIT_MS, java.util.concurrent.TimeUnit.MILLISECONDS) }
+        catch (e: java.util.concurrent.TimeoutException) { log.log("ble_hosts_load_slow", level = LogLevel.WARN) }
+        catch (e: java.util.concurrent.ExecutionException) { log.log("ble_hosts_load_failed", mapOf("type" to (e.cause ?: e)::class.simpleName), LogLevel.WARN) }
+        catch (e: InterruptedException) { Thread.currentThread().interrupt() }
+    }
     private fun forgetHost(address: String, reason: String = "not_bonded") { if (knownHosts.remove(address)) { log.log("ble_host_forgotten", mapOf("reason" to reason, "addr" to maskAddr(address)), LogLevel.INFO); prefsIo.execute { hostPrefs.edit().putStringSet("addresses", HashSet(knownHosts)).apply() } } }
     private fun rememberHost(address: String) { if (knownHosts.add(address)) prefsIo.execute { hostPrefs.edit().putStringSet("addresses", HashSet(knownHosts)).apply() } }
     /** Alamat yang sudah membaca layanan HID pada sambungan ini; sambungan terpasang yang diam dipancing menyambung ulang (lihat [scheduleIdleKick]). */
     private val readSeen = ConcurrentHashMap.newKeySet<String>()
-    private val kickHandler = android.os.Handler(android.os.Looper.getMainLooper())
+    /**
+     * Thread khusus (bukan Looper utama): cancelConnection/bondState (binder), stuckCheck->notifyNow dan mulai ulang iklan tidak boleh menahan thread UI.
+     * Aman karena semua keadaan yang disentuh volatile/concurrent, dan NotifyOutbox sudah memakai kunci internal (dipanggil juga dari thread lain).
+     */
+    private val kickThread by lazy { android.os.HandlerThread("ble-hid-kick").apply { isDaemon = true; start() } }
+    private val kickHandler by lazy { android.os.Handler(kickThread.looper) }
     /** Stempel sambungan per alamat: pemicu dari sambungan lama (putus lalu menyambung lagi) tidak boleh memutus sambungan yang baru. */
     private val connectStamp = ConcurrentHashMap<String, Long>()
 
@@ -171,6 +189,7 @@ class BleHidPlatform(
     override fun register(generation: Long, descriptor: ByteArray) {
         unregister() // daftar ulang tanpa unregister membocorkan GattServer lama dan membuat callback basi hidup
         loadKnownHosts()
+        awaitKnownHosts() // sebelum openGattServer: callback koneksi pertama harus melihat knownHosts lengkap
         gen = generation
         reportMap = descriptor
         val tok = Any()
@@ -236,7 +255,9 @@ class BleHidPlatform(
         // lalu mulai dengan callback BARU, dan ulangi sekali bila gagal.
         advCb?.let { old -> guarded("stopAdvertising") { ad.stopAdvertising(old) } }
         val cb = newAdvCallback(); advCb = cb
-        guarded("startAdvertising") { ad.startAdvertising(settings, data, scanResponse, cb) }
+        var denied = false
+        guarded("startAdvertising") { try { ad.startAdvertising(settings, data, scanResponse, cb) } catch (e: SecurityException) { denied = true; throw e } }
+        if (denied) manager.onAppStatusChanged(gen, false) // izin ADVERTISE/CONNECT kurang: laporkan gagal, jangan diam menunggu timeout
     }
 
     @Volatile private var advCb: AdvertiseCallback? = null
@@ -283,6 +304,7 @@ class BleHidPlatform(
                     // CONNECTED dilaporkan ke manager baru setelah TV mengaktifkan notifikasi (CCCD): sebelum itu laporan tidak bisa dikirim dan
                     // perangkat BLE lain yang sekadar menyambung ke iklan terbuka tidak dianggap TV.
                     BluetoothProfile.STATE_CONNECTED -> {
+                        awaitKnownHosts() // pengaman: callback datang di thread binder, bukan main
                         connectedDevices[device.address] = device; pendingDevice = null; readSeen.remove(device.address); scheduleIdleKick(device, tok)
                         // Host terpasang yang pernah berlangganan: pulihkan langganan dan laporkan tersambung tanpa menunggu CCCD yang tidak akan ditulis ulang.
                         // Spesifikasi: nilai CCCD hanya tetap bagi perangkat TERPASANG; ikatan yang sudah dihapus berarti langganan lama tidak berlaku lagi.
@@ -445,6 +467,7 @@ class BleHidPlatform(
     }
 
     private companion object {
+        const val HOSTS_WAIT_MS = 2_000L
         const val IDLE_KICK_MS = 12_000L
         const val NOTIFY_STUCK_MS = 1_000L
         const val TX_SUMMARY_MS = 5_000L

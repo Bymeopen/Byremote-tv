@@ -29,6 +29,7 @@ import kotlinx.coroutines.launch
  */
 class ConnectionService : Service() {
     private var watchdog: Job? = null
+    private var notifWatch: Job? = null
 
     override fun onBind(intent: Intent?): IBinder? = null
 
@@ -37,12 +38,25 @@ class ConnectionService : Service() {
         container.log.log("svc_command", mapOf("action" to (intent?.action?.substringAfterLast('.') ?: "start"), "start_id" to startId, "redelivery" to (flags and START_FLAG_REDELIVERY != 0)))
         when (intent?.action) {
             ACTION_STOP -> { container.sessions.deactivate(); stopSelf(); return START_NOT_STICKY }
-            ACTION_HID_OFF -> if (turnOffHid(container)) { stopSelf(); return START_NOT_STICKY }
+            ACTION_HID_OFF -> {
+                val stopService = turnOffHid(container)
+                android.widget.Toast.makeText(this, R.string.msg_hid_turned_off, android.widget.Toast.LENGTH_SHORT).show() // onStartCommand berjalan di thread utama
+                if (stopService) { stopSelf(); return START_NOT_STICKY }
+            }
             ACTION_VOL_UP -> press(RemoteKey.VOL_UP)
             ACTION_VOL_DOWN -> press(RemoteKey.VOL_DOWN)
             ACTION_PLAY_PAUSE -> press(RemoteKey.PLAY_PAUSE)
         }
         if (!startForegroundSafely()) { stopSelf(); return START_NOT_STICKY }
+        // Tombol "Matikan HID" mengikuti hidRequested yang berubah setelah layanan hidup (resumeHid/stopHid/turnOffHid/activate).
+        notifWatch?.cancel()
+        notifWatch = container.scope.launch {
+            var first = true
+            container.sessions.hidRequestedFlow.collect {
+                if (first) { first = false; return@collect } // notifikasi awal sudah dibangun oleh startForeground
+                try { getSystemService(NotificationManager::class.java).notify(NOTIFICATION_ID, buildNotification()) } catch (e: SecurityException) { container.log.log("notif_update_denied", level = LogLevel.DEBUG) }
+            }
+        }
         watchdog?.cancel()
         watchdog = container.scope.launch {
             var idleMs = 0L
@@ -51,9 +65,15 @@ class ConnectionService : Service() {
                 // Sambungan hidup (Bluetooth/Wi-Fi) tidak diputus hanya karena layar tidak terlihat: log 3-4 Des menunjukkan svc_idle_stop memutus HID yang sedang Connected setelah 5 menit.
                 // HID yang dinyalakan pengguna (sakelar hidAlwaysOn) juga tidak berhenti walau belum ada tautan: iklan/pendaftaran harus tetap hidup (log 19 Des: svc_idle_stop -> UserDisconnect).
                 val linkAlive = container.sessions.controller.value?.statuses()?.any { it.type != ChannelType.IR && it.connected } == true
-                val hidWanted = hidWanted(container)
+                // Niat HID tidak bergantung pada status Bluetooth: Bluetooth mati sementara tidak menambah idle (pemulihan saat menyala: TvSessionManager.onBluetoothOn).
+                val alwaysOn = SettingsStore(this@ConnectionService).load().hidAlwaysOn
+                val hidWanted = ServiceIdlePolicy.hidIntended(alwaysOn, container.sessions.hidRequested)
                 idleMs = ServiceIdlePolicy.nextIdleMs(idleMs, CHECK_MS, container.uiVisible, linkAlive, hidWanted)
-                if (ServiceIdlePolicy.shouldStop(idleMs, hidWanted, linkAlive, container.uiVisible)) { container.log.log("svc_idle_stop", mapOf("idle_ms" to idleMs), LogLevel.WARN); container.sessions.deactivate(); stopSelf(); return@launch }
+                if (ServiceIdlePolicy.shouldStop(idleMs, hidWanted, linkAlive, container.uiVisible)) {
+                    // Periksa ulang di dalam blok sinkron: UI bisa terlihat lagi atau sesi diaktifkan sejak pemeriksaan di atas.
+                    if (container.sessions.deactivateIfIdle(idleMs, alwaysOn)) { container.log.log("svc_idle_stop", mapOf("idle_ms" to idleMs), LogLevel.WARN); stopSelf(); return@launch }
+                    idleMs = 0L
+                }
             }
         }
         return START_NOT_STICKY
@@ -62,11 +82,9 @@ class ConnectionService : Service() {
     override fun onDestroy() {
         (application as ByremoteApp).container.log.log("svc_destroyed", level = LogLevel.DEBUG)
         watchdog?.cancel()
+        notifWatch?.cancel()
         super.onDestroy()
     }
-
-    private fun hidWanted(container: id.byremote.tv.AppContainer): Boolean =
-        ServiceIdlePolicy.hidWanted(SettingsStore(this).load().hidAlwaysOn, container.sessions.hidRequested, container.hidAdapter.isBluetoothEnabled())
 
     /**
      * Tombol notifikasi "Matikan HID": mematikan HID secara eksplisit dan menyimpan hidAlwaysOn=false supaya tidak dipulihkan otomatis.

@@ -658,4 +658,5 @@
     <string name="set_hid_always_on">HID Bluetooth selalu aktif</string>
     <string name="set_hid_always_on_sub">Layanan latar tetap berjalan dan HP tetap beriklan, jadi perangkat penerima bisa menyambung kapan saja. Matikan di sini atau lewat tombol Matikan HID di notifikasi</string>
     <string name="cd_enter_hold">Enter. Tahan untuk panah bawah</string>
+    <string name="msg_hid_turned_off">HID Bluetooth dimatikan</string>
 </resources>

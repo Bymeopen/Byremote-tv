@@ -377,6 +377,9 @@ s("set_hid_always_on", "HID Bluetooth selalu aktif", "Keep Bluetooth HID on")
 s("set_hid_always_on_sub", "Layanan latar tetap berjalan dan HP tetap beriklan, jadi perangkat penerima bisa menyambung kapan saja. Matikan di sini atau lewat tombol Matikan HID di notifikasi", "The background service stays running and the phone keeps advertising, so the receiver can connect anytime. Turn it off here or with the Turn off HID button in the notification")
 s("cd_enter_hold", "Enter. Tahan untuk panah bawah", "Enter. Hold for arrow down")
 
+# --- HID permanen: siklus hidup (notifikasi)
+s("msg_hid_turned_off", "HID Bluetooth dimatikan", "Bluetooth HID turned off")
+
 def used_keys():
     keys = set()
     for p in list((ROOT / "app/src/main").rglob("*.kt")) + list((ROOT / "app/src/main").rglob("*.xml")):

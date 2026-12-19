@@ -33,6 +33,7 @@ import id.byremote.tv.controller.ChannelType
 import id.byremote.tv.controller.Command
 import id.byremote.tv.controller.CommandResult
 import id.byremote.tv.controller.DisabledReason
+import id.byremote.tv.controller.ServiceIdlePolicy
 import id.byremote.tv.controller.SystemReport
 import id.byremote.tv.BuildConfig
 import id.byremote.tv.DemoTv
@@ -230,7 +231,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application), Re
         mutableHasTv.value = tv != null
         if (tv == null) { mutableStack.value = listOf(Screen.Kind); return }
         // Mulai dingin: HID dipulihkan hanya bila sakelar "HID selalu aktif" menyala (mati = pengguna sudah mematikannya eksplisit).
-        activate(tv, startHid = mutableSettings.value.hidAlwaysOn)
+        activate(tv)
     }
 
     // ---------------- navigasi ----------------
@@ -377,7 +378,12 @@ class AppViewModel(application: Application) : AndroidViewModel(application), Re
 
     fun vendorPairCancel() { scanJob?.cancel(); mutableScan.value = id.byremote.tv.controller.ui.ScanUi(); vendorPairJob?.cancel(); mutableVendorPair.value = id.byremote.tv.controller.ui.VendorPairUi() }
 
-    private suspend fun activate(tv: TvEntity, startHid: Boolean = true) {
+    /**
+     * Satu-satunya keputusan "apakah HID dinyalakan" (kebijakan di [ServiceIdlePolicy.shouldStartHid]): [manualPick] true bila pengguna sendiri memilih/menyelesaikan entri
+     * (niat menyalakan HID); false untuk pemulihan otomatis (aplikasi dibuka ulang, sambung ulang, entri pengganti, demo) yang menghormati sakelar "HID selalu aktif".
+     */
+    private suspend fun activate(tv: TvEntity, manualPick: Boolean = false) {
+        val startHid = ServiceIdlePolicy.shouldStartHid(manualPick, mutableSettings.value.hidAlwaysOn, container.sessions.hidRequested)
         mutableLatency.value = null // hasil uji koneksi milik TV sebelumnya
         statePrefs.edit().putLong("last_tv", tv.id).apply()
         activeTv = tv
@@ -396,6 +402,8 @@ class AppViewModel(application: Application) : AndroidViewModel(application), Re
         }
         while (typeQueue.tryReceive().isSuccess) { /* ketikan tertunda dari TV sebelumnya dibuang */ }
         container.sessions.activate(tv, ir, hid, vendor, startHid)
+        // Izin Bluetooth kurang saat HID akan dinyalakan: tampilkan masalahnya alih-alih gagal diam-diam (hidManager.start tanpa izin hanya tercatat di log).
+        if (hid != null && startHid && missingBluetoothPermission() != null) { mutableHidProblem.value = HidProblem.PERMISSION_MISSING; container.log.log("hid_permission_missing", level = LogLevel.WARN) }
         container.database.tvs().touch(tv.id, System.currentTimeMillis())
         observeTvEvents()
         // Izin tepat waktu (FR-ONB-002): notifikasi diminta saat sesi pertama dimulai.
@@ -449,7 +457,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application), Re
     /** TV menolak pairing: hapus entri lama dan mulai tambah TV (alur sama dengan sertifikat berubah). */
     fun repairPairingLost() { mutablePairingLost.value?.let { mutableIdentityChanged.value = it }; mutablePairingLost.value = null; repairIdentity() }
 
-    fun selectTv(id: Long) = viewModelScope.launch { container.database.tvs().get(id)?.let { activate(it) } }
+    fun selectTv(id: Long) = viewModelScope.launch { container.database.tvs().get(id)?.let { activate(it, manualPick = true) } }
 
     /** Ekspor daftar TV ke [uri] (dokumen yang dipilih pengguna). Isi tidak dicatat di log; hanya jumlah. */
     fun exportTvs(uri: android.net.Uri) = viewModelScope.launch {
@@ -638,6 +646,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application), Re
     /** Dipanggil MainActivity.onStart: layanan latar bisa menonaktifkan sesi saat UI tidak terlihat; aktifkan lagi bila ada TV dikenal. */
     fun onAppStarted() {
         if (btWaitingPermission && screen == Screen.BluetoothGuide) startBluetoothPairing()
+        if (mutableSettings.value.hidAlwaysOn && container.sessions.hidRequested && missingBluetoothPermission() != null) mutableHidProblem.value = HidProblem.PERMISSION_MISSING // izin dicabut saat aplikasi di latar
         container.sessions.nudgeReconnect() // aplikasi dibuka lagi: jangan menunggu sisa jeda sambung ulang
         if (!SessionRecovery.shouldReactivate(container.sessions.activeTvId, hasKnownTv = activeTv != null)) return
         activeTv?.let { tv -> container.log.log("session_reactivated"); viewModelScope.launch { activate(tv) } }
@@ -1465,7 +1474,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application), Re
     private suspend fun finishOnboarding() {
         val id = pendingTvId ?: return
         pendingTvId = null
-        container.database.tvs().get(id)?.let { activate(it) }
+        container.database.tvs().get(id)?.let { activate(it, manualPick = true) } // pengguna baru menyelesaikan pairing: niat menyalakan HID
     }
 
     // ---- Mode uji (hanya debug)
@@ -1516,6 +1525,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application), Re
         val next = if (granted) missingBluetoothPermission() else null
         if (next != null) { mutableEvents.tryEmit(UiEvent.RequestPermission(next)); return } // izin berikutnya (ADVERTISE) setelah CONNECT
         mutableHidProblem.value = if (granted) null else HidProblem.PERMISSION_MISSING
+        if (granted && container.sessions.hidRequested) { container.hidManager.start(); container.hidManager.onBluetoothStateChanged(container.hidAdapter.isBluetoothEnabled()) } // HID yang tertunda karena izin dilanjutkan
         if (granted && btPairingJob != null) { btPairingJob?.cancel(); btPairingJob = null; startBluetoothPairing() }
     }
 
@@ -1802,6 +1812,9 @@ class AppViewModel(application: Application) : AndroidViewModel(application), Re
         container.hidManager.state.collect { s ->
             if (s !is HidState.Connected || mutableSettings.value.btTransport != "BLE") return@collect
             if (btPairingJob?.isActive == true) return@collect // alur pairing yang membuat entri
+            // Hanya saat HID memang diminta dan host sudah terpasang (bond): perangkat BLE sembarang yang menyambung ke iklan terbuka tidak mendapat entri.
+            val bonded = withContext(Dispatchers.IO) { container.btDevices.itemOf(s.address)?.bonded == true }
+            if (!ServiceIdlePolicy.mayAutoCreateEntry(container.sessions.hidRequested, bonded)) { container.log.log("bt_auto_entry_skipped", mapOf("requested" to container.sessions.hidRequested, "bonded" to bonded), LogLevel.DEBUG); return@collect }
             val (id, created) = ensureBtEntry(s.address)
             if (!created) return@collect
             container.log.log("bt_auto_entry", mapOf("tv" to id))

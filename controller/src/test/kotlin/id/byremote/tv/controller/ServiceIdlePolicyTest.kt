@@ -45,4 +45,38 @@ class ServiceIdlePolicyTest {
         val a = id.byremote.tv.controller.ui.Settings(); val b = a.copy(hidAlwaysOn = false)
         assertEquals(listOf("hidAlwaysOn"), b.changedFrom(a))
     }
+
+    @Test fun niatHidTidakBergantungBluetooth() {
+        assertTrue(ServiceIdlePolicy.hidIntended(true, true))
+        assertFalse(ServiceIdlePolicy.hidIntended(false, true))
+        assertFalse(ServiceIdlePolicy.hidIntended(true, false))
+    }
+
+    @Test fun bluetoothMatiLamaTidakMenambahIdle() {
+        // Bluetooth mati 1 jam: niat HID tetap, idle selalu nol, layanan tidak berhenti.
+        var idle = 0L
+        repeat(120) { idle = ServiceIdlePolicy.nextIdleMs(idle, 30_000, false, false, ServiceIdlePolicy.hidIntended(true, true)) }
+        assertEquals(0L, idle)
+        assertFalse(ServiceIdlePolicy.shouldStop(idle, true, false, false))
+    }
+
+    @Test fun pemulihanSaatBluetoothMenyala() {
+        assertTrue(ServiceIdlePolicy.shouldRecoverOnBluetoothOn(true, true, true))
+        assertFalse(ServiceIdlePolicy.shouldRecoverOnBluetoothOn(false, true, true))
+        assertFalse(ServiceIdlePolicy.shouldRecoverOnBluetoothOn(true, false, true))
+        assertFalse(ServiceIdlePolicy.shouldRecoverOnBluetoothOn(true, true, false))
+    }
+
+    @Test fun keputusanStartHid() {
+        assertTrue(ServiceIdlePolicy.shouldStartHid(manualPick = true, hidAlwaysOn = false, hidRequested = false)) // pilihan manual = niat
+        assertFalse(ServiceIdlePolicy.shouldStartHid(false, false, false)) // pemulihan otomatis menghormati sakelar mati
+        assertTrue(ServiceIdlePolicy.shouldStartHid(false, true, false))
+        assertTrue(ServiceIdlePolicy.shouldStartHid(false, false, true)) // HID yang sedang diminta tidak dimatikan diam-diam
+    }
+
+    @Test fun entriOtomatisButuhHidDimintaDanBond() {
+        assertTrue(ServiceIdlePolicy.mayAutoCreateEntry(true, true))
+        assertFalse(ServiceIdlePolicy.mayAutoCreateEntry(false, true))
+        assertFalse(ServiceIdlePolicy.mayAutoCreateEntry(true, false))
+    }
 }

@@ -11,6 +11,8 @@ import id.byremote.tv.controller.Command
 import id.byremote.tv.controller.Dispatch
 import id.byremote.tv.controller.DriverFlags
 import id.byremote.tv.controller.RemoteController
+import id.byremote.tv.controller.ServiceIdlePolicy
+import id.byremote.tv.service.ConnectionService
 import id.byremote.tv.controller.RemoteKey
 import id.byremote.tv.data.TvEntity
 import id.byremote.tv.driver.atv.Attempt
@@ -77,6 +79,7 @@ class TvSessionManager(private val c: AppContainer) {
         if (tv.mdnsId == DemoTv.MDNS_ID) {
             // Mode demo (juga di rilis, untuk reviewer toko dan pengguna tanpa TV): tanpa jaringan/Bluetooth/IR sungguhan.
             c.hidManager.disconnect() // TV asli sebelumnya tidak boleh tetap tersambung/menyambung ulang di belakang demo
+            c.hidManager.stop() // dan iklan/pendaftaran HID dilepas, bukan dibiarkan yatim
             mutableController.value = RemoteController(c.demo.drivers.values.toList(), c.log, { flags }, clock = SystemClock::elapsedRealtime)
             return
         }
@@ -88,7 +91,8 @@ class TvSessionManager(private val c: AppContainer) {
         val vendorDriver = vendor?.let { VendorTvDriver(if (it.brand == "lg") LgLink.BUTTONS.keys + RemoteKey.POWER else SamsungLink.KEYS.keys) }
         vendorDriverRef = vendorDriver
         mutableController.value = RemoteController(listOfNotNull(if (vendorDriver == null) atv else null, vendorDriver, hid, ir), c.log, { flags }, clock = SystemClock::elapsedRealtime)
-        if (hidAddress == null) c.hidManager.disconnect()
+        // Entri tanpa BT_HID (atau HID tidak dinyalakan): putus DAN lepas pendaftaran/iklan, bukan hanya UserDisconnect (iklan BLE yatim tanpa layanan latar).
+        if (hidAddress == null || !startHid) { c.hidManager.disconnect(); c.hidManager.stop() }
         if (hidAddress != null && startHid) {
             c.hidManager.start()
             c.hidManager.onBluetoothStateChanged(c.hidAdapter.isBluetoothEnabled()) // tanpa ini, Bluetooth yang sudah mati dilaporkan sebagai "profil tidak tersedia"
@@ -110,7 +114,12 @@ class TvSessionManager(private val c: AppContainer) {
     @Volatile private var reconnector: Reconnector? = null
 
     /** true selama HID Bluetooth sengaja dinyalakan (entri BT_HID aktif atau panduan pairing); dibaca kebijakan idle layanan latar. */
-    @Volatile var hidRequested: Boolean = false
+    private val mutableHidRequested = MutableStateFlow(false)
+    var hidRequested: Boolean
+        get() = mutableHidRequested.value
+        set(v) { mutableHidRequested.value = v }
+    /** Perubahan [hidRequested]: layanan latar memperbarui notifikasi (tombol "Matikan HID") mengikutinya. */
+    val hidRequestedFlow: StateFlow<Boolean> get() = mutableHidRequested
     @Volatile private var savedHidAddress: String? = null
 
     /** Menyalakan HID untuk entri aktif tanpa mengganti layar (sakelar "HID selalu aktif" dinyalakan lagi). */
@@ -129,6 +138,36 @@ class TvSessionManager(private val c: AppContainer) {
         hidRequested = false
         c.log.log("hid_stopped_explicit")
         c.hidManager.stop()
+    }
+
+    /**
+     * Bluetooth menyala lagi: bila HID diinginkan (sakelar menyala dan diminta) dan ada alamat entri aktif, HID dipulihkan dan layanan latar dipastikan hidup
+     * (layanan tidak berhenti karena idle selama Bluetooth mati, lihat ServiceIdlePolicy.hidIntended). Pembacaan preferensi di thread latar.
+     */
+    fun onBluetoothOn() {
+        c.scope.launch(kotlinx.coroutines.Dispatchers.IO) {
+            val alwaysOn = SettingsStore(c.context).load().hidAlwaysOn
+            synchronized(this@TvSessionManager) {
+                val address = savedHidAddress
+                if (address == null || !ServiceIdlePolicy.shouldRecoverOnBluetoothOn(alwaysOn, hidRequested, true)) return@launch
+                c.log.log("hid_recover_bt_on")
+                c.hidManager.start()
+                c.hidManager.onBluetoothStateChanged(true)
+                c.hidManager.connect(address)
+            }
+            ConnectionService.start(c.context)
+        }
+    }
+
+    /**
+     * Dipanggil watchdog layanan: berhenti hanya bila SEKARANG (di bawah kunci yang sama dengan activate/deactivate) memang masih idle. Memeriksa ulang UI terlihat,
+     * tautan hidup, dan niat HID sehingga UI yang baru dibuka atau sesi yang baru diaktifkan tidak ikut dibongkar oleh keputusan yang sudah basi.
+     */
+    @Synchronized fun deactivateIfIdle(idleMs: Long, hidAlwaysOn: Boolean): Boolean {
+        val link = controller.value?.statuses()?.any { it.type != id.byremote.tv.controller.ChannelType.IR && it.connected } == true
+        if (!ServiceIdlePolicy.shouldStop(idleMs, ServiceIdlePolicy.hidIntended(hidAlwaysOn, hidRequested), link, c.uiVisible)) return false
+        deactivate()
+        return true
     }
 
     /** TV yang menolak sertifikat HP berulang kali (pairing hilang); UI menawarkan pasang ulang lalu [clearPairingLost]. */
@@ -198,7 +237,8 @@ class TvSessionManager(private val c: AppContainer) {
         hidDriver?.close(); hidDriver = null
         vendorDriverRef?.detach(); vendorDriverRef = null // menutup soket TV merek lain (jangan jadi sambungan zombie)
         // Tanpa ini link Bluetooth dan reconnect otomatis tetap hidup untuk TV yang sudah dilepas (perintah bisa nyasar ke TV lama).
-        if (releaseHid) { hidRequested = false; c.hidManager.disconnect() }
+        // disconnect() saja hanya UserDisconnect: stop() melepas server GATT/iklan BLE dan pendaftaran HID klasik supaya tidak ada iklan yatim tanpa layanan latar.
+        if (releaseHid) { hidRequested = false; c.hidManager.disconnect(); c.hidManager.stop() }
         mutableAtv.value?.detach(closeSession = false) // hentikan pengamat status; sesi ditutup di bawah
         // close() pada SSLSocket bisa menulis ke jaringan: jangan di thread utama (deactivate dipanggil dari UI dan layanan).
         currentSession?.let { s -> c.scope.launch(kotlinx.coroutines.Dispatchers.IO) { s.close() } }
