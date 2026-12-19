@@ -92,3 +92,19 @@ object BtPicker {
     /** Tiga alamat terakhir ("..:A2:37:A1") untuk perangkat tanpa nama; alamat penuh tidak perlu tampil. */
     fun shortAddress(address: String): String = address.takeLast(8)
 }
+
+/**
+ * Identitas perangkat Bluetooth untuk entri daftar: satu perangkat = satu entri. Alamat LE penerima acak dan bisa berganti (satu HP tampil sebagai
+ * 5E:7B:0A… di LE dan A4:C7:88… di klasik), jadi nama perangkat ikut dipakai. Entri perangkat BERBEDA tidak boleh dipakai ulang (log 19 Des:
+ * Xiaomi 17 masuk ke entri "102 Polytron TV (Bluetooth)").
+ */
+object BtPeerIdentity {
+    data class Candidate(val id: Long, val name: String, val macs: Set<String>)
+
+    /** Id entri yang cocok dengan alamat atau nama perangkat, atau null bila perangkat ini baru. [suffix] = akhiran nama entri, mis. " (Bluetooth)". */
+    fun find(candidates: List<Candidate>, address: String, peerName: String?, suffix: String = " (Bluetooth)"): Long? {
+        candidates.firstOrNull { c -> c.macs.any { it.equals(address, ignoreCase = true) } }?.let { return it.id }
+        val wanted = peerName?.trim()?.takeIf { it.isNotEmpty() } ?: return null
+        return candidates.firstOrNull { c -> c.name.trim().removeSuffix(suffix.trim()).trim().equals(wanted, ignoreCase = true) }?.id
+    }
+}
