@@ -24,7 +24,7 @@ android {
 
 dependencies {
     // Versi yang sama dengan :app, supaya hanya artefak yang sudah ada di gradle/verification-metadata.xml yang dipakai (tidak menambah kepercayaan baru).
-    constraints { implementation("androidx.annotation:annotation:1.9.1") }
+    constraints { implementation("androidx.annotation:annotation:1.11.0") }
     implementation(project(":driver-bthid")) // deskriptor HID Byremote, untuk membandingkan Report Map yang dibaca lewat GATT
     implementation(libs.coroutines.core)
     implementation(libs.coroutines.android)
