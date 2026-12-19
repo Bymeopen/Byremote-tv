@@ -14,7 +14,10 @@ import android.bluetooth.le.AdvertiseCallback
 import android.bluetooth.le.AdvertiseData
 import android.bluetooth.le.AdvertiseSettings
 import android.bluetooth.le.BluetoothLeAdvertiser
+import android.content.BroadcastReceiver
 import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
 import android.os.Build
 import android.os.ParcelUuid
 import id.byremote.tv.controller.DiagLog
@@ -23,6 +26,11 @@ import id.byremote.tv.driver.bthid.BtHidManager
 import id.byremote.tv.driver.bthid.HidDescriptors
 import id.byremote.tv.driver.bthid.HidPlatform
 import id.byremote.tv.driver.bthid.LinkEvent
+import id.byremote.tv.driver.bthid.NotifyGate
+import id.byremote.tv.driver.bthid.NotifyOutbox
+import id.byremote.tv.driver.bthid.OutReport
+import id.byremote.tv.driver.bthid.RestoreGuard
+import id.byremote.tv.driver.bthid.TxSummary
 import id.byremote.tv.driver.bthid.ReportId
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
@@ -69,7 +77,7 @@ class BleHidPlatform(
     private val knownHosts = ConcurrentHashMap.newKeySet<String>()
     private val hostPrefs by lazy { context.getSharedPreferences("ble_hid_hosts", Context.MODE_PRIVATE) }
     private fun loadKnownHosts() { executor.execute { knownHosts.addAll(hostPrefs.getStringSet("addresses", emptySet()).orEmpty()) } }
-    private fun forgetHost(address: String) { if (knownHosts.remove(address)) { log.log("ble_host_forgotten", mapOf("reason" to "not_bonded"), LogLevel.INFO); executor.execute { hostPrefs.edit().putStringSet("addresses", HashSet(knownHosts)).apply() } } }
+    private fun forgetHost(address: String, reason: String = "not_bonded") { if (knownHosts.remove(address)) { log.log("ble_host_forgotten", mapOf("reason" to reason, "addr" to maskAddr(address)), LogLevel.INFO); executor.execute { hostPrefs.edit().putStringSet("addresses", HashSet(knownHosts)).apply() } } }
     private fun rememberHost(address: String) { if (knownHosts.add(address)) executor.execute { hostPrefs.edit().putStringSet("addresses", HashSet(knownHosts)).apply() } }
     /** Alamat yang sudah membaca layanan HID pada sambungan ini; sambungan terpasang yang diam dipancing menyambung ulang (lihat [scheduleIdleKick]). */
     private val readSeen = ConcurrentHashMap.newKeySet<String>()
@@ -97,12 +105,58 @@ class BleHidPlatform(
             }
         }, IDLE_KICK_MS)
     }
-    private val notifyGate = java.util.concurrent.Semaphore(1)
-    // Gerak mouse yang datang saat notifikasi sebelumnya belum selesai digabung (bukan dibuang) lalu dikirim begitu giliran kosong.
-    private val mouseLock = Any()
-    private val mouseMerger = id.byremote.tv.driver.bthid.MouseReportMerger()
-    private var mouseDevice: BluetoothDevice? = null
-    private var mouseChar: BluetoothGattCharacteristic? = null
+    private val clock = { android.os.SystemClock.elapsedRealtime() }
+    private val notifyGate = NotifyGate(NOTIFY_STUCK_MS, clock)
+    private val txSummary = TxSummary(TX_SUMMARY_MS, clock)
+    private val restoreGuard = RestoreGuard(clock = clock)
+    /** Alamat yang pernah menulis CCCD aktif pada ikatan BONDING/BONDED; dikonfirmasi saat ACTION_BOND_STATE_CHANGED menjadi BONDED. */
+    private val cccdWritten = ConcurrentHashMap.newKeySet<String>()
+    private val protocolMode = ConcurrentHashMap<String, Int>()
+    @Volatile private var bondReceiver: BroadcastReceiver? = null
+    private val stuckCheck: Runnable = Runnable { outbox.tick() }
+    /**
+     * Antrean keluar FIFO (lihat [NotifyOutbox]): pemanggil tidak pernah menunggu/menahan monitor; urutan non-mouse terjaga, gerak mouse digabung.
+     */
+    private val outbox: NotifyOutbox = NotifyOutbox(
+        notifyGate,
+        send = { r ->
+            val dev = connectedDevices[r.address]; val c = reportChars[r.reportId]
+            val ok = dev != null && c != null && subscribed.contains("${r.address}/${r.reportId}") && notifyNow(dev, c, r.data)
+            if (ok) { txSummary.sent(r.reportId); kickHandler.removeCallbacks(stuckCheck); kickHandler.postDelayed(stuckCheck, NOTIFY_STUCK_MS + 50) }
+            ok
+        },
+        onFailed = { r -> txSummary.failed(r.reportId); log.log("ble_notify_failed", mapOf("report_id" to r.reportId), LogLevel.WARN) },
+        onStuck = { log.log("ble_notify_stuck", mapOf("after_ms" to NOTIFY_STUCK_MS), LogLevel.WARN) },
+    )
+
+    private fun flushTxSummary() {
+        val rows = txSummary.poll() ?: return
+        for (r in rows) log.log("ble_tx_summary", mapOf("report_id" to r.reportId, "sent" to r.sent, "failed" to r.failed, "last_status" to (r.lastStatus ?: -1)), LogLevel.DEBUG)
+    }
+
+    private fun hasSubscription(address: String) = subscribed.any { it.startsWith("$address/") }
+
+    private fun registerBondReceiver(tok: Any) {
+        val r = object : BroadcastReceiver() {
+            override fun onReceive(c: Context, intent: Intent) {
+                if (token !== tok || intent.action != BluetoothDevice.ACTION_BOND_STATE_CHANGED) return
+                @Suppress("DEPRECATION") val dev = (if (Build.VERSION.SDK_INT >= 33) intent.getParcelableExtra(BluetoothDevice.EXTRA_DEVICE, BluetoothDevice::class.java)
+                    else intent.getParcelableExtra<BluetoothDevice>(BluetoothDevice.EXTRA_DEVICE)) ?: return
+                val st = intent.getIntExtra(BluetoothDevice.EXTRA_BOND_STATE, BluetoothDevice.BOND_NONE)
+                val addr = try { dev.address } catch (e: SecurityException) { return }
+                log.log("ble_bond_change", mapOf("state" to st, "addr" to maskAddr(addr)), LogLevel.INFO)
+                when (st) {
+                    BluetoothDevice.BOND_BONDED -> if (addr in cccdWritten) rememberHost(addr)
+                    BluetoothDevice.BOND_NONE -> { cccdWritten.remove(addr); forgetHost(addr, "bond_none") }
+                }
+            }
+        }
+        bondReceiver = r
+        try {
+            val f = IntentFilter(BluetoothDevice.ACTION_BOND_STATE_CHANGED)
+            if (Build.VERSION.SDK_INT >= 33) context.registerReceiver(r, f, Context.RECEIVER_NOT_EXPORTED) else context.registerReceiver(r, f)
+        } catch (e: RuntimeException) { bondReceiver = null; log.log("ble_unavailable", mapOf("op" to "bond_receiver"), LogLevel.WARN) }
+    }
 
     override fun bindProfile(generation: Long) {
         gen = generation
@@ -119,6 +173,7 @@ class BleHidPlatform(
         reportMap = descriptor
         val tok = Any()
         token = tok
+        registerBondReceiver(tok)
         val srv = guarded("openGattServer") { btManager?.openGattServer(context, makeCallback(tok)) }
         if (srv == null) { log.log("ble_open_failed", level = LogLevel.WARN); manager.onAppStatusChanged(generation, false); return }
         server = srv
@@ -221,7 +276,7 @@ class BleHidPlatform(
         override fun onConnectionStateChange(device: BluetoothDevice, status: Int, newState: Int) {
             if (stale("connection")) return
             try {
-                log.log("ble_conn", mapOf("state" to newState, "status" to status, "bond" to device.bondState), LogLevel.INFO)
+                log.log("ble_conn", mapOf("state" to newState, "status" to status, "bond" to device.bondState, "addr" to maskAddr(device.address)), LogLevel.INFO)
                 when (newState) {
                     // CONNECTED dilaporkan ke manager baru setelah TV mengaktifkan notifikasi (CCCD): sebelum itu laporan tidak bisa dikirim dan
                     // perangkat BLE lain yang sekadar menyambung ke iklan terbuka tidak dianggap TV.
@@ -230,15 +285,19 @@ class BleHidPlatform(
                         // Host terpasang yang pernah berlangganan: pulihkan langganan dan laporkan tersambung tanpa menunggu CCCD yang tidak akan ditulis ulang.
                         // Spesifikasi: nilai CCCD hanya tetap bagi perangkat TERPASANG; ikatan yang sudah dihapus berarti langganan lama tidak berlaku lagi.
                         if (device.address in knownHosts && device.bondState == BluetoothDevice.BOND_NONE) forgetHost(device.address)
+                        val prevLife = restoreGuard.lastLifeMs(device.address); restoreGuard.connected(device.address)
                         if (device.address in knownHosts && device.bondState == BluetoothDevice.BOND_BONDED) {
-                            for (id in reportChars.keys) subscribed.add("${device.address}/$id")
-                            log.log("ble_cccd_restored", mapOf("reports" to reportChars.size), LogLevel.INFO)
-                            if (reportedConnected.add(device.address)) manager.onConnectionStateChanged(gen, device.address, LinkEvent.CONNECTED)
+                            if (restoreGuard.allowRestore(device.address)) {
+                                for (id in reportChars.keys) subscribed.add("${device.address}/$id")
+                                log.log("ble_cccd_restored", mapOf("reports" to reportChars.size, "prev_life_ms" to (prevLife ?: -1L), "addr" to maskAddr(device.address)), LogLevel.INFO)
+                                if (reportedConnected.add(device.address)) manager.onConnectionStateChanged(gen, device.address, LinkEvent.CONNECTED)
+                            } else log.log("ble_restore_suppressed", mapOf("prev_life_ms" to (prevLife ?: -1L), "addr" to maskAddr(device.address)), LogLevel.WARN) // putus cepat berulang: tunggu CCCD nyata
                         }
                     }
                     BluetoothProfile.STATE_DISCONNECTED -> {
                         connectedDevices.remove(device.address); readSeen.remove(device.address); connectStamp.remove(device.address); subscribed.removeAll { it.startsWith(device.address) }
-                        synchronized(mouseLock) { mouseMerger.clear() }; notifyGate.drainPermits(); notifyGate.release() // callback onNotificationSent yang hilang saat putus tidak boleh mengunci notifikasi untuk sambungan berikutnya
+                        protocolMode.remove(device.address); restoreGuard.disconnected(device.address)
+                        outbox.clear() // callback onNotificationSent yang hilang saat putus tidak boleh mengunci notifikasi untuk sambungan berikutnya
                         if (pendingDevice?.address == device.address) pendingDevice = null
                         if (reportedConnected.remove(device.address)) manager.onConnectionStateChanged(gen, device.address, LinkEvent.DISCONNECTED)
                         if (registered) startAdvertising(restart = true) // iklan berhenti saat tersambung; mulai lagi agar TV bisa menyambung ulang
@@ -253,14 +312,14 @@ class BleHidPlatform(
             val full = when (shortUuid(characteristic.uuid)) {
                 "2A4A" -> byteArrayOf(0x11, 0x01, 0x00, 0x02) // bcdHID 1.11, tanpa kode negara, normally connectable
                 "2A4B" -> reportMap
-                "2A4E" -> byteArrayOf(0x01) // Report Protocol
+                "2A4E" -> byteArrayOf((protocolMode[device.address] ?: 1).toByte()) // Report Protocol (bawaan) atau nilai yang ditulis host
                 "2A4D" -> ByteArray(reportChars.entries.firstOrNull { it.value === characteristic }?.key?.let { HidDescriptors.reportSize(it) } ?: 1)
                 "2A19" -> byteArrayOf(100)
                 "2A29" -> "Byremote".toByteArray()
                 "2A50" -> byteArrayOf(0x02, 0xFE.toByte(), 0xFF.toByte(), 0x01, 0x00, 0x01, 0x00) // sumber ID 0x02 (USB-IF), vendor 0xFFFE, produk 1, versi 1
                 else -> ByteArray(0)
             }
-            log.log("ble_read", mapOf("char" to shortUuid(characteristic.uuid), "offset" to offset, "size" to full.size), LogLevel.DEBUG)
+            log.log("ble_read", mapOf("char" to shortUuid(characteristic.uuid), "offset" to offset, "size" to full.size, "addr" to maskAddr(device.address)), LogLevel.DEBUG)
             val part = if (offset >= full.size) ByteArray(0) else full.copyOfRange(offset, full.size)
             val sent = guarded("sendResponse") { server?.sendResponse(device, requestId, BluetoothGatt.GATT_SUCCESS, offset, part) }
             log.log("ble_read_response", mapOf("char" to shortUuid(characteristic.uuid), "sent" to sent, "bytes" to part.size), LogLevel.DEBUG)
@@ -283,37 +342,61 @@ class BleHidPlatform(
                 val id = reportChars.entries.firstOrNull { it.value === descriptor.characteristic }?.key ?: 0
                 val on = value.isNotEmpty() && (value[0].toInt() and 0x01) != 0
                 if (on) subscribed.add("${device.address}/$id") else subscribed.remove("${device.address}/$id")
-                log.log("ble_cccd", mapOf("report_id" to id, "enabled" to on), LogLevel.INFO)
-                if (on && device.bondState == BluetoothDevice.BOND_BONDED) rememberHost(device.address)
-                if (on && reportedConnected.add(device.address)) manager.onConnectionStateChanged(gen, device.address, LinkEvent.CONNECTED)
+                val addr = device.address
+                log.log("ble_cccd", mapOf("report_id" to id, "enabled" to on, "addr" to maskAddr(addr)), LogLevel.INFO)
+                if (on) {
+                    // Pasangan baru: saat CCCD ditulis ikatan masih BONDING; diingat sekarang, dikonfirmasi/dilupakan oleh receiver ikatan.
+                    cccdWritten.add(addr); restoreGuard.realCccd(addr)
+                    val bs = device.bondState
+                    if (bs == BluetoothDevice.BOND_BONDED || bs == BluetoothDevice.BOND_BONDING) rememberHost(addr)
+                    if (reportedConnected.add(addr)) manager.onConnectionStateChanged(gen, addr, LinkEvent.CONNECTED)
+                } else if (!hasSubscription(addr)) {
+                    cccdWritten.remove(addr); forgetHost(addr, "cccd_off")
+                    if (reportedConnected.remove(addr)) {
+                        log.log("ble_cccd_all_off", mapOf("addr" to maskAddr(addr)), LogLevel.INFO)
+                        manager.onConnectionStateChanged(gen, addr, LinkEvent.DISCONNECTED)
+                    }
+                }
             }
             if (responseNeeded) guarded("sendResponse") { server?.sendResponse(device, requestId, BluetoothGatt.GATT_SUCCESS, offset, value) }
         }
 
         override fun onCharacteristicWriteRequest(device: BluetoothDevice, requestId: Int, characteristic: BluetoothGattCharacteristic, preparedWrite: Boolean, responseNeeded: Boolean, offset: Int, value: ByteArray) {
-            log.log("ble_write", mapOf("char" to shortUuid(characteristic.uuid), "bytes" to value.size), LogLevel.DEBUG)
-            if (responseNeeded) guarded("sendResponse") { server?.sendResponse(device, requestId, BluetoothGatt.GATT_SUCCESS, offset, value) }
+            if (stale("write")) return
+            val ch = shortUuid(characteristic.uuid)
+            log.log("ble_write", mapOf("char" to ch, "bytes" to value.size, "addr" to maskAddr(device.address)), LogLevel.DEBUG)
+            var status = BluetoothGatt.GATT_SUCCESS
+            when (ch) {
+                "2A4E" -> if (value.size != 1 || value[0].toInt() !in 0..1) status = BluetoothGatt.GATT_INVALID_ATTRIBUTE_LENGTH else {
+                    val m = value[0].toInt(); protocolMode[device.address] = m
+                    log.log("ble_protocol_mode", mapOf("mode" to m, "addr" to maskAddr(device.address)), if (m == 0) LogLevel.WARN else LogLevel.INFO) // 0 = Boot (tidak diimplementasikan), 1 = Report
+                }
+                "2A4C" -> if (value.size != 1) status = BluetoothGatt.GATT_INVALID_ATTRIBUTE_LENGTH else
+                    log.log("ble_control_point", mapOf("value" to value[0].toInt(), "addr" to maskAddr(device.address)), LogLevel.INFO) // 0 = Suspend, 1 = Exit Suspend
+            }
+            if (responseNeeded) guarded("sendResponse") { server?.sendResponse(device, requestId, status, offset, value) }
         }
 
         override fun onMtuChanged(device: BluetoothDevice, mtu: Int) { log.log("ble_mtu", mapOf("mtu" to mtu), LogLevel.DEBUG) }
         override fun onNotificationSent(device: BluetoothDevice, status: Int) {
-            // Gerak yang menumpuk selama notifikasi tadi dikirim sekarang, dengan izin giliran yang sama (urutan terjaga); kosong = giliran dibebaskan.
-            val next = synchronized(mouseLock) { mouseMerger.take()?.let { Triple(mouseDevice, mouseChar, it) } }
-            val d = next?.first; val ch = next?.second
-            if (next != null && d != null && ch != null && notifyNow(d, ch, next.third)) { /* izin dipegang sampai notifikasi ini selesai */ } else notifyGate.release()
+            if (stale("notification_sent") || !connectedDevices.containsKey(device.address)) return
+            val done = outbox.onSent() // melepas gerbang (idempoten) lalu mengirim berikutnya
+            if (done != null) txSummary.status(done, status)
             if (status != BluetoothGatt.GATT_SUCCESS) log.log("ble_notify_status", mapOf("status" to status), LogLevel.WARN)
+            flushTxSummary()
         }
     }
 
     override fun unregister() {
         kickHandler.removeCallbacksAndMessages(null); readSeen.clear(); connectStamp.clear()
+        bondReceiver?.let { r -> try { context.unregisterReceiver(r) } catch (e: IllegalArgumentException) { /* sudah dilepas */ } }; bondReceiver = null
         token = null // callback server lama berhenti berlaku sebelum server ditutup
         registered = false
         guarded("stopAdvertising") { advCb?.let { advertiser?.stopAdvertising(it) } }; advCb = null
         advertising = false
         guarded("closeGattServer") { server?.close() }
         server = null; connectedDevices.clear(); subscribed.clear(); pendingServices.clear(); reportedConnected.clear(); pendingDevice = null
-        synchronized(mouseLock) { mouseMerger.clear() }; notifyGate.drainPermits(); notifyGate.release()
+        outbox.clear(); cccdWritten.clear(); protocolMode.clear(); restoreGuard.clear()
         log.log("ble_unregistered", level = LogLevel.DEBUG)
     }
 
@@ -330,20 +413,15 @@ class BleHidPlatform(
         return true
     }
 
-    @Synchronized
+    /**
+     * Tanpa @Synchronized dan tanpa menunggu: laporan masuk antrean FIFO [outbox] dan dikirim satu per satu begitu onNotificationSent datang.
+     * True = diterima antrean (belum tentu sudah terkirim); false = tidak tersambung/tidak berlangganan, atau antrean penuh.
+     */
     override fun sendReport(address: String, reportId: Int, data: ByteArray): Boolean {
-        val dev = connectedDevices[address] ?: return false
-        val c = reportChars[reportId] ?: return false
-        if (!subscribed.contains("$address/$reportId")) return false
-        // Satu notifikasi sekali jalan: dokumentasi GATT meminta menunggu onNotificationSent; karakteristik juga dipakai bersama (API < 33 lewat c.value).
-        var acquired = false
-        if (reportId == ReportId.MOUSE) synchronized(mouseLock) {
-            acquired = notifyGate.tryAcquire()
-            if (!acquired && mouseMerger.canMerge(data)) { mouseMerger.add(data); mouseDevice = dev; mouseChar = c; return true }
-        }
-        if (!acquired && !notifyGate.tryAcquire(NOTIFY_WAIT_MS, java.util.concurrent.TimeUnit.MILLISECONDS)) { log.log("ble_notify_busy", level = LogLevel.WARN); return false }
-        val ok = notifyNow(dev, c, data)
-        if (!ok) { notifyGate.release(); log.log("ble_notify_failed", mapOf("report_id" to reportId), LogLevel.WARN) }
+        if (!connectedDevices.containsKey(address) || !reportChars.containsKey(reportId) || !subscribed.contains("$address/$reportId")) return false
+        val ok = outbox.submit(address, reportId, data)
+        if (!ok) log.log("ble_notify_busy", mapOf("report_id" to reportId), LogLevel.WARN)
+        flushTxSummary()
         return ok
     }
 
@@ -366,7 +444,10 @@ class BleHidPlatform(
 
     private companion object {
         const val IDLE_KICK_MS = 12_000L
-        const val NOTIFY_WAIT_MS = 200L
+        const val NOTIFY_STUCK_MS = 1_000L
+        const val TX_SUMMARY_MS = 5_000L
+        /** Alamat tersamar: hanya 4 oktet terakhir, mis. "..:7B:0A:11:22". */
+        fun maskAddr(a: String): String = "..:" + a.takeLast(11)
         fun u(short: Int): UUID = UUID.fromString(String.format("%08x-0000-1000-8000-00805f9b34fb", short))
         fun shortUuid(u: UUID): String = String.format("%04X", (u.mostSignificantBits ushr 32).toInt() and 0xFFFF)
     }
