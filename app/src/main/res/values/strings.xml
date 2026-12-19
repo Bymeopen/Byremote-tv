@@ -567,7 +567,7 @@
     <string name="mic_disclosure_title">Mikrofon untuk perintah suara</string>
     <string name="mic_disclosure_body">Mikrofon hanya dipakai selama tombol Suara ditahan. Pada sambungan jaringan, suara dikirim ke TV. Pada Bluetooth atau IR, suara diubah menjadi teks oleh layanan pengenal ucapan bawaan ponsel, yang dapat memprosesnya di server penyedianya. Aplikasi tidak merekam atau menyimpan suara.</string>
     <string name="msg_voice_unavailable">Asisten TV tidak merespons</string>
-    <string name="msg_voice_stt_failed">Suara tidak dikenali. Coba lagi dengan lebih jelas</string>
+    <string name="msg_voice_stt_failed">Suara tidak dikenali. Coba lagi lebih dekat ke mikrofon, atau ketuk Pakai keyboard HP lalu pakai ikon mikrofon pada keyboard</string>
     <string name="msg_voice_latched">Mendengarkan. Bicara lalu ketuk mikrofon lagi</string>
     <string name="set_bt_subclass">Jenis perangkat HID</string>
     <string name="bt_sub_remote">Remote</string>

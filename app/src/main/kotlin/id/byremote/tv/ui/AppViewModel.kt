@@ -1139,14 +1139,23 @@ class AppViewModel(application: Application) : AndroidViewModel(application), Re
 
     private var sttGen = 0
     private var sttPending = false
+    private var sttRetried = false
 
     /** HID/IR tanpa asisten TV, atau mode "suara lewat HP" (FR-VOI-002): ucapan jadi teks di HP lalu diketik ke TV. */
-    private fun startSpeechToText() {
+    private fun startSpeechToText(isRetry: Boolean = false) {
         if (!SpeechRecognizer.isRecognitionAvailable(ctx)) { message(R.string.msg_voice_stt_unavailable); return }
+        if (!isRetry) sttRetried = false
+        // Diagnostik (log 19 Des: dua percobaan gagal seketika dengan error 7 tanpa `ready`, satu lagi `speech_begin` lalu error 7): layanan pengenal yang dipakai dan bahasa yang didukung.
+        try {
+            val svc = android.provider.Settings.Secure.getString(ctx.contentResolver, "voice_recognition_service").orEmpty()
+            container.log.log("stt_service", mapOf("component" to svc.take(80), "locale" to java.util.Locale.getDefault().toLanguageTag(), "retry" to isRetry), LogLevel.INFO)
+        } catch (_: Exception) { /* kolom tidak terbaca di ROM ini */ }
         val gen = ++sttGen
         sttPending = true
         val t0 = android.os.SystemClock.elapsedRealtime()
         var rmsMax = -100f
+        var readySeen = false
+        var lastPartial: String? = null
         fun ev(type: String, extra: Map<String, Any?> = emptyMap()) = container.log.log("stt_event", mapOf("type" to type, "since_ms" to (android.os.SystemClock.elapsedRealtime() - t0)) + extra, LogLevel.DEBUG)
         Handler(Looper.getMainLooper()).post {
             sttPending = false
@@ -1161,6 +1170,20 @@ class AppViewModel(application: Application) : AndroidViewModel(application), Re
                     destroyRecognizer(r)
                 }
                 override fun onError(error: Int) {
+                    val noMatch = error == SpeechRecognizer.ERROR_NO_MATCH || error == SpeechRecognizer.ERROR_SPEECH_TIMEOUT
+                    val partial = lastPartial?.takeIf { it.isNotBlank() }
+                    if (noMatch && partial != null && gen == sttGen) { // hasil akhir kosong tetapi sudah ada teks sementara: pakai itu daripada membuang ucapan
+                        container.log.log("stt_partial_used", mapOf("chars" to partial.length, "rms_max_db" to rmsMax), LogLevel.INFO)
+                        message(R.string.msg_voice_heard, partial); sendText(partial); destroyRecognizer(r); return
+                    }
+                    if (error == SpeechRecognizer.ERROR_NO_MATCH && !readySeen && !sttRetried && gen == sttGen && android.os.SystemClock.elapsedRealtime() - t0 < 1_500) {
+                        // Gagal seketika tanpa pernah siap (layanan masih sibuk/baru bangun): satu percobaan ulang otomatis.
+                        sttRetried = true
+                        container.log.log("stt_retry", mapOf("since_ms" to (android.os.SystemClock.elapsedRealtime() - t0)), LogLevel.INFO)
+                        destroyRecognizer(r)
+                        Handler(Looper.getMainLooper()).postDelayed({ if (gen == sttGen) startSpeechToText(isRetry = true) }, 600)
+                        return
+                    }
                     if (gen == sttGen) message(when (error) {
                         SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS -> R.string.msg_mic_permission
                         SpeechRecognizer.ERROR_NO_MATCH, SpeechRecognizer.ERROR_SPEECH_TIMEOUT -> R.string.msg_voice_stt_failed
@@ -1169,15 +1192,15 @@ class AppViewModel(application: Application) : AndroidViewModel(application), Re
                     container.log.log("voice_stt_error", mapOf("stt_error" to error, "since_ms" to (android.os.SystemClock.elapsedRealtime() - t0), "rms_max_db" to rmsMax), LogLevel.INFO)
                     destroyRecognizer(r)
                 }
-                override fun onReadyForSpeech(params: android.os.Bundle?) { ev("ready"); message(R.string.msg_voice_listening) }
+                override fun onReadyForSpeech(params: android.os.Bundle?) { readySeen = true; ev("ready"); message(R.string.msg_voice_listening) }
                 override fun onBeginningOfSpeech() { ev("speech_begin") }
                 override fun onRmsChanged(rmsdB: Float) { if (rmsdB > rmsMax) rmsMax = rmsdB }
                 override fun onBufferReceived(buffer: ByteArray?) = Unit
                 override fun onEndOfSpeech() { ev("speech_end") }
-                override fun onPartialResults(partialResults: android.os.Bundle?) = Unit
+                override fun onPartialResults(partialResults: android.os.Bundle?) { lastPartial = partialResults?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull() ?: lastPartial }
                 override fun onEvent(eventType: Int, params: android.os.Bundle?) = Unit
             })
-            r.startListening(Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM).putExtra(RecognizerIntent.EXTRA_LANGUAGE, java.util.Locale.getDefault().toLanguageTag()))
+            r.startListening(Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM).putExtra(RecognizerIntent.EXTRA_LANGUAGE, java.util.Locale.getDefault().toLanguageTag()).putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true).putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 3).putExtra(RecognizerIntent.EXTRA_CALLING_PACKAGE, ctx.packageName).putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS, 2_000L).putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_POSSIBLY_COMPLETE_SILENCE_LENGTH_MILLIS, 1_500L))
         }
     }
 

@@ -76,9 +76,11 @@ class BleHidPlatform(
      */
     private val knownHosts = ConcurrentHashMap.newKeySet<String>()
     private val hostPrefs by lazy { context.getSharedPreferences("ble_hid_hosts", Context.MODE_PRIVATE) }
-    private fun loadKnownHosts() { executor.execute { knownHosts.addAll(hostPrefs.getStringSet("addresses", emptySet()).orEmpty()) } }
-    private fun forgetHost(address: String, reason: String = "not_bonded") { if (knownHosts.remove(address)) { log.log("ble_host_forgotten", mapOf("reason" to reason, "addr" to maskAddr(address)), LogLevel.INFO); executor.execute { hostPrefs.edit().putStringSet("addresses", HashSet(knownHosts)).apply() } } }
-    private fun rememberHost(address: String) { if (knownHosts.add(address)) executor.execute { hostPrefs.edit().putStringSet("addresses", HashSet(knownHosts)).apply() } }
+    // `executor` memposting ke thread UTAMA (callback Bluetooth): pembacaan/penulisan preferensi di situ memicu StrictMode DiskReadViolation (log build 122), jadi pakai thread latar sendiri.
+    private val prefsIo = java.util.concurrent.Executors.newSingleThreadExecutor { r -> Thread(r, "ble-hosts-prefs").apply { isDaemon = true } }
+    private fun loadKnownHosts() { prefsIo.execute { knownHosts.addAll(hostPrefs.getStringSet("addresses", emptySet()).orEmpty()) } }
+    private fun forgetHost(address: String, reason: String = "not_bonded") { if (knownHosts.remove(address)) { log.log("ble_host_forgotten", mapOf("reason" to reason, "addr" to maskAddr(address)), LogLevel.INFO); prefsIo.execute { hostPrefs.edit().putStringSet("addresses", HashSet(knownHosts)).apply() } } }
+    private fun rememberHost(address: String) { if (knownHosts.add(address)) prefsIo.execute { hostPrefs.edit().putStringSet("addresses", HashSet(knownHosts)).apply() } }
     /** Alamat yang sudah membaca layanan HID pada sambungan ini; sambungan terpasang yang diam dipancing menyambung ulang (lihat [scheduleIdleKick]). */
     private val readSeen = ConcurrentHashMap.newKeySet<String>()
     private val kickHandler = android.os.Handler(android.os.Looper.getMainLooper())
