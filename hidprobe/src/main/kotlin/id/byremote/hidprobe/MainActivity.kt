@@ -79,7 +79,7 @@ class MainActivity : ComponentActivity() {
         permissions.launch(wanted)
         setContent {
             MaterialTheme(colorScheme = if (isSystemInDarkTheme()) darkColorScheme() else lightColorScheme()) {
-                Surface(Modifier.fillMaxSize()) { ProbeApp(vm, onShare = ::shareLog, onSave = { saveDoc.launch("hidprobe-log-${System.currentTimeMillis()}.txt") }) }
+                Surface(Modifier.fillMaxSize()) { ProbeApp(vm, onCapture = ::togglePointerCapture, onShare = ::shareLog, onSave = { saveDoc.launch("hidprobe-log-${System.currentTimeMillis()}.txt") }) }
             }
         }
     }
@@ -96,12 +96,28 @@ class MainActivity : ComponentActivity() {
     @android.annotation.SuppressLint("RestrictedApi") // dispatchKeyEvent milik androidx.core diberi batas, padahal ini override Activity biasa yang memang sah
     override fun dispatchKeyEvent(event: KeyEvent): Boolean { vm.onKey(event); return super.dispatchKeyEvent(event) }
     override fun dispatchGenericMotionEvent(event: MotionEvent): Boolean { vm.onMotion(event); return super.dispatchGenericMotionEvent(event) }
+    // Klik dan seret mouse datang lewat jalur sentuh (ACTION_DOWN/MOVE dengan tombol); layar sentuh HP sendiri disaring di ViewModel.
+    override fun dispatchTouchEvent(event: MotionEvent): Boolean { vm.onTouch(event); return super.dispatchTouchEvent(event) }
+
+    override fun onWindowFocusChanged(hasFocus: Boolean) { super.onWindowFocusChanged(hasFocus); vm.onWindowFocus(hasFocus) }
+    override fun onResume() { super.onResume(); vm.onLifecycle("onResume"); vm.refreshBonded() }
+    override fun onPause() { vm.onLifecycle("onPause"); super.onPause() }
+
+    override fun onPointerCaptureChanged(hasCapture: Boolean) { super.onPointerCaptureChanged(hasCapture); vm.pointerCaptured.value = hasCapture; vm.addLog("Pointer capture: ${if (hasCapture) "AKTIF (delta relatif)" else "mati"}") }
+
+    /** Tangkap pointer: mouse jadi delta relatif (sumber mouse-relatif), diterima lewat listener tampilan karena tidak lewat dispatchGenericMotionEvent. */
+    private fun togglePointerCapture() {
+        val v = window.decorView
+        if (vm.pointerCaptured.value) { v.releasePointerCapture(); return }
+        v.setOnCapturedPointerListener { _, e -> vm.onMotion(e); true }
+        v.requestFocus(); v.requestPointerCapture()
+    }
 }
 
 private val TABS = listOf("Input", "BLE", "Klasik", "Log")
 
 @Composable
-private fun ProbeApp(vm: ProbeViewModel, onShare: () -> Unit, onSave: () -> Unit) {
+private fun ProbeApp(vm: ProbeViewModel, onCapture: () -> Unit, onShare: () -> Unit, onSave: () -> Unit) {
     var tab by rememberSaveable { mutableIntStateOf(0) }
     Column(Modifier.fillMaxSize().safeDrawingPadding().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text("Byremote HID Probe", style = MaterialTheme.typography.titleLarge)
@@ -110,8 +126,9 @@ private fun ProbeApp(vm: ProbeViewModel, onShare: () -> Unit, onSave: () -> Unit
                 if (i == tab) Button({ tab = i }, Modifier.weight(1f)) { Text(name) } else OutlinedButton({ tab = i }, Modifier.weight(1f)) { Text(name) }
             }
         }
+        StatusBand(vm)
         when (tab) {
-            0 -> InputTab(vm)
+            0 -> InputTab(vm, onCapture)
             1 -> BleTab(vm)
             2 -> ClassicTab(vm)
             else -> LogTab(vm, onShare, onSave)
@@ -119,19 +136,30 @@ private fun ProbeApp(vm: ProbeViewModel, onShare: () -> Unit, onSave: () -> Unit
     }
 }
 
+/** Pita status: Probe harus di depan agar Android mengirim event input; menampilkan umur event terakhir. */
+@Composable
+private fun StatusBand(vm: ProbeViewModel) {
+    val focused by vm.focused.collectAsState(); val last by vm.lastEventMs.collectAsState()
+    var now by remember { mutableStateOf(System.currentTimeMillis()) }
+    LaunchedEffect(Unit) { while (true) { delay(500); now = System.currentTimeMillis() } }
+    if (!focused) Text("Probe tidak di depan: event tidak direkam", color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.labelLarge)
+    Text(eventAgeText(last, now), style = MaterialTheme.typography.bodySmall)
+}
+
 @Composable
 private fun Mono(text: String) = Text(text, fontFamily = FontFamily.Monospace, fontSize = 12.sp)
 
 @Composable
-private fun InputTab(vm: ProbeViewModel) {
-    val devices by vm.devices.collectAsState(); val events by vm.inputEvents.collectAsState(); val seen by vm.coverage.collectAsState()
+private fun InputTab(vm: ProbeViewModel, onCapture: () -> Unit) {
+    val devices by vm.devices.collectAsState(); val events by vm.inputEvents.collectAsState(); val seen by vm.coverage.collectAsState(); val captured by vm.pointerCaptured.collectAsState()
     Text("Pasangkan HP Byremote ke HP ini (tab Klasik atau BLE). Setelah terpasang, Android menganggapnya perangkat input dan tiap tombol atau gerakan muncul di sini.", style = MaterialTheme.typography.bodyMedium)
-    if (devices.none { it.remoteLike && !it.virtual }) Text("Belum ada perangkat input dari Bluetooth. Untuk LE: pasangkan dulu, lalu di Pengaturan Bluetooth sistem ketuk HP Byremote dan nyalakan profil Perangkat input; tombol UUID sistem di tab BLE meminta sistem mengenali layanan HID-nya.", style = MaterialTheme.typography.bodyMedium)
+    OutlinedButton(onCapture) { Text(if (captured) "Lepas pointer" else "Tangkap pointer (delta relatif)") }
+    if (devices.none { it.bluetooth }) Text("Belum ada perangkat input dari Bluetooth (perangkat bawaan HP tidak dihitung). Untuk LE: pasangkan dulu, lalu di Pengaturan Bluetooth sistem ketuk HP Byremote dan nyalakan profil Perangkat input; tombol UUID sistem di tab BLE meminta sistem mengenali layanan HID-nya.", style = MaterialTheme.typography.bodyMedium)
     LazyColumn(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        item { Text("Perangkat input (${devices.size})", style = MaterialTheme.typography.titleMedium) }
+        item { Text("Perangkat input (${devices.count { it.bluetooth }} Bluetooth dari ${devices.size})", style = MaterialTheme.typography.titleMedium) }
         items(devices) { d ->
-            Text("${if (d.remoteLike && !d.virtual) "● " else "○ "}${d.name}  [id ${d.id}]", style = MaterialTheme.typography.bodyMedium)
-            Mono("  VID:PID %04X:%04X  sumber ${d.sources}${if (d.virtual) "  (virtual)" else ""}".format(d.vendor, d.product))
+            Text("${if (d.bluetooth) "● " else "○ "}${d.name}  [id ${d.id}]", style = MaterialTheme.typography.bodyMedium)
+            Mono("  VID:PID %04X:%04X  sumber ${d.sources}  ${d.origin.label}${if (d.virtual) "  (virtual)" else ""}".format(d.vendor, d.product))
         }
         item {
             HorizontalDivider(Modifier.padding(vertical = 6.dp))
@@ -163,12 +191,20 @@ private fun BleTab(vm: ProbeViewModel) {
     Text("Di HP Byremote: pilih transport Bluetooth LE dan mulai pemasangan (iklan menyala). Di sini pindai, pasangkan, lalu Inspeksi untuk melihat pohon GATT. Isi HID (Report Map, report) tidak bisa dibaca aplikasi biasa; buktinya ada di tab Input setelah HP ini menyambung ke perangkat itu lewat Pengaturan Bluetooth (profil Perangkat input).", style = MaterialTheme.typography.bodyMedium)
     Row(verticalAlignment = Alignment.CenterVertically) { Switch(hidOnly, { hidOnly = it }); Text("  Hanya yang mengiklankan HID (0x1812); matikan bila hasil kosong") }
     val ctx = LocalContext.current
-    val bonded = remember { vm.bondedSummary() }
-    val pads = inputDevices.filter { it.remoteLike && !it.virtual }
+    val bonded by vm.bonded.collectAsState()
+    val pads = inputDevices.filter { it.bluetooth }
+    var pendingInspect by remember { mutableStateOf<Pair<String, String>?>(null) }
+    pendingInspect?.let { (addr, warn) ->
+        androidx.compose.material3.AlertDialog(
+            onDismissRequest = { pendingInspect = null }, title = { Text("Inspeksi perangkat tersambung") }, text = { Text(warn) },
+            confirmButton = { Button({ pendingInspect = null; vm.inspect(addr, tryHid) }) { Text("Lanjutkan") } },
+            dismissButton = { OutlinedButton({ pendingInspect = null }) { Text("Batal") } },
+        )
+    }
     Text("Perangkat input dari Bluetooth: ${if (pads.isEmpty()) "BELUM ADA" else pads.joinToString { it.name }}", style = MaterialTheme.typography.titleMedium)
     Text("Sudah terpasang di HP ini: ${bonded.joinToString().ifEmpty { "tidak ada" }}. Bila HP pengirim tidak muncul di pindai, Lupakan pemasangan lamanya di Pengaturan Bluetooth (di kedua HP) lalu pindai lagi.", style = MaterialTheme.typography.bodySmall)
     OutlinedButton({ ctx.startActivity(Intent(Settings.ACTION_BLUETOOTH_SETTINGS)) }) { Text("Pengaturan Bluetooth") }
-    Row(verticalAlignment = Alignment.CenterVertically) { Switch(tryHid, { tryHid = it }); Text("  Coba baca karakteristik HID (biasanya diblokir Android)") }
+    Row(verticalAlignment = Alignment.CenterVertically) { Switch(tryHid, { tryHid = it }); Text("  Coba baca karakteristik HID (Android biasanya tidak menjawab; itu perilaku Android, bukan cacat pengirim)") }
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         Button({ ble.startScan(hidOnly) }, enabled = !scanning) { Text(if (scanning) "Memindai…" else "Pindai") }
         OutlinedButton({ ble.stopScan() }, enabled = scanning) { Text("Henti") }
@@ -182,7 +218,7 @@ private fun BleTab(vm: ProbeViewModel) {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedButton({ ble.bond(f.address) }) { Text("Pasangkan") }
                 OutlinedButton({ vm.classic.refreshUuids(f.address) }) { Text("UUID sistem") }
-                Button({ ble.inspect(f.address, tryHid) }) { Text("Inspeksi") }
+                Button({ val w = vm.inspectWarningFor(f.address); if (w == null) vm.inspect(f.address, tryHid) else pendingInspect = f.address to w }) { Text("Inspeksi") }
             }
         }
         item { HorizontalDivider(Modifier.padding(vertical = 6.dp)); Text("Hasil inspeksi", style = MaterialTheme.typography.titleMedium) }
@@ -238,6 +274,7 @@ private fun LogTab(vm: ProbeViewModel, onShare: () -> Unit, onSave: () -> Unit) 
         }) { Text("Salin") }
         Button(onSave) { Text("Simpan") }
         Button(onShare) { Text("Bagikan") }
+        OutlinedButton({ vm.mark() }) { Text("Tandai") }
         OutlinedButton({ vm.clearLog() }) { Text("Bersihkan") }
     }
     Row(verticalAlignment = Alignment.CenterVertically) { Switch(allMotion, { vm.logAllMotion.value = it }); Text("  Catat setiap event gerak (tanpa batas 100 ms)") }

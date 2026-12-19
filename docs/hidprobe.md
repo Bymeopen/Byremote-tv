@@ -81,3 +81,9 @@ jadi HP itu hanya mungkin berperan sebagai penerima atau lewat LE.
 ## Daftar uji (0.9)
 
 Tab Input menampilkan daftar kemampuan input yang sudah terlihat dari perangkat Bluetooth (mouse, keyboard, media, gamepad). Tiap baris berubah dari ○ menjadi ✓ saat event pertamanya diterima, dan dicatat sebagai `TERLIHAT: ...` di log. Dipakai bersama Pusat Input Byremote: jalankan tiap tab di Byremote lalu lihat baris mana yang tetap ○. Tombol Kosongkan mengulang dari awal. Daftar ini hanya membuktikan event sampai ke Android penerima, bukan bahwa sistem lain (Windows, macOS, TV) akan menerimanya.
+
+## Penyaringan asal perangkat, pita status, tanda (Probe 0.61+)
+- Perangkat input dipisah menjadi "kemungkinan Bluetooth" (nama cocok dengan perangkat terpasang/ACL tersambung, atau Android menandainya eksternal), "bawaan HP" (gpio-keys, pmic_*, Xiaomi_Touch_*, virtual) dan "asal tidak pasti". Hanya yang pertama menjadi bukti DIAGNOSA; daftar uji menghitung bluetooth dan tidak pasti, tidak menghitung bawaan. Tiap baris TERLIHAT memuat `dari: nama [VID:PID] (asal)`.
+- Klik/seret mouse dicatat lewat `dispatchTouchEvent` (layar sentuh HP sendiri diabaikan). Tombol **Tangkap pointer** memakai pointer capture untuk delta relatif.
+- Pita atas: "Probe tidak di depan: event tidak direkam" dan umur event terakhir. Tab Log: **Tandai** menulis `=== TANDA n HH:mm:ss.SSS epoch_ms=... ===`. Laporan Salin diawali ringkasan sesi (event per perangkat, perangkat muncul, ACL per alamat).
+- Inspeksi ke perangkat yang sudah terpasang dan tersambung meminta konfirmasi (koneksi GATT klien kedua).

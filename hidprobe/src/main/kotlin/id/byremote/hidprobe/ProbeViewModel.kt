@@ -23,7 +23,10 @@ import java.util.Date
 import java.util.Locale
 import java.util.concurrent.Executors
 
-data class InputInfo(val id: Int, val name: String, val vendor: Int, val product: Int, val sources: String, val virtual: Boolean, val remoteLike: Boolean)
+data class InputInfo(val id: Int, val name: String, val vendor: Int, val product: Int, val sources: String, val virtual: Boolean, val origin: Origin, val remoteLike: Boolean) {
+    /** Perangkat yang dianggap masuk lewat Bluetooth (bukan bawaan HP). */
+    val bluetooth: Boolean get() = origin == Origin.BLUETOOTH && !virtual
+}
 
 /**
  * Menampung log lengkap dan keadaan semua sisi penerima: event input sistem (HID klasik dan LE yang sudah terpasang), pemindai BLE, pemindai klasik,
@@ -41,11 +44,53 @@ class ProbeViewModel(app: Application) : AndroidViewModel(app) {
     /** Kemampuan input yang sudah terlihat (daftar uji di tab Input). */
     val coverage = MutableStateFlow<Set<Feature>>(emptySet())
     fun resetCoverage() { coverageTracker.reset(); coverage.value = emptySet(); addLog("Daftar uji dikosongkan") }
-    private fun noteCoverage(fresh: List<Feature>) {
+    private fun noteCoverage(fresh: List<Feature>, from: String) {
         if (fresh.isEmpty()) return
         coverage.value = coverageTracker.observed
-        fresh.forEach { addLog("TERLIHAT: ${it.group} - ${it.label}") }
+        fresh.forEach { addLog("TERLIHAT: ${it.group} - ${it.label} dari: $from") }
     }
+
+    /** Ringkasan sesi untuk header laporan. */
+    val stats = SessionStats()
+    /** Jendela Probe sedang fokus? Tanpa fokus Android tidak mengirim event input ke aplikasi ini. */
+    val focused = MutableStateFlow(false)
+    val lastEventMs = MutableStateFlow(0L)
+    val pointerCaptured = MutableStateFlow(false)
+    private var markCount = 0
+    /** Perangkat terpasang (bond): nama dan alamat; dimuat ulang setiap ada perubahan bond/ACL/izin. */
+    val bonded = MutableStateFlow<List<String>>(emptyList())
+    private var bondedNames = emptySet<String>()
+    private var bondedAddresses = emptySet<String>()
+    private val aclConnected = java.util.concurrent.ConcurrentHashMap<String, String>() // alamat -> nama, hanya yang sedang tersambung
+
+    fun onWindowFocus(has: Boolean) { focused.value = has; addLog("Jendela: fokus=${has}${if (has) "" else " (event input TIDAK direkam saat Probe tidak di depan)"}") }
+    fun onLifecycle(name: String) { addLog("Siklus: $name") }
+
+    /** Baris tanda sinkron dengan log Byremote (epoch ms yang sama). */
+    fun mark() { markCount++; val now = System.currentTimeMillis(); addLog(markLine(markCount, clock.format(Date(now)), now)) }
+
+    /** Peringatan bila Inspeksi ke [address] akan membuka koneksi GATT kedua ke perangkat yang sedang tersambung; null = aman. */
+    fun inspectWarningFor(address: String): String? = inspectWarning(address, bondedAddresses, aclConnected.keys.toSet())
+
+    /** Inspeksi dengan catatan di log bahwa "TIDAK DIJAWAB" pada karakteristik HID adalah perilaku Android, bukan cacat pengirim. */
+    fun inspect(address: String, tryHid: Boolean) {
+        if (tryHid) addLog("Inspeksi $address: membaca karakteristik HID dinyalakan. Baris TIDAK DIJAWAB untuk karakteristik HID adalah perilaku Android (aplikasi biasa diblokir membaca HID GATT), BUKAN cacat pengirim Byremote.")
+        ble.inspect(address, tryHid)
+    }
+
+    @android.annotation.SuppressLint("MissingPermission")
+    fun refreshBonded() {
+        val list = try { getApplication<Application>().getSystemService(BluetoothManager::class.java)?.adapter?.bondedDevices.orEmpty().toList() } catch (e: SecurityException) { emptyList() }
+        bondedNames = list.mapNotNull { it.name }.toSet(); bondedAddresses = list.map { it.address }.toSet()
+        bonded.value = list.map { "${it.name}[${it.address}]" }
+    }
+
+    private fun btNames(): Set<String> = bondedNames + aclConnected.values
+
+    /** InputDevice.isExternal tidak publik di semua versi SDK: dibaca lewat refleksi, null bila tidak tersedia. */
+    private fun externalOf(d: InputDevice): Boolean? = try { InputDevice::class.java.getMethod("isExternal").invoke(d) as? Boolean } catch (e: Exception) { null }
+    private fun originOf(d: InputDevice?): Origin = if (d == null) Origin.UNKNOWN else InputOrigin.classify(d.name, d.isVirtual, externalOf(d), btNames())
+    private fun fromText(d: InputDevice?, o: Origin) = (d?.name ?: "?") + " [" + "%04X:%04X".format(d?.vendorId ?: 0, d?.productId ?: 0) + "] (${o.label})"
 
     private val clock = SimpleDateFormat("HH:mm:ss.SSS", Locale.US)
     private val writer = Executors.newSingleThreadExecutor { r -> Thread(r, "hidprobe-log-writer").apply { isDaemon = true } }
@@ -71,9 +116,10 @@ class ProbeViewModel(app: Application) : AndroidViewModel(app) {
     private fun scheduleHidDiagnosis(address: String) {
         diagHandler.postDelayed({
             refreshDevices()
-            val pads = devices.value.filter { it.remoteLike && !it.virtual }
-            if (pads.isEmpty()) addLog("DIAGNOSA $address: 15 dtk setelah bond BELUM ada perangkat input dari Bluetooth. Buka Pengaturan Bluetooth > perangkat itu > nyalakan 'Perangkat input' (atau ketuk namanya untuk menyambung); lalu cek tab Input.")
-            else addLog("DIAGNOSA $address: perangkat input muncul: ${pads.joinToString { it.name }}")
+            val pads = devices.value.filter { it.bluetooth }
+            val unsure = devices.value.filter { it.origin == Origin.UNKNOWN && it.remoteLike && !it.virtual }
+            if (pads.isEmpty()) addLog("DIAGNOSA $address: 15 dtk setelah bond BELUM ada perangkat input yang cocok dengan perangkat Bluetooth (perangkat bawaan HP tidak dihitung)${if (unsure.isEmpty()) "" else "; asal tidak pasti: ${unsure.joinToString { it.name }}"}. Buka Pengaturan Bluetooth > perangkat itu > nyalakan 'Perangkat input' (atau ketuk namanya untuk menyambung); lalu cek tab Input.")
+            else addLog("DIAGNOSA $address: perangkat input Bluetooth muncul: ${pads.joinToString { "${it.name} [%04X:%04X]".format(it.vendor, it.product) }}")
         }, 15_000L)
     }
 
@@ -84,11 +130,11 @@ class ProbeViewModel(app: Application) : AndroidViewModel(app) {
             when (i.action) {
                 BluetoothAdapter.ACTION_STATE_CHANGED -> addLog("BT: adaptor ${stateName(i.getIntExtra(BluetoothAdapter.EXTRA_PREVIOUS_STATE, -1))} -> ${stateName(i.getIntExtra(BluetoothAdapter.EXTRA_STATE, -1))}")
                 BluetoothAdapter.ACTION_SCAN_MODE_CHANGED -> addLog("BT: mode terlihat ${scanModeName(i.getIntExtra(BluetoothAdapter.EXTRA_PREVIOUS_SCAN_MODE, -1))} -> ${scanModeName(i.getIntExtra(BluetoothAdapter.EXTRA_SCAN_MODE, -1))}")
-                BluetoothDevice.ACTION_ACL_CONNECTED -> addLog("BT: ACL TERSAMBUNG ${describe(dev)}")
-                BluetoothDevice.ACTION_ACL_DISCONNECTED -> addLog("BT: ACL TERPUTUS ${describe(dev)}")
+                BluetoothDevice.ACTION_ACL_CONNECTED -> { if (dev != null) { aclConnected[dev.address] = dev.name ?: ""; stats.onAcl(dev.address, true) }; addLog("BT: ACL TERSAMBUNG ${describe(dev)}"); refreshBonded() }
+                BluetoothDevice.ACTION_ACL_DISCONNECTED -> { if (dev != null) { aclConnected.remove(dev.address); stats.onAcl(dev.address, false) }; addLog("BT: ACL TERPUTUS ${describe(dev)}"); refreshBonded() }
                 BluetoothDevice.ACTION_BOND_STATE_CHANGED -> {
                     val now = i.getIntExtra(BluetoothDevice.EXTRA_BOND_STATE, -1)
-                    addLog("BT: bond ${bondName(i.getIntExtra(BluetoothDevice.EXTRA_PREVIOUS_BOND_STATE, -1))} -> ${bondName(now)} ${describe(dev)}")
+                    addLog("BT: bond ${bondName(i.getIntExtra(BluetoothDevice.EXTRA_PREVIOUS_BOND_STATE, -1))} -> ${bondName(now)} ${describe(dev)}"); refreshBonded()
                     // Setelah bond selesai sistem belum tahu layanan apa yang ditawarkan (uuid=-): tanpa UUID HID, HID host sistem tidak menyambung otomatis.
                     if (now == BluetoothDevice.BOND_BONDED && dev != null) addLog("BT: bond selesai, meminta sistem mengenali layanan perangkat (fetchUuidsWithSdp=${dev.fetchUuidsWithSdp()})")
                     if (now == BluetoothDevice.BOND_BONDED && dev != null) scheduleHidDiagnosis(dev.address)
@@ -110,6 +156,7 @@ class ProbeViewModel(app: Application) : AndroidViewModel(app) {
         if (Build.VERSION.SDK_INT >= 33) app.registerReceiver(btReceiver, f, Context.RECEIVER_EXPORTED) else app.registerReceiver(btReceiver, f)
         inputManager.registerInputDeviceListener(listener, null)
         InputDevice.getDeviceIds().forEach { addedAtMs[it] = System.currentTimeMillis() }
+        refreshBonded()
         refreshDevices()
     }
 
@@ -132,6 +179,8 @@ class ProbeViewModel(app: Application) : AndroidViewModel(app) {
             appendLine("HID Probe ${BuildInfo.VERSION} - laporan")
             appendLine("perangkat=${Build.MANUFACTURER} ${Build.MODEL} android=${Build.VERSION.RELEASE} sdk=${Build.VERSION.SDK_INT} app=${ctx.packageName}")
             appendLine("ringkasan: baris=${lines.size} peristiwa_teratas: $top")
+            appendLine("--- ringkasan sesi ---")
+            appendLine(stats.summary())
             appendLine("--- log (tertua di atas) ---")
             append(store.text())
         }
@@ -155,38 +204,46 @@ class ProbeViewModel(app: Application) : AndroidViewModel(app) {
         if (connectOk && bt != null) addLog("SYS: terpasang (bonded) ${bt.bondedDevices.orEmpty().size} perangkat: " + bt.bondedDevices.orEmpty().joinToString { "${it.name}[${it.address}]" })
     }
 
-    /** Perangkat yang sudah terpasang (bond) di HP ini; pemasangan lama membuat perangkat itu tidak tampil sebagai perangkat baru di pencarian. */
-    @android.annotation.SuppressLint("MissingPermission")
-    fun bondedSummary(): List<String> = try {
-        getApplication<Application>().getSystemService(BluetoothManager::class.java)?.adapter?.bondedDevices.orEmpty().map { "${it.name}[${it.address}]" }
-    } catch (e: SecurityException) { emptyList() }
-
     fun refreshDevices() {
         devices.value = InputDevice.getDeviceIds().toList().mapNotNull { InputDevice.getDevice(it) }.map {
-            InputInfo(it.id, it.name, it.vendorId, it.productId, InputSources.describe(it.sources), it.isVirtual, InputSources.isRemoteLike(it.sources))
-        }.sortedByDescending { it.remoteLike && !it.virtual }
+            InputInfo(it.id, it.name, it.vendorId, it.productId, InputSources.describe(it.sources), it.isVirtual, originOf(it), InputSources.isRemoteLike(it.sources))
+        }.sortedByDescending { it.bluetooth }
     }
 
     private fun describeInput(prefix: String, id: Int) {
         val d = InputDevice.getDevice(id) ?: run { addLog("$prefix (id $id, perangkat sudah hilang)"); return }
         val axes = d.motionRanges.joinToString(",") { "${MotionEvent.axisToString(it.axis).removePrefix("AXIS_")}[${"%.0f".format(it.min)}..${"%.0f".format(it.max)}]" }
-        addLog("$prefix id=${d.id} nama=${d.name} vid:pid=%04X:%04X sumber=${InputSources.describe(d.sources)} (0x%X) keyboardType=${d.keyboardType} virtual=${d.isVirtual} sumbu=[$axes] descriptor=${d.descriptor.take(8)}…".format(d.vendorId, d.productId, d.sources))
+        val o = originOf(d)
+        addLog("$prefix id=${d.id} nama=${d.name} vid:pid=%04X:%04X sumber=${InputSources.describe(d.sources)} (0x%X) asal=${o.label} keyboardType=${d.keyboardType} virtual=${d.isVirtual} sumbu=[$axes] descriptor=${d.descriptor.take(8)}…".format(d.vendorId, d.productId, d.sources))
+        stats.onDeviceAppeared(fromText(d, o))
     }
 
     fun onKey(e: KeyEvent) {
         val dev = e.device
-        noteCoverage(coverageTracker.onKey(e.keyCode, e.action == KeyEvent.ACTION_DOWN, e.metaState, (e.source and InputDevice.SOURCE_GAMEPAD) == InputDevice.SOURCE_GAMEPAD))
-        addEvent("KEY ${if (e.action == KeyEvent.ACTION_DOWN) "tekan" else "lepas"} ${KeyEvent.keyCodeToString(e.keyCode)} scan=${e.scanCode} ulang=${e.repeatCount} meta=0x%X flags=0x%X dev=${dev?.name ?: "?"}(${e.deviceId}) src=${InputSources.describe(e.source)}".format(e.metaState, e.flags))
+        val o = originOf(dev)
+        lastEventMs.value = System.currentTimeMillis()
+        stats.onEvent(fromText(dev, o), "KEY")
+        // Tombol fisik HP Probe sendiri (volume/back/power) tidak boleh dihitung sebagai bukti perangkat Bluetooth.
+        if (o.counts) noteCoverage(coverageTracker.onKey(e.keyCode, e.action == KeyEvent.ACTION_DOWN, e.metaState, (e.source and InputDevice.SOURCE_GAMEPAD) == InputDevice.SOURCE_GAMEPAD), fromText(dev, o))
+        addEvent("KEY ${if (e.action == KeyEvent.ACTION_DOWN) "tekan" else "lepas"} ${KeyEvent.keyCodeToString(e.keyCode)} scan=${e.scanCode} ulang=${e.repeatCount} meta=0x%X flags=0x%X dev=${dev?.name ?: "?"}(${e.deviceId}) asal=${o.label} src=${InputSources.describe(e.source)}".format(e.metaState, e.flags))
     }
 
-    fun onMotion(e: MotionEvent) {
-        if ((e.source and InputDevice.SOURCE_TOUCHSCREEN) == InputDevice.SOURCE_TOUCHSCREEN) return
-        noteCoverage(coverageTracker.onMotion(
+    /** Jalur sentuh: klik/seret mouse datang sebagai ACTION_DOWN/MOVE; layar sentuh HP sendiri diabaikan. */
+    fun onTouch(e: MotionEvent) { if (!InputOrigin.isPureTouchscreen(e.source)) onMotion(e, "SENTUH") }
+
+    fun onMotion(e: MotionEvent, kind: String = "GERAK") {
+        if (InputOrigin.isPureTouchscreen(e.source)) return
+        val dev = e.device
+        val o = originOf(dev)
+        lastEventMs.value = System.currentTimeMillis()
+        stats.onEvent(fromText(dev, o), kind)
+        if (o.counts) noteCoverage(coverageTracker.onMotion(
             e.actionMasked, e.buttonState, (e.source and InputDevice.SOURCE_JOYSTICK) == InputDevice.SOURCE_JOYSTICK,
             e.getAxisValue(MotionEvent.AXIS_X), e.getAxisValue(MotionEvent.AXIS_Y), e.getAxisValue(MotionEvent.AXIS_Z), e.getAxisValue(MotionEvent.AXIS_RZ),
             e.getAxisValue(MotionEvent.AXIS_HAT_X), e.getAxisValue(MotionEvent.AXIS_HAT_Y), e.getAxisValue(MotionEvent.AXIS_LTRIGGER), e.getAxisValue(MotionEvent.AXIS_RTRIGGER),
             e.getAxisValue(MotionEvent.AXIS_VSCROLL), e.getAxisValue(MotionEvent.AXIS_HSCROLL),
-        ))
+            relative = (e.source and InputDevice.SOURCE_MOUSE_RELATIVE) == InputDevice.SOURCE_MOUSE_RELATIVE,
+        ), fromText(dev, o))
         val move = e.actionMasked == MotionEvent.ACTION_HOVER_MOVE || e.actionMasked == MotionEvent.ACTION_MOVE
         val now = System.currentTimeMillis()
         if (move && !logAllMotion.value && now - lastMotionLogMs < MOTION_THROTTLE_MS) return
@@ -194,7 +251,7 @@ class ProbeViewModel(app: Application) : AndroidViewModel(app) {
         val axes = listOf("X" to MotionEvent.AXIS_X, "Y" to MotionEvent.AXIS_Y, "Z" to MotionEvent.AXIS_Z, "RZ" to MotionEvent.AXIS_RZ, "HAT_X" to MotionEvent.AXIS_HAT_X,
             "HAT_Y" to MotionEvent.AXIS_HAT_Y, "LT" to MotionEvent.AXIS_LTRIGGER, "RT" to MotionEvent.AXIS_RTRIGGER, "SCROLL" to MotionEvent.AXIS_VSCROLL, "HSCROLL" to MotionEvent.AXIS_HSCROLL)
             .map { (n, a) -> n to e.getAxisValue(a) }.filter { it.second != 0f }
-        addEvent("GERAK ${MotionEvent.actionToString(e.actionMasked)} ${axes.joinToString(" ") { "${it.first}=%.2f".format(it.second) }} tombol=${e.buttonState} alat=${e.getToolType(0)} dev=${e.device?.name ?: "?"}(${e.deviceId}) src=${InputSources.describe(e.source)}")
+        addEvent("$kind ${MotionEvent.actionToString(e.actionMasked)} ${axes.joinToString(" ") { "${it.first}=%.2f".format(it.second) }} tombol=${e.buttonState} alat=${e.getToolType(0)} dev=${dev?.name ?: "?"}(${e.deviceId}) asal=${o.label} src=${InputSources.describe(e.source)}")
     }
 
     override fun onCleared() {

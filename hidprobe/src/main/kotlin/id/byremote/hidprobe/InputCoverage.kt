@@ -55,10 +55,11 @@ class InputCoverage {
         return record(found)
     }
 
-    /** [joystick]: sumber event berupa joystick/gamepad (bukan mouse). Sumbu bernilai 0 bila tidak ada. */
+    /** [joystick]: sumber event berupa joystick/gamepad (bukan mouse). Sumbu bernilai 0 bila tidak ada. [relative]: x/y adalah delta (pointer capture), bukan posisi. */
     fun onMotion(
         actionMasked: Int, buttonState: Int, joystick: Boolean, x: Float, y: Float, z: Float, rz: Float, hatX: Float, hatY: Float,
         lTrigger: Float, rTrigger: Float, vScroll: Float, hScroll: Float,
+        relative: Boolean = false,
     ): List<Feature> {
         val found = ArrayList<Feature>()
         if (joystick) {
@@ -74,9 +75,10 @@ class InputCoverage {
             if ((buttonState and MotionEvent.BUTTON_TERTIARY) != 0) found += Feature.CLICK_MIDDLE
             if ((buttonState and MotionEvent.BUTTON_BACK) != 0) found += Feature.CLICK_BACK
             if ((buttonState and MotionEvent.BUTTON_FORWARD) != 0) found += Feature.CLICK_FORWARD
-            val moved = (actionMasked == MotionEvent.ACTION_HOVER_MOVE || actionMasked == MotionEvent.ACTION_MOVE) && !lastX.isNaN() && (x != lastX || y != lastY)
+            val moved = if (relative) (actionMasked == MotionEvent.ACTION_MOVE || actionMasked == MotionEvent.ACTION_HOVER_MOVE) && (x != 0f || y != 0f)
+                else (actionMasked == MotionEvent.ACTION_HOVER_MOVE || actionMasked == MotionEvent.ACTION_MOVE) && !lastX.isNaN() && (x != lastX || y != lastY)
             if (moved) { found += Feature.MOUSE_MOVE; if ((buttonState and MotionEvent.BUTTON_PRIMARY) != 0) found += Feature.DRAG }
-            lastX = x; lastY = y
+            if (!relative) { lastX = x; lastY = y }
         }
         return record(found)
     }
