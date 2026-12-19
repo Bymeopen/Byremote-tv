@@ -96,6 +96,8 @@ fun KeyboardSheet(
     maxExpandedHeight: androidx.compose.ui.unit.Dp,
     modifier: Modifier = Modifier,
     positionTick: Int = 0,
+    /** Naik saat dikte suara gagal: buka keyboard HP dengan kolom terfokus sebagai cadangan. */
+    phoneKeyboardTick: Int = 0,
     shortcuts: List<id.byremote.tv.controller.ui.AppShortcut> = id.byremote.tv.controller.ui.AppShortcuts.DEFAULTS,
 ) {
     var tab by rememberSaveable { mutableIntStateOf(SheetTab.KEYBOARD.ordinal) }
@@ -124,6 +126,16 @@ fun KeyboardSheet(
                     model.onKeyboardRequested(); recompose++
                 }
             }
+        }
+    }
+
+    val firstPhoneTick = remember { phoneKeyboardTick }
+    androidx.compose.runtime.LaunchedEffect(phoneKeyboardTick) {
+        if (phoneKeyboardTick != firstPhoneTick) {
+            phoneKeyboard = true; tab = SheetTab.KEYBOARD.ordinal
+            model.onKeyboardRequested(); recompose++
+            kotlinx.coroutines.delay(FOCUS_DELAY_MS)
+            try { focus.requestFocus(); keyboard?.show() } catch (_: IllegalStateException) { /* kolom belum terpasang */ }
         }
     }
 
@@ -193,7 +205,7 @@ private fun TextEntry(draft: String, onDraft: (String) -> Unit, state: RemoteUiS
     val text = state.cap(Cap.TEXT)
     val keyboard = androidx.compose.ui.platform.LocalSoftwareKeyboardController.current
     // Satu jalur kirim: hanya bila kemampuan aktif dan draf tidak kosong; draf dikosongkan setelah terkirim supaya tidak terkirim ulang (mis. draf yang diketik saat terputus).
-    fun send() { if (text.enabled && draft.isNotEmpty()) { actions.sendText(draft); onDraft("") } }
+    fun send() { if (text.enabled && draft.isNotEmpty() && actions.sendText(draft)) onDraft("") } // ditolak = draf tetap supaya tidak hilang
     Column(verticalArrangement = Arrangement.spacedBy(Spacing.S.dp)) {
         OutlinedTextField(
             // Kolom selalu aktif: keyboard HP bisa dilihat dan dicoba walau TV belum terhubung. Yang dikunci hanya PENGIRIMAN (tombol Kirim/Enter di IME), dengan alasan di bawah kolom.

@@ -365,7 +365,6 @@ s("hidsup_t_proxy", "Layanan Bluetooth tidak menjawab", "The Bluetooth service d
 s("hidsup_t_reg_rejected", "Pendaftaran perangkat HID ditolak", "HID device registration was rejected"); s("hidsup_d_reg_rejected", "Profil ada, tetapi HP menolak mendaftar sebagai perangkat HID. Mungkin aplikasi lain, misalnya aplikasi remote Bluetooth lain, sedang memegangnya. Tutup aplikasi itu lalu cek ulang", "The profile exists, but the phone refused to register as a HID device. Another app, such as another Bluetooth remote app, may be holding it. Close that app, then check again")
 s("hidsup_t_reg_timeout", "Pendaftaran tidak dijawab", "Registration was not answered"); s("hidsup_d_reg_timeout", "HP menerima permintaan tetapi tidak membalas dalam 4 detik. Cek ulang. Bila berulang, dukungan HID di HP ini tidak bisa diandalkan", "The phone accepted the request but did not reply within 4 seconds. Check again. If it repeats, HID support on this phone cannot be relied on")
 s("hidsup_t_busy", "Sesi Bluetooth aplikasi sedang berjalan", "The app Bluetooth session is busy"); s("hidsup_d_busy", "Tunggu sebentar sampai pendaftaran selesai, lalu cek ulang", "Wait a moment until registration finishes, then check again")
-s("msg_hid_non_ascii", "Tidak didukung via Bluetooth dan dilewati: %1$s", "Not supported over Bluetooth and skipped: %1$s")
 s("msg_bt_device_added", "Perangkat baru tersambung: %1$s", "New device connected: %1$s")
 s("kb_hid_unsupported", "Tidak bisa diketik lewat Bluetooth: %1$s", "Cannot be typed over Bluetooth: %1$s")
 # --- HID permanen (blok agen layanan)
@@ -379,6 +378,13 @@ s("cd_enter_hold", "Enter. Tahan untuk panah bawah", "Enter. Hold for arrow down
 
 # --- HID permanen: siklus hidup (notifikasi)
 s("msg_hid_turned_off", "HID Bluetooth dimatikan", "Bluetooth HID turned off")
+# --- dikte suara dan umpan balik ketik (cadangan keyboard HP)
+s("msg_voice_fallback_keyboard", "Suara belum bisa dikenali di HP ini. Pakai ikon mikrofon pada keyboard HP yang terbuka, hasilnya langsung diketik ke perangkat tujuan", "Speech could not be recognised on this phone. Use the microphone icon on the phone keyboard that just opened, the result is typed straight to the target device")
+s("msg_type_blocked", "Ketikan tidak dikirim karena belum ada perangkat tujuan yang bisa menerima. Hubungkan dulu", "Text was not sent because no target device can receive it yet. Connect first")
+s("msg_type_not_connected", "Ketikan gagal: Bluetooth terputus dari perangkat tujuan. Sambungkan ulang lalu coba lagi", "Typing failed: Bluetooth is disconnected from the target device. Reconnect and try again")
+s("msg_type_rejected", "Ketikan ditolak: perangkat tujuan tidak menerima data keyboard dari HP. Coba lagi, bila berulang sambungkan ulang Bluetooth", "Typing was refused: the target device did not accept keyboard data from the phone. Try again, and reconnect Bluetooth if it repeats")
+s("msg_type_stale", "Ketikan terlalu lama menunggu lalu dibuang supaya tidak masuk terlambat ke layar lain", "Typing waited too long and was discarded so it does not land late on another screen")
+s("msg_type_dropped", "%1$d karakter dilewati karena tidak bisa diketik lewat Bluetooth: %2$s", "%1$d characters skipped because they cannot be typed over Bluetooth: %2$s")
 
 def used_keys():
     keys = set()

@@ -23,7 +23,8 @@ interface RemoteActions {
     fun makeDiscoverable() {}
     fun useIr()
     fun showReason(reason: DisabledReason)
-    fun sendText(text: String)
+    /** @return true bila diterima untuk dikirim; false bila ditolak (pesannya sudah tampil) dan draf harus dipertahankan. */
+    fun sendText(text: String): Boolean
     /** Cadangan: ketik huruf demi huruf sebagai tombol (IME TV tidak menerima teks). */
     fun typeKeys(text: String)
     fun launchApp(link: String)

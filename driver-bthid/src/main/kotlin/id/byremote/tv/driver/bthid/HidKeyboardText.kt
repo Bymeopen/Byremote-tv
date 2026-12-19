@@ -39,8 +39,9 @@ object HidKeyboardText {
      * Karakter unik (per code point, urutan kemunculan) yang tidak bisa diketik lewat HID, untuk peringatan di UI.
      * Emoji dihitung satu karakter, bukan dua surrogate; karakter kontrol ditulis `U+XXXX` agar terbaca.
      */
-    fun unsupported(text: String): List<String> {
+    fun unsupported(raw: String): List<String> {
         val out = LinkedHashSet<String>()
+        val text = normalize(raw)
         var i = 0
         while (i < text.length) {
             val cp = text.codePointAt(i)
@@ -51,7 +52,35 @@ object HidKeyboardText {
         return out.toList()
     }
 
-    fun plan(text: String): TextPlan {
+    /** Padanan ASCII untuk karakter "pintar" hasil dikte/keyboard HP; yang tidak punya padanan dibiarkan (nanti dilewati dan dihitung). */
+    private val ASCII_EQUIVALENT: Map<Int, String> = buildMap {
+        for (c in "\u2018\u2019\u201A\u201B\u2032\u02BC") put(c.code, "'")
+        for (c in "\u201C\u201D\u201E\u201F\u2033\u00AB\u00BB") put(c.code, "\"")
+        for (c in "\u2010\u2011\u2012\u2013\u2014\u2015\u2212") put(c.code, "-")
+        put(0x2026, "...")
+        for (c in "\u00A0\u1680\u2000\u2001\u2002\u2003\u2004\u2005\u2006\u2007\u2008\u2009\u200A\u202F\u205F\u3000") put(c.code, " ")
+        for (c in "\u200B\u200C\u200D\u2060\uFEFF") put(c.code, "") // tak terlihat: dibuang tanpa dihitung sebagai karakter yang hilang
+        put(0x2028, "\n"); put(0x2029, "\n")
+    }
+
+    /** Ubah karakter pintar ke ASCII sebelum direncanakan. "\r\n" dan "\r" menjadi satu "\n". */
+    fun normalize(text: String): String {
+        if (text.all { it.code < 0x80 && it != '\r' }) return text
+        val sb = StringBuilder(text.length)
+        var i = 0
+        while (i < text.length) {
+            val cp = text.codePointAt(i)
+            i += Character.charCount(cp)
+            when {
+                cp == '\r'.code -> { if (i < text.length && text[i] == '\n') i++; sb.append('\n') }
+                else -> ASCII_EQUIVALENT[cp]?.let { sb.append(it) } ?: sb.appendCodePoint(cp)
+            }
+        }
+        return sb.toString()
+    }
+
+    fun plan(raw: String): TextPlan {
+        val text = normalize(raw)
         val strokes = ArrayList<KeyStroke>()
         val dropped = ArrayList<String>()
         var i = 0
