@@ -4,6 +4,7 @@ import id.byremote.tv.controller.Cap
 import id.byremote.tv.controller.ChannelType
 import id.byremote.tv.controller.Command
 import id.byremote.tv.controller.CommandResult
+import id.byremote.tv.controller.FailReasons
 import id.byremote.tv.controller.Health
 import id.byremote.tv.controller.MouseMove
 import id.byremote.tv.controller.RemoteKey
@@ -118,8 +119,8 @@ class HidTvDriver(private val manager: BtHidManager, private val input: HidInput
         }
         return when (result) {
             is InputResult.Sent -> CommandResult.Ok
-            InputResult.NotConnected -> CommandResult.Failed("tidak terhubung")
-            InputResult.SendFailed -> CommandResult.Failed("kirim report gagal")
+            InputResult.NotConnected -> CommandResult.Failed(FailReasons.NOT_CONNECTED)
+            InputResult.SendFailed -> CommandResult.Failed(FailReasons.REPORT_REJECTED)
         }
     }
 }

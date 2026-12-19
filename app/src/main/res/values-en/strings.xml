@@ -650,7 +650,6 @@
     <string name="hidsup_d_reg_timeout">The phone accepted the request but did not reply within 4 seconds. Check again. If it repeats, HID support on this phone cannot be relied on</string>
     <string name="hidsup_t_busy">The app Bluetooth session is busy</string>
     <string name="hidsup_d_busy">Wait a moment until registration finishes, then check again</string>
-    <string name="msg_hid_non_ascii">Not supported over Bluetooth and skipped: %1$s</string>
     <string name="msg_bt_device_added">New device connected: %1$s</string>
     <string name="kb_hid_unsupported">Cannot be typed over Bluetooth: %1$s</string>
     <string name="action_hid_off">Turn off HID</string>
@@ -658,4 +657,10 @@
     <string name="set_hid_always_on">Keep Bluetooth HID on</string>
     <string name="set_hid_always_on_sub">The background service stays running and the phone keeps advertising, so the receiver can connect anytime. Turn it off here or with the Turn off HID button in the notification</string>
     <string name="cd_enter_hold">Enter. Hold for arrow down</string>
+    <string name="msg_voice_fallback_keyboard">Speech could not be recognised on this phone. Use the microphone icon on the phone keyboard that just opened, the result is typed straight to the target device</string>
+    <string name="msg_type_blocked">Text was not sent because no target device can receive it yet. Connect first</string>
+    <string name="msg_type_not_connected">Typing failed: Bluetooth is disconnected from the target device. Reconnect and try again</string>
+    <string name="msg_type_rejected">Typing was refused: the target device did not accept keyboard data from the phone. Try again, and reconnect Bluetooth if it repeats</string>
+    <string name="msg_type_stale">Typing waited too long and was discarded so it does not land late on another screen</string>
+    <string name="msg_type_dropped">%1$d characters skipped because they cannot be typed over Bluetooth: %2$s</string>
 </resources>

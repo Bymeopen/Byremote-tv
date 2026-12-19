@@ -32,6 +32,9 @@ import id.byremote.tv.controller.Cap
 import id.byremote.tv.controller.ChannelType
 import id.byremote.tv.controller.Command
 import id.byremote.tv.controller.CommandResult
+import id.byremote.tv.controller.SttPolicy
+import id.byremote.tv.controller.TypeFeedback
+import id.byremote.tv.controller.TypeOutcome
 import id.byremote.tv.controller.DisabledReason
 import id.byremote.tv.controller.SystemReport
 import id.byremote.tv.BuildConfig
@@ -666,32 +669,51 @@ class AppViewModel(application: Application) : AndroidViewModel(application), Re
 
     override fun showReason(reason: DisabledReason) = message(reasonRes(reason))
 
-    override fun sendText(text: String) {
+    /** Satu ketikan di antrean: [command] "live" (per tombol/huruf) atau "type" (teks utuh dari kolom/dikte). */
+    private class TypeItem(val text: String, val at: Long, val command: String)
+
+    /** @return true bila teks diterima antrean (BUKAN berarti sudah terkirim); false bila ditolak, dan pesannya sudah ditampilkan. */
+    override fun sendText(text: String): Boolean {
         // Penjaga kedua (UI sudah mengunci): jangan kirim bila tidak ada saluran teks aktif, mis. TV terputus.
-        if (container.sessions.controller.value?.activeChannel(Cap.TEXT) == null) { container.log.log("ui_text_blocked", mapOf("chars" to text.length), LogLevel.INFO); return }
-        container.log.log("ui_text_sent", mapOf("chars" to text.length, "channel" to container.sessions.controller.value?.activeChannel(Cap.TEXT)), LogLevel.INFO) // isi ketikan tidak pernah dicatat
-        if (container.sessions.controller.value?.activeChannel(Cap.TEXT) == ChannelType.BT_HID) {
-            val skipped = HidKeyboardText.unsupported(text)
-            if (skipped.isNotEmpty()) message(R.string.msg_hid_non_ascii, skipped.joinToString(" "))
-        }
-        viewModelScope.launch {
-            val d = container.sessions.send(Command(Cap.TEXT, "type", text))
-            if (d == null || d.result is CommandResult.Failed || d.result is CommandResult.Timeout) message(R.string.msg_send_failed)
-        }
+        val channel = container.sessions.controller.value?.activeChannel(Cap.TEXT)
+        if (channel == null) { container.log.log("ui_text_blocked", mapOf("chars" to text.length), LogLevel.INFO); message(R.string.msg_type_blocked); return false }
+        container.log.log("ui_text_sent", mapOf("chars" to text.length, "channel" to channel), LogLevel.INFO) // isi ketikan tidak pernah dicatat
+        // Antrean yang sama dengan typeKeys: urutan terhadap ketukan huruf terjaga.
+        typeQueue.trySend(TypeItem(text, android.os.SystemClock.elapsedRealtime(), "type"))
+        return true
     }
 
     /** Antrean ketikan: satu per satu sesuai urutan ketuk (papan ketik aplikasi mengirim tiap ketukan; tanpa antrean urutan huruf bisa tertukar). */
-    private val typeQueue = kotlinx.coroutines.channels.Channel<Pair<String, Long>>(TYPE_QUEUE_DEPTH, BufferOverflow.DROP_OLDEST)
+    private val typeQueue = kotlinx.coroutines.channels.Channel<TypeItem>(TYPE_QUEUE_DEPTH, BufferOverflow.DROP_OLDEST)
     private var lastTypeFailureAt = 0L
+    private var lastTypeStaleAt = 0L
     init {
         viewModelScope.launch {
-            for ((chunk, at) in typeQueue) {
-                if (android.os.SystemClock.elapsedRealtime() - at > TYPE_STALE_MS) { container.log.log("type_stale", level = LogLevel.INFO); continue } // jangan mengetik terlambat ke layar/TV yang sudah berganti
-                // "\b" = Backspace dari papan ketik aplikasi: lewat antrean yang sama supaya urutan terhadap huruf terjaga.
-                val d = if (chunk == BACKSPACE_TOKEN) container.sessions.press(RemoteKey.BACKSPACE) else container.sessions.send(Command(Cap.TEXT, "live", chunk))
-                if (d == null || d.result is CommandResult.Failed || d.result is CommandResult.Timeout) {
+            for (item in typeQueue) {
+                val live = item.command == "live"
+                if (android.os.SystemClock.elapsedRealtime() - item.at > (if (live) TYPE_STALE_MS else TYPE_SEND_STALE_MS)) {
+                    container.log.log("type_stale", level = LogLevel.INFO) // jangan mengetik terlambat ke layar/TV yang sudah berganti
                     val now = android.os.SystemClock.elapsedRealtime()
-                    if (now - lastTypeFailureAt > TYPE_FAILURE_MSG_GAP_MS) { lastTypeFailureAt = now; message(R.string.msg_send_failed) } // satu pesan, bukan satu per huruf
+                    if (now - lastTypeStaleAt > TYPE_FAILURE_MSG_GAP_MS) { lastTypeStaleAt = now; message(R.string.msg_type_stale) } // satu pesan per rentetan
+                    continue
+                }
+                // "\b" = Backspace dari papan ketik aplikasi: lewat antrean yang sama supaya urutan terhadap huruf terjaga.
+                val d = if (live && item.text == BACKSPACE_TOKEN) container.sessions.press(RemoteKey.BACKSPACE) else container.sessions.send(Command(Cap.TEXT, item.command, item.text))
+                val outcome = TypeFeedback.classify(d?.result)
+                if (outcome == TypeOutcome.OK) {
+                    // Karakter yang benar-benar dibuang driver HID: rencana yang sama dengan yang dipakai driver (sesudah dipetakan ke ASCII).
+                    val dropped = if (d?.channel == ChannelType.BT_HID && !(live && item.text == BACKSPACE_TOKEN)) HidKeyboardText.plan(item.text).dropped else emptyList()
+                    if (dropped.isNotEmpty()) message(R.string.msg_type_dropped, dropped.size, dropped.distinct().take(TYPE_DROPPED_SHOWN).joinToString(" "))
+                } else if (outcome != TypeOutcome.UNSUPPORTED) {
+                    val now = android.os.SystemClock.elapsedRealtime()
+                    if (now - lastTypeFailureAt > TYPE_FAILURE_MSG_GAP_MS) { // satu pesan, bukan satu per huruf
+                        lastTypeFailureAt = now
+                        message(when (outcome) {
+                            TypeOutcome.NOT_CONNECTED -> R.string.msg_type_not_connected
+                            TypeOutcome.REPORT_REJECTED -> R.string.msg_type_rejected
+                            else -> R.string.msg_send_failed
+                        })
+                    }
                 }
             }
         }
@@ -699,7 +721,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application), Re
 
     override fun typeKeys(text: String) {
         container.log.log("ui_text_keys", mapOf("chars" to text.length), LogLevel.DEBUG) // isi tidak dicatat
-        typeQueue.trySend(text to android.os.SystemClock.elapsedRealtime())
+        typeQueue.trySend(TypeItem(text, android.os.SystemClock.elapsedRealtime(), "live"))
     }
 
     override fun launchApp(link: String) {
@@ -1051,7 +1073,9 @@ class AppViewModel(application: Application) : AndroidViewModel(application), Re
             if (!store.micDisclosed()) { mutableMicDisclosure.value = true; return }
             mutableEvents.tryEmit(UiEvent.RequestPermission(Manifest.permission.RECORD_AUDIO)); message(R.string.msg_mic_permission); return
         }
+        if (sttLatched || (micLatched && (recognizer != null || sttPending))) { sttStopLatched(); return } // dikte di HP: ketukan kedua berhenti mendengarkan dan hasil ditunggu
         if (micLatched) { micStop(); return } // ketukan kedua mengakhiri rekaman yang dikunci
+        sttStopPress = false
         val previous = recordJob // sesi lama masih menutup (ekor hening): tunggu agar tidak "Busy"
         micStop()
         micPressedAt = android.os.SystemClock.elapsedRealtime()
@@ -1139,60 +1163,95 @@ class AppViewModel(application: Application) : AndroidViewModel(application), Re
 
     private var sttGen = 0
     private var sttPending = false
-    private var sttRetried = false
+    private var sttReady = false
+    private var sttAttempt = 0 // percobaan otomatis dalam satu tekanan (0 = pertama)
+    private var sttExplicitGoogleTried = false
+    private var sttFailStreak = 0 // kegagalan berturut-turut antar tekanan; dikte berhasil atau cadangan keyboard mereset
+    private var sttLatched = false // ketukan singkat: tetap mendengarkan sampai ketukan kedua
+    private var sttStopPress = false // tekanan kedua yang menghentikan: lepasannya tidak boleh mengunci lagi
+    private var sttLatchJob: Job? = null
+    private val mutablePhoneKeyboardTick = MutableStateFlow(0)
+    /** Naik saat dikte gagal dan keyboard HP harus dibuka sebagai cadangan (ikon mikrofon pada keyboard). */
+    val phoneKeyboardRequestTick: StateFlow<Int> = mutablePhoneKeyboardTick.asStateFlow()
+
+    /** Layanan pengenal Google terpasang, ditemukan lewat sistem (nama komponen tidak ditebak); null bila tidak ada. */
+    private fun googleRecognitionService(): android.content.ComponentName? = try {
+        ctx.packageManager.queryIntentServices(Intent(android.speech.RecognitionService.SERVICE_INTERFACE), 0)
+            .firstOrNull { it.serviceInfo?.packageName == SttPolicy.GOOGLE_PACKAGE }?.serviceInfo?.let { android.content.ComponentName(it.packageName, it.name) }
+    } catch (_: Exception) { null }
 
     /** HID/IR tanpa asisten TV, atau mode "suara lewat HP" (FR-VOI-002): ucapan jadi teks di HP lalu diketik ke TV. */
-    private fun startSpeechToText(isRetry: Boolean = false) {
+    private fun startSpeechToText(isRetry: Boolean = false, explicitGoogle: Boolean = false) {
         if (!SpeechRecognizer.isRecognitionAvailable(ctx)) { message(R.string.msg_voice_stt_unavailable); return }
-        if (!isRetry) sttRetried = false
+        if (!isRetry) { sttAttempt = 0; sttExplicitGoogleTried = false }
         // Diagnostik (log 19 Des: dua percobaan gagal seketika dengan error 7 tanpa `ready`, satu lagi `speech_begin` lalu error 7): layanan pengenal yang dipakai dan bahasa yang didukung.
+        var svc = ""
         try {
-            val svc = android.provider.Settings.Secure.getString(ctx.contentResolver, "voice_recognition_service").orEmpty()
-            container.log.log("stt_service", mapOf("component" to svc.take(80), "locale" to java.util.Locale.getDefault().toLanguageTag(), "retry" to isRetry), LogLevel.INFO)
+            svc = android.provider.Settings.Secure.getString(ctx.contentResolver, "voice_recognition_service").orEmpty()
+            container.log.log("stt_service", mapOf("component" to svc.take(80), "locale" to java.util.Locale.getDefault().toLanguageTag(), "retry" to isRetry, "explicit_google" to explicitGoogle), LogLevel.INFO)
         } catch (_: Exception) { /* kolom tidak terbaca di ROM ini */ }
+        val googleService = googleRecognitionService()
         val gen = ++sttGen
         sttPending = true
+        sttReady = false
         val t0 = android.os.SystemClock.elapsedRealtime()
         var rmsMax = -100f
-        var readySeen = false
         var lastPartial: String? = null
         fun ev(type: String, extra: Map<String, Any?> = emptyMap()) = container.log.log("stt_event", mapOf("type" to type, "since_ms" to (android.os.SystemClock.elapsedRealtime() - t0)) + extra, LogLevel.DEBUG)
         Handler(Looper.getMainLooper()).post {
             sttPending = false
             if (gen != sttGen) return@post // dibatalkan sebelum sempat dibuat: jangan mendengarkan tanpa ada yang bisa menghentikan
             destroyRecognizer()
-            val r = SpeechRecognizer.createSpeechRecognizer(ctx).also { recognizer = it }
+            val r = (if (explicitGoogle && googleService != null) SpeechRecognizer.createSpeechRecognizer(ctx, googleService) else SpeechRecognizer.createSpeechRecognizer(ctx)).also { recognizer = it }
             r.setRecognitionListener(object : RecognitionListener {
                 override fun onResults(results: android.os.Bundle?) {
                     val text = results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull()
                     ev("results", mapOf("count" to (results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.size ?: 0), "chars" to (text?.length ?: 0), "rms_max_db" to rmsMax))
-                    if (gen == sttGen && text != null) { message(R.string.msg_voice_heard, text); sendText(text) }
-                    destroyRecognizer(r)
+                    if (gen == sttGen && !text.isNullOrBlank()) { sttFailStreak = 0; message(R.string.msg_voice_heard, text); sendText(text) }
+                    sttEnd(r)
                 }
                 override fun onError(error: Int) {
-                    val noMatch = error == SpeechRecognizer.ERROR_NO_MATCH || error == SpeechRecognizer.ERROR_SPEECH_TIMEOUT
-                    val partial = lastPartial?.takeIf { it.isNotBlank() }
-                    if (noMatch && partial != null && gen == sttGen) { // hasil akhir kosong tetapi sudah ada teks sementara: pakai itu daripada membuang ucapan
-                        container.log.log("stt_partial_used", mapOf("chars" to partial.length, "rms_max_db" to rmsMax), LogLevel.INFO)
-                        message(R.string.msg_voice_heard, partial); sendText(partial); destroyRecognizer(r); return
+                    val elapsed = android.os.SystemClock.elapsedRealtime() - t0
+                    if (gen != sttGen) { destroyRecognizer(r); return } // callback basi: sudah dibatalkan atau diganti
+                    val explicitAvailable = !explicitGoogle && !sttExplicitGoogleTried && googleService != null && !SttPolicy.isGoogleService(svc)
+                    val failure = SttPolicy.Failure(error, sttReady, elapsed, lastPartial, sttAttempt, sttFailStreak + 1, explicitAvailable)
+                    val decision = SttPolicy.decide(failure)
+                    container.log.log("voice_stt_error", mapOf("stt_error" to error, "since_ms" to elapsed, "rms_max_db" to rmsMax, "ready" to sttReady, "attempt" to sttAttempt, "decision" to decision::class.simpleName), LogLevel.INFO)
+                    when (decision) {
+                        is SttPolicy.Decision.UsePartial -> { // hasil akhir kosong tetapi sudah ada teks sementara: pakai itu daripada membuang ucapan
+                            container.log.log("stt_partial_used", mapOf("chars" to decision.text.length, "rms_max_db" to rmsMax), LogLevel.INFO)
+                            sttFailStreak = 0; message(R.string.msg_voice_heard, decision.text); sendText(decision.text); sttEnd(r)
+                        }
+                        is SttPolicy.Decision.Retry -> {
+                            // Gagal seketika tanpa pernah siap (layanan masih sibuk/baru bangun): coba lagi; percobaan terakhir lewat layanan Google eksplisit bila ada.
+                            sttAttempt++
+                            if (decision.explicitGoogle) { sttExplicitGoogleTried = true; container.log.log("stt_explicit_google", level = LogLevel.INFO) }
+                            container.log.log("stt_retry", mapOf("since_ms" to elapsed, "attempt" to sttAttempt), LogLevel.INFO)
+                            destroyRecognizer(r)
+                            sttPending = true // masa tunggu dihitung "sedang dibuat": lepas tombol tidak membatalkan, ketuk kedua masih bisa menghentikan
+                            Handler(Looper.getMainLooper()).postDelayed({ if (gen == sttGen) startSpeechToText(isRetry = true, explicitGoogle = decision.explicitGoogle) }, 600)
+                        }
+                        is SttPolicy.Decision.Show -> {
+                            if (decision.message != SttPolicy.Message.PERMISSION) sttFailStreak++
+                            message(sttMessageRes(decision.message))
+                            sttEnd(r)
+                        }
+                        SttPolicy.Decision.FallbackKeyboard -> {
+                            sttEnd(r)
+                            if (container.sessions.controller.value?.activeChannel(Cap.TEXT) != null) {
+                                // Cadangan nyata: keyboard HP terbuka dengan kolom terfokus; ikon mikrofon keyboard mendikte, lalu terkirim lewat jalur ketik.
+                                sttFailStreak = 0
+                                container.log.log("stt_fallback_keyboard", mapOf("stt_error" to error), LogLevel.INFO)
+                                message(R.string.msg_voice_fallback_keyboard)
+                                mutablePhoneKeyboardTick.value += 1
+                            } else {
+                                sttFailStreak++
+                                message(sttMessageRes(SttPolicy.messageWithoutFallback(failure)))
+                            }
+                        }
                     }
-                    if (error == SpeechRecognizer.ERROR_NO_MATCH && !readySeen && !sttRetried && gen == sttGen && android.os.SystemClock.elapsedRealtime() - t0 < 1_500) {
-                        // Gagal seketika tanpa pernah siap (layanan masih sibuk/baru bangun): satu percobaan ulang otomatis.
-                        sttRetried = true
-                        container.log.log("stt_retry", mapOf("since_ms" to (android.os.SystemClock.elapsedRealtime() - t0)), LogLevel.INFO)
-                        destroyRecognizer(r)
-                        Handler(Looper.getMainLooper()).postDelayed({ if (gen == sttGen) startSpeechToText(isRetry = true) }, 600)
-                        return
-                    }
-                    if (gen == sttGen) message(when (error) {
-                        SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS -> R.string.msg_mic_permission
-                        SpeechRecognizer.ERROR_NO_MATCH, SpeechRecognizer.ERROR_SPEECH_TIMEOUT -> R.string.msg_voice_stt_failed
-                        else -> R.string.msg_voice_stt_unavailable
-                    })
-                    container.log.log("voice_stt_error", mapOf("stt_error" to error, "since_ms" to (android.os.SystemClock.elapsedRealtime() - t0), "rms_max_db" to rmsMax), LogLevel.INFO)
-                    destroyRecognizer(r)
                 }
-                override fun onReadyForSpeech(params: android.os.Bundle?) { readySeen = true; ev("ready"); message(R.string.msg_voice_listening) }
+                override fun onReadyForSpeech(params: android.os.Bundle?) { sttReady = true; ev("ready"); message(R.string.msg_voice_listening) }
                 override fun onBeginningOfSpeech() { ev("speech_begin") }
                 override fun onRmsChanged(rmsdB: Float) { if (rmsdB > rmsMax) rmsMax = rmsdB }
                 override fun onBufferReceived(buffer: ByteArray?) = Unit
@@ -1200,8 +1259,15 @@ class AppViewModel(application: Application) : AndroidViewModel(application), Re
                 override fun onPartialResults(partialResults: android.os.Bundle?) { lastPartial = partialResults?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull() ?: lastPartial }
                 override fun onEvent(eventType: Int, params: android.os.Bundle?) = Unit
             })
-            r.startListening(Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM).putExtra(RecognizerIntent.EXTRA_LANGUAGE, java.util.Locale.getDefault().toLanguageTag()).putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true).putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 3).putExtra(RecognizerIntent.EXTRA_CALLING_PACKAGE, ctx.packageName).putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS, 2_000L).putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_POSSIBLY_COMPLETE_SILENCE_LENGTH_MILLIS, 1_500L))
+            val tag = java.util.Locale.getDefault().toLanguageTag()
+            r.startListening(Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM).putExtra(RecognizerIntent.EXTRA_LANGUAGE, tag).putExtra(RecognizerIntent.EXTRA_LANGUAGE_PREFERENCE, tag).putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true).putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 3).putExtra(RecognizerIntent.EXTRA_CALLING_PACKAGE, ctx.packageName).putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS, 2_000L).putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_POSSIBLY_COMPLETE_SILENCE_LENGTH_MILLIS, 1_500L))
         }
+    }
+
+    private fun sttMessageRes(m: SttPolicy.Message) = when (m) {
+        SttPolicy.Message.PERMISSION -> R.string.msg_mic_permission
+        SttPolicy.Message.NOT_RECOGNISED -> R.string.msg_voice_stt_failed
+        SttPolicy.Message.UNAVAILABLE -> R.string.msg_voice_stt_unavailable
     }
 
     private fun destroyRecognizer(only: SpeechRecognizer? = null) {
@@ -1209,6 +1275,22 @@ class AppViewModel(application: Application) : AndroidViewModel(application), Re
         if (only != null && r !== only) return // callback basi dari recognizer lama tidak boleh menghancurkan yang baru
         recognizer = null
         if (Looper.myLooper() == Looper.getMainLooper()) r.destroy() else Handler(Looper.getMainLooper()).post { r.destroy() }
+    }
+
+    /** Sesi dikte selesai (hasil atau kegagalan akhir): lepaskan kunci ketuk dan hancurkan pengenal. Jalur percobaan ulang TIDAK lewat sini supaya kunci bertahan. */
+    private fun sttEnd(r: SpeechRecognizer) {
+        sttLatched = false; sttLatchJob?.cancel(); sttLatchJob = null
+        micLatched = false; latchJob?.cancel(); latchJob = null
+        destroyRecognizer(r)
+    }
+
+    /** Tekan kedua pada dikte yang terkunci: berhenti mendengarkan dan tunggu hasil (bukan membatalkan). */
+    private fun sttStopLatched() {
+        sttLatched = false; sttLatchJob?.cancel(); sttLatchJob = null
+        micLatched = false; latchJob?.cancel(); latchJob = null
+        sttStopPress = true // lepasan tekanan ini tidak boleh mengunci lagi
+        val r = recognizer
+        if (r != null) r.stopListening() else micStop() // belum ada pengenal (masa tunggu percobaan ulang): batalkan
     }
 
     override fun micToggle() {
@@ -1225,11 +1307,23 @@ class AppViewModel(application: Application) : AndroidViewModel(application), Re
     /**
      * Tombol dilepas. TV baru menjawab sesi suara ±0,9 dtk setelah KEYCODE_SEARCH (terukur di log nyata), jadi ketukan singkat
      * dilepas sebelum TV siap dan sebelumnya membatalkan semuanya. Lepas sebelum sesi mulai = rekaman dikunci sampai ketukan kedua (maks. [MIC_LATCH_MAX_MS]).
-     * Pengenalan di HP: lepas = berhenti mendengarkan; hasil tetap ditunggu (recognizer tidak dihancurkan di sini).
+     * Pengenalan di HP: ketukan singkat atau lepas sebelum pengenal siap = tetap mendengarkan sampai ketukan kedua ([SttPolicy.onRelease]);
+     * hanya tahan-bicara yang sungguhan (siap dan cukup lama) berhenti saat dilepas. Hasil tetap ditunggu (recognizer tidak dihancurkan di sini).
      */
     override fun micUp() {
-        if (sttPending && recognizer == null) { sttGen++; sttPending = false; return } // dilepas sebelum recognizer dibuat: batalkan pembuatannya
-        if (recognizer != null) { recognizer?.stopListening(); return }
+        if (sttStopPress) { sttStopPress = false; return }
+        if (sttPending || recognizer != null) {
+            when (SttPolicy.onRelease(sttReady, android.os.SystemClock.elapsedRealtime() - micPressedAt)) {
+                SttPolicy.Release.StopListening -> recognizer?.stopListening()
+                SttPolicy.Release.Latch -> if (!sttLatched) {
+                    sttLatched = true
+                    container.log.log("stt_latched", mapOf("ready" to sttReady), LogLevel.DEBUG)
+                    message(R.string.msg_voice_latched)
+                    sttLatchJob = viewModelScope.launch { delay(MIC_LATCH_MAX_MS); sttLatched = false; sttLatchJob = null; if (recognizer != null) recognizer?.stopListening() else micStop() }
+                }
+            }
+            return
+        }
         val early = android.os.SystemClock.elapsedRealtime() - micPressedAt < MIC_LATCH_MS
         if (early && !micLatched && voice == null && recordJob?.isActive == true) {
             micLatched = true
@@ -1243,6 +1337,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application), Re
 
     private fun micStop() {
         micLatched = false; latchJob?.cancel(); latchJob = null
+        sttLatched = false; sttLatchJob?.cancel(); sttLatchJob = null
         recordJob?.cancel(); recordJob = null
         sttGen++; sttPending = false
         destroyRecognizer()
@@ -2105,6 +2200,8 @@ class AppViewModel(application: Application) : AndroidViewModel(application), Re
         const val HOLD_START_MS = 400L
         const val SCAN_DEADLINE_MS = 60_000L
         const val TYPE_STALE_MS = 5_000L
+        const val TYPE_SEND_STALE_MS = 30_000L // teks utuh (kolom/dikte) sengaja ditunggu lebih lama daripada ketukan huruf
+        const val TYPE_DROPPED_SHOWN = 8
         const val BACKSPACE_TOKEN = "\b"
         const val TYPE_QUEUE_DEPTH = 64
         const val TYPE_FAILURE_MSG_GAP_MS = 3_000L

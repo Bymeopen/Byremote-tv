@@ -650,7 +650,6 @@
     <string name="hidsup_d_reg_timeout">HP menerima permintaan tetapi tidak membalas dalam 4 detik. Cek ulang. Bila berulang, dukungan HID di HP ini tidak bisa diandalkan</string>
     <string name="hidsup_t_busy">Sesi Bluetooth aplikasi sedang berjalan</string>
     <string name="hidsup_d_busy">Tunggu sebentar sampai pendaftaran selesai, lalu cek ulang</string>
-    <string name="msg_hid_non_ascii">Tidak didukung via Bluetooth dan dilewati: %1$s</string>
     <string name="msg_bt_device_added">Perangkat baru tersambung: %1$s</string>
     <string name="kb_hid_unsupported">Tidak bisa diketik lewat Bluetooth: %1$s</string>
     <string name="action_hid_off">Matikan HID</string>
@@ -658,4 +657,10 @@
     <string name="set_hid_always_on">HID Bluetooth selalu aktif</string>
     <string name="set_hid_always_on_sub">Layanan latar tetap berjalan dan HP tetap beriklan, jadi perangkat penerima bisa menyambung kapan saja. Matikan di sini atau lewat tombol Matikan HID di notifikasi</string>
     <string name="cd_enter_hold">Enter. Tahan untuk panah bawah</string>
+    <string name="msg_voice_fallback_keyboard">Suara belum bisa dikenali di HP ini. Pakai ikon mikrofon pada keyboard HP yang terbuka, hasilnya langsung diketik ke perangkat tujuan</string>
+    <string name="msg_type_blocked">Ketikan tidak dikirim karena belum ada perangkat tujuan yang bisa menerima. Hubungkan dulu</string>
+    <string name="msg_type_not_connected">Ketikan gagal: Bluetooth terputus dari perangkat tujuan. Sambungkan ulang lalu coba lagi</string>
+    <string name="msg_type_rejected">Ketikan ditolak: perangkat tujuan tidak menerima data keyboard dari HP. Coba lagi, bila berulang sambungkan ulang Bluetooth</string>
+    <string name="msg_type_stale">Ketikan terlalu lama menunggu lalu dibuang supaya tidak masuk terlambat ke layar lain</string>
+    <string name="msg_type_dropped">%1$d karakter dilewati karena tidak bisa diketik lewat Bluetooth: %2$s</string>
 </resources>

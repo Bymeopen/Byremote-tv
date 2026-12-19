@@ -106,6 +106,8 @@ fun RemoteScreen(
     shortcuts: List<id.byremote.tv.controller.ui.AppShortcut> = id.byremote.tv.controller.ui.AppShortcuts.DEFAULTS,
     /** Perangkat Bluetooth aktif. Bukan TV (ponsel/komputer/lainnya): bahasa netral, tanpa "Tampil di TV", dan Pusat Input ditonjolkan. null = perilaku lama. */
     peer: id.byremote.tv.controller.ui.RemotePeer? = null,
+    /** Naik saat dikte suara gagal: panel Keyboard terbuka dengan keyboard HP. */
+    phoneKeyboardTick: Int = 0,
 ) {
     val nonTv = peer != null && !peer.isTv
     androidx.compose.runtime.CompositionLocalProvider(LocalPeerNeutral provides nonTv) {
@@ -194,7 +196,7 @@ fun RemoteScreen(
             if (!twoPane) lower()
         }
         val sheet: @Composable (Modifier) -> Unit = { m ->
-            KeyboardSheet(sheetModel, state, actions, settings.haptics, networkFieldRequested, maxSheet, m.fillMaxWidth(), positionTick = imeRequestTick, shortcuts = shortcuts)
+            KeyboardSheet(sheetModel, state, actions, settings.haptics, networkFieldRequested, maxSheet, m.fillMaxWidth(), positionTick = imeRequestTick, phoneKeyboardTick = phoneKeyboardTick, shortcuts = shortcuts)
         }
         val scrolling = Modifier.fillMaxHeight().let { if (compact) it.verticalScroll(rememberScrollState()) else it }
         if (twoPane) {
