@@ -65,6 +65,7 @@ class IrSenderTest {
         assertEquals(38_000, CarrierSelector.pick(40_000, listOf(36_000..38_000)))
         assertNull(CarrierSelector.pick(56_000, listOf(36_000..38_000)))
         assertNull(CarrierSelector.pick(38_000, emptyList()))
+        assertNull(CarrierSelector.pick(38_000, listOf(38_100..37_900))) // rentang kosong (min>max) diabaikan
     }
 
     // FR-IR-002: tekan-tahan = transmit berulang; berhenti saat dilepas.

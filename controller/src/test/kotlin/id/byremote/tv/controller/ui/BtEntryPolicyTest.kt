@@ -46,6 +46,9 @@ class BtEntryPolicyTest {
         assertFalse(BtEntryPolicy.shouldAutoEntry(true, null, false))
         assertFalse(BtEntryPolicy.shouldAutoEntry(true, "BLE", true))
     }
+    @Test fun entriOtomatisTidakPeduliKapitalTransport() {
+        assertTrue(BtEntryPolicy.shouldAutoEntry(true, "ble", false))
+    }
     @Test fun entriBaruDiaktifkanHanyaDariRemoteAtauPanduan() {
         assertTrue(BtEntryPolicy.shouldActivateEntry(true, true))
         assertFalse(BtEntryPolicy.shouldActivateEntry(true, false))

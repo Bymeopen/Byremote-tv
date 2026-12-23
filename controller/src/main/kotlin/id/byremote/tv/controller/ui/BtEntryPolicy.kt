@@ -38,7 +38,7 @@ object BtEntryPolicy {
      * yang sedang berjalan (alur itu yang membuat entri sendiri).
      */
     fun shouldAutoEntry(hidConnected: Boolean, btTransport: String?, pairingActive: Boolean): Boolean =
-        hidConnected && btTransport == "BLE" && !pairingActive
+        hidConnected && btTransport.equals("BLE", ignoreCase = true) && !pairingActive
 
     /** Entri baru langsung diaktifkan hanya dari layar Remote/panduan Bluetooth; entri lama tidak pernah memindahkan layar. */
     fun shouldActivateEntry(created: Boolean, onRemoteOrBluetoothGuide: Boolean): Boolean = created && onRemoteOrBluetoothGuide

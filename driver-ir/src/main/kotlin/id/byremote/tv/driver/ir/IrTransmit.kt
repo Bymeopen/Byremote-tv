@@ -32,7 +32,8 @@ sealed interface SendResult {
 object CarrierSelector {
     private const val TOLERANCE = 0.05 // [Opini]: selisih ≤5% umumnya masih diterima penerima IR
 
-    fun pick(desiredHz: Int, ranges: List<IntRange>): Int? {
+    fun pick(desiredHz: Int, allRanges: List<IntRange>): Int? {
+        val ranges = allRanges.filterNot { it.isEmpty() } // rentang min>max dari perangkat bukan frekuensi yang valid
         if (ranges.any { desiredHz in it }) return desiredHz
         val nearest = ranges.flatMap { listOf(it.first, it.last) }.minByOrNull { kotlin.math.abs(it - desiredHz) } ?: return null
         return nearest.takeIf { kotlin.math.abs(it - desiredHz) <= desiredHz * TOLERANCE }
