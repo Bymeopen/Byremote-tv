@@ -984,7 +984,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application), Re
                     when (e) {
                         "share_served" -> container.log.log("share_served", f, LogLevel.INFO)
                         "share_peer_rejected" -> container.log.log("share_peer_rejected", f, LogLevel.WARN)
-                        else -> container.log.log("share_idle_stop", f, LogLevel.INFO)
+                        else -> { container.log.log("share_idle_stop", f, LogLevel.INFO); mutableFileShareActive.value = false }
                     }
                 },
             )

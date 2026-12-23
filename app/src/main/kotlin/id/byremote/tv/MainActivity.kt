@@ -34,8 +34,15 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
+        // Dialog izin bertahan saat Activity dibuat ulang (rotasi); tanpa ini hasilnya dibuang.
+        pendingPermission = savedInstanceState?.getString(KEY_PENDING_PERMISSION)
         diag.log("activity_created", mapOf("restored" to (savedInstanceState != null), "launch_action" to (intent?.action ?: "none")))
         setContent { AppRoot(vm, ::handle) }
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putString(KEY_PENDING_PERMISSION, pendingPermission)
     }
 
     private fun handle(e: UiEvent) {
@@ -89,4 +96,6 @@ class MainActivity : ComponentActivity() {
         if (vm.settings.value.physicalVolumeKeys && vm.screen == Screen.Remote && (keyCode == KeyEvent.KEYCODE_VOLUME_UP || keyCode == KeyEvent.KEYCODE_VOLUME_DOWN)) return true
         return super.onKeyUp(keyCode, event)
     }
+
+    private companion object { const val KEY_PENDING_PERMISSION = "pending_permission" }
 }

@@ -72,7 +72,7 @@ class FileShareServer(
         if (partial) head.append("Content-Range: bytes $start-$end/${file.length}\r\n")
         head.append("\r\n")
         out.write(head.toString().toByteArray(Charsets.ISO_8859_1))
-        if (parts[0] == "GET" && len > 0) file.open().use { copyRange(it, out, start, len) }
+        if (parts[0] == "GET" && len > 0) file.open().use { copyRange(it, out, start, len) { lastActivity = System.currentTimeMillis() } } // unduhan yang masih berjalan bukan "diam"
         out.flush()
         lastActivity = System.currentTimeMillis()
         onEvent("share_served", mapOf("bytes" to len, "partial" to partial))
@@ -98,11 +98,11 @@ class FileShareServer(
             return start to end
         }
 
-        private fun copyRange(src: InputStream, out: OutputStream, start: Long, count: Long) {
+        private fun copyRange(src: InputStream, out: OutputStream, start: Long, count: Long, onChunk: () -> Unit) {
             var skip = start
             while (skip > 0) { val s = src.skip(skip); if (s <= 0) break; skip -= s }
             val buf = ByteArray(32 * 1024); var left = count
-            while (left > 0) { val n = src.read(buf, 0, minOf(buf.size.toLong(), left).toInt()); if (n < 0) break; out.write(buf, 0, n); left -= n }
+            while (left > 0) { val n = src.read(buf, 0, minOf(buf.size.toLong(), left).toInt()); if (n < 0) break; out.write(buf, 0, n); left -= n; onChunk() }
         }
 
         fun encode(name: String): String = java.net.URLEncoder.encode(name, "UTF-8").replace("+", "%20")

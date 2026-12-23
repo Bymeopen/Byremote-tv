@@ -57,7 +57,8 @@ class BtDevices(private val context: Context, private val log: DiagLog) {
             }
         }
         val filter = IntentFilter().apply { addAction(BluetoothDevice.ACTION_FOUND); addAction(BluetoothAdapter.ACTION_DISCOVERY_FINISHED) }
-        ContextCompat.registerReceiver(context, receiver, filter, ContextCompat.RECEIVER_NOT_EXPORTED)
+        // Proses Bluetooth bukan UID sistem: NOT_EXPORTED membuang siarannya (API 33+). Aksinya terproteksi, jadi aman diekspor.
+        ContextCompat.registerReceiver(context, receiver, filter, ContextCompat.RECEIVER_EXPORTED)
         val started = try { bt.startDiscovery() } catch (e: SecurityException) { false }
         log.log("bt_scan_start", mapOf("started" to started))
         if (!started) close()
@@ -88,7 +89,7 @@ class BtDevices(private val context: Context, private val log: DiagLog) {
                 }
             }
         }
-        ContextCompat.registerReceiver(context, receiver, IntentFilter(BluetoothDevice.ACTION_BOND_STATE_CHANGED), ContextCompat.RECEIVER_NOT_EXPORTED)
+        ContextCompat.registerReceiver(context, receiver, IntentFilter(BluetoothDevice.ACTION_BOND_STATE_CHANGED), ContextCompat.RECEIVER_EXPORTED)
         val started = try { device.createBond() } catch (e: SecurityException) { false }
         log.log("bt_bond_start", mapOf("started" to started))
         if (!started) { trySend(BondResult.FAILED); close() }

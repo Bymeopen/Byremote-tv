@@ -34,5 +34,8 @@ object RootCommands {
     /** `pm enable` berhasil bila keluarannya menyebut komponen berstatus enabled; galat ("Unknown component", "Error") dikenali. */
     fun enableSucceeded(output: String): Boolean = output.contains("new state: enabled", ignoreCase = true) && !output.contains("Error", ignoreCase = true)
 
+    /** Disaring di shell: daftar penuh berisi ratusan paket, melebihi batas baris keluaran sehingga paket Bluetooth terlewat. */
+    const val LIST_BT_PACKAGES = "pm list packages | grep -iE 'bluetooth|btservices'"
+
     fun isRoot(idOutput: String): Boolean = Regex("uid=0\\b").containsMatchIn(idOutput)
 }
