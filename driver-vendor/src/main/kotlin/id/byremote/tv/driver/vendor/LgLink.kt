@@ -1,6 +1,9 @@
 package id.byremote.tv.driver.vendor
 
 import id.byremote.tv.controller.RemoteKey
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.launch
 import java.io.IOException
 import java.net.URI
 import java.util.concurrent.atomic.AtomicInteger
@@ -113,8 +116,15 @@ class LgLink(
 
     override suspend fun awaitClose() {
         val s = main.get() ?: return
-        blockingCancellable(onCancel = { closeAll() }) { try { while (s.readText() != null) { /* respons SSAP diabaikan */ } } catch (_: IOException) { /* sambungan putus */ } }
-        close()
+        // Soket penunjuk juga harus dibaca: ping dari TV hanya dibalas saat dibaca, tanpa itu TV berhak memutusnya dan tombol berikutnya gagal.
+        coroutineScope {
+            pointer.get()?.let { p -> launch(Dispatchers.IO) { drain(p); if (pointer.compareAndSet(p, null)) p.close() } } // putus sendiri: volume jatuh ke SSAP
+            try { blockingCancellable(onCancel = { closeAll() }) { drain(s) } } finally { close() } // close() membangunkan pembaca soket penunjuk
+        }
+    }
+
+    private fun drain(s: MiniWebSocket) {
+        try { while (s.readText() != null) { /* respons dan peristiwa SSAP diabaikan */ } } catch (_: IOException) { /* sambungan putus */ }
     }
 
     private fun closeAll() { opening?.close(); pointer.get()?.close(); main.get()?.close() }

@@ -1,6 +1,8 @@
 package id.byremote.tv.driver.vendor
 
 import id.byremote.tv.controller.RemoteKey
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -56,6 +58,23 @@ class SamsungLgLinkTest {
             assertTrue(main[1].contains("ssap://com.webos.service.networkinput/getPointerInputSocket"))
             assertEquals(listOf("type:button\nname:ENTER\n\n", "type:button\nname:5\n\n"), buttons.toList())
             assertTrue(main.any { it.contains("ssap://system/turnOff") }, main.toString())
+        } }
+    }
+
+    @Test fun lgAnswersPingOnThePointerSocketWhileWaitingForClose() = runBlocking {
+        val pong = java.util.concurrent.CompletableFuture<Int>()
+        val ptr = MockWsServer { c -> c.sendFrame(9, "hb".toByteArray()); pong.complete(c.input.read() and 0x0F); while (c.readClientText() != null) { /* tahan sambungan */ } }
+        MockWsServer { c ->
+            c.readClientText() ?: return@MockWsServer
+            c.sendText("""{"type":"registered","id":"register_0","payload":{"client-key":"K"}}""")
+            c.readClientText() ?: return@MockWsServer
+            c.sendText("""{"type":"response","id":"ptr_1","payload":{"socketPath":"ws://127.0.0.1:${ptr.port}/p"}}""")
+            while (c.readClientText() != null) { /* tahan sambungan */ }
+        }.use { srv -> ptr.use {
+            val link = LgLink("127.0.0.1", "K", ports = listOf(srv.port to false))
+            link.open()
+            val waiting = launch(Dispatchers.IO) { link.awaitClose() }
+            try { assertEquals(0xA, pong.get(5, java.util.concurrent.TimeUnit.SECONDS)) } finally { link.close(); waiting.join() }
         } }
     }
 
