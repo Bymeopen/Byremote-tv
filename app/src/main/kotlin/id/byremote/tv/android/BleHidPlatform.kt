@@ -321,7 +321,7 @@ class BleHidPlatform(
                     BluetoothProfile.STATE_DISCONNECTED -> {
                         connectedDevices.remove(device.address); readSeen.remove(device.address); connectStamp.remove(device.address); subscribed.removeAll { it.startsWith(device.address) }
                         protocolMode.remove(device.address); restoreGuard.disconnected(device.address)
-                        outbox.clear() // callback onNotificationSent yang hilang saat putus tidak boleh mengunci notifikasi untuk sambungan berikutnya
+                        outbox.clear(device.address) // callback onNotificationSent yang hilang saat putus tidak boleh mengunci notifikasi untuk sambungan berikutnya; host lain tidak ikut dibuang
                         if (pendingDevice?.address == device.address) pendingDevice = null
                         if (reportedConnected.remove(device.address)) manager.onConnectionStateChanged(gen, device.address, LinkEvent.DISCONNECTED)
                         if (registered) startAdvertising(restart = true) // iklan berhenti saat tersambung; mulai lagi agar TV bisa menyambung ulang
