@@ -48,6 +48,16 @@ class NotifyOutbox(
     /** Putus sambungan: kosongkan semuanya dan bebaskan gerbang. */
     fun clear() = synchronized(lock) { queue.clear(); merger.clear(); mergerAddress = null; inFlight = null; gate.drain() }
 
+    /**
+     * Satu host putus: buang hanya milik alamat itu. Host lain yang masih tersambung (mis. perangkat BLE asing yang sekadar menyambung ke iklan terbuka)
+     * tidak boleh kehilangan antrean dan notifikasi yang sedang berjalan; gerbang hanya dibebaskan bila yang berjalan memang milik alamat itu.
+     */
+    fun clear(address: String) = synchronized(lock) {
+        queue.removeAll { it.address == address }
+        if (mergerAddress == address) { merger.clear(); mergerAddress = null }
+        if (inFlight?.address == address) { inFlight = null; gate.drain(); pump() }
+    }
+
     fun pending(): Int = synchronized(lock) { queue.size + if (merger.isEmpty) 0 else 1 }
 
     private fun flushMerger() {

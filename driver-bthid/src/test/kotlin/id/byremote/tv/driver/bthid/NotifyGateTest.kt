@@ -54,6 +54,23 @@ class NotifyOutboxTest {
         assertEquals(listOf(0 to 1, 0 to 5, 1 to 0, 0 to 0), sent.map { it.data[0].toInt() to it.data[1].toInt() })
     }
 
+    @Test fun putusHostLainTidakMembuangAntreanTV() {
+        box.submit("TV", ReportId.KEYBOARD, ByteArray(8)); box.submit("TV", ReportId.KEYBOARD, ByteArray(8))
+        box.submit("X", ReportId.KEYBOARD, ByteArray(8))
+        assertEquals(1, sent.size)
+        box.clear("X")
+        assertEquals(1, box.pending()) // hanya TV kedua yang menunggu; milik X dibuang
+        assertTrue(gate.isHeld()) // notifikasi TV yang sedang berjalan tidak dibebaskan paksa
+        box.onSent(); box.onSent()
+        assertEquals(listOf("TV", "TV"), sent.map { it.address })
+    }
+
+    @Test fun putusHostYangSedangBerjalanMembebaskanGerbangDanMelanjutkan() {
+        box.submit("X", ReportId.KEYBOARD, ByteArray(8)); box.submit("TV", ReportId.KEYBOARD, ByteArray(8))
+        box.clear("X")
+        assertEquals(listOf("X", "TV"), sent.map { it.address })
+    }
+
     @Test fun izinTerlambatTidakMenggandakanKirim() {
         box.submit("A", ReportId.KEYBOARD, ByteArray(8)); box.submit("A", ReportId.KEYBOARD, ByteArray(8))
         assertEquals(1, sent.size)
