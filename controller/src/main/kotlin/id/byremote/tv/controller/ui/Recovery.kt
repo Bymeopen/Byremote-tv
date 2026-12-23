@@ -13,6 +13,18 @@ object PairingRecovery {
 
     /** Koneksi hilang saat pairing: selalu tawarkan "Coba lagi" (tidak ada kode yang bisa dipakai ulang). */
     fun afterConnectionLost(): Action = Action.OFFER_RETRY
+
+    /**
+     * Sesi pairing dibatalkan dari luar (Kembali, ketuk ganda, Coba lagi) saat [block] masih berjalan: pembatalan hanya melempar
+     * CancellationException, jadi cabang "dibatalkan" tidak pernah jalan dan baris TV setengah jadi (tanpa sidik jari) yang sudah
+     * dimasukkan tertinggal. [cleanup] dijalankan di konteks yang tidak bisa dibatalkan, lalu pembatalan diteruskan.
+     */
+    suspend fun <T> cleanupIfCancelled(cleanup: suspend () -> Unit, block: suspend () -> T): T = try {
+        block()
+    } catch (e: kotlinx.coroutines.CancellationException) {
+        kotlinx.coroutines.withContext(kotlinx.coroutines.NonCancellable) { try { cleanup() } catch (_: Exception) { } }
+        throw e
+    }
 }
 
 /** Keputusan siklus hidup sesi TV. */
