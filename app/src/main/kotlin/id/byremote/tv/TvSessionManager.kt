@@ -286,8 +286,8 @@ class TvSessionManager(private val c: AppContainer) {
         var session: ControlSession? = null
         suspend fun tryOpen(host: String, port: Int) {
             session?.close() // sesi gagal sebelumnya tidak boleh bocor
+            currentCoroutineContext().ensureActive() // deactivate() di tengah jalan: jangan buat/pasang sesi baru
             val s = ControlSession.forApp(c.scope, c.log)
-            currentCoroutineContext().ensureActive() // deactivate() di tengah jalan: jangan pasang sesi baru
             session = s
             driver.attach(s); currentSession = s
             c.log.log("atv_target", mapOf("source" to (if (host == tv.lastIp) "stored" else "mdns"), "family" to (if (host.contains(':')) "v6" else "v4"), "same_subnet" to c.wifiBinding.sameSubnet(host)) + c.wifiBinding.signal(), LogLevel.INFO)
