@@ -168,9 +168,9 @@ private fun MouseTab(settings: Settings, input: InputActions, usable: Boolean) {
 @Composable
 private fun KeyboardTab(settings: Settings, input: InputActions, usable: Boolean, wifi: Boolean = false) {
     val modsOk = usable && !wifi // Remote v2 tidak membawa Ctrl/Alt/Shift/Win
-    var ctrl by remember { mutableStateOf(false) }; var alt by remember { mutableStateOf(false) }
-    var shift by remember { mutableStateOf(false) }; var gui by remember { mutableStateOf(false) }
-    var buffer by remember { mutableStateOf("") }
+    var ctrl by rememberSaveable { mutableStateOf(false) }; var alt by rememberSaveable { mutableStateOf(false) }
+    var shift by rememberSaveable { mutableStateOf(false) }; var gui by rememberSaveable { mutableStateOf(false) }
+    var buffer by rememberSaveable { mutableStateOf("") }
     fun mod() = (if (ctrl) HidKeys.CTRL else 0) or (if (alt) HidKeys.ALT else 0) or (if (shift) HidKeys.SHIFT else 0) or (if (gui) HidKeys.GUI else 0)
     fun clearMods() { ctrl = false; alt = false; shift = false; gui = false }
     fun key(code: Int) { input.inputChord(mod(), listOf(code)); clearMods() }
@@ -338,6 +338,8 @@ private class PadState { var buttons = 0; var dirs = 0; var lx = 0; var ly = 0; 
 private fun HoldKey(label: String?, enabled: Boolean, haptics: Boolean, onChange: (Boolean) -> Unit, modifier: Modifier, icon: androidx.compose.ui.graphics.vector.ImageVector? = null, description: String = label.orEmpty()) {
     val haptic = LocalHapticFeedback.current
     var down by remember { mutableStateOf(false) }
+    val onChangeNow by androidx.compose.runtime.rememberUpdatedState(onChange)
+    val hapticsNow by androidx.compose.runtime.rememberUpdatedState(haptics)
     val colors = MaterialTheme.colorScheme
     Box(
         modifier.background(if (down) colors.primary else colors.surfaceVariant, CircleShape).hcBorder(CircleShape)
@@ -345,8 +347,8 @@ private fun HoldKey(label: String?, enabled: Boolean, haptics: Boolean, onChange
             .pointerInput(enabled) {
                 if (!enabled) return@pointerInput
                 detectTapGestures(onPress = {
-                    down = true; if (haptics) haptic.performHapticFeedback(HapticFeedbackType.Confirm); onChange(true)
-                    try { tryAwaitRelease() } finally { down = false; onChange(false) }
+                    down = true; if (hapticsNow) haptic.performHapticFeedback(HapticFeedbackType.Confirm); onChangeNow(true)
+                    try { tryAwaitRelease() } finally { down = false; onChangeNow(false) }
                 })
             },
         contentAlignment = Alignment.Center,
@@ -363,6 +365,7 @@ private fun Stick(description: String, enabled: Boolean, onChange: (Int, Int) ->
     val density = LocalDensity.current.density
     val radiusPx = (size.value - knob.value) / 2f * density
     var offset by remember { mutableStateOf(androidx.compose.ui.geometry.Offset.Zero) }
+    val onChange by androidx.compose.runtime.rememberUpdatedState(onChange)
     val colors = MaterialTheme.colorScheme
     fun update(raw: androidx.compose.ui.geometry.Offset) {
         val len = hypot(raw.x, raw.y)

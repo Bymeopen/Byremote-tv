@@ -48,6 +48,9 @@ private val SENSITIVITY = floatArrayOf(1f, 1.8f, 3f)
 fun TouchpadSurface(settings: Settings, mouseMode: Boolean, actions: RemoteActions, modifier: Modifier = Modifier) {
     val model = remember(settings.swipeThresholdDp) { TouchpadGestureModel(settings.swipeThresholdDp) }
     val density = LocalDensity.current.density
+    // Gestur hidup lintas komposisi: aksi dan haptik dibaca lewat state terbaru, bukan tangkapan lama.
+    val act by androidx.compose.runtime.rememberUpdatedState(actions)
+    val hapticsOn by androidx.compose.runtime.rememberUpdatedState(settings.haptics)
     val haptic = LocalHapticFeedback.current
     val shape = RoundedCornerShape(id.byremote.tv.controller.ui.Radius.XL.dp)
     val labels = mapOf(
@@ -62,8 +65,8 @@ fun TouchpadSurface(settings: Settings, mouseMode: Boolean, actions: RemoteActio
     fun doFlash(k: RemoteKey) { flash = k; flashTick++ }
     Box(
         modifier.background(MaterialTheme.colorScheme.surface, shape).hcBorder(shape)
-            .semantics { contentDescription = description; customActions = labels.map { (k, l) -> CustomAccessibilityAction(l) { actions.press(k); true } } }
-            .pointerInput(mouseMode, settings.touchpadSensitivity) {
+            .semantics { contentDescription = description; customActions = labels.map { (k, l) -> CustomAccessibilityAction(l) { act.press(k); true } } }
+            .pointerInput(mouseMode, settings.touchpadSensitivity, settings.swipeThresholdDp) {
                 var dx = 0f; var dy = 0f
                 val motion = PointerMotion(SENSITIVITY[(settings.touchpadSensitivity - 1).coerceIn(0, 2)])
                 detectDragGestures(
@@ -72,15 +75,15 @@ fun TouchpadSurface(settings: Settings, mouseMode: Boolean, actions: RemoteActio
                         change.consume()
                         if (mouseMode) {
                             val st = motion.move(drag.x / density, drag.y / density, change.uptimeMillis - change.previousUptimeMillis)
-                            if (st.dx != 0 || st.dy != 0) actions.mouseMove(st.dx, st.dy)
+                            if (st.dx != 0 || st.dy != 0) act.mouseMove(st.dx, st.dy)
                         } else {
                             // Kontinu seperti remote touchpad Google TV: tiap melewati ambang saat jari MASIH bergerak satu panah terkirim
                             // (dulu hanya satu panah setelah jari diangkat, jadi menggulir daftar panjang terasa lambat).
                             val s = TouchpadGestureModel.steps(dx + drag.x / density, dy + drag.y / density, settings.swipeThresholdDp)
                             dx = s.remainderDx; dy = s.remainderDy
                             for (key in s.keys) {
-                                if (settings.haptics) haptic.performHapticFeedback(HapticFeedbackType.Confirm)
-                                doFlash(key); actions.press(key)
+                                if (hapticsOn) haptic.performHapticFeedback(HapticFeedbackType.Confirm)
+                                doFlash(key); act.press(key)
                             }
                         }
                     },
@@ -88,7 +91,7 @@ fun TouchpadSurface(settings: Settings, mouseMode: Boolean, actions: RemoteActio
                 )
             }
             .pointerInput(mouseMode) {
-                detectTapGestures(onTap = { if (mouseMode) actions.mouseClick() else { if (settings.haptics) haptic.performHapticFeedback(HapticFeedbackType.Confirm); doFlash(model.tap()); actions.press(model.tap()) } })
+                detectTapGestures(onTap = { if (mouseMode) act.mouseClick() else { if (hapticsOn) haptic.performHapticFeedback(HapticFeedbackType.Confirm); doFlash(model.tap()); act.press(model.tap()) } })
             },
         contentAlignment = Alignment.Center,
     ) {

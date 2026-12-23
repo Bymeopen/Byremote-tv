@@ -68,6 +68,15 @@ class InputCenterScreenTest {
         assertEquals(listOf("buttons:1", "buttons:0"), input.calls)
     }
 
+    @Test fun ctrlToggleSurvivesRotation() {
+        val restore = androidx.compose.ui.test.junit4.StateRestorationTester(rule)
+        restore.setContent { Themed { InputCenterScreen(States.ui(States.v2(Health.FAILED), States.hid(Health.OK), active = ChannelType.BT_HID), Settings(btSubclass = "ALL"), input, {}) } }
+        tab(R.string.ic_tab_keyboard).performClick()
+        rule.onNodeWithText("CTRL").performClick()
+        restore.emulateSavedInstanceStateRestore()
+        rule.onNodeWithText("● CTRL").assertIsEnabled()
+    }
+
     @Test fun keyboardSpecialKeysAndShortcutsSendChords() {
         show()
         tab(R.string.ic_tab_keyboard).performClick()
