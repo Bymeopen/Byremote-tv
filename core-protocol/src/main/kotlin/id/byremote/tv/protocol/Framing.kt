@@ -38,13 +38,13 @@ class FrameDecoder {
         val frames = ArrayList<ByteArray>()
         var pos = 0
         while (pos < buffer.size) {
-            var length = 0
+            var length = 0L
             var shift = 0
             var idx = pos
             var complete = false
             while (idx < buffer.size) {
                 val b = buffer[idx++].toInt() and 0xFF
-                length = length or ((b and 0x7F) shl shift)
+                length = length or ((b and 0x7F).toLong() shl shift)
                 if (b and 0x80 == 0) {
                     complete = true
                     break
@@ -53,10 +53,10 @@ class FrameDecoder {
                 if (shift >= 7 * 5) throw FrameCorruptException("varint panjang melebihi 5 byte")
             }
             if (!complete) break
-            if (length < 0 || length > Framing.MAX_FRAME_BYTES) throw FrameCorruptException("panjang frame $length tidak valid")
+            if (length > Framing.MAX_FRAME_BYTES) throw FrameCorruptException("panjang frame $length tidak valid")
             if (buffer.size - idx < length) break
-            frames += buffer.copyOfRange(idx, idx + length)
-            pos = idx + length
+            frames += buffer.copyOfRange(idx, idx + length.toInt())
+            pos = idx + length.toInt()
         }
         buffer = buffer.copyOfRange(pos, buffer.size)
         return frames

@@ -52,4 +52,13 @@ class FramingTest {
     @Test fun encodeRejectsOversizePayload() {
         assertFailsWith<IllegalArgumentException> { Framing.encode(ByteArray(Framing.MAX_FRAME_BYTES + 1)) }
     }
+
+    @Test fun fifthVarintByteOverflowingIntIsCorruptNotTruncated() {
+        // 0x80000000 + 1 = 2^31 + 1 tidak boleh terpotong menjadi panjang kecil; 5 byte: 81 80 80 80 08.
+        val bytes = byteArrayOf(0x81.toByte(), 0x80.toByte(), 0x80.toByte(), 0x80.toByte(), 0x10, 0x01)
+        assertFailsWith<FrameCorruptException> { FrameDecoder().feed(bytes) }
+        // 2^32 + 1: bit ke-33 hilang pada aritmetika Int sehingga dulu terbaca panjang 1.
+        val wrap = byteArrayOf(0x81.toByte(), 0x80.toByte(), 0x80.toByte(), 0x80.toByte(), 0x10, 0x7F)
+        assertFailsWith<FrameCorruptException> { FrameDecoder().feed(wrap) }
+    }
 }
