@@ -1511,10 +1511,12 @@ class AppViewModel(application: Application) : AndroidViewModel(application), Re
             val tvId = container.database.tvs().insert(TvEntity(roomId = roomId, name = d.displayName, brand = "", os = "Android TV", lastIp = d.host, macWifi = null, macLan = null, mdnsId = d.instanceName.takeUnless { it.startsWith("manual:") || it == DemoTv.MDNS_ID }, certFingerprint = null))
             pendingTvId = tvId
             val identity = try { withContext(Dispatchers.IO) { container.credentials.identityFor(tvId) } } catch (e: java.security.GeneralSecurityException) { container.log.log("keystore_failed"); abortPairing(tvId); return@launch }
-            val outcome = PairingSession("Byremote", container.log).pair(d.host, identity) { rejection ->
-                rejection?.let { pairingModel.onRejected(it); publishPairing() }
-                val deferred = CompletableDeferred<String?>().also { codeRequest = it }
-                deferred.await()
+            val outcome = PairingRecovery.cleanupIfCancelled({ forget(tvId) }) { // dibatalkan (Kembali/ketuk ganda/Coba lagi): baris TV setengah jadi tidak boleh tertinggal
+                PairingSession("Byremote", container.log).pair(d.host, identity) { rejection ->
+                    rejection?.let { pairingModel.onRejected(it); publishPairing() }
+                    val deferred = CompletableDeferred<String?>().also { codeRequest = it }
+                    deferred.await()
+                }
             }
             when (outcome) {
                 is PairingOutcome.Paired -> {
