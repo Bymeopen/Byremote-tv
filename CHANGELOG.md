@@ -1,6 +1,13 @@
 # Changelog
 Format mengikuti Keep a Changelog; versi mengikuti SemVer.
 
+## Byremote 127 / Probe 0.69
+Putaran ketiga pencarian bug (tes JVM 1086 lulus, 0 gagal; tidak diuji di perangkat).
+- Ekspor/impor cadangan TV: galat database (SQLException, mis. penyimpanan penuh) kini ditangkap dan dilaporkan, tidak lagi menutup aplikasi.
+- Entri Bluetooth otomatis: pembandingan transport BLE tidak lagi peka huruf besar-kecil.
+- IR: rentang pembawa kosong dari perangkat disaring sebelum memilih frekuensi.
+- Dugaan tak diubah: MiniJson tak mendekode escape \n/\uXXXX; alias "settings" ganda di IrKeyNames; optString null di AcModel.
+
 ## Byremote 126 / Probe 0.68
 Putaran kedua pencarian bug (tes JVM 1085 lulus, 0 gagal; tidak diuji di perangkat).
 - **Sesi:** `TvSessionManager.tryOpen` tidak lagi membuat sesi kontrol baru yang bocor bila `deactivate()` menyela (cek pembatalan dipindah sebelum pembuatan).
