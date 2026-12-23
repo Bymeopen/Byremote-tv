@@ -1,6 +1,12 @@
 # Changelog
 Format mengikuti Keep a Changelog; versi mengikuti SemVer.
 
+## Byremote 126 / Probe 0.68
+Putaran kedua pencarian bug (tes JVM 1085 lulus, 0 gagal; tidak diuji di perangkat).
+- **Sesi:** `TvSessionManager.tryOpen` tidak lagi membuat sesi kontrol baru yang bocor bila `deactivate()` menyela (cek pembatalan dipindah sebelum pembuatan).
+- **UI:** posisi panel keyboard bertahan saat rotasi; tombol daya tahan memakai callback terbaru dan menghentikan pemicu berulang bila gestur dibatalkan.
+- Belum diperiksa: driver-ir, driver-vendor, ir-db, fungsi hid* di AppViewModel, BluetoothSettingsScreen/Onboarding (hanya grep).
+
 ## Byremote 125 / Probe 0.67
 Perbaikan bug hasil pencarian empat agen (tes JVM 1084 lulus, 0 gagal; tidak diuji di perangkat).
 - **BLE:** satu host BLE putus tidak lagi membuang antrean notifikasi host lain dan tidak membebaskan gerbang notify yang masih dipakai (`NotifyOutbox.clear(address)`).
