@@ -22,7 +22,7 @@ object PairingRecovery {
     suspend fun <T> cleanupIfCancelled(cleanup: suspend () -> Unit, block: suspend () -> T): T = try {
         block()
     } catch (e: kotlinx.coroutines.CancellationException) {
-        kotlinx.coroutines.withContext(kotlinx.coroutines.NonCancellable) { try { cleanup() } catch (_: Exception) { } }
+        kotlinx.coroutines.withContext(kotlinx.coroutines.NonCancellable) { try { cleanup() } catch (x: Exception) { e.addSuppressed(x) } }
         throw e
     }
 }

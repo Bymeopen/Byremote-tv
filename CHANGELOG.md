@@ -1,6 +1,14 @@
 # Changelog
 Format mengikuti Keep a Changelog; versi mengikuti SemVer.
 
+## Byremote 125 / Probe 0.67
+Perbaikan bug hasil pencarian empat agen (tes JVM 1084 lulus, 0 gagal; tidak diuji di perangkat).
+- **BLE:** satu host BLE putus tidak lagi membuang antrean notifikasi host lain dan tidak membebaskan gerbang notify yang masih dipakai (`NotifyOutbox.clear(address)`).
+- **Pairing:** pembatalan pairing (Kembali, ketuk ganda, Coba lagi) tidak lagi meninggalkan baris TV setengah jadi + kunci yatim.
+- **Protokol:** panjang frame varint 5 byte yang meluap Int kini ditolak sebagai frame rusak, bukan terbaca pendek.
+- **UI:** gestur touchpad memakai ambang geser/haptik/aksi terbaru; Ctrl/Alt/Shift/Win dan buffer tab Keyboard bertahan saat rotasi; HoldKey/Stick memakai callback terbaru.
+- Tidak terbukti / ditunda: callback notifikasi terlambat setelah gerbang dipaksa lepas, `advRetried` tak di-reset, jendela sempit `currentSession` di TvSessionManager.
+
 ## Byremote 124 / Probe 0.66
 - **Probe: pairing kembali ke jalur yang terbukti.** Tombol pair memakai `createBond()` biasa (sama seperti Pengaturan Bluetooth), bukan bond paksa transport LE. Dasar: log Byremote 19 Des, sesi berhasil = bond classic lalu host membuka GATT dan menulis CCCD; sesi gagal = bond LE dari Probe, host tidak pernah membuka GATT dan ACL putus 5 dtk kemudian. Penyebab pasti (jalur bond vs headset aktif) belum terbukti; Byremote tidak berubah.
 
