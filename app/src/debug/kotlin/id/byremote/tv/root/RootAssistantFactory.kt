@@ -39,17 +39,19 @@ private class RootAssistantImpl(private val log: DiagLog) : RootAssistant {
             return@withContext -2 to out
         }
         try {
-            val reader = Thread { p.inputStream.bufferedReader().useLines { seq -> seq.take(maxLines).forEach { out += it } } }.apply { isDaemon = true; start() }
-            if (!p.waitFor(timeoutMs, TimeUnit.MILLISECONDS)) { p.destroyForcibly(); out += "(waktu habis ${timeoutMs / 1000} dtk)" } else exit = p.exitValue()
+            // Aliran dikuras sampai habis (pipa penuh menahan proses). destroyForcibly() menutup aliran: IOException di thread ini tanpa runCatching = crash.
+            val reader = Thread { runCatching { p.inputStream.bufferedReader().useLines { seq -> seq.forEach { synchronized(out) { if (out.size < maxLines) out += it } } } } }.apply { isDaemon = true; start() }
+            if (!p.waitFor(timeoutMs, TimeUnit.MILLISECONDS)) { p.destroyForcibly(); synchronized(out) { out += "(waktu habis ${timeoutMs / 1000} dtk)" } } else exit = p.exitValue()
             reader.join(500)
         } catch (e: IOException) {
             out += "su gagal di tengah jalan"
             log.log("root_cmd", mapOf("name" to label, "exit" to -2, "reason" to "su_io_error", "path" to usedPath, "error" to e.message.orEmpty().take(80)), LogLevel.WARN)
             return@withContext -2 to out
         }
-        log.log("root_cmd", mapOf("name" to label, "exit" to exit, "lines" to out.size))
-        for (l in out) log.log("root_out", mapOf("name" to label, "line" to l.take(200)), LogLevel.DEBUG)
-        exit to out
+        val result = synchronized(out) { out.toList() } // pembaca bisa masih hidup setelah join
+        log.log("root_cmd", mapOf("name" to label, "exit" to exit, "lines" to result.size))
+        for (l in result) log.log("root_out", mapOf("name" to label, "line" to l.take(200)), LogLevel.DEBUG)
+        exit to result
     }
 
     override suspend fun check(): RootResult {
@@ -58,7 +60,7 @@ private class RootAssistantImpl(private val log: DiagLog) : RootAssistant {
         return RootResult(ok, listOf(if (ok) "root: ADA (${lines.firstOrNull().orEmpty().take(60)})" else "root: TIDAK tersedia atau ditolak (exit=$exit). Beri izin root ke Byremote di pengelola root (Superuser) lalu ulangi"))
     }
 
-    private suspend fun btPackages(): List<String> = RootCommands.bluetoothPackages(su("pm_list", "pm list packages").second.joinToString("\n"))
+    private suspend fun btPackages(): List<String> = RootCommands.bluetoothPackages(su("pm_list", RootCommands.LIST_BT_PACKAGES).second.joinToString("\n"))
 
     override suspend fun diagnose(): RootResult {
         val root = check()

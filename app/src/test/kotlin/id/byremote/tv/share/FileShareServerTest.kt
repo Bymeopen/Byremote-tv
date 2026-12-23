@@ -60,4 +60,14 @@ class FileShareServerTest {
         assertNull(FileShareServer.parseRange("bytes=200-300", 100)); assertNull(FileShareServer.parseRange("bytes=-", 100)); assertNull(FileShareServer.parseRange("nonsense", 100))
     }
     @Test fun urlEncodesTheFileName() { assertTrue(start().path.endsWith("/foto%20saya.jpg")) }
+    @Test fun aDownloadLongerThanTheIdleTimeoutDoesNotStopTheServer() {
+        val slow = { object : java.io.FilterInputStream(ByteArray(12).inputStream()) {
+            override fun read(b: ByteArray, off: Int, len: Int): Int { Thread.sleep(250); return super.read(b, off, 1) }
+        } }
+        val events = java.util.concurrent.CopyOnWriteArrayList<String>()
+        val s = FileShareServer(SharedFile("v.mp4", "video/mp4", 12, slow), idleMs = 1_500, onEvent = { e, _ -> events += e }).also { it.start(); server = it }
+        assertEquals(12, get(s.urlFor("127.0.0.1")).second.size) // ~3 dtk, dua kali batas diam
+        assertEquals(200, get(s.urlFor("127.0.0.1"), method = "HEAD").first)
+        assertTrue("share_idle_stop" !in events)
+    }
 }
