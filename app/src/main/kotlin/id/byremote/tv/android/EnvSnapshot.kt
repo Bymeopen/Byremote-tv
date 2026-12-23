@@ -81,6 +81,8 @@ object EnvSnapshot {
         )
     }
 
+    // Setiap panggilan dibungkus safe{} yang menangkap SecurityException bila BLUETOOTH_CONNECT belum diberikan.
+    @android.annotation.SuppressLint("MissingPermission")
     private fun radio(ctx: Context): Map<String, String> {
         val bt = ctx.getSystemService(BluetoothManager::class.java)?.adapter
         val ir = ctx.getSystemService(Context.CONSUMER_IR_SERVICE) as? ConsumerIrManager

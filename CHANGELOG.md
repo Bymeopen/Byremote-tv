@@ -1,6 +1,11 @@
 # Changelog
 Format mengikuti Keep a Changelog; versi mengikuti SemVer.
 
+## Byremote 128 / Probe 0.70
+Pengujian di server: lint Android (app + Probe), tes JVM penuh, dan fuzz deterministik decoder frame (3000 aliran acak + 500 round-trip terbelah acak): tidak ada pengecualian tak terduga.
+- Lint: 3 "error" MissingPermission di EnvSnapshot adalah false positive (dibungkus safe{} yang menangkap SecurityException); diberi anotasi. Sisa 15 peringatan non-fungsional (Configuration.screenWidthDp, tanda hubung/pecahan di teks, konstanta BT).
+- Tidak ada emulator/perangkat di server, jadi perilaku Bluetooth/UI nyata tetap hanya teruji lewat log perangkat.
+
 ## Byremote 127 / Probe 0.69
 Putaran ketiga pencarian bug (tes JVM 1086 lulus, 0 gagal; tidak diuji di perangkat).
 - Ekspor/impor cadangan TV: galat database (SQLException, mis. penyimpanan penuh) kini ditangkap dan dilaporkan, tidak lagi menutup aplikasi.
