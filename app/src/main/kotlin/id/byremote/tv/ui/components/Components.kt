@@ -183,6 +183,10 @@ fun PowerHoldButton(
     clock: () -> Long = System::currentTimeMillis,
 ) {
     val model = remember { PowerHoldModel() }
+    val onFireNow by androidx.compose.runtime.rememberUpdatedState(onFire)
+    val onShortTapNow by androidx.compose.runtime.rememberUpdatedState(onShortTap)
+    val onDisabledTapNow by androidx.compose.runtime.rememberUpdatedState(onDisabledTap)
+    val clockNow by androidx.compose.runtime.rememberUpdatedState(clock)
     var progress by remember { androidx.compose.runtime.mutableFloatStateOf(0f) }
     val haptic = LocalHapticFeedback.current
     val scope = androidx.compose.runtime.rememberCoroutineScope()
@@ -211,21 +215,20 @@ fun PowerHoldButton(
                 .pointerInput(enabled) {
                     awaitEachGesture {
                         awaitFirstDown()
-                        if (!enabled) { if (waitForUpOrCancellation() != null) onDisabledTap(); return@awaitEachGesture }
-                        model.press(clock()); pressedNow = true; haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove) // umpan balik awal: tahan sedang dihitung
+                        if (!enabled) { if (waitForUpOrCancellation() != null) onDisabledTapNow(); return@awaitEachGesture }
+                        model.press(clockNow()); pressedNow = true; haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove) // umpan balik awal: tahan sedang dihitung
                         // Loop indikator + pemicu dijalankan langsung dari gestur (bukan lewat state/recompose) agar deterministik.
                         val ticker = scope.launch {
                             while (true) {
-                                progress = model.progress(clock())
-                                if (model.tick(clock())) { haptic.performHapticFeedback(HapticFeedbackType.Confirm); onFire() }
+                                progress = model.progress(clockNow())
+                                if (model.tick(clockNow())) { haptic.performHapticFeedback(HapticFeedbackType.Confirm); onFireNow() }
                                 delay(30)
                             }
                         }
-                        val up = waitForUpOrCancellation()
-                        ticker.cancel()
-                        val short = !model.tick(clock()) && !model.hasFired && up != null
+                        val up = try { waitForUpOrCancellation() } finally { ticker.cancel() } // gestur dibatalkan (mis. enabled berubah) tidak boleh meninggalkan loop pemicu
+                        val short = !model.tick(clockNow()) && !model.hasFired && up != null
                         model.release(); progress = 0f; pressedNow = false
-                        if (short) onShortTap() // tap singkat: hanya petunjuk "tahan", tidak mengirim apa pun
+                        if (short) onShortTapNow() // tap singkat: hanya petunjuk "tahan", tidak mengirim apa pun
                     }
                 },
             contentAlignment = Alignment.Center,

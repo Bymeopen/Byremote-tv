@@ -103,7 +103,7 @@ fun RemoteScreen(
     imeRequestTick: Int,
     actions: RemoteActions,
     modifier: Modifier = Modifier,
-    sheetModel: KeyboardSheetModel = remember { KeyboardSheetModel() },
+    sheetModel: KeyboardSheetModel = rememberKeyboardSheetModel(),
     shortcuts: List<id.byremote.tv.controller.ui.AppShortcut> = id.byremote.tv.controller.ui.AppShortcuts.DEFAULTS,
     /** Perangkat Bluetooth aktif. Bukan TV (ponsel/komputer/lainnya): bahasa netral, tanpa "Tampil di TV", dan Pusat Input ditonjolkan. null = perilaku lama. */
     peer: id.byremote.tv.controller.ui.RemotePeer? = null,
@@ -320,3 +320,12 @@ private const val SHEET_MIN_DP = 200
  * (compact). Diukur (Robolectric, panel PEEK): cincin = tinggi − 495 dp, jadi tanpa ini cincin turun di bawah 232 dp pada tinggi < ±727 dp.
  */
 private const val DPAD_MIN_DP = DPAD_STANDARD_DP
+
+/** Posisi panel keyboard bertahan saat layar diputar (sebelumnya kembali ke Peek). */
+@Composable
+fun rememberKeyboardSheetModel(): KeyboardSheetModel = androidx.compose.runtime.saveable.rememberSaveable(
+    saver = androidx.compose.runtime.saveable.Saver(
+        save = { it.position.name },
+        restore = { name -> KeyboardSheetModel(id.byremote.tv.controller.ui.SheetPosition.entries.firstOrNull { it.name == name } ?: id.byremote.tv.controller.ui.SheetPosition.PEEK) },
+    ),
+) { KeyboardSheetModel() }
