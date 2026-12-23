@@ -12,6 +12,7 @@ check() { # deskripsi regex
 check '!! (operator)'            '[]A-Za-z0-9_)]!!([^=]|$)'
 check 'GlobalScope'              'GlobalScope'
 check 'Thread.sleep'             'Thread\.sleep'
+check 'receiver NOT_EXPORTED (siaran Bluetooth tidak sampai)' 'RECEIVER_NOT_EXPORTED'
 check 'catch kosong'             'catch \([^)]*\)\s*\{\s*\}'
 check 'printStackTrace'          'printStackTrace'
 check 'Log.* / println'          '(\bLog\.[dviwe]\(|\bprintln\()'

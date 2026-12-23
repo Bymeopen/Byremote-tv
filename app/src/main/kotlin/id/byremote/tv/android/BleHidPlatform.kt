@@ -174,7 +174,8 @@ class BleHidPlatform(
         bondReceiver = r
         try {
             val f = IntentFilter(BluetoothDevice.ACTION_BOND_STATE_CHANGED)
-            if (Build.VERSION.SDK_INT >= 33) context.registerReceiver(r, f, Context.RECEIVER_NOT_EXPORTED) else context.registerReceiver(r, f)
+            // Harus EXPORTED: proses Bluetooth bukan UID sistem, jadi receiver NOT_EXPORTED tidak pernah menerima siarannya (log POCO 19 Des: 12 perubahan bond, 0 ble_bond_change).
+            if (Build.VERSION.SDK_INT >= 33) context.registerReceiver(r, f, Context.RECEIVER_EXPORTED) else context.registerReceiver(r, f)
         } catch (e: RuntimeException) { bondReceiver = null; log.log("ble_unavailable", mapOf("op" to "bond_receiver"), LogLevel.WARN) }
     }
 

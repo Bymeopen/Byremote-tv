@@ -1,6 +1,14 @@
 # Changelog
 Format mengikuti Keep a Changelog; versi mengikuti SemVer.
 
+## Byremote 130 / Probe 0.72
+Tes JVM lulus; belum diuji di perangkat.
+- **Receiver Bluetooth tidak pernah menerima siaran** (NOT_EXPORTED): bond di jalur BLE HID (host diingat/dilupakan), serta pencarian dan pairing di daftar perangkat. Terbukti untuk BLE HID dari log POCO 19 Des (12 `bt_bond_state`, 0 `ble_bond_change`); dokumentasi Android mengonfirmasi siaran Bluetooth butuh RECEIVER_EXPORTED.
+- TV LG: soket tombol kini dibaca sehingga ping TV dibalas.
+- Berbagi berkas: unduhan/streaming panjang tidak lagi dianggap diam; status "berbagi aktif" dimatikan saat server berhenti sendiri.
+- Dialog izin: tindakan tertunda bertahan saat Activity dibuat ulang.
+- Jalur root (debug): daftar paket Bluetooth tidak terpotong; pembaca keluaran `su` tidak menjatuhkan aplikasi saat timeout.
+
 ## Byremote 129 / Probe 0.71
 Menuntaskan dugaan dari putaran sebelumnya (tes JVM 1094 lulus, 0 gagal; tidak diuji di perangkat).
 - AC (SmartIR): nilai JSON `null` tidak lagi menjadi teks "null" yang dikirim sebagai kode IR.
