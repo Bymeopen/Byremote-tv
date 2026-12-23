@@ -12,8 +12,8 @@ android {
         applicationId = "id.byremote.hidprobe"
         minSdk = 28
         targetSdk = 36
-        versionCode = 70
-        versionName = "0.70"
+        versionCode = 71
+        versionName = "0.71"
     }
 
     lint { disable += setOf("OldTargetApi", "GradleDependency", "UseKtx", "MissingApplicationIcon") }

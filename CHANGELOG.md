@@ -1,6 +1,13 @@
 # Changelog
 Format mengikuti Keep a Changelog; versi mengikuti SemVer.
 
+## Byremote 129 / Probe 0.71
+Menuntaskan dugaan dari putaran sebelumnya (tes JVM 1094 lulus, 0 gagal; tidak diuji di perangkat).
+- AC (SmartIR): nilai JSON `null` tidak lagi menjadi teks "null" yang dikirim sebagai kode IR.
+- TV LG/Samsung: pembongkaran escape JSON diperbaiki (`\/`, `\n`, `\uXXXX`, urutan garis miring terbalik); `null` JSON tidak lagi terbaca sebagai teks.
+- BLE: percobaan ulang iklan mendapat jatah baru pada tiap pemutusan (sebelumnya berhenti dicoba setelah sekali gagal ganda).
+- Dikte: hasil akhir kosong memakai teks sementara, atau menampilkan pesan gagal (sebelumnya diam).
+
 ## Byremote 128 / Probe 0.70
 Pengujian di server: lint Android (app + Probe), tes JVM penuh, dan fuzz deterministik decoder frame (3000 aliran acak + 500 round-trip terbelah acak): tidak ada pengecualian tak terduga.
 - Lint: 3 "error" MissingPermission di EnvSnapshot adalah false positive (dibungkus safe{} yang menangkap SecurityException); diberi anotasi. Sisa 15 peringatan non-fungsional (Configuration.screenWidthDp, tanda hubung/pecahan di teks, konstanta BT).

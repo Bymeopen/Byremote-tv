@@ -1218,7 +1218,11 @@ class AppViewModel(application: Application) : AndroidViewModel(application), Re
                 override fun onResults(results: android.os.Bundle?) {
                     val text = results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull()
                     ev("results", mapOf("count" to (results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.size ?: 0), "chars" to (text?.length ?: 0), "rms_max_db" to rmsMax))
-                    if (gen == sttGen && !text.isNullOrBlank()) { sttFailStreak = 0; message(R.string.msg_voice_heard, text); sendText(text) }
+                    val heard = text?.takeIf { it.isNotBlank() } ?: lastPartial?.takeIf { it.isNotBlank() }
+                    if (gen == sttGen) {
+                        if (heard != null) { sttFailStreak = 0; message(R.string.msg_voice_heard, heard); sendText(heard) }
+                        else message(R.string.msg_voice_stt_failed) // hasil kosong dulu diam saja: tampak seperti tombol rusak
+                    }
                     sttEnd(r)
                 }
                 override fun onError(error: Int) {

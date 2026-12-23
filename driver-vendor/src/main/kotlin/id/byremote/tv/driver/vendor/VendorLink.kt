@@ -40,6 +40,26 @@ internal object MiniJson {
         if (json.length > MAX_JSON_CHARS) return null // pesan sebesar ini bukan balasan protokol; hindari kerja regex pada masukan dari TV
         // Kuantifier possessive: tanpa rekursi per karakter (StackOverflowError pada string panjang).
         val m = Regex("\"" + Regex.escape(name) + "\"\\s*:\\s*(?:\"([^\"\\\\]*+(?:\\\\.[^\"\\\\]*+)*+)\"|(-?\\d+(?:\\.\\d+)?|true|false|null))").find(json) ?: return null
-        return m.groupValues[1].ifEmpty { m.groupValues[2] }.takeIf { it.isNotEmpty() }?.replace("\\\"", "\"")?.replace("\\\\", "\\")
+        val text = m.groups[1]?.value
+        if (text != null) return unescape(text).takeIf { it.isNotEmpty() }
+        return m.groupValues[2].takeIf { it.isNotEmpty() && it != "null" }
+    }
+
+    /** Membongkar escape JSON dalam satu lintasan (termasuk `\/` pada alamat soket, `\n`, `\uXXXX`); escape tak dikenal dibiarkan apa adanya. */
+    private fun unescape(s: String): String = buildString(s.length) {
+        var i = 0
+        while (i < s.length) {
+            val c = s[i++]
+            if (c != '\\' || i >= s.length) { append(c); continue }
+            when (val e = s[i++]) {
+                '"', '\\', '/' -> append(e)
+                'n' -> append('\n'); 'r' -> append('\r'); 't' -> append('\t'); 'b' -> append('\b'); 'f' -> append('\u000c')
+                'u' -> {
+                    val code = if (i + 4 <= s.length) s.substring(i, i + 4).toIntOrNull(16) else null
+                    if (code != null) { append(code.toChar()); i += 4 } else append("\\u")
+                }
+                else -> append('\\').append(e)
+            }
+        }
     }
 }

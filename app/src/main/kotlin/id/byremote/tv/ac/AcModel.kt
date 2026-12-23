@@ -19,7 +19,7 @@ class AcModel(val path: String, private val json: JSONObject) {
     /** Mode yang punya kode, urut tetap (cool, heat, dry, fan_only, auto). */
     val modes: List<String> = MODE_ORDER.filter { commands.optJSONObject(it) != null }
 
-    fun off(): String? = commands.optString("off").takeIf { it.isNotBlank() }
+    fun off(): String? = code(commands.opt("off"))
 
     fun fans(mode: String): List<String> = commands.optJSONObject(mode)?.keys()?.asSequence()?.toList().orEmpty().let { keys -> FAN_ORDER.filter { it in keys } + keys.filter { it !in FAN_ORDER } }
 
@@ -30,11 +30,13 @@ class AcModel(val path: String, private val json: JSONObject) {
     fun command(mode: String, fan: String, temp: Int?): String? {
         val node = commands.optJSONObject(mode)?.opt(fan) ?: return null
         return when (node) {
-            is String -> node.takeIf { it.isNotBlank() }
-            is JSONObject -> temp?.let { node.optString(it.toString()) }?.takeIf { it.isNotBlank() }
-            else -> null
+            is JSONObject -> temp?.let { code(node.opt(it.toString())) }
+            else -> code(node)
         }
     }
+
+    /** Hanya teks berisi yang merupakan kode. JSON `null` dan jenis lain dibuang (optString akan mengubahnya menjadi teks "null" lalu dikirim sebagai IR). */
+    private fun code(v: Any?): String? = (v as? String)?.takeIf { it.isNotBlank() }
 
     /** Kode uji: dingin, kipas otomatis (atau pertama yang ada), suhu terdekat 24 °C (75 °F). Menyalakan AC yang sedang mati. */
     fun trialCode(): String? {

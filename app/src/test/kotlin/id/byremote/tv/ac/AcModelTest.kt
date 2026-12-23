@@ -20,6 +20,11 @@ class AcModelTest {
         "commands":{"off":"OFF","cool":{"low":{"16":"C16L","24":"C24L","30":"C30L"},"auto":{"16":"C16A","25":"C25A"}},
         "fan_only":{"high":"FANH"},"heat":{"auto":{"20":"H20"}}}}"""
 
+    @Test fun nullJsonBukanKodeIr() {
+        val m = model("""{"commands":{"off":null,"cool":{"auto":{"24":null}},"fan_only":{"auto":null}}}""")
+        assertNull(m.off()); assertNull(m.command("cool", "auto", 24)); assertNull(m.command("fan_only", "auto", null))
+    }
+
     @Test fun parsesBasicsAndOrdersModesAndFans() {
         val m = model(sample)
         assertEquals("Acme", m.brand); assertEquals("A1, A2", m.models)

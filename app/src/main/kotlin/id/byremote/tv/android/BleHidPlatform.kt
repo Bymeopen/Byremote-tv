@@ -324,6 +324,7 @@ class BleHidPlatform(
                         outbox.clear(device.address) // callback onNotificationSent yang hilang saat putus tidak boleh mengunci notifikasi untuk sambungan berikutnya; host lain tidak ikut dibuang
                         if (pendingDevice?.address == device.address) pendingDevice = null
                         if (reportedConnected.remove(device.address)) manager.onConnectionStateChanged(gen, device.address, LinkEvent.DISCONNECTED)
+                        advRetried = false // tiap putus mendapat jatah percobaan ulang sendiri
                         if (registered) startAdvertising(restart = true) // iklan berhenti saat tersambung; mulai lagi agar TV bisa menyambung ulang
                     }
                 }
