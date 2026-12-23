@@ -471,6 +471,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application), Re
             message(R.string.tv_export_done, count)
         } catch (e: java.io.IOException) { container.log.log("tv_export_failed", mapOf("type" to e::class.simpleName), LogLevel.WARN); message(R.string.tv_export_failed) }
         catch (e: SecurityException) { container.log.log("tv_export_failed", mapOf("type" to e::class.simpleName), LogLevel.WARN); message(R.string.tv_export_failed) }
+        catch (e: android.database.SQLException) { container.log.log("tv_export_failed", mapOf("type" to e::class.simpleName), LogLevel.WARN); message(R.string.tv_export_failed) } // basis data gagal dibaca: jangan menjatuhkan aplikasi
     }
 
     /** Membaca paling banyak [max] byte; readNBytes baru ada di API 33 sedangkan minSdk 28. */
@@ -491,6 +492,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application), Re
         } catch (e: id.byremote.tv.data.TvBackup.InvalidBackup) { container.log.log("tv_import_rejected", mapOf("reason" to "format"), LogLevel.WARN); message(R.string.tv_import_failed) }
         catch (e: java.io.IOException) { container.log.log("tv_import_rejected", mapOf("reason" to "io"), LogLevel.WARN); message(R.string.tv_import_failed) }
         catch (e: SecurityException) { container.log.log("tv_import_rejected", mapOf("reason" to "izin"), LogLevel.WARN); message(R.string.tv_import_failed) }
+        catch (e: android.database.SQLException) { container.log.log("tv_import_rejected", mapOf("reason" to "db"), LogLevel.WARN); message(R.string.tv_import_failed) } // tulis ke basis data gagal (mis. penyimpanan penuh): jangan menjatuhkan aplikasi
     }
 
     /** Memindahkan TV ke urutan teratas daftar (hanya mengubah waktu pakai; tidak menghapus atau mengubah data lain). */
