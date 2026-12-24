@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
-# Gerbang ukuran APK rilis (M7): gagal bila > batas keras (H-05, 8.000.000 byte) atau > baseline +10%.
+# Gerbang ukuran APK rilis (M7): gagal bila > batas keras (15.000.000 byte; keputusan pemilik menaikkan H-05 demi database AC SmartIR) atau > baseline +10%.
 # Pemakaian: check-apk-size.sh <apk> [berkas-baseline]      atau      check-apk-size.sh --size <byte> [berkas-baseline]
 # Baseline = bilangan bulat byte di scripts/apk-size-baseline.txt. Naikkan baseline hanya dengan alasan tertulis (commit terpisah).
 set -euo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"
-HARD_MAX="${HARD_MAX_BYTES:-8000000}"
+HARD_MAX="${HARD_MAX_BYTES:-15000000}"
 if [ "${1:-}" = "--size" ]; then size="${2:?byte}"; shift 2; else
   apk="${1:?apk atau --size}"; shift
   [ -f "$apk" ] || { echo "GAGAL: APK tidak ada: $apk"; exit 2; }

@@ -290,7 +290,7 @@ Dep: FR-BT-001, FR-SVC-001. Uji: S-07.
 | NFR-STB-02 | Stabilitas | Sesi ≥2 jam tanpa putus pada ≥4 dari 5 run (H-04) | Soak S-12, keypress tiap 30 detik |
 | NFR-STB-03 | Crash | Crash-free ≥99,5% sesi uji (H) | Log lokal yang diekspor penguji |
 | NFR-LAT-01 | Latensi | p95 ≤150 ms Remote v2, ≤100 ms HID (H-03) | Kamera 240 fps merekam HP dan TV, 50 tekan per saluran |
-| NFR-SIZE-01 | Ukuran APK | Target final **diisi pemilik**; hipotesis ≤8 MB per-ABI. Pembanding: README amrakshay/android-tv-remote mencantumkan 2,8 MB dan F-Droid mencantumkan APK Bluetooth Remote (Atharok) 4,7 MiB [Fakta] [f-droid](https://f-droid.org/packages/com.atharok.btremote/) [github](https://github.com/amrakshay/android-tv-remote) | `apkanalyzer` di CI; gagal bila naik >10% dari baseline |
+| NFR-SIZE-01 | Ukuran APK | **Keputusan pemilik (24 Des 2026):** batas keras 15 MB agar seluruh database AC SmartIR tetap ikut (hipotesis awal ≤8 MB per-ABI). Pembanding: README amrakshay/android-tv-remote mencantumkan 2,8 MB dan F-Droid mencantumkan APK Bluetooth Remote (Atharok) 4,7 MiB [Fakta] [f-droid](https://f-droid.org/packages/com.atharok.btremote/) [github](https://github.com/amrakshay/android-tv-remote) | `apkanalyzer` di CI; gagal bila naik >10% dari baseline |
 | NFR-BAT-01 | Baterai | FGS idle ≤2%/jam (H) | `dumpsys batterystats` 1 jam di Xiaomi 17 |
 | NFR-CMP-01 | Kompatibilitas | minSdk 28; Android 9 sampai 17; TV Android TV 12–14 | Matriks §14 |
 | NFR-A11Y-01 | Aksesibilitas | Target sentuh ≥48 dp; `contentDescription` lengkap; kontras teks ≥4.5:1 | Accessibility Scanner, TalkBack |

@@ -1,6 +1,9 @@
 # Changelog
 Format mengikuti Keep a Changelog; versi mengikuti SemVer.
 
+## Belum dibangun
+- Batas ukuran APK rilis dinaikkan 8 MB → 15 MB dan baseline 3.872.751 → 11.882.190 byte (keputusan pemilik: database AC SmartIR tetap utuh). Hanya gerbang proyek; isi aplikasi tidak berubah.
+
 ## Byremote 130 / Probe 0.72
 Tes JVM lulus; belum diuji di perangkat.
 - **Receiver Bluetooth tidak pernah menerima siaran** (NOT_EXPORTED): bond di jalur BLE HID (host diingat/dilupakan), serta pencarian dan pairing di daftar perangkat. Terbukti untuk BLE HID dari log POCO 19 Des (12 `bt_bond_state`, 0 `ble_bond_change`); dokumentasi Android mengonfirmasi siaran Bluetooth butuh RECEIVER_EXPORTED.

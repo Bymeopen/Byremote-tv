@@ -19,6 +19,6 @@ gate "Manifest: backup dikecualikan, tidak debuggable, komponen exported"  pytho
 gate "Tanda tangan APK debug valid (kunci proyek)"  "$here/verify-signing.sh" "$dbg"
 case "$rel" in *unsigned*) echo "== Tanda tangan rilis: dilewati (APK rilis tidak bertanda tangan; set BYREMOTE_KEYSTORE* untuk rilis bertanda tangan)"; echo;; *) gate "Tanda tangan APK rilis valid dan bukan kunci debug" "$here/verify-signing.sh" "$rel" --release;; esac
 gate "R8 tidak membuang field protobuf; nama tidak diaburkan"  python3 "$here/check-r8-proto.py" "$dbg" "$rel"
-gate "Ukuran APK rilis (batas keras 8 MB dan baseline +10%)"   "$here/check-apk-size.sh" "$rel"
+gate "Ukuran APK rilis (batas keras 15 MB dan baseline +10%)"   "$here/check-apk-size.sh" "$rel"
 gate "Lisensi dependensi runtime + NOTICE"                 python3 "$here/check-licenses.py"
 exit "$fail"
