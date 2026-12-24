@@ -5,7 +5,7 @@ Tujuan: aplikasi tidak melakukan hal yang dianggap berbahaya oleh Android (Play 
 
 ## 1. Pemicu umum dan kondisi aplikasi
 
-| Pemicu yang lazim dianggap berbahaya | Kondisi Byremote TV | Penegakan |
+| Pemicu yang lazim dianggap berbahaya | Kondisi Byremote | Penegakan |
 |---|---|---|
 | Izin berisiko: aksesibilitas, overlay, pasang paket, daftar semua aplikasi, SMS, kontak, lokasi, status telepon, penyimpanan | Tidak ada. Hanya 13 izin (jaringan lokal, Bluetooth terhubung, IR, mikrofon saat Suara, layanan latar jenis perangkat terhubung, notifikasi) | `scripts/check-permissions.sh` (daftar putih `scripts/allowed-permissions.txt`) dan `audit-forbidden-patterns.sh` |
 | Perilaku mencurigakan: menjalankan shell/proses, memuat kode dinamis, jembatan JavaScript WebView, membaca clipboard, membaca pengenal perangkat (IMEI, serial, ANDROID_ID), mendata aplikasi lain, menyalakan akses root | Tidak ada satu pun di kode produksi. Clipboard hanya DITULIS (tombol Salin log) | `scripts/audit-forbidden-patterns.sh` (diuji di `scripts/test-scripts.sh`) |
@@ -32,10 +32,10 @@ Tujuan: aplikasi tidak melakukan hal yang dianggap berbahaya oleh Android (Play 
 ## 4. Aplikasi perbankan dan "risiko akses aplikasi" (Play Integrity)
 Fakta dari dokumentasi Google ([app access risk](https://developer.android.com/google/play/integrity/app-access-risk), [verdict](https://developer.android.com/google/play/integrity/verdict), diverifikasi 23 November 2026): saat aplikasi perbankan meminta verdict, Play Integrity melaporkan aplikasi lain yang **sedang berjalan**, **tidak dipasang lewat Play atau bawaan pabrik**, dan **dapat** (a) menangkap layar/masukan (`UNKNOWN_CAPTURING`), (b) mengendalikan perangkat dan masukan aplikasi itu (`UNKNOWN_CONTROLLING`, contohnya aplikasi remote-control), atau (c) menggambar overlay (`UNKNOWN_OVERLAYS`). Layanan aksesibilitas terverifikasi dikecualikan.
 
-Yang dapat dipertanggungjawabkan untuk Byremote TV:
+Yang dapat dipertanggungjawabkan untuk Byremote:
 - Ia tidak memakai kemampuan yang diperiksa itu: tidak ada layanan aksesibilitas, tidak ada overlay (`SYSTEM_ALERT_WINDOW`), tidak ada perekaman/pembagian layar (`MediaProjection`), tidak ada akses baca clipboard, dan ia mengirim masukan ke TV, bukan ke HP. Kemampuan "mengendalikan perangkat" yang dimaksud Google adalah mengendalikan HP, sedangkan aplikasi ini mengendalikan TV. Gerbang `audit-forbidden-patterns.sh` dan `check-permissions.sh` menjaga hal ini.
-- **Tidak diketahui:** aturan deteksi internal Google tidak dipublikasikan. Aplikasi perbankan juga memakai pemeriksa buatan sendiri atau vendor (RASP) yang kriterianya tertutup. Tidak ada sumber publik yang menyatakan bahwa Byremote TV, atau fitur Bluetooth HID perangkat-ke-TV yang ia pakai, ditandai atau tidak ditandai oleh aplikasi perbankan tertentu. Hal itu tidak dapat diverifikasi dari repositori ini.
-- Pengujian yang bisa dilakukan pemilik: pasang build uji, buka aplikasi bank yang dipakai (jangan lakukan transaksi bila ragu) sambil Byremote TV berjalan dan tidak berjalan; bila bank memblokir, catat pesannya dan kirim log. Bila perbedaan hanya muncul saat Byremote TV terpasang, itu data nyata untuk ditindaklanjuti.
+- **Tidak diketahui:** aturan deteksi internal Google tidak dipublikasikan. Aplikasi perbankan juga memakai pemeriksa buatan sendiri atau vendor (RASP) yang kriterianya tertutup. Tidak ada sumber publik yang menyatakan bahwa Byremote, atau fitur Bluetooth HID perangkat-ke-TV yang ia pakai, ditandai atau tidak ditandai oleh aplikasi perbankan tertentu. Hal itu tidak dapat diverifikasi dari repositori ini.
+- Pengujian yang bisa dilakukan pemilik: pasang build uji, buka aplikasi bank yang dipakai (jangan lakukan transaksi bila ragu) sambil Byremote berjalan dan tidak berjalan; bila bank memblokir, catat pesannya dan kirim log. Bila perbedaan hanya muncul saat Byremote terpasang, itu data nyata untuk ditindaklanjuti.
 - Status dari Play (dipasang lewat Play) hanya mengubah label `UNKNOWN_` menjadi dikenal bila aplikasi punya kemampuan yang diperiksa; ia tidak mengubah hasil untuk aplikasi tanpa kemampuan itu. Jalur Play tetap disiapkan: `docs/store/`.
 
 ## Kunci klien TLS (ADR 0013)

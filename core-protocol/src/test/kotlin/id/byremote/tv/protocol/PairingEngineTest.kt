@@ -23,9 +23,9 @@ class PairingEngineTest {
 
     /** Menjalankan handshake sampai TV menampilkan kode. */
     private fun negotiated(): PairingClientEngine {
-        val e = PairingClientEngine("Byremote TV")
+        val e = PairingClientEngine("Byremote")
         val req = e.start()
-        assertEquals("Byremote TV", req.pairingRequest.clientName)
+        assertEquals("Byremote", req.pairingRequest.clientName)
         assertEquals("atvremote", req.pairingRequest.serviceName)
         val opts = e.onMessage(tv { pairingRequestAck = PairingRequestAck.getDefaultInstance() }).single()
         assertEquals(Options.RoleType.ROLE_TYPE_INPUT, opts.options.preferredRole)

@@ -1,4 +1,4 @@
-# Lima tema warna Byremote TV
+# Lima tema warna Byremote
 
 Dokumen ini menjelaskan lima tema yang ditambahkan pada 24 November 2026: **Biru terang, Biru gelap, Krem, Zamrud, Senja**. Semua angka warna dan rasio kontras di bawah diekspor langsung dari kode (`controller/.../ui/Themes.kt`), bukan disalin dari mockup. Bagian bertanda **[Opini]** adalah penilaian saya, bukan data terukur.
 

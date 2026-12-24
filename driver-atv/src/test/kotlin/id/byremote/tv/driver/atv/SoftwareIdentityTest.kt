@@ -10,12 +10,12 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 class SoftwareIdentityTest {
-    private val id = SoftwareIdentity.generate("Byremote TV")
+    private val id = SoftwareIdentity.generate("Byremote")
 
     @Test fun certificateIsSelfSignedWithTheRequestedNameAndTheKeysPublicHalf() {
         val c = id.certificate
         c.verify(c.publicKey) // tanda tangan benar atas dirinya sendiri
-        assertEquals("CN=Byremote TV", c.subjectX500Principal.name)
+        assertEquals("CN=Byremote", c.subjectX500Principal.name)
         assertEquals(c.subjectX500Principal, c.issuerX500Principal)
         assertEquals(3, c.version)
         assertEquals("SHA256withRSA", c.sigAlgName)
@@ -39,7 +39,7 @@ class SoftwareIdentityTest {
         val tv = MockTv(TestPki.identity("tv"))
         try {
             val outcome = runBlocking(Dispatchers.Default) {
-                withTimeout(30_000) { PairingSession("Byremote TV", DiagLog()).pair("127.0.0.1", id, tv.pairingPort) { tv.displayedCode } }
+                withTimeout(30_000) { PairingSession("Byremote", DiagLog()).pair("127.0.0.1", id, tv.pairingPort) { tv.displayedCode } }
             }
             assertTrue(outcome is PairingOutcome.Paired, "outcome: $outcome")
         } finally { tv.close() }

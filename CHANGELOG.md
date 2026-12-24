@@ -1,6 +1,9 @@
 # Changelog
 Format mengikuti Keep a Changelog; versi mengikuti SemVer.
 
+## Byremote 132 / Probe 0.74
+- Sisa nama lama "Byremote TV" diganti "Byremote" (nama pada sertifikat klien baru, NOTICE, dokumen aktif). Nama paket `id.byremote.tv` tetap agar pembaruan bisa menimpa tanpa hapus data.
+
 ## Byremote 131 / Probe 0.73
 Tes JVM 1100 lulus; belum diuji di TV.
 - **Buka aplikasi apa pun:** di Sunting pintasan, kolom Tautan menerima nama paket (mis. com.netflix.ninja). Tombolnya membuka halaman aplikasi itu di Play Store TV; pengguna menekan OK pada Buka. OK tidak ditekan otomatis agar tidak memasang atau membeli aplikasi tanpa sengaja.

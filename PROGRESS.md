@@ -1,4 +1,4 @@
-# PROGRESS — Byremote TV v1
+# PROGRESS — Byremote v1
 Baca ini, `docs/traceability.md`, dan `git log --oneline -20` di awal setiap sesi. Tidak ada push ke GitHub (instruksi pemilik).
 
 ## Lingkungan (dicek 2026-11-18)

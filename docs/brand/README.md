@@ -1,4 +1,4 @@
-# Identitas visual Byremote TV
+# Identitas visual Byremote
 
 **Konsep:** D-pad datar: empat segmen melengkung berujung lurus mengelilingi tombol bulat berisi segitiga putar. Palet "gelap + aksen oranye" (pilihan pemilik, nomor 6 di `konsep/warna.png`): latar hampir hitam `#15161A`, segmen krem `#F4F0E6`, tombol tengah oranye `#FF6A2B` dengan segitiga gelap; garis tepi sewarna latar. Oranye sama dengan tombol Power/LED di aplikasi. Arah desain berasal dari permintaan pemilik (D-pad empat segmen di sekeliling tombol tengah); gambar acuan karya pihak lain tidak ditiru, bentuknya digambar sendiri. Tidak berafiliasi dengan merek TV atau pembuat ponsel mana pun; D-pad adalah simbol umum remote.
 

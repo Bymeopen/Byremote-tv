@@ -60,7 +60,7 @@ class DiagLoggingTest {
     }
 
     @Test fun pairingLogsPhasesAndOutcomeButNeverTheCode() {
-        val outcome = run2 { PairingSession("Byremote TV", log).pair("127.0.0.1", clientId, tv.pairingPort) { tv.displayedCode } }
+        val outcome = run2 { PairingSession("Byremote", log).pair("127.0.0.1", clientId, tv.pairingPort) { tv.displayedCode } }
         assertTrue(outcome is PairingOutcome.Paired)
         val export = log.export()
         for (e in listOf("pair_start", "pair_phase", "pair_code_requested", "pair_code_sent", "pair_result", "tls_connected")) assertTrue(lines(e).isNotEmpty(), "peristiwa hilang: $e\n$export")
@@ -74,7 +74,7 @@ class DiagLoggingTest {
         var bad = ""
         var n = 0
         run2 {
-            PairingSession("Byremote TV", log).pair("127.0.0.1", clientId, tv.pairingPort) {
+            PairingSession("Byremote", log).pair("127.0.0.1", clientId, tv.pairingPort) {
                 // Kode dipakai hanya setelah TV menampilkannya (displayedCode baru terisi saat sesi pairing berjalan).
                 val real = tv.displayedCode!!
                 if (n++ == 0) { bad = "%02x".format((real.substring(0, 2).toInt(16) + 1) and 0xFF) + real.substring(2); bad } else real

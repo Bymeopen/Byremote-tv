@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Sumber tunggal ikon Byremote TV. Menghasilkan vektor Android dan SVG dari satu geometri:
+"""Sumber tunggal ikon Byremote. Menghasilkan vektor Android dan SVG dari satu geometri:
   app/src/main/res/mipmap-anydpi/ic_launcher.xml (+ _round), drawable/ic_launcher_{background,foreground,monochrome}.xml,
   drawable/ic_stat_remote.xml (notifikasi dan ubin), drawable/ic_action_*.xml (aksi notifikasi), docs/brand/icon.svg.
 Konsep: D-pad empat segmen melengkung berujung lurus mengelilingi tombol bulat oranye berisi segitiga putar; datar, garis tepi sewarna latar, palet gelap + aksen oranye (latar hampir hitam, segmen krem, tombol tengah oranye).

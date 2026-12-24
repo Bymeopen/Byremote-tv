@@ -1,4 +1,4 @@
-# PRD: Perbaikan UI/UX Byremote TV (Fase 1) dan Rencana Fase 2
+# PRD: Perbaikan UI/UX Byremote (Fase 1) dan Rencana Fase 2
 
 Status: draf untuk persetujuan pemilik; arah visual **Konsep A "Perangkat"** dipilih pemilik pada 2026-11-19 dengan dua warna (terang dan graphite). Tanggal: 2026-11-19. Pelengkap `docs/PRD.md` (fungsional) dan ADR 0006 (keputusan UX pemilik). Dasar bukti: `docs/ux/RISET-GABUNGAN.md` (bagian A audit internal dan pedoman Material 3, bagian B riset dunia).
 

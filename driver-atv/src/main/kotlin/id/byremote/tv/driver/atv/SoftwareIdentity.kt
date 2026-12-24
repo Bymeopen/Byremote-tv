@@ -32,7 +32,7 @@ object SoftwareIdentity {
     private const val VALIDITY_MS = 20L * 365 * 24 * 60 * 60 * 1000
 
     /** Membuat kunci RSA 2048 dan sertifikat self-signed (SHA256withRSA) untuk [commonName]. */
-    fun generate(commonName: String = "Byremote TV", now: Long = System.currentTimeMillis()): ClientIdentity {
+    fun generate(commonName: String = "Byremote", now: Long = System.currentTimeMillis()): ClientIdentity {
         val pair = KeyPairGenerator.getInstance("RSA").apply { initialize(KEY_BITS, SecureRandom()) }.generateKeyPair()
         return ClientIdentity(pair.private, SelfSignedCertificate.create(pair, commonName, Date(now - CLOCK_SKEW_MS), Date(now + VALIDITY_MS)))
     }

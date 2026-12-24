@@ -1,6 +1,6 @@
-# PRD Byremote TV — Remote TV Universal Android (v1, open source)
+# PRD Byremote — Remote TV Universal Android (v1, open source)
 
-Byremote TV v1 sebaiknya dibangun sebagai satu aplikasi Kotlin/Compose dengan tiga saluran yang jujur, yaitu Android TV Remote v2 (jaringan), Bluetooth HID, dan IR. "Berfungsi penuh" didefinisikan per profil TV lewat matriks dukungan, bukan sebagai klaim universal. Rilis v1 baru dibuka setelah fase 0 membuktikan stabilitas HID dan Remote v2 di TV nyata.
+Byremote v1 sebaiknya dibangun sebagai satu aplikasi Kotlin/Compose dengan tiga saluran yang jujur, yaitu Android TV Remote v2 (jaringan), Bluetooth HID, dan IR. "Berfungsi penuh" didefinisikan per profil TV lewat matriks dukungan, bukan sebagai klaim universal. Rilis v1 baru dibuka setelah fase 0 membuktikan stabilitas HID dan Remote v2 di TV nyata.
 
 **TL;DR**
 - **Keputusan inti:** Remote v2 menjadi saluran utama untuk Google TV/Android TV, jalur yang menjangkau banyak merek di Indonesia selain Samsung/LG [Opini]. IR menjadi jalur pasti untuk TV non-smart dan Coolita. Bluetooth HID menjadi fallback lintas merek yang dijaga oleh state machine dan foreground service `connectedDevice`. Samsung/LG ditunda ke v1.1, Play Store ditunda ke fase berikutnya.

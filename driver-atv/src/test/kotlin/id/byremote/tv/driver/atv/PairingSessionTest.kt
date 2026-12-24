@@ -21,7 +21,7 @@ class PairingSessionTest {
     private fun wrongVersionOf(code: String) = "%02x".format((code.substring(0, 2).toInt(16) + 1) and 0xFF) + code.substring(2)
 
     private fun pair(requestCode: suspend (PairingFailure?) -> String?) = runBlocking(Dispatchers.Default) {
-        withTimeout(20_000) { PairingSession("Byremote TV").pair("127.0.0.1", clientId, tv.pairingPort, requestCode) }
+        withTimeout(20_000) { PairingSession("Byremote").pair("127.0.0.1", clientId, tv.pairingPort, requestCode) }
     }
 
     @Test fun correctCodePairsAndReturnsServerFingerprintForPinning() {
