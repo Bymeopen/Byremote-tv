@@ -1,5 +1,7 @@
 package id.byremote.tv.data
 
+import androidx.room.withTransaction
+
 /**
  * Memisahkan TV lama yang memuat saluran Bluetooth BERSAMA saluran lain (Wi-Fi/vendor/IR) menjadi dua entri: TV asli tanpa Bluetooth dan
  * entri Bluetooth baru bernama "<nama> (<label>)". Wi-Fi dan Bluetooth satu TV tidak boleh bercampur (permintaan pengguna 16 Des; gabungan merusak).
@@ -7,7 +9,7 @@ package id.byremote.tv.data
  */
 class MixedTvSplitter(private val db: AppDatabase) {
     /** @return jumlah TV yang dipisah. */
-    suspend fun split(bluetoothLabel: String): Int {
+    suspend fun split(bluetoothLabel: String): Int = db.withTransaction { // proses mati/gagal tulis di tengah: tidak boleh tersisa entri setengah jadi
         var n = 0
         for (room in db.rooms().all()) for (tv in db.tvs().byRoom(room.id)) {
             val channels = db.channels().forTv(tv.id)
@@ -18,7 +20,7 @@ class MixedTvSplitter(private val db: AppDatabase) {
             db.channels().deleteType(tv.id, BT_TYPE)
             n++
         }
-        return n
+        n
     }
 
     private companion object { const val BT_TYPE = "BT_HID" }

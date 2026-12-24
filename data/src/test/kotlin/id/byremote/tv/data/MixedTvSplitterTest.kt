@@ -44,6 +44,15 @@ class MixedTvSplitterTest {
         assertEquals(2, db.tvs().count())
     }
 
+    @Test fun aFailedSplitLeavesNoHalfMadeEntry() = runBlocking {
+        val room = db.rooms().insert(RoomEntity(name = "Kamar"))
+        val mixed = db.tvs().insert(tv(room, "TV"))
+        db.channels().upsert(ChannelEntity(mixed, "REMOTE_V2", 0, true, 1, 2, null)); db.channels().upsert(ChannelEntity(mixed, "BT_HID", 1, true, null, 0, "mac=A"))
+        db.openHelper.writableDatabase.execSQL("CREATE TRIGGER gagal BEFORE INSERT ON channel BEGIN SELECT RAISE(ABORT, 'disk penuh'); END")
+        assertTrue(runCatching { MixedTvSplitter(db).split("Bluetooth") }.isFailure)
+        assertEquals(1, db.tvs().count())
+    }
+
     @Test fun isIdempotent() = runBlocking {
         val room = db.rooms().insert(RoomEntity(name = "Kamar"))
         val mixed = db.tvs().insert(tv(room, "TV"))

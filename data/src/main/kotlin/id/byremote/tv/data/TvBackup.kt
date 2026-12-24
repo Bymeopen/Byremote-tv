@@ -62,7 +62,7 @@ object TvBackup {
                     val dup = everyTv.any { h ->
                         (t.mdnsId != null && h.mdnsId == t.mdnsId) ||
                             (btMacs.isNotEmpty() && db.channels().forTv(h.id).any { c -> c.type == "BT_HID" && c.config in btMacs }) ||
-                            (h.roomId == roomId && h.name == t.name && h.brand == t.brand && (t.brand.isNotEmpty() || h.lastIp == t.lastIp))
+                            (h.roomId == roomId && h.name.trim().take(80) == t.name && h.brand == t.brand && (t.brand.isNotEmpty() || h.lastIp == t.lastIp))
                     }
                     if (dup) { skipped++; continue }
                     val id = db.tvs().insert(TvEntity(roomId = roomId, name = t.name, brand = t.brand, os = t.os, lastIp = t.lastIp, macWifi = t.macWifi, macLan = t.macLan, mdnsId = t.mdnsId, certFingerprint = null, lastUsedAt = t.lastUsedAt.coerceIn(0, System.currentTimeMillis())))

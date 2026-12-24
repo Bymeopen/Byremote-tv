@@ -31,4 +31,28 @@ class LogFile(val file: File, private val maxBytes: Long = 2_000_000L) {
 
     @Synchronized fun clear() { file.delete(); File(file.path + ".1").delete() }
     fun sizeBytes(): Long = file.length()
+
+    /** Seluruh isi berkas, tertua di atas (termasuk bagian hasil rotasi). */
+    @Synchronized fun readAll(): String {
+        val old = File(file.path + ".1")
+        return (if (old.exists()) old.readText() else "") + (if (file.exists()) file.readText() else "")
+    }
+}
+
+/** Penulis log berkas di satu thread latar. */
+class LogWriter(private val file: LogFile) {
+    // Callback Bluetooth yang terlambat bisa mencatat setelah [close]: barisnya dibuang (DiscardPolicy), bukan melempar RejectedExecutionException.
+    private val executor = java.util.concurrent.ThreadPoolExecutor(
+        1, 1, 0L, java.util.concurrent.TimeUnit.MILLISECONDS, java.util.concurrent.LinkedBlockingQueue<Runnable>(),
+        { r -> Thread(r, "hidprobe-log-writer").apply { isDaemon = true } }, java.util.concurrent.ThreadPoolExecutor.DiscardPolicy(),
+    )
+    fun append(line: String) = executor.execute { file.append(line) }
+    fun clear() = executor.execute { file.clear() }
+    fun close() = executor.shutdown()
+}
+
+/** SimpleDateFormat tidak aman untuk banyak thread. */
+class LogClock {
+    private val format = java.text.SimpleDateFormat("HH:mm:ss.SSS", java.util.Locale.US)
+    @Synchronized fun format(epochMs: Long): String = format.format(java.util.Date(epochMs))
 }

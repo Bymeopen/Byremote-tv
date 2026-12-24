@@ -18,10 +18,6 @@ import androidx.lifecycle.AndroidViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.update
 import java.io.File
-import java.text.SimpleDateFormat
-import java.util.Date
-import java.util.Locale
-import java.util.concurrent.Executors
 
 data class InputInfo(val id: Int, val name: String, val vendor: Int, val product: Int, val sources: String, val virtual: Boolean, val origin: Origin, val remoteLike: Boolean) {
     /** Perangkat yang dianggap masuk lewat Bluetooth (bukan bawaan HP). */
@@ -67,7 +63,7 @@ class ProbeViewModel(app: Application) : AndroidViewModel(app) {
     fun onLifecycle(name: String) { addLog("Siklus: $name") }
 
     /** Baris tanda sinkron dengan log Byremote (epoch ms yang sama). */
-    fun mark() { markCount++; val now = System.currentTimeMillis(); addLog(markLine(markCount, clock.format(Date(now)), now)) }
+    fun mark() { markCount++; val now = System.currentTimeMillis(); addLog(markLine(markCount, clock.format(now), now)) }
 
     /** Peringatan bila Inspeksi ke [address] akan membuka koneksi GATT kedua ke perangkat yang sedang tersambung; null = aman. */
     fun inspectWarningFor(address: String): String? = inspectWarning(address, bondedAddresses, aclConnected.keys.toSet())
@@ -92,8 +88,8 @@ class ProbeViewModel(app: Application) : AndroidViewModel(app) {
     private fun originOf(d: InputDevice?): Origin = if (d == null) Origin.UNKNOWN else InputOrigin.classify(d.name, d.isVirtual, externalOf(d), btNames())
     private fun fromText(d: InputDevice?, o: Origin) = (d?.name ?: "?") + " [" + "%04X:%04X".format(d?.vendorId ?: 0, d?.productId ?: 0) + "] (${o.label})"
 
-    private val clock = SimpleDateFormat("HH:mm:ss.SSS", Locale.US)
-    private val writer = Executors.newSingleThreadExecutor { r -> Thread(r, "hidprobe-log-writer").apply { isDaemon = true } }
+    private val clock = LogClock()
+    private val writer = LogWriter(logFile)
     private var lastMotionLogMs = 0L
     private val addedAtMs = HashMap<Int, Long>()
 
@@ -160,12 +156,12 @@ class ProbeViewModel(app: Application) : AndroidViewModel(app) {
         refreshDevices()
     }
 
-    private fun stamp() = clock.format(Date())
+    private fun stamp() = clock.format(System.currentTimeMillis())
 
     fun addLog(s: String) {
         val line = "${stamp()} $s"
         store.add(line)
-        writer.execute { logFile.append(line) }
+        writer.append(line)
     }
 
     private fun addEvent(s: String) { val l = "${stamp()} $s"; inputEvents.update { (listOf(l) + it).take(MAX_EVENT_LINES) }; addLog(s) }
@@ -186,7 +182,7 @@ class ProbeViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    fun clearLog() { store.clear(); writer.execute { logFile.clear() }; addLog("=== log dibersihkan ===") }
+    fun clearLog() { store.clear(); writer.clear(); addLog("=== log dibersihkan ===") }
 
     /** Header lingkungan: dicatat saat mulai dan lagi setelah izin diberikan (nama adaptor baru terbaca dengan izin). */
     fun logEnvironment() {
@@ -255,10 +251,11 @@ class ProbeViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     override fun onCleared() {
+        diagHandler.removeCallbacksAndMessages(null)
         inputManager.unregisterInputDeviceListener(listener)
         try { getApplication<Application>().unregisterReceiver(btReceiver) } catch (e: IllegalArgumentException) { /* sudah dilepas */ }
         ble.stopScan(); ble.close(); classic.stop()
-        writer.shutdown()
+        writer.close()
     }
 
     @Suppress("DEPRECATION")

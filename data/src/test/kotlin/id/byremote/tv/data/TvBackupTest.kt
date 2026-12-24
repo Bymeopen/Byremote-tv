@@ -50,6 +50,14 @@ class TvBackupTest {
         assertEquals("mac=AA:BB:CC:DD:EE:FF", other.channels().forTv(tvs.first { it.name == "Bluetooth" }.id).single().config)
     }
 
+    @Test fun reimportOfLongNameDoesNotDuplicate() = runBlocking {
+        val room = db.rooms().insert(RoomEntity(name = "Ruang Tamu"))
+        db.tvs().insert(tv(room, "TV ".repeat(40).trim(), fp = null))
+        val (json, _) = TvBackup.export(db)
+        assertEquals(0, TvBackup.import(db, json).added)
+        assertEquals(1, db.tvs().count())
+    }
+
     @Test fun importingTwiceNeverDuplicatesOrOverwrites() = runBlocking {
         seed()
         val (json, _) = TvBackup.export(db)

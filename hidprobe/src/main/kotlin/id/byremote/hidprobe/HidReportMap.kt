@@ -1,5 +1,8 @@
 package id.byremote.hidprobe
 
+import id.byremote.tv.driver.bthid.HidDescriptors
+import id.byremote.tv.driver.bthid.HidProfile
+
 /** Ringkasan Report Map HID: aplikasi tingkat atas (Keyboard, Consumer Control, ...), bit Input per Report ID, dan keseimbangan koleksi. */
 data class ReportMapInfo(val applications: List<String>, val inputBitsByReport: Map<Int, Int>, val balanced: Boolean) {
     /** Satu baris per Report ID: "ID 4: 7 byte". Report ID 0 = report tanpa ID. */
@@ -59,4 +62,16 @@ object HidReportMap {
 
     /** Nama deskriptor yang sama persis dengan [map], atau null bila tidak ada yang cocok. */
     fun matchName(map: ByteArray, known: Map<String, ByteArray>): String? = known.entries.firstOrNull { it.value.contentEquals(map) }?.key
+}
+
+/** Deskriptor Byremote yang dibandingkan dengan Report Map hasil baca. */
+fun byremoteDescriptors(): Map<String, ByteArray> = HidProfile.entries.associate { p ->
+    val label = when (p) {
+        HidProfile.FULL -> "FULL (keyboard+media+mouse)"
+        HidProfile.GAMEPAD -> "GAMEPAD (gamepad+media)"
+        HidProfile.CONSUMER_ONLY -> "CONSUMER_ONLY (media saja)"
+        HidProfile.MOUSE -> "MOUSE (touchpad saja)"
+        HidProfile.ALL -> "ALL (keyboard+media+mouse+gamepad)"
+    }
+    label to HidDescriptors.descriptor(p)
 }

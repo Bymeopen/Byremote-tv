@@ -155,6 +155,30 @@ class BtHidManagerTest {
         assertEquals(HidState.Connected(tv), r.m.state.value)
     }
 
+    // BLE: dua host terpasang tersambung bersamaan; host kedua tidak melapor ulang, jadi harus diingat.
+    @Test fun bleSecondHostTakesOverWhenTheFirstLeaves() = runTest {
+        val r = rig()
+        r.p.peerAddressStable = false
+        r.registered()
+        r.m.onConnectionStateChanged(r.p.registerGeneration, tv, LinkEvent.CONNECTED); r.settle()
+        r.m.onConnectionStateChanged(r.p.registerGeneration, "11:22:33:44:55:66", LinkEvent.CONNECTED); r.settle()
+        assertEquals(HidState.Connected(tv), r.m.state.value)
+        r.advance(10_000)
+        r.m.onConnectionStateChanged(r.p.registerGeneration, tv, LinkEvent.DISCONNECTED); r.settle()
+        assertEquals(HidState.Connected("11:22:33:44:55:66"), r.m.state.value)
+    }
+
+    @Test fun bleSwitchingToAnAlreadyConnectedHostUsesIt() = runTest {
+        val r = rig()
+        r.p.peerAddressStable = false
+        r.registered()
+        r.m.onConnectionStateChanged(r.p.registerGeneration, tv, LinkEvent.CONNECTED); r.settle()
+        r.m.onConnectionStateChanged(r.p.registerGeneration, "11:22:33:44:55:66", LinkEvent.CONNECTED); r.settle()
+        r.m.connect("11:22:33:44:55:66"); r.settle()
+        r.m.onConnectionStateChanged(r.p.registerGeneration, tv, LinkEvent.DISCONNECTED); r.settle()
+        assertEquals(HidState.Connected("11:22:33:44:55:66"), r.m.state.value)
+    }
+
     // Log 16 Des (build 99): alamat tersimpan adalah alamat acak LE (sisa pairing BLE); TV klasik yang sebenarnya menyambung sendiri harus DITERIMA, bukan ditolak.
     @Test fun staleLeAddressIsNeverDialledAndTheRealTvIsAdopted() = runTest {
         val r = rig()

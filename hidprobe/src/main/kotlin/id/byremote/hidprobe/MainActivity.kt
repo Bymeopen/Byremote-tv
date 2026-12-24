@@ -64,9 +64,7 @@ class MainActivity : ComponentActivity() {
     private val saveDoc = registerForActivityResult(ActivityResultContracts.CreateDocument("text/plain")) { uri ->
         if (uri == null) { vm.addLog("Simpan: dibatalkan"); return@registerForActivityResult }
         try {
-            val f = vm.logFile.file
-            val old = java.io.File(f.path + ".1")
-            val text = (if (old.exists()) old.readText() else "") + (if (f.exists()) f.readText() else vm.store.text())
+            val text = vm.logFile.readAll().ifEmpty { vm.store.text() }
             contentResolver.openOutputStream(uri, "wt")?.use { it.write(text.toByteArray()) } ?: error("tidak bisa membuka tujuan")
             vm.addLog("Simpan: ${text.length} karakter ditulis ke $uri")
         } catch (e: Exception) { vm.addLog("Simpan: GAGAL ${e.javaClass.simpleName}: ${e.message}") }
@@ -88,7 +86,10 @@ class MainActivity : ComponentActivity() {
     private fun shareLog() {
         val f = vm.logFile.file
         if (!f.exists()) { vm.addLog("Bagikan: berkas log belum ada"); return }
-        val uri = androidx.core.content.FileProvider.getUriForFile(this, "$packageName.logs", f)
+        // Berkas gabungan: setelah rotasi, berkas aktif saja hanya memuat baris terbaru.
+        val shared = java.io.File(f.parentFile, "hidprobe-share.txt")
+        try { shared.writeText(vm.logFile.readAll()) } catch (e: java.io.IOException) { vm.addLog("Bagikan: GAGAL ${e.javaClass.simpleName}"); return }
+        val uri = androidx.core.content.FileProvider.getUriForFile(this, "$packageName.logs", shared)
         startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_STREAM, uri).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION), "Bagikan log HID Probe"))
     }
 

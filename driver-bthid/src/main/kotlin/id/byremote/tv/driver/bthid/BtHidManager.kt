@@ -87,6 +87,8 @@ class BtHidManager(
     /** Pengikatan profil dicoba ulang SEKALI sebelum dinyatakan tidak tersedia: layanan Bluetooth bisa lambat menjawab saat pertama dipanggil. */
     private var bindRetried = false
     private var registerRetries = 0
+    /** Host LE yang sedang tersambung. Periferal LE menerima beberapa sekaligus, dan host yang sudah tersambung tidak melapor ulang. */
+    private val lePeers = LinkedHashSet<String>()
 
     init {
         scope.launch {
@@ -157,6 +159,7 @@ class BtHidManager(
     private fun beginBinding() {
         if (proxyHeld) platform.release() // proxy lama harus dilepas sebelum mengikat ulang (hindari kebocoran)
         proxyHeld = true
+        lePeers.clear()
         generation++
         bindGen = generation
         transition(HidState.ProxyBinding, timings.proxyBindingMs)
@@ -186,6 +189,7 @@ class BtHidManager(
             !registered && (s == HidState.Registered || s is HidState.Connecting || s is HidState.Connected || s is HidState.Disconnecting) -> {
                 // FR-BT-002: dilepas sistem tanpa diminta (mis. tidak di foreground / Bluetooth berkedip) → daftar ulang.
                 generation++
+                lePeers.clear()
                 beginRegistering()
                 emitNotice(HidNotice.ReRegistered)
             }
@@ -200,6 +204,11 @@ class BtHidManager(
     private fun attemptConnect() {
         val address = wantedAddress ?: return
         if (state.value != HidState.Registered) return
+        if (!platform.peerAddressStable && address in lePeers) { // sudah tersambung: tidak perlu menunggu TV
+            connectedAtMs = clockMs()
+            transition(HidState.Connected(address))
+            return
+        }
         if (platform.peerAddressStable && isStaleLeAddress(address)) {
             // Menyambung keluar ke alamat acak LE lewat Bluetooth klasik tidak pernah berhasil (3× timeout di log); tunggu TV yang menyambung.
             log?.log("hid_connect_skipped", mapOf("reason" to "stale_le_address"), LogLevel.INFO)
@@ -238,6 +247,7 @@ class BtHidManager(
 
     private fun onLink(address: String, event: LinkEvent) {
         val s = state.value
+        if (!platform.peerAddressStable) { if (event == LinkEvent.CONNECTED) lePeers += address else lePeers -= address }
         when (event) {
             // Ada TV tujuan: sambungan masuk dari perangkat lain (laptop, mobil, headset yang pernah dipasangkan) ditolak, bukan dijadikan TV.
             LinkEvent.CONNECTED -> if (platform.peerAddressStable && wantedAddress?.let { w -> isStaleLeAddress(w) && !address.equals(w, ignoreCase = true) } == true) {
@@ -259,6 +269,10 @@ class BtHidManager(
                 transition(HidState.Connected(address))
             }
             LinkEvent.DISCONNECTED -> when {
+                s is HidState.Connected && s.address == address && lePeers.isNotEmpty() -> {
+                    connectedAtMs = clockMs()
+                    transition(HidState.Connected(lePeers.first()))
+                }
                 s is HidState.Connected && s.address == address -> {
                     val lived = clockMs() - connectedAtMs
                     if (lived >= UNSTABLE_MS) {
@@ -346,6 +360,7 @@ class BtHidManager(
             if (!started) return
             platform.release()
             proxyHeld = false
+            lePeers.clear()
             transition(HidState.BluetoothOff)
         } else if (started && (state.value == HidState.BluetoothOff || isStuck())) { bindRetried = false; beginBinding() }
     }
@@ -368,6 +383,7 @@ class BtHidManager(
         platform.unregister()
         platform.release()
         proxyHeld = false
+        lePeers.clear()
         transition(HidState.Idle)
     }
 
