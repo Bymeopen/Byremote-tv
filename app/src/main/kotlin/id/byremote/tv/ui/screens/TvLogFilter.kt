@@ -1,7 +1,15 @@
 package id.byremote.tv.ui.screens
 
+import id.byremote.tv.controller.DiagLog
+
 /** Saringan baris logcat TV menurut topik. Pencocokan tanpa membedakan kapital pada tag/isi baris. */
 object TvLogFilter {
+    private val email = Regex("""[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}""")
+    private val namedSecret = Regex("""\b((?:\w*(?:token|password|passwd|secret|api_?key)|psk|authorization|ssid)["']?\s*[:=]\s*)(?:(?:Bearer|Basic)\s+)?("[^"]*"|[^\s,;&]+)""", RegexOption.IGNORE_CASE)
+
+    /** Penyamaran sebelum baris keluar dari HP (best-effort): nama jaringan, rahasia berlabel, surel, serta IP/MAC/hex panjang seperti log aplikasi. */
+    fun redact(line: String): String = DiagLog.mask(line.replace(namedSecret) { it.groupValues[1] + DiagLog.REDACTED }.replace(email, DiagLog.REDACTED))
+
     private val bluetooth = Regex("bluetooth|\\bbt[_a-z]|\\bhid\\b|hogp|gatt|a2dp|btif|bta_|bluedroid", RegexOption.IGNORE_CASE)
     private val remote = Regex("tvremote|atvremote|androidtv\\.remote|remoteservice|remote_service|polo|pairing|ime_|inputmethod", RegexOption.IGNORE_CASE)
     private val wifi = Regex("wifi|wlan|supplicant|dhcp|netd|connectivity|nsd|mdns|network", RegexOption.IGNORE_CASE)

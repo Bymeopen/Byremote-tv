@@ -56,9 +56,15 @@ class FileShareServer(
         sock.soTimeout = 15_000
         if (!allowPeer(sock.inetAddress)) { onEvent("share_peer_rejected", emptyMap()); return }
         val input = sock.getInputStream().bufferedReader(Charsets.ISO_8859_1)
-        val request = input.readLine() ?: return
+        val request = readLimitedLine(input) ?: return
         var range: String? = null
-        while (true) { val l = input.readLine() ?: break; if (l.isEmpty()) break; if (l.startsWith("Range:", ignoreCase = true)) range = l.substringAfter(':').trim() }
+        var headers = 0
+        while (true) {
+            val l = readLimitedLine(input) ?: return // putus atau baris terlalu panjang
+            if (l.isEmpty()) break
+            if (++headers > MAX_HEADERS) return
+            if (l.startsWith("Range:", ignoreCase = true)) range = l.substringAfter(':').trim()
+        }
         val parts = request.split(' ')
         val out = sock.getOutputStream()
         if (parts.size < 2 || (parts[0] != "GET" && parts[0] != "HEAD")) { reply(out, 405, "Method Not Allowed"); return }
@@ -78,12 +84,26 @@ class FileShareServer(
         onEvent("share_served", mapOf("bytes" to len, "partial" to partial))
     }
 
+    /** Satu baris paling panjang [MAX_LINE_CHARS]; null bila aliran habis lebih dulu atau batas terlampaui. */
+    private fun readLimitedLine(input: java.io.Reader): String? {
+        val line = StringBuilder()
+        while (line.length <= MAX_LINE_CHARS) {
+            val ch = input.read()
+            if (ch < 0) return null
+            if (ch == '\n'.code) return line.toString().removeSuffix("\r")
+            line.append(ch.toChar())
+        }
+        return null
+    }
+
     private fun reply(out: OutputStream, code: Int, text: String, extra: String = "") {
         out.write("HTTP/1.1 $code $text\r\nContent-Length: 0\r\nConnection: close\r\n$extra\r\n".toByteArray(Charsets.ISO_8859_1)); out.flush()
     }
 
     companion object {
         private const val ACCEPT_POLL_MS = 1_000
+        private const val MAX_LINE_CHARS = 8 * 1024
+        private const val MAX_HEADERS = 100
 
         /** `bytes=a-b`, `bytes=a-`, `bytes=-n`; null bila tak terpenuhi. Tanpa header = seluruh berkas. */
         fun parseRange(header: String?, length: Long): Pair<Long, Long>? {

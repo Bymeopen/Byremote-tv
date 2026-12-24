@@ -86,6 +86,24 @@ class NotifyOutboxTest {
         assertEquals(1, stuck); assertEquals(2, sent.size)
     }
 
+    @Test fun callbackTerlambatSetelahDipaksaLepasTidakMenjalankanDua() {
+        repeat(3) { box.submit("A", ReportId.KEYBOARD, ByteArray(8)) }
+        now = 1_500; box.tick() // #1 dianggap macet, #2 jalan
+        assertEquals(2, sent.size)
+        box.onSent() // callback #1 datang terlambat: #2 masih berjalan
+        assertEquals(2, sent.size)
+        box.onSent(); assertEquals(3, sent.size)
+    }
+
+    @Test fun callbackYangBenarBenarHilangTidakMelambatkanSeterusnya() {
+        repeat(4) { box.submit("A", ReportId.KEYBOARD, ByteArray(8)) }
+        now = 1_500; box.tick() // callback #1 hilang selamanya, #2 jalan
+        box.onSent() // callback #2 (tak bisa dibedakan dari #1 yang terlambat)
+        now = 3_000; box.tick() // paling buruk satu kali tunggu lagi
+        assertEquals(3, sent.size)
+        box.onSent(); assertEquals(4, sent.size) // sesudahnya normal
+    }
+
     @Test fun kegagalanKirimTidakMengunciGerbang() {
         failNext = true
         box.submit("A", ReportId.KEYBOARD, ByteArray(8))

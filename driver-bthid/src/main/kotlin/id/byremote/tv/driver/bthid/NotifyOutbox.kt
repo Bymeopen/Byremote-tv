@@ -23,6 +23,9 @@ class NotifyOutbox(
     private val merger = MouseReportMerger()
     private var mergerAddress: String? = null
     private var inFlight: OutReport? = null
+    /** Callback dari notifikasi yang sudah dilepas paksa mungkin masih datang (tanpa penanda pengirim): yang pertama datang diabaikan. */
+    private var lateExpected = false
+    private var lateIgnored = false
 
     /** False hanya bila antrean penuh (macet berkepanjangan); selain itu laporan diterima dan akan dikirim berurutan. */
     fun submit(address: String, reportId: Int, data: ByteArray): Boolean = synchronized(lock) {
@@ -38,6 +41,8 @@ class NotifyOutbox(
 
     /** Dipanggil dari onNotificationSent. Mengembalikan report id yang baru selesai (null bila tidak ada yang tercatat). */
     fun onSent(): Int? = synchronized(lock) {
+        if (lateExpected) { lateExpected = false; lateIgnored = true; return null }
+        lateIgnored = false
         val done = inFlight?.reportId; inFlight = null
         gate.release(); pump(); done
     }
@@ -46,7 +51,7 @@ class NotifyOutbox(
     fun tick() = synchronized(lock) { pump() }
 
     /** Putus sambungan: kosongkan semuanya dan bebaskan gerbang. */
-    fun clear() = synchronized(lock) { queue.clear(); merger.clear(); mergerAddress = null; inFlight = null; gate.drain() }
+    fun clear() = synchronized(lock) { queue.clear(); merger.clear(); mergerAddress = null; inFlight = null; lateExpected = false; lateIgnored = false; gate.drain() }
 
     /**
      * Satu host putus: buang hanya milik alamat itu. Host lain yang masih tersambung (mis. perangkat BLE asing yang sekadar menyambung ke iklan terbuka)
@@ -55,7 +60,7 @@ class NotifyOutbox(
     fun clear(address: String) = synchronized(lock) {
         queue.removeAll { it.address == address }
         if (mergerAddress == address) { merger.clear(); mergerAddress = null }
-        if (inFlight?.address == address) { inFlight = null; gate.drain(); pump() }
+        if (inFlight?.address == address) { inFlight = null; lateExpected = false; lateIgnored = false; gate.drain(); pump() }
     }
 
     fun pending(): Int = synchronized(lock) { queue.size + if (merger.isEmpty) 0 else 1 }
@@ -66,7 +71,12 @@ class NotifyOutbox(
     }
 
     private fun pump() {
-        if (gate.expireIfStuck()) { inFlight = null; onStuck() }
+        if (gate.expireIfStuck()) {
+            inFlight = null
+            // Macet lagi tepat setelah mengabaikan satu callback: callback itu ternyata milik notifikasi ini (yang lama benar-benar hilang).
+            lateExpected = !lateIgnored; lateIgnored = false
+            onStuck()
+        }
         while (true) {
             if (queue.isEmpty() && merger.isEmpty) return
             if (!gate.tryAcquire()) return

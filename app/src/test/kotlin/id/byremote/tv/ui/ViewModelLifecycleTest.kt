@@ -126,4 +126,79 @@ class ViewModelLifecycleTest {
         bond(BluetoothDevice.BOND_NONE)
         assertNull(logger.lastBonded.value)
     }
+
+    // Memasangkan headset tidak boleh menjadikannya "penerima" di panduan LE, dan tidak boleh menimpa TV yang sudah dipasangkan.
+    @Test fun bondingAHeadsetDoesNotMakeItTheReceiver() {
+        val logger = BluetoothEventLogger(app, DiagLog()).also { it.start() }
+        val adapter = BluetoothAdapter.getDefaultAdapter()
+        fun bond(address: String, deviceClass: Int): BluetoothDevice {
+            val device = adapter.getRemoteDevice(address)
+            val cls = android.bluetooth.BluetoothClass::class.java.getDeclaredConstructor(Int::class.javaPrimitiveType).apply { isAccessible = true }.newInstance(deviceClass)
+            shadowOf(device).setBluetoothClass(cls)
+            app.sendBroadcast(Intent(BluetoothDevice.ACTION_BOND_STATE_CHANGED).putExtra(BluetoothDevice.EXTRA_DEVICE, device).putExtra(BluetoothDevice.EXTRA_BOND_STATE, BluetoothDevice.BOND_BONDED))
+            idle()
+            return device
+        }
+        bond("AA:BB:CC:00:00:01", android.bluetooth.BluetoothClass.Device.AUDIO_VIDEO_WEARABLE_HEADSET)
+        assertNull(logger.lastBonded.value)
+        val tv = bond("AA:BB:CC:00:00:02", android.bluetooth.BluetoothClass.Device.AUDIO_VIDEO_VIDEO_DISPLAY_AND_LOUDSPEAKER)
+        assertEquals(tv.address, logger.lastBonded.value)
+        bond("AA:BB:CC:00:00:03", android.bluetooth.BluetoothClass.Device.AUDIO_VIDEO_HEADPHONES)
+        bond("AA:BB:CC:00:00:04", android.bluetooth.BluetoothClass.Device.WEARABLE_WRIST_WATCH)
+        bond("AA:BB:CC:00:00:05", 0x0580) // periferal: keyboard + mouse
+        assertEquals(tv.address, logger.lastBonded.value)
+    }
+
+    // Memasang ulang TV Samsung/LG di alamat yang sama memakai entri lama, bukan menambah entri kembar.
+    @Test fun pairingTheSameVendorTvAgainReusesItsEntry() {
+        val vm = AppViewModel(app)
+        runBlocking {
+            val first = vm.saveVendorTv("samsung", "192.168.1.20", "Samsung")
+            assertEquals(first, vm.saveVendorTv("samsung", "192.168.1.20", "Samsung"))
+            assertTrue(first != vm.saveVendorTv("samsung", "192.168.1.21", "Samsung"))
+            assertEquals(2, app.container.database.tvs().count())
+        }
+    }
+
+    // Log TV yang dibagikan tidak boleh memuat alamat penuh, surel, nama jaringan, atau rahasia.
+    @Test fun sharedTvLogMasksSensitiveData() {
+        val vm = AppViewModel(app)
+        AppViewModel::class.java.getDeclaredField("adbLines").apply { isAccessible = true }.set(vm, listOf(
+            "12-24 10:11:12.123 I wifi: ip=192.168.1.77 bssid=AA:BB:CC:11:22:33 SSID=\"Rumah Budi\"",
+            "12-24 10:11:12.124 I acct: user budi.s@example.com token=abcDEF123456 password: hunter2",
+        ))
+        vm.adbShare()
+        val file = java.io.File(app.cacheDir, "logs/tv-logcat.txt")
+        waitFor { file.exists() && file.readText().contains("acct") }
+        val text = file.readText()
+        for (leak in listOf("192.168.1.77", "11:22:33", "Rumah Budi", "budi.s@example.com", "abcDEF123456", "hunter2")) assertFalse(leak in text, "bocor: $leak\n$text")
+        assertTrue("12-24 10:11:12.123 I wifi:" in text, text)
+    }
+
+    class ThreadRecordingProvider : android.content.ContentProvider() {
+        @Volatile var queriedOnMain: Boolean? = null
+        override fun onCreate() = true
+        override fun query(uri: android.net.Uri, projection: Array<out String>?, selection: String?, selectionArgs: Array<out String>?, sortOrder: String?): android.database.Cursor {
+            queriedOnMain = Looper.myLooper() == Looper.getMainLooper()
+            return android.database.MatrixCursor(arrayOf("_display_name", "_size")).apply { addRow(arrayOf<Any>("a.jpg", 3L)) }
+        }
+        override fun getType(uri: android.net.Uri) = "image/jpeg"
+        override fun insert(uri: android.net.Uri, values: android.content.ContentValues?): android.net.Uri? = null
+        override fun delete(uri: android.net.Uri, selection: String?, selectionArgs: Array<out String>?) = 0
+        override fun update(uri: android.net.Uri, values: android.content.ContentValues?, selection: String?, selectionArgs: Array<out String>?) = 0
+    }
+
+    // Penyedia berkas bisa lambat (awan): metadata tidak boleh ditanyakan di thread utama.
+    @Test fun sendingAFileOverBluetoothReadsItsMetadataOffTheMainThread() {
+        val provider = org.robolectric.Robolectric.setupContentProvider(ThreadRecordingProvider::class.java, "uji.berkas")
+        val vm = AppViewModel(app)
+        var launched = false
+        val scope = CoroutineScope(Dispatchers.Unconfined)
+        scope.launch { vm.events.collect { if (it is UiEvent.Launch) launched = true } }
+        vm.sendFileBluetooth(android.net.Uri.parse("content://uji.berkas/1"))
+        waitFor { launched }
+        scope.cancel()
+        assertTrue(launched)
+        assertEquals(false, provider.queriedOnMain)
+    }
 }
