@@ -750,6 +750,9 @@ class AppViewModel(application: Application) : AndroidViewModel(application), Re
                 val next = AppShortcuts.nextAlternative(link)
                 container.log.log("app_launch_rejected", mapOf("has_alternative" to (next != null)), LogLevel.WARN)
                 if (next != null) messageWithAction(R.string.msg_app_launch_rejected, R.string.action_try_other_link) { launchApp(next) } else message(R.string.msg_app_launch_rejected)
+            } else if (AppShortcuts.isStorePage(link)) {
+                // OK sengaja TIDAK ditekan otomatis: bila aplikasi belum terpasang, tombol yang terfokus adalah Instal atau Beli.
+                message(R.string.msg_app_store_page)
             }
         }
     }

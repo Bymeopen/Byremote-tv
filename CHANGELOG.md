@@ -1,7 +1,9 @@
 # Changelog
 Format mengikuti Keep a Changelog; versi mengikuti SemVer.
 
-## Belum dibangun
+## Byremote 131 / Probe 0.73
+Tes JVM 1100 lulus; belum diuji di TV.
+- **Buka aplikasi apa pun:** di Sunting pintasan, kolom Tautan menerima nama paket (mis. com.netflix.ninja). Tombolnya membuka halaman aplikasi itu di Play Store TV; pengguna menekan OK pada Buka. OK tidak ditekan otomatis agar tidak memasang atau membeli aplikasi tanpa sengaja.
 - Batas ukuran APK rilis dinaikkan 8 MB → 15 MB dan baseline 3.872.751 → 11.882.190 byte (keputusan pemilik: database AC SmartIR tetap utuh). Hanya gerbang proyek; isi aplikasi tidak berubah.
 
 ## Byremote 130 / Probe 0.72

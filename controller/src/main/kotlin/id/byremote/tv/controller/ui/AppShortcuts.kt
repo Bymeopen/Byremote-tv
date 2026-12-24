@@ -60,12 +60,22 @@ object AppShortcuts {
     // http(s) wajib punya alamat; skema khusus aplikasi (netflix://, vnd.youtube://) sah tanpa isi setelah "://".
     private val LINK = Regex("""^(?:https?://\S+|(?!https?:)[A-Za-z][A-Za-z0-9+.\-]*://\S*)$""")
 
+    private const val PLAY_DETAILS = "https://play.google.com/store/apps/details?id="
+    // Awalan dibatasi ke domain terbalik yang lazim agar alamat web polos (netflix.com, vidio.co.id) tidak disangka nama paket.
+    private val PACKAGE = Regex("""^(?:com|id|org|net|tv|io|in|co|de|me|app|air|uk)(?:\.[A-Za-z][A-Za-z0-9_]*){2,}$""")
+
+    /** Nama paket Android (mis. `com.netflix.ninja`) diubah menjadi halaman aplikasi itu di Play Store TV; masukan lain tidak diubah. */
+    fun normalizeLink(input: String): String = input.trim().let { if (PACKAGE.matches(it)) PLAY_DETAILS + it else it }
+
+    /** true bila [link] membuka halaman satu aplikasi di Play Store (pengguna masih harus menekan OK pada Buka di TV). */
+    fun isStorePage(link: String): Boolean = link.startsWith(PLAY_DETAILS)
+
     /**
      * @param editing indeks yang sedang disunting (dikecualikan dari cek nama kembar), atau null untuk tambah baru.
      * @return null bila valid.
      */
     fun validate(list: List<AppShortcut>, editing: Int?, name: String, link: String): ShortcutError? {
-        val n = name.trim(); val l = link.trim()
+        val n = name.trim(); val l = normalizeLink(link)
         return when {
             n.isEmpty() -> ShortcutError.NAME_EMPTY
             n.length > MAX_NAME -> ShortcutError.NAME_TOO_LONG
@@ -80,7 +90,7 @@ object AppShortcuts {
     /** Hasil sunting/tambah; daftar tidak berubah bila tidak valid. */
     fun upsert(list: List<AppShortcut>, editing: Int?, name: String, link: String): Pair<List<AppShortcut>, ShortcutError?> {
         validate(list, editing, name, link)?.let { return list to it }
-        val item = AppShortcut(name.trim(), link.trim())
+        val item = AppShortcut(name.trim(), normalizeLink(link))
         return (if (editing != null && editing in list.indices) list.toMutableList().also { it[editing] = item } else list + item) to null
     }
 
