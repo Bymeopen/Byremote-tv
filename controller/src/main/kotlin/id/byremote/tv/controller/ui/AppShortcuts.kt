@@ -64,8 +64,11 @@ object AppShortcuts {
     // Awalan dibatasi ke domain terbalik yang lazim agar alamat web polos (netflix.com, vidio.co.id) tidak disangka nama paket.
     private val PACKAGE = Regex("""^(?:com|id|org|net|tv|io|in|co|de|me|app|air|uk)(?:\.[A-Za-z][A-Za-z0-9_]*){2,}$""")
 
+    // Lolos pola di atas tetapi lazimnya alamat web yang diketik tanpa skema: berakhiran .com/.org, atau "app.nama.tv"/"app.nama.net".
+    private val WEB_HOST = Regex("""^(?:.+\.(?:com|org)|app\.[^.]+\.(?:tv|net))$""")
+
     /** Nama paket Android (mis. `com.netflix.ninja`) diubah menjadi halaman aplikasi itu di Play Store TV; masukan lain tidak diubah. */
-    fun normalizeLink(input: String): String = input.trim().let { if (PACKAGE.matches(it)) PLAY_DETAILS + it else it }
+    fun normalizeLink(input: String): String = input.trim().let { if (PACKAGE.matches(it) && !WEB_HOST.matches(it)) PLAY_DETAILS + it else it }
 
     /** true bila [link] membuka halaman satu aplikasi di Play Store (pengguna masih harus menekan OK pada Buka di TV). */
     fun isStorePage(link: String): Boolean = link.startsWith(PLAY_DETAILS)

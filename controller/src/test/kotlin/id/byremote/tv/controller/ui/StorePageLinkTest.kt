@@ -14,7 +14,9 @@ class StorePageLinkTest {
     }
 
     @Test fun alamatDanSkemaTidakDiubah() {
-        for (l in listOf("netflix.com", "www.vidio.com", "vidio.co.id", "com.netflix", "netflix://", "https://app.primevideo.com", "com.a b.c", "com.x.y;rm"))
+        for (l in listOf("netflix.com", "www.vidio.com", "vidio.co.id", "com.netflix", "netflix://", "https://app.primevideo.com", "com.a b.c", "com.x.y;rm",
+            // Alamat web tanpa skema yang diawali "app"/"tv"/"id": bukan nama paket (ditolak sebagai tautan, bukan diam-diam jadi halaman Play Store).
+            "app.plex.tv", "tv.apple.com", "app.netflix.com", "id.wikipedia.org"))
             assertEquals(l, AppShortcuts.normalizeLink(l), l)
     }
 

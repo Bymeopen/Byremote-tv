@@ -244,6 +244,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application), Re
         if (st.size <= 1) return false
         if (screen == Screen.Discovery) stopDiscovery()
         if (screen == Screen.Pairing) cancelPairing()
+        if (screen == Screen.VendorPair) vendorPairCancel() // juga untuk Kembali lewat gestur sistem: sambungan yang menunggu izin tidak boleh jalan terus
         if (screen == Screen.BluetoothGuide) btAttachTvId = null
         if (screen == Screen.AcRemote) acScanJob?.cancel() // pindai IR tidak boleh berlanjut di latar belakang
         container.log.log("screen_back", mapOf("from" to screen::class.simpleName, "to" to st[st.size - 2]::class.simpleName), LogLevel.DEBUG)
@@ -735,26 +736,30 @@ class AppViewModel(application: Application) : AndroidViewModel(application), Re
         typeQueue.trySend(TypeItem(text, android.os.SystemClock.elapsedRealtime(), "live"))
     }
 
-    override fun launchApp(link: String) {
-        viewModelScope.launch {
-            // TV tidak membalas "sukses", tetapi menolak dengan RemoteError (lalu memutus). Berlangganan SEBELUM kirim agar tidak terlewat.
-            val rejected = container.sessions.session?.let { s ->
-                async(start = kotlinx.coroutines.CoroutineStart.UNDISPATCHED) {
-                    withTimeoutOrNull(LAUNCH_REJECT_MS) { s.events.filterIsInstance<id.byremote.tv.protocol.RemoteEvent.TvError>().first(); true } == true
-                }
-            }
-            val d = container.sessions.send(Command(Cap.APP_LAUNCH, "launch", link))
-            container.log.log("app_launch", mapOf("result" to (d?.result?.let { it::class.simpleName } ?: "NoController")), LogLevel.DEBUG)
-            if (d == null || d.result is CommandResult.Failed) { message(R.string.msg_app_launch_failed); rejected?.cancel(); return@launch }
-            if (rejected?.await() == true) {
-                val next = AppShortcuts.nextAlternative(link)
-                container.log.log("app_launch_rejected", mapOf("has_alternative" to (next != null)), LogLevel.WARN)
-                if (next != null) messageWithAction(R.string.msg_app_launch_rejected, R.string.action_try_other_link) { launchApp(next) } else message(R.string.msg_app_launch_rejected)
-            } else if (AppShortcuts.isStorePage(link)) {
-                // OK sengaja TIDAK ditekan otomatis: bila aplikasi belum terpasang, tombol yang terfokus adalah Instal atau Beli.
-                message(R.string.msg_app_store_page)
+    override fun launchApp(link: String) { viewModelScope.launch { launchAndReport(link) } }
+
+    /** true bila perintah buka [link] terkirim dan tidak ditolak TV; kegagalan sudah diberitahukan di sini. */
+    private suspend fun launchAndReport(link: String): Boolean = kotlinx.coroutines.coroutineScope {
+        // TV tidak membalas "sukses", tetapi menolak dengan RemoteError (lalu memutus). Berlangganan SEBELUM kirim agar tidak terlewat.
+        val rejected = container.sessions.session?.let { s ->
+            async(start = kotlinx.coroutines.CoroutineStart.UNDISPATCHED) {
+                withTimeoutOrNull(LAUNCH_REJECT_MS) { s.events.filterIsInstance<id.byremote.tv.protocol.RemoteEvent.TvError>().first(); true } == true
             }
         }
+        val d = container.sessions.send(Command(Cap.APP_LAUNCH, "launch", link))
+        container.log.log("app_launch", mapOf("result" to (d?.result?.let { it::class.simpleName } ?: "NoController")), LogLevel.DEBUG)
+        // Unsupported (tidak ada saluran Wi-Fi) dan Timeout juga gagal: perintahnya tidak sampai ke TV.
+        if (d == null || d.result != CommandResult.Ok) { message(R.string.msg_app_launch_failed); rejected?.cancel(); return@coroutineScope false }
+        if (rejected?.await() == true) {
+            val next = AppShortcuts.nextAlternative(link)
+            container.log.log("app_launch_rejected", mapOf("has_alternative" to (next != null)), LogLevel.WARN)
+            if (next != null) messageWithAction(R.string.msg_app_launch_rejected, R.string.action_try_other_link) { launchApp(next) } else message(R.string.msg_app_launch_rejected)
+            return@coroutineScope false
+        } else if (AppShortcuts.isStorePage(link)) {
+            // OK sengaja TIDAK ditekan otomatis: bila aplikasi belum terpasang, tombol yang terfokus adalah Instal atau Beli.
+            message(R.string.msg_app_store_page)
+        }
+        true
     }
 
     // ---------------- pintasan aplikasi (FR-NET-004) ----------------
@@ -771,7 +776,11 @@ class AppViewModel(application: Application) : AndroidViewModel(application), Re
     private var adbHeader: String = ""
     private var adbJob: kotlinx.coroutines.Job? = null
 
-    fun openAdbLog() { mutableAdb.value = id.byremote.tv.ui.screens.AdbUi(host = activeTv?.lastIp.orEmpty()); adbLines = emptyList(); go(Screen.AdbLog) }
+    fun openAdbLog() {
+        // Pengambilan yang masih berjalan tetap tampil; mengosongkannya membuat "Ambil log" tampak tidak berefek.
+        if (adbJob?.isActive != true) { mutableAdb.value = id.byremote.tv.ui.screens.AdbUi(host = activeTv?.lastIp.orEmpty()); adbLines = emptyList() }
+        go(Screen.AdbLog)
+    }
     fun adbHost(h: String) { mutableAdb.value = mutableAdb.value.copy(host = h, hostError = false) }
     fun adbFilter(f: id.byremote.tv.ui.screens.AdbFilter) { mutableAdb.value = mutableAdb.value.copy(filter = f) }
 
@@ -996,8 +1005,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application), Re
             shareServer = server; mutableFileShareActive.value = true
             val url = server.urlFor(java.net.InetAddress.getByAddress(sub.first).hostAddress ?: return@launch)
             container.log.log("file_share_start", mapOf("bytes" to size, "mime" to mime, "restricted_to_tv" to (tvIp != null)), LogLevel.INFO)
-            launchApp(url)
-            message(R.string.msg_share_sent)
+            if (launchAndReport(url)) message(R.string.msg_share_sent) else stopFileShare() // tautan tidak sampai ke TV: jangan biarkan berkas tetap disajikan
         }
     }
 
