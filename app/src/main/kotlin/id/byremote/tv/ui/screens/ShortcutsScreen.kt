@@ -60,7 +60,7 @@ fun ShortcutsScreen(shortcuts: List<AppShortcut>, onSave: (Int?, String, String)
         for ((i, s) in shortcuts.withIndex()) {
             val rowShape = androidx.compose.foundation.shape.RoundedCornerShape(id.byremote.tv.controller.ui.Radius.MEDIUM.dp)
             val mark = if (editing == i) Modifier.clip(rowShape).background(MaterialTheme.colorScheme.surfaceContainerHigh).padding(horizontal = Spacing.S.dp) else Modifier
-            ListRow(s.name, modifier = mark, subtitle = s.link, onClick = { editing = i; name = s.name; link = s.link; error = null }, stackOnLargeFont = true, trailing = {
+            ListRow(s.name, modifier = mark, subtitle = s.link.removePrefix("https://").removePrefix("www."), subtitleMaxLines = 1, onClick = { editing = i; name = s.name; link = s.link; error = null }, stackOnLargeFont = true, trailing = {
                 androidx.compose.foundation.layout.Row(horizontalArrangement = Arrangement.spacedBy(Spacing.XS.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
                     androidx.compose.material3.IconButton({ if (editing == i) editing = i - 1 else if (editing == i - 1) editing = i; onMove(i, -1) }, enabled = i > 0) { androidx.compose.material3.Icon(id.byremote.tv.ui.components.ArrowUpIcon, stringResource(R.string.shortcuts_move_up, s.name)) }
                     androidx.compose.material3.IconButton({ if (editing == i) editing = i + 1 else if (editing == i + 1) editing = i; onMove(i, 1) }, enabled = i < shortcuts.lastIndex) { androidx.compose.material3.Icon(id.byremote.tv.ui.components.ArrowDownIcon, stringResource(R.string.shortcuts_move_down, s.name)) }

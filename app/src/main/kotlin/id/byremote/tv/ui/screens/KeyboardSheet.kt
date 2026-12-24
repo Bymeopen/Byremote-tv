@@ -143,6 +143,7 @@ fun KeyboardSheet(
         val toggleLabel = stringResource(R.string.cd_sheet_toggle)
         val handleLabel = stringResource(R.string.cd_sheet_handle)
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            androidx.compose.foundation.layout.Spacer(Modifier.width(Sizes.MIN_TOUCH.dp)) // penyeimbang tombol di kanan: garis handle tepat di tengah panel
             // Handle: satu-satunya area seret. Role tombol + label (M3), ketukan memutar posisi.
             Box(
                 Modifier.weight(1f).height(Sizes.MIN_TOUCH.dp)
@@ -299,7 +300,7 @@ private fun NumbersPanel(state: RemoteUiState, actions: RemoteActions, haptics: 
 private fun DigitKey(key: RemoteKey, state: RemoteUiState, actions: RemoteActions, onPress: (RemoteKey) -> Unit, haptics: Boolean, modifier: Modifier) {
     val s = state.key(key)
     val label = key.name.removePrefix("DIGIT_")
-    KeyButton(label, stringResource(R.string.cd_digit, label), null, s.enabled, { onPress(key) }, { s.reason?.let(actions::showReason) }, modifier, haptics = haptics)
+    KeyButton(label, stringResource(R.string.cd_digit, label), null, s.enabled, { onPress(key) }, { s.reason?.let(actions::showReason) }, modifier, haptics = haptics, labelStyle = MaterialTheme.typography.titleLarge)
 }
 
 @Composable
@@ -331,7 +332,7 @@ private fun AppsPanel(state: RemoteUiState, actions: RemoteActions, shortcuts: L
     for ((rowIdx, chunk) in shortcuts.chunked(3).withIndex()) Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S.dp), modifier = Modifier.fillMaxWidth()) {
         for ((colIdx, app) in chunk.withIndex()) KeyButton(app.name, app.name, null, apps.enabled, { actions.launchApp(app.link) }, { apps.reason?.let(actions::showReason) }, Modifier.weight(1f).staggerIn(rowIdx * 3 + colIdx), monoCaps = false,
             // Logo di atas nama (seperti ikon aplikasi): nama panjang ("Disney+ Hotstar") tidak terpotong oleh logo di sampingnya.
-            height = if (largeFont) 112.dp else 72.dp, labelMaxLines = if (largeFont) 2 else 1, stacked = appLogoKind(app.name, app.link) != null, labelStyle = MaterialTheme.typography.labelMedium,
+            height = if (largeFont) 112.dp else 84.dp, labelMaxLines = 2, stacked = appLogoKind(app.name, app.link) != null, labelStyle = MaterialTheme.typography.labelMedium,
             leading = appLogoKind(app.name, app.link)?.let { k -> { id.byremote.tv.ui.components.AppLogo(k, 28.dp) } })
         repeat(3 - chunk.size) { Box(Modifier.weight(1f)) }
     }

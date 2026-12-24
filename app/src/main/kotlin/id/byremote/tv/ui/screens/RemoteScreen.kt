@@ -45,6 +45,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import id.byremote.tv.R
 import id.byremote.tv.controller.Cap
 import id.byremote.tv.controller.RemoteKey
@@ -143,7 +144,7 @@ fun RemoteScreen(
                 val banner = state.banner
                 if (banner != null) {
                     // Satu baris (UXR-134) bila muat; layar sempit (<360 dp) atau font >=1,3x: teks di atas, aksi di bawah, supaya teks tidak menyempit sampai nol.
-                    val stack = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp < 360 || LocalDensity.current.fontScale >= 1.3f
+                    val stack = bannerStacked(peer)
                     // Penghitung mundur sambung ulang: berdetak tiap detik hanya selama banner tampil dan ada jadwal percobaan berikutnya.
                     val retryAt = banner.retryAtElapsedMs
                     val nowMs by androidx.compose.runtime.produceState(android.os.SystemClock.elapsedRealtime(), retryAt) {
@@ -157,13 +158,22 @@ fun RemoteScreen(
                         if (banner.btDiscoverable && !banner.bleWaiting && !nonTv) androidx.compose.material3.TextButton(actions::makeDiscoverable, Modifier.heightIn(min = Sizes.MIN_TOUCH.dp)) { Text(stringResource(R.string.banner_show_to_tv), style = MaterialTheme.typography.labelLarge) }
                         if (banner.irAlternative && !nonTv) androidx.compose.material3.TextButton(actions::useIr, Modifier.heightIn(min = Sizes.MIN_TOUCH.dp)) { Text(stringResource(R.string.banner_use_ir), style = MaterialTheme.typography.labelLarge) }
                     }
-                    if (stack) Column(Modifier.fillMaxWidth()) { message(Modifier.fillMaxWidth()); Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S.dp), verticalAlignment = Alignment.CenterVertically) { actionsRow() } }
+                    // Tersusun: chip status pindah dari bilah atas ke sini, supaya nama TV di bilah atas tidak terpotong jadi "10…".
+                    if (stack) Column(Modifier.fillMaxWidth()) {
+                        message(Modifier.fillMaxWidth())
+                        androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.S.dp), verticalArrangement = Arrangement.spacedBy(Spacing.XS.dp)) {
+                            if (peer == null) StatusChip(state.chip, chipText(state.chip), onClick = actions::openHealth)
+                            actionsRow()
+                        }
+                    }
                     else { message(Modifier.weight(1f)); actionsRow() }
                 } else {
                     // Chip koneksi di baris ini (bukan di bilah atas): nama TV mendapat sisa lebar dan tidak terpotong jadi "1…" di layar 360 dp.
                     StatusChip(state.chip, chipText(state.chip), onClick = actions::openHealth)
                     val info = when {
                         state.chip == ChipKind.IR -> stringResource(R.string.info_ir_oneway)
+                        // Tiga tombol di baris ini (mode touchpad): hanya nama aplikasi, supaya tidak terpotong jadi "YouT…".
+                        state.currentApp != null && nav == NavMode.TOUCHPAD -> id.byremote.tv.ui.TvAppNames.friendly(state.currentApp) ?: state.currentApp
                         state.currentApp != null -> stringResource(R.string.info_current_app, id.byremote.tv.ui.TvAppNames.friendly(state.currentApp) ?: state.currentApp.orEmpty())
                         else -> null
                     }
@@ -171,7 +181,9 @@ fun RemoteScreen(
                     // Nama ada di baris tersendiri di atas (lihat di bawah): baris ini terlalu sempit untuk teks panjang di samping chip dan tombol berlabel.
                     val shownInfo = if (nonTv) null else info
                     Box(Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
-                        if (shownInfo != null) Text(shownInfo, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                        // Tanpa spasi (nama aplikasi saja) satu baris yang mengecil: "YouTub/e" tidak boleh dipecah di tengah kata.
+                        val oneWord = shownInfo != null && ' ' !in shownInfo
+                        if (shownInfo != null) Text(shownInfo, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = if (oneWord) 1 else 2, softWrap = !oneWord, autoSize = if (oneWord) androidx.compose.foundation.text.TextAutoSize.StepBased(minFontSize = 9.sp, maxFontSize = MaterialTheme.typography.bodySmall.fontSize, stepSize = 0.5.sp) else null, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
                     }
                     // Touchpad layar penuh (dan mode mouse HID) hanya terjangkau dari sini; tanpa tombol ini layar itu tidak punya pintu masuk.
                     if (nonTv) SecondaryAction(stringResource(R.string.peer_input_center), actions::openInputCenter)
@@ -232,6 +244,11 @@ internal fun MouseModeRow(on: Boolean, enabled: Boolean, subtitle: String?, onCh
 /** Benar bila perangkat aktif bukan TV: teks alasan panel bawah memakai bahasa netral. */
 val LocalPeerNeutral = androidx.compose.runtime.compositionLocalOf { false }
 
+/** Banner terputus disusun dua baris (chip + aksi di bawah teks) pada layar sempit (<400 dp) atau font >=1,3x; perangkat bukan TV hanya pada <360 dp/font besar. */
+@Composable
+private fun bannerStacked(peer: id.byremote.tv.controller.ui.RemotePeer?): Boolean =
+    androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp < (if (peer == null) 400 else 360) || LocalDensity.current.fontScale >= 1.3f
+
 @Composable
 internal fun TopBar(tvName: String, state: RemoteUiState, settings: Settings, actions: RemoteActions, peer: id.byremote.tv.controller.ui.RemotePeer? = null) {
     val pick = if (peer != null) stringResource(R.string.cd_peer_picker, tvName) else stringResource(R.string.cd_tv_picker, tvName)
@@ -246,7 +263,7 @@ internal fun TopBar(tvName: String, state: RemoteUiState, settings: Settings, ac
             Text(tvName, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onPrimaryContainer, maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
             androidx.compose.material3.Icon(DropDownIcon, null, tint = MaterialTheme.colorScheme.onPrimaryContainer)
         }
-        if (state.banner != null && peer == null) StatusChip(state.chip, chipText(state.chip), onClick = actions::openHealth) // terputus: banner memakai seluruh baris info, chip tetap di bilah atas
+        if (state.banner != null && peer == null && !bannerStacked(peer)) StatusChip(state.chip, chipText(state.chip), onClick = actions::openHealth) // terputus: banner memakai seluruh baris info, chip tetap di bilah atas
         val power = state.key(RemoteKey.POWER); val powerOn = state.cap(Cap.POWER_ON)
         val enabled = power.enabled || powerOn.enabled
         PowerHoldButton(

@@ -1,6 +1,7 @@
 package id.byremote.tv.ui.screens
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.detectDragGestures
@@ -10,6 +11,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -89,7 +91,7 @@ fun InputCenterScreen(state: RemoteUiState, settings: Settings, input: InputActi
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.S.dp)) {
             InputTab.entries.forEachIndexed { i, t ->
                 val label = stringResource(when (t) { InputTab.MOUSE -> R.string.ic_tab_mouse; InputTab.KEYBOARD -> R.string.ic_tab_keyboard; InputTab.GAMEPAD -> R.string.ic_tab_gamepad; InputTab.MEDIA -> R.string.ic_tab_media })
-                KeyButton(if (i == tab) "● $label" else label, label, null, true, { tab = i }, {}, Modifier.weight(1f), Sizes.MIN_TOUCH.dp, settings.haptics, labelStyle = MaterialTheme.typography.labelMedium)
+                KeyButton(label, label, null, true, { tab = i }, {}, Modifier.weight(1f), Sizes.MIN_TOUCH.dp, settings.haptics, labelStyle = MaterialTheme.typography.labelMedium, selected = i == tab)
             }
         }
         val current = InputTab.entries[tab]
@@ -137,7 +139,7 @@ private fun MouseTab(settings: Settings, input: InputActions, usable: Boolean) {
         }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.S.dp)) {
             val hold = stringResource(R.string.ic_hold_drag); val back = stringResource(R.string.ic_mouse_back); val fwd = stringResource(R.string.ic_mouse_forward)
-            KeyButton(if (locked) "● $hold" else hold, hold, null, usable, { locked = !locked; input.inputMouseButtons(if (locked) 1 else 0) }, {}, Modifier.weight(1f), Sizes.MIN_TOUCH.dp, settings.haptics)
+            KeyButton(hold, hold, null, usable, { locked = !locked; input.inputMouseButtons(if (locked) 1 else 0) }, {}, Modifier.weight(1f), Sizes.MIN_TOUCH.dp, settings.haptics, selected = locked)
             KeyButton(back, back, null, usable, { input.inputMouseClick(8) }, {}, Modifier.weight(1f), Sizes.MIN_TOUCH.dp, settings.haptics)
             KeyButton(fwd, fwd, null, usable, { input.inputMouseClick(16) }, {}, Modifier.weight(1f), Sizes.MIN_TOUCH.dp, settings.haptics)
         }
@@ -177,7 +179,7 @@ private fun KeyboardTab(settings: Settings, input: InputActions, usable: Boolean
     val h = settings.haptics
     @Composable fun K(label: String, code: Int, modifier: Modifier = Modifier) = KeyButton(label, label, null, usable, { key(code) }, {}, modifier, Sizes.MIN_TOUCH.dp, h, labelStyle = MaterialTheme.typography.labelMedium)
     @Composable fun Chord(label: String, mods: Int, code: Int, modifier: Modifier = Modifier) = KeyButton(label, label, null, modsOk, { input.inputChord(mods, if (code < 0) emptyList() else listOf(code)) }, {}, modifier, Sizes.MIN_TOUCH.dp, h, labelStyle = MaterialTheme.typography.labelMedium, monoCaps = false)
-    @Composable fun Mod(label: String, on: Boolean, toggle: () -> Unit, modifier: Modifier = Modifier) = KeyButton(if (on) "● $label" else label, label, null, modsOk, toggle, {}, modifier, Sizes.MIN_TOUCH.dp, h, labelStyle = MaterialTheme.typography.labelMedium)
+    @Composable fun Mod(label: String, on: Boolean, toggle: () -> Unit, modifier: Modifier = Modifier) = KeyButton(label, label, null, modsOk, toggle, {}, modifier, Sizes.MIN_TOUCH.dp, h, labelStyle = MaterialTheme.typography.labelMedium, selected = on)
     val landscape = androidx.compose.ui.platform.LocalConfiguration.current.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE
     val spacing = Arrangement.spacedBy(Spacing.S.dp)
     // Potret: satu kolom bergulir. Lanskap: dua kolom (ketik, pengubah, penyuntingan | panah, F1-F12, pintasan) supaya semua tombol terlihat tanpa menggulir jauh.
@@ -303,9 +305,9 @@ private fun GamepadTab(settings: Settings, input: InputActions, usable: Boolean)
     val h = settings.haptics
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(Spacing.M.dp)) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.S.dp)) {
-            HoldKey("L2", usable, h, button(PadButton.L2), Modifier.weight(1f)); HoldKey("L1", usable, h, button(PadButton.L1), Modifier.weight(1f))
-            HoldKey("Sel", usable, h, button(PadButton.SELECT), Modifier.weight(1f)); HoldKey("Start", usable, h, button(PadButton.START), Modifier.weight(1f))
-            HoldKey("R1", usable, h, button(PadButton.R1), Modifier.weight(1f)); HoldKey("R2", usable, h, button(PadButton.R2), Modifier.weight(1f))
+            HoldKey("L2", usable, h, button(PadButton.L2), Modifier.weight(1f).height(Sizes.MIN_TOUCH.dp)); HoldKey("L1", usable, h, button(PadButton.L1), Modifier.weight(1f).height(Sizes.MIN_TOUCH.dp))
+            HoldKey("Sel", usable, h, button(PadButton.SELECT), Modifier.weight(1f).height(Sizes.MIN_TOUCH.dp)); HoldKey("Start", usable, h, button(PadButton.START), Modifier.weight(1f).height(Sizes.MIN_TOUCH.dp))
+            HoldKey("R1", usable, h, button(PadButton.R1), Modifier.weight(1f).height(Sizes.MIN_TOUCH.dp)); HoldKey("R2", usable, h, button(PadButton.R2), Modifier.weight(1f).height(Sizes.MIN_TOUCH.dp))
         }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
             Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(Spacing.XS.dp)) {
@@ -342,7 +344,7 @@ private fun HoldKey(label: String?, enabled: Boolean, haptics: Boolean, onChange
     val hapticsNow by androidx.compose.runtime.rememberUpdatedState(haptics)
     val colors = MaterialTheme.colorScheme
     Box(
-        modifier.background(if (down) colors.primary else colors.surfaceVariant, CircleShape).hcBorder(CircleShape)
+        modifier.background(if (down) colors.primary else colors.surface, CircleShape).border(1.dp, colors.outline.copy(alpha = if (enabled) 0.6f else 0.3f), CircleShape).hcBorder(CircleShape)
             .semantics { contentDescription = description; role = Role.Button }
             .pointerInput(enabled) {
                 if (!enabled) return@pointerInput

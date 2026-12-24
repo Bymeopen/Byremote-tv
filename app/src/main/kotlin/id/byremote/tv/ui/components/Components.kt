@@ -1,5 +1,7 @@
 package id.byremote.tv.ui.components
 
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.semantics.selected
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.graphicsLayer
@@ -86,6 +88,10 @@ import kotlinx.coroutines.launch
 /** Opasitas kontrol nonaktif (≈38%, PRD/riset): masih dapat diketuk untuk menampilkan alasan. */
 const val DISABLED_ALPHA = 0.38f
 
+/** Label tombol sempit mengecil (sampai 8 sp) alih-alih terpotong: "HOM", "Kunin", "?" pada font 1,3. */
+private fun shrinkToFit(style: androidx.compose.ui.text.TextStyle) =
+    androidx.compose.foundation.text.TextAutoSize.StepBased(minFontSize = 8.sp, maxFontSize = style.fontSize, stepSize = 0.5.sp)
+
 /**
  * Tombol remote taktil (Konsep A). Bila [enabled] false tetap dapat diketuk: yang terjadi adalah [onDisabledTap] (menampilkan alasan),
  * bukan diam-diam tidak berfungsi. Nonaktif = permukaan datar (tanpa bibir/bayangan) dengan teks redup berkontras penuh, bukan opasitas. Tinggi minimum mengikuti target sentuh 48 dp.
@@ -114,6 +120,8 @@ fun KeyButton(
     leading: (@Composable () -> Unit)? = null,
     /** Jumlah baris label pada tombol bertumpuk (pintasan aplikasi memakai 2 saat font besar). */
     labelMaxLines: Int = 1,
+    /** Pilihan aktif (tab, pengubah, tahan): garis tepi warna utama, bukan titik di depan label yang memakan lebar. */
+    selected: Boolean = false,
 ) {
     val haptic = LocalHapticFeedback.current
     val t = LocalTactile.current
@@ -136,6 +144,7 @@ fun KeyButton(
                 // Aksi semantik: TalkBack/switch access mengaktifkan lewat sini (gesture kustom di bawah tidak terlihat oleh layanan aksesibilitas).
                 onClick(label = description) { if (enabled) (a11yOnClick ?: onClick)() else onDisabledTap(); true }
                 if (!enabled) disabled()
+                if (selected) this.selected = true
                 if (repeating) stateDescription = repeatingLabel
             }
             .pressGesture(enabled, haptic, haptics, { pressed = it }, onClick, onDisabledTap, onHoldStart, onHoldEnd, { repeating = it }),
@@ -145,6 +154,7 @@ fun KeyButton(
             Modifier.matchParentSize().padding(vertical = ((Sizes.KEY_HEIGHT - Sizes.KEY_VISUAL) / 2).dp)
                 .tactileSurface(shape, t.keyTop, if (enabled) t.keyBottom else t.keyTop, t.keyEdge, pressed = { press.value }, flat = !enabled)
                 .then(if (repeating) Modifier.border(2.dp, Color(t.led), shape) else Modifier) // penanda "mengulang" (UXR-131)
+                .then(if (selected) Modifier.border(2.dp, MaterialTheme.colorScheme.primary, shape) else Modifier)
                 // Penanda kecil pada tombol nonaktif (UXR-133): bentuk datar + titik; mengetuknya menampilkan alasan.
                 .drawBehind { if (!enabled) drawCircle(Color(t.textDim).copy(alpha = 0.8f), radius = 2.5.dp.toPx(), center = androidx.compose.ui.geometry.Offset(size.width - 9.dp.toPx(), 9.dp.toPx())) },
         )
@@ -158,11 +168,11 @@ fun KeyButton(
         if (stacked) Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(Spacing.XS.dp), modifier = inner.padding(horizontal = Spacing.S.dp, vertical = Spacing.XS.dp)) {
             leading?.invoke()
             if (icon != null) Icon(icon, contentDescription = null, tint = content, modifier = Modifier.size(22.dp))
-            if (shown != null) Text(shown, color = content, style = textStyle, maxLines = labelMaxLines, softWrap = labelMaxLines > 1, textAlign = androidx.compose.ui.text.style.TextAlign.Center, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
-        } else Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S.dp), verticalAlignment = Alignment.CenterVertically, modifier = inner.padding(horizontal = Spacing.M.dp)) {
+            if (shown != null) Text(shown, color = content, style = textStyle, autoSize = if (labelMaxLines == 1) shrinkToFit(textStyle) else null, maxLines = labelMaxLines, softWrap = labelMaxLines > 1, textAlign = androidx.compose.ui.text.style.TextAlign.Center, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+        } else Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S.dp), verticalAlignment = Alignment.CenterVertically, modifier = inner.padding(horizontal = Spacing.S.dp)) {
             leading?.invoke()
             if (icon != null) Icon(icon, contentDescription = null, tint = content, modifier = Modifier.size(22.dp))
-            if (shown != null) Text(shown, color = content, style = textStyle, maxLines = 1)
+            if (shown != null) Text(shown, color = content, style = textStyle, autoSize = shrinkToFit(textStyle), maxLines = 1, softWrap = false)
         }
         }
     }
@@ -408,7 +418,7 @@ fun Divider() = HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy
 /** Baris daftar ≥56 dp yang seluruhnya dapat diketuk. */
 @Composable
 fun ListRow(
-    title: String, modifier: Modifier = Modifier, subtitle: String? = null, trailing: @Composable (() -> Unit)? = null, onClick: (() -> Unit)? = null,
+    title: String, modifier: Modifier = Modifier, subtitle: String? = null, subtitleMaxLines: Int = Int.MAX_VALUE, trailing: @Composable (() -> Unit)? = null, onClick: (() -> Unit)? = null,
     /** Pada font besar (≥1,3) aksi trailing pindah ke bawah teks: tanpa ini judul menyusut ke lebar nol di samping tombol (UXR-130). Jangan dipakai untuk saklar. */
     stackOnLargeFont: Boolean = false,
     /** Ikon/penanda di depan teks (mis. jenis perangkat Bluetooth). */
@@ -418,7 +428,7 @@ fun ListRow(
     val texts: @Composable (Modifier) -> Unit = { m ->
         Column(m) {
             Text(title, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
-            if (subtitle != null) Text(subtitle, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            if (subtitle != null) Text(subtitle, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = subtitleMaxLines, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
         }
     }
     if (stackOnLargeFont && trailing != null && androidx.compose.ui.platform.LocalDensity.current.fontScale >= STACK_FONT_SCALE) {

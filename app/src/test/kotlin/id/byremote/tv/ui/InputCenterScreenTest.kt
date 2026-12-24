@@ -1,5 +1,6 @@
 package id.byremote.tv.ui
 
+import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -64,7 +65,7 @@ class InputCenterScreenTest {
     @Test fun holdToggleLocksAndReleasesTheLeftButton() {
         show()
         rule.onNodeWithText(str(R.string.ic_hold_drag).uppercase()).performClick()
-        rule.onNodeWithText("● " + str(R.string.ic_hold_drag).uppercase()).performClick()
+        rule.onNodeWithText(str(R.string.ic_hold_drag).uppercase()).assertIsSelected().performClick()
         assertEquals(listOf("buttons:1", "buttons:0"), input.calls)
     }
 
@@ -74,7 +75,7 @@ class InputCenterScreenTest {
         tab(R.string.ic_tab_keyboard).performClick()
         rule.onNodeWithText("CTRL").performClick()
         restore.emulateSavedInstanceStateRestore()
-        rule.onNodeWithText("● CTRL").assertIsEnabled()
+        rule.onNodeWithText("CTRL").assertIsSelected()
     }
 
     @Test fun keyboardSpecialKeysAndShortcutsSendChords() {
