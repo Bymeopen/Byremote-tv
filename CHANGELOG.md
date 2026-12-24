@@ -1,6 +1,14 @@
 # Changelog
 Format mengikuti Keep a Changelog; versi mengikuti SemVer.
 
+## Byremote 134 / Probe 0.76
+Lima bug diperbaiki (diuji di JVM, belum di perangkat):
+- Alamat web tanpa skema (mis. tv.apple.com) tidak lagi disangka nama paket.
+- Kirim berkas dan pintasan tidak lagi melaporkan berhasil bila saluran tidak mendukung atau waktu habis.
+- Kembali saat menunggu izin TV Samsung/LG kini membatalkan sambungan.
+- Masuk ulang ke Log TV menampilkan pengambilan yang masih berjalan.
+- Perangkat yang dilupakan tidak lagi ditawarkan di panduan Bluetooth.
+
 ## Byremote 133 / Probe 0.75
 Perapian tata letak dari tinjauan dua agen (dinilai dari render, belum dari HP). Tes JVM 1169 lulus, lint 0 error.
 - Label tombol yang tidak muat mengecil, tidak terpotong; tab, tombol Ctrl/Alt, dan tombol game terlihat jelas.
