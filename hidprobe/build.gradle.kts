@@ -19,13 +19,14 @@ android {
     lint { disable += setOf("OldTargetApi", "GradleDependency", "UseKtx", "MissingApplicationIcon") }
     dependenciesInfo { includeInApk = false; includeInBundle = false }
     buildFeatures { compose = true }
-    testOptions { unitTests.isReturnDefaultValues = true }
+    testOptions { unitTests.isReturnDefaultValues = true; unitTests.isIncludeAndroidResources = true }
 }
 
 dependencies {
     // Versi yang sama dengan :app, supaya hanya artefak yang sudah ada di gradle/verification-metadata.xml yang dipakai (tidak menambah kepercayaan baru).
     constraints { implementation("androidx.annotation:annotation:1.9.1") }
     implementation(project(":driver-bthid")) // deskriptor HID Byremote, untuk membandingkan Report Map yang dibaca lewat GATT
+    implementation(project(":controller")) // token desain (warna, sudut, jarak, tipografi) yang sama dengan Byremote
     implementation(libs.coroutines.core)
     implementation(libs.coroutines.android)
     implementation(platform(libs.compose.bom))
@@ -38,4 +39,9 @@ dependencies {
 
     testImplementation(libs.junit4)
     testImplementation(libs.kotlin.test)
+    // Tes render (PNG) layar Probe; artefak yang sama dengan :app.
+    testImplementation(libs.robolectric)
+    testImplementation(platform(libs.compose.bom))
+    testImplementation(libs.compose.ui.test.junit4)
+    debugImplementation(libs.compose.ui.test.manifest)
 }
