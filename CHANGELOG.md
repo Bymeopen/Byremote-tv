@@ -1,6 +1,9 @@
 # Changelog
 Format mengikuti Keep a Changelog; versi mengikuti SemVer.
 
+## Byremote 136 / Probe 0.78
+- Probe: seluruh tampilan didesain ulang senada dengan Byremote (terang/gelap), status dan langkah berikutnya di atas, log bisa dicari dan difilter. Fitur lama tetap ada. Belum diuji di HP.
+
 ## Byremote 135 / Probe 0.77
 14 bug diperbaiki (tes JVM 1191 lulus, lint 0 error; belum diuji di perangkat).
 - Probe: profil HID dikenali, tidak crash setelah ditutup, cap waktu aman, Bagikan memuat seluruh log, inspeksi berhenti saat putus.
