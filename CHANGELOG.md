@@ -1,6 +1,9 @@
 # Changelog
 Format mengikuti Keep a Changelog; versi mengikuti SemVer.
 
+## Byremote 137 / Probe 0.79
+- Probe: tombol Bersihkan log kini meminta konfirmasi "Hapus log?".
+
 ## Byremote 136 / Probe 0.78
 - Probe: seluruh tampilan didesain ulang senada dengan Byremote (terang/gelap), status dan langkah berikutnya di atas, log bisa dicari dan difilter. Fitur lama tetap ada. Belum diuji di HP.
 

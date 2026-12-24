@@ -304,6 +304,15 @@ private fun LogTab(vm: ProbeViewModel, onShare: () -> Unit, onSave: () -> Unit) 
     val allMotion by vm.logAllMotion.collectAsState()
     var filter by rememberSaveable { mutableStateOf(LogFilter.ALL) }
     var query by rememberSaveable { mutableStateOf("") }
+    var confirmClear by rememberSaveable { mutableStateOf(false) }
+    if (confirmClear) {
+        AlertDialog(
+            onDismissRequest = { confirmClear = false }, title = { Text("Hapus log?") },
+            text = { Text("Seluruh log di memori dan berkas akan dihapus. Salin atau Simpan dulu bila masih diperlukan.") },
+            confirmButton = { TextButton({ confirmClear = false; vm.clearLog() }) { Text("Hapus") } },
+            dismissButton = { TextButton({ confirmClear = false }) { Text("Batal") } },
+        )
+    }
     // Log hidup: disegarkan berkala selama tab terlihat (tiap event Bluetooth/gerak menambah baris, jadi tidak disalin per baris).
     LaunchedEffect(Unit) { while (true) { lines = vm.store.snapshot(); fileKb = vm.logFile.sizeBytes() / 1024; delay(500) } }
     val shown = remember(lines, filter, query) { if (filter == LogFilter.ALL && query.isBlank()) lines else lines.filter { LogFilter.matches(it, filter, query) } }
@@ -320,7 +329,7 @@ private fun LogTab(vm: ProbeViewModel, onShare: () -> Unit, onSave: () -> Unit) 
                                 ProbeButton("Bagikan", onShare)
                                 ProbeButton("Simpan", onSave)
                                 ProbeButton("Tandai", { vm.mark() })
-                                ProbeButton("Bersihkan", { vm.clearLog() }, tone = Tone.DANGER)
+                                ProbeButton("Bersihkan", { confirmClear = true }, tone = Tone.DANGER)
                             }
                             SwitchRow("Catat setiap event gerak (tanpa batas 100 ms)", allMotion) { vm.logAllMotion.value = it }
                         }
