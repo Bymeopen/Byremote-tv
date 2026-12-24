@@ -1,6 +1,9 @@
 # Changelog
 Format mengikuti Keep a Changelog; versi mengikuti SemVer.
 
+## Byremote 138 / Probe 0.80
+- Perangkat yang hanya Bluetooth: tombol khusus Wi-Fi kini menjelaskan "Hanya tersedia lewat Wi-Fi", bukan "Belum terhubung ke TV". Temuan dari log POCO F4 GT.
+
 ## Byremote 137 / Probe 0.79
 - Probe: tombol Bersihkan log kini meminta konfirmasi "Hapus log?".
 

@@ -90,7 +90,7 @@ class TvSessionManager(private val c: AppContainer) {
         mutableAtv.value = atv
         val vendorDriver = vendor?.let { VendorTvDriver(if (it.brand == "lg") LgLink.BUTTONS.keys + RemoteKey.POWER else SamsungLink.KEYS.keys) }
         vendorDriverRef = vendorDriver
-        mutableController.value = RemoteController(listOfNotNull(if (vendorDriver == null) atv else null, vendorDriver, hid, ir), c.log, { flags }, clock = SystemClock::elapsedRealtime)
+        mutableController.value = RemoteController(listOfNotNull(if (usesWifiChannel(vendorDriver != null, tv.certFingerprint, hidAddress)) atv else null, vendorDriver, hid, ir), c.log, { flags }, clock = SystemClock::elapsedRealtime)
         // Entri tanpa BT_HID (atau HID tidak dinyalakan): putus DAN lepas pendaftaran/iklan, bukan hanya UserDisconnect (iklan BLE yatim tanpa layanan latar).
         if (hidAddress == null || !startHid) { c.hidManager.disconnect(); c.hidManager.stop() }
         if (hidAddress != null && startHid) {
@@ -321,3 +321,10 @@ class TvSessionManager(private val c: AppContainer) {
         const val VENDOR_OPEN_DEADLINE_MS = 75_000L
     }
 }
+
+/**
+ * Saluran Android TV (Wi-Fi) tidak ikut pada entri yang hanya Bluetooth (belum pernah dipasangkan lewat Wi-Fi): tanpa ini
+ * tombol khusus Wi-Fi menjelaskan "Belum terhubung" padahal sambungan Bluetooth hidup, bukan "Hanya lewat Wi-Fi".
+ */
+internal fun usesWifiChannel(isVendorTv: Boolean, certFingerprint: String?, hidAddress: String?): Boolean =
+    !isVendorTv && (certFingerprint != null || hidAddress == null)
