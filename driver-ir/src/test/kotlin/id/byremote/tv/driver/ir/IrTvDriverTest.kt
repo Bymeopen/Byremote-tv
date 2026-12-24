@@ -14,6 +14,11 @@ import kotlin.test.assertNotEquals
 import kotlin.test.assertTrue
 
 class IrTvDriverTest {
+    @Test fun aliasSettingsDipetakanKeSettingsBukanMenu() {
+        kotlin.test.assertEquals(RemoteKey.SETTINGS, IrKeyNames.keyFor("Settings"))
+        kotlin.test.assertEquals(RemoteKey.MENU, IrKeyNames.keyFor("menu"))
+    }
+
     private class FakeTx(var emitter: Boolean = true) : IrTransmitter {
         override val hasEmitter get() = emitter
         override val carrierRangesHz = listOf(30_000..60_000)

@@ -339,9 +339,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application), Re
                 when (val r = opened) {
                     is id.byremote.tv.driver.vendor.VendorOpen.Ready -> {
                         val label = ctx.getString(if (brand == "lg") R.string.vendor_name_lg else R.string.vendor_name_samsung)
-                        val db = container.database
-                        val tvId = db.tvs().insert(TvEntity(roomId = defaultRoomId(), name = label, brand = label, os = if (brand == "lg") "webOS" else "Tizen", lastIp = host, macWifi = null, macLan = null, mdnsId = null, certFingerprint = null))
-                        db.channels().upsert(ChannelEntity(tvId, ChannelType.VENDOR_LAN.name, 0, true, null, 0, "brand=$brand;host=$host"))
+                        val tvId = saveVendorTv(brand, host, label)
                         r.fingerprint?.let { try { container.credentials.saveSecret(tvId, it, "pin") } catch (e: java.security.GeneralSecurityException) { container.log.log("keystore_failed", mapOf("type" to e::class.simpleName)) } catch (e: java.io.IOException) { container.log.log("secret_save_failed", mapOf("type" to e::class.simpleName), LogLevel.WARN) } }
                         r.secret?.let { try { container.credentials.saveSecret(tvId, it) } catch (e: java.security.GeneralSecurityException) { container.log.log("keystore_failed", mapOf("type" to e::class.simpleName)) } catch (e: java.io.IOException) { container.log.log("secret_save_failed", mapOf("type" to e::class.simpleName), LogLevel.WARN) } }
                         container.log.log("vendor_pair_done", mapOf("brand" to brand, "returning" to (r.secret != null)))
@@ -354,6 +352,18 @@ class AppViewModel(application: Application) : AndroidViewModel(application), Re
                 }
             } finally { withContext(NonCancellable + Dispatchers.IO) { link.close() } } // close menulis ke soket: jangan di thread utama
         }
+    }
+
+    /** Menyimpan TV Samsung/LG yang baru dipasangkan; mengembalikan id entrinya. */
+    internal suspend fun saveVendorTv(brand: String, host: String, label: String): Long {
+        val db = container.database
+        val config = "brand=$brand;host=$host"
+        // Merek dan alamat sama = TV yang sama: pakai entri lama (nama dan ruangnya tetap).
+        val existing = db.rooms().all().flatMap { db.tvs().byRoom(it.id) }
+            .firstOrNull { tv -> db.channels().forTv(tv.id).any { it.type == ChannelType.VENDOR_LAN.name && it.config == config } }
+        val tvId = existing?.id ?: db.tvs().insert(TvEntity(roomId = defaultRoomId(), name = label, brand = label, os = if (brand == "lg") "webOS" else "Tizen", lastIp = host, macWifi = null, macLan = null, mdnsId = null, certFingerprint = null))
+        db.channels().upsert(ChannelEntity(tvId, ChannelType.VENDOR_LAN.name, 0, true, null, 0, config))
+        return tvId
     }
 
     // ---- pindai jaringan: mengenali TV (Android/Samsung/LG, dan merek yang belum didukung) tanpa mengetik IP
@@ -837,7 +847,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application), Re
         if (lines.isEmpty()) return
         viewModelScope.launch(Dispatchers.IO) {
             try {
-                val text = adbHeader + "\n# saringan: ${filter.name}\n" + id.byremote.tv.ui.screens.TvLogFilter.apply(filter, lines).joinToString("\n") + "\n"
+                val text = adbHeader + "\n# saringan: ${filter.name}\n" + id.byremote.tv.ui.screens.TvLogFilter.apply(filter, lines).joinToString("\n", transform = id.byremote.tv.ui.screens.TvLogFilter::redact) + "\n"
                 val dir = java.io.File(ctx.cacheDir, "logs").apply { mkdirs() }
                 val file = java.io.File(dir, "tv-logcat.txt").apply { writeText(text) }
                 val uri = androidx.core.content.FileProvider.getUriForFile(ctx, "${ctx.packageName}.logs", file)
@@ -1012,9 +1022,9 @@ class AppViewModel(application: Application) : AndroidViewModel(application), Re
     fun stopFileShare() { shareServer?.stop(); shareServer = null; mutableFileShareActive.value = false; container.log.log("file_share_stop", level = LogLevel.INFO) }
 
     /** Bluetooth: menu Bagikan sistem. Berhasil hanya bila TV menerima berkas Bluetooth (OPP); aplikasi tidak bisa memastikannya. */
-    fun sendFileBluetooth(uri: android.net.Uri) {
-        val info = describe(uri)
-        if (info == null) { message(R.string.msg_share_failed); return }
+    fun sendFileBluetooth(uri: android.net.Uri) = viewModelScope.launch {
+        val info = withContext(Dispatchers.IO) { describe(uri) }
+        if (info == null) { message(R.string.msg_share_failed); return@launch }
         val send = Intent(Intent.ACTION_SEND).setType(info.second).putExtra(Intent.EXTRA_STREAM, uri).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
         container.log.log("file_share_bt", mapOf("bytes" to info.third, "mime" to info.second), LogLevel.INFO)
         mutableEvents.tryEmit(UiEvent.Launch(Intent.createChooser(send, null).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)))

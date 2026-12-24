@@ -2,6 +2,7 @@ package id.byremote.tv.android
 
 import android.annotation.SuppressLint
 import android.bluetooth.BluetoothAdapter
+import android.bluetooth.BluetoothClass
 import android.bluetooth.BluetoothDevice
 import android.content.BroadcastReceiver
 import android.content.Context
@@ -20,7 +21,7 @@ import id.byremote.tv.controller.LogLevel
 @SuppressLint("MissingPermission")
 class BluetoothEventLogger(private val context: Context, private val log: DiagLog) {
     private var started = false
-    /** Alamat perangkat yang terakhir selesai dipasangkan (bond); dipakai panduan LE untuk membuka remote walau penerima belum menyambung sebagai perangkat input. */
+    /** Alamat calon penerima yang terakhir selesai dipasangkan (bond; headset, jam, dan periferal diabaikan); dipakai panduan LE untuk membuka remote walau penerima belum menyambung sebagai perangkat input. */
     val lastBonded = kotlinx.coroutines.flow.MutableStateFlow<String?>(null)
 
     private val receiver = object : BroadcastReceiver() {
@@ -33,7 +34,7 @@ class BluetoothEventLogger(private val context: Context, private val log: DiagLo
                 BluetoothDevice.ACTION_ACL_DISCONNECTED -> log.log("bt_acl", mapOf("event" to "disconnected") + describe(dev), LogLevel.WARN)
                 BluetoothDevice.ACTION_BOND_STATE_CHANGED -> {
                     when (i.getIntExtra(BluetoothDevice.EXTRA_BOND_STATE, -1)) {
-                        BluetoothDevice.BOND_BONDED -> lastBonded.value = dev?.address
+                        BluetoothDevice.BOND_BONDED -> if (dev != null && mayBeReceiver(dev)) lastBonded.value = dev.address
                         BluetoothDevice.BOND_NONE -> if (lastBonded.value == dev?.address) lastBonded.value = null // dilupakan: jangan tawarkan lagi
                     }
                     log.log("bt_bond_state", mapOf("state" to bondName(i.getIntExtra(BluetoothDevice.EXTRA_BOND_STATE, -1)), "prev" to bondName(i.getIntExtra(BluetoothDevice.EXTRA_PREVIOUS_BOND_STATE, -1))) + describe(dev)) }
@@ -54,12 +55,26 @@ class BluetoothEventLogger(private val context: Context, private val log: DiagLo
         ContextCompat.registerReceiver(context, receiver, f, ContextCompat.RECEIVER_EXPORTED)
     }
 
+    /** Kelas tak diketahui (tanpa izin, atau penerima LE) tetap dianggap calon penerima; hanya kelas yang jelas bukan penerima yang ditolak. */
+    private fun mayBeReceiver(d: BluetoothDevice): Boolean {
+        val cls = try { d.bluetoothClass } catch (e: SecurityException) { log.log("bt_class_unreadable", level = LogLevel.DEBUG); null } ?: return true
+        return when (cls.majorDeviceClass) {
+            BluetoothClass.Device.Major.PERIPHERAL, BluetoothClass.Device.Major.WEARABLE, BluetoothClass.Device.Major.HEALTH, BluetoothClass.Device.Major.TOY -> false
+            BluetoothClass.Device.Major.AUDIO_VIDEO -> cls.deviceClass !in AUDIO_ACCESSORIES
+            else -> true
+        }
+    }
+
     @Suppress("DEPRECATION")
     private fun deviceOf(i: Intent): BluetoothDevice? =
         if (Build.VERSION.SDK_INT >= 33) i.getParcelableExtra(BluetoothDevice.EXTRA_DEVICE, BluetoothDevice::class.java) else i.getParcelableExtra(BluetoothDevice.EXTRA_DEVICE)
 
     companion object {
         private const val HID_UUID_PREFIX = "00001124" // profil HID klasik (SDP)
+        private val AUDIO_ACCESSORIES = setOf(
+            BluetoothClass.Device.AUDIO_VIDEO_WEARABLE_HEADSET, BluetoothClass.Device.AUDIO_VIDEO_HANDSFREE, BluetoothClass.Device.AUDIO_VIDEO_MICROPHONE, BluetoothClass.Device.AUDIO_VIDEO_LOUDSPEAKER,
+            BluetoothClass.Device.AUDIO_VIDEO_HEADPHONES, BluetoothClass.Device.AUDIO_VIDEO_PORTABLE_AUDIO, BluetoothClass.Device.AUDIO_VIDEO_CAR_AUDIO, BluetoothClass.Device.AUDIO_VIDEO_HIFI_AUDIO,
+        )
 
         fun bondName(s: Int) = when (s) { BluetoothDevice.BOND_BONDED -> "BONDED"; BluetoothDevice.BOND_BONDING -> "BONDING"; BluetoothDevice.BOND_NONE -> "NONE"; else -> "UNKNOWN_$s" }
         fun stateName(s: Int) = when (s) { BluetoothAdapter.STATE_ON -> "ON"; BluetoothAdapter.STATE_OFF -> "OFF"; BluetoothAdapter.STATE_TURNING_ON -> "TURNING_ON"; BluetoothAdapter.STATE_TURNING_OFF -> "TURNING_OFF"; else -> "UNKNOWN_$s" }

@@ -70,4 +70,18 @@ class FileShareServerTest {
         assertEquals(200, get(s.urlFor("127.0.0.1"), method = "HEAD").first)
         assertTrue("share_idle_stop" !in events)
     }
+
+    // Klien yang mengirim baris atau header tanpa ujung harus diputus, bukan ditampung terus di memori.
+    private fun assertCutOff(payload: ByteArray) {
+        val s = start()
+        java.net.Socket("127.0.0.1", s.port).use { c ->
+            c.soTimeout = 4_000
+            runCatching { c.getOutputStream().write(payload); c.getOutputStream().flush() } // server boleh menutup di tengah pengiriman
+            val closed = try { c.getInputStream().readBytes(); true } catch (_: java.net.SocketTimeoutException) { false } catch (_: java.net.SocketException) { true }
+            assertTrue("server masih menunggu", closed)
+        }
+        assertEquals(200, get(s.urlFor("127.0.0.1"), method = "HEAD").first)
+    }
+    @Test fun endlessRequestLineIsCutOff() = assertCutOff(ByteArray(64 * 1024) { 'a'.code.toByte() })
+    @Test fun endlessHeaderListIsCutOff() = assertCutOff(("GET / HTTP/1.1\r\n" + "X-A: b\r\n".repeat(2_000)).toByteArray())
 }
