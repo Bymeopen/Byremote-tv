@@ -1116,7 +1116,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application), Re
             val session = container.sessions.session
             val v2 = session?.takeIf { s -> s.link.value == LinkState.Ready && container.sessions.controller.value?.statuses()?.any { it.type == ChannelType.REMOTE_V2 && it.connected } == true }
             // "Suara lewat HP": ucapan diubah jadi teks di HP walau TV tersambung lewat Wi-Fi.
-            if (v2 != null && !mutableSettings.value.voicePhone) streamToTv(v2) else startSpeechToText()
+            if (v2 != null && !mutableSettings.value.voicePhone) streamToTv(v2) else requestSpeechDialog()
         }
     }
 
@@ -1124,7 +1124,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application), Re
         when (val start = session.startVoice()) {
             VoiceStart.Busy -> message(R.string.msg_voice_busy)
             // TV tidak menjawab sesi suara (tanpa asisten/mikrofon): ucapan diubah jadi teks di HP lalu diketik ke TV lewat IME.
-            VoiceStart.NoAssistant -> { container.log.log("voice_fallback_stt", level = LogLevel.INFO); message(R.string.msg_voice_to_text); startSpeechToText() }
+            VoiceStart.NoAssistant -> { container.log.log("voice_fallback_stt", level = LogLevel.INFO); message(R.string.msg_voice_to_text); requestSpeechDialog() }
             VoiceStart.NotConnected -> message(R.string.msg_voice_unavailable)
             is VoiceStart.Started -> {
                 voice = start.session
@@ -1211,6 +1211,36 @@ class AppViewModel(application: Application) : AndroidViewModel(application), Re
         ctx.packageManager.queryIntentServices(Intent(android.speech.RecognitionService.SERVICE_INTERFACE), 0)
             .firstOrNull { it.serviceInfo?.packageName == SttPolicy.GOOGLE_PACKAGE }?.serviceInfo?.let { android.content.ComponentName(it.packageName, it.name) }
     } catch (_: Exception) { null }
+
+    private var speechDialogOpen = false
+
+    /**
+     * Dikte lewat dialog pengenal bawaan Android: pengenal tanpa tampilan di POCO F4 GT berulang gagal dengan kode 7 (log nyata),
+     * sedangkan dialog sistem menampilkan sendiri kapan mendengarkan. Tanpa dialog, kembali ke [startSpeechToText].
+     */
+    private fun requestSpeechDialog() {
+        if (speechDialogOpen) return
+        speechDialogOpen = true
+        val tag = java.util.Locale.getDefault().toLanguageTag()
+        container.log.log("stt_dialog_open", mapOf("locale" to tag), LogLevel.INFO)
+        mutableEvents.tryEmit(UiEvent.RecognizeSpeech(Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
+            .putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+            .putExtra(RecognizerIntent.EXTRA_LANGUAGE, tag)
+            .putExtra(RecognizerIntent.EXTRA_LANGUAGE_PREFERENCE, tag)))
+    }
+
+    /** Hasil dialog dikte; [text] null bila dibatalkan atau tidak ada yang dikenali (dialog sudah menjelaskannya). */
+    fun onSpeechDialogResult(text: String?) {
+        speechDialogOpen = false
+        container.log.log("stt_dialog_result", mapOf("chars" to (text?.length ?: 0)), LogLevel.INFO)
+        if (!text.isNullOrBlank()) { message(R.string.msg_voice_heard, text); sendText(text) }
+    }
+
+    fun onSpeechDialogUnavailable() {
+        speechDialogOpen = false
+        container.log.log("stt_dialog_unavailable", level = LogLevel.WARN)
+        startSpeechToText()
+    }
 
     /** HID/IR tanpa asisten TV, atau mode "suara lewat HP" (FR-VOI-002): ucapan jadi teks di HP lalu diketik ke TV. */
     private fun startSpeechToText(isRetry: Boolean = false, explicitGoogle: Boolean = false) {

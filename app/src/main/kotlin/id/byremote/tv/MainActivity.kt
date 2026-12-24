@@ -31,6 +31,10 @@ class MainActivity : ComponentActivity() {
     private val saveLauncher = registerForActivityResult(ActivityResultContracts.CreateDocument("text/plain")) { uri -> vm.writeLogTo(uri) }
     private val intentLauncher = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { vm.refreshHealth() }
 
+    private val speechLauncher = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+        vm.onSpeechDialogResult(result.data?.getStringArrayListExtra(android.speech.RecognizerIntent.EXTRA_RESULTS)?.firstOrNull())
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
@@ -49,6 +53,7 @@ class MainActivity : ComponentActivity() {
         when (e) {
             is UiEvent.RequestPermission -> { pendingPermission = e.permission; permissionLauncher.launch(e.permission) }
             is UiEvent.Launch -> try { intentLauncher.launch(e.intent) } catch (_: android.content.ActivityNotFoundException) { /* perangkat tanpa layar pengaturan itu */ }
+            is UiEvent.RecognizeSpeech -> try { speechLauncher.launch(e.intent) } catch (_: android.content.ActivityNotFoundException) { vm.onSpeechDialogUnavailable() }
             is UiEvent.CopyToClipboard -> getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText("laporan", e.text))
             is UiEvent.SaveFile -> try { saveLauncher.launch(e.suggestedName) } catch (_: android.content.ActivityNotFoundException) { vm.shareLog() }
             is UiEvent.Message -> Unit

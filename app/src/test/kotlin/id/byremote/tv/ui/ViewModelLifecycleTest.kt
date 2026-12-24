@@ -70,6 +70,20 @@ class ViewModelLifecycleTest {
         while (!condition() && System.currentTimeMillis() < end) { idle(); Thread.sleep(20) }
     }
 
+    // Tanpa TV Wi-Fi, tombol Suara membuka dialog dikte sistem (sekali), bukan pengenal tanpa tampilan.
+    @Test fun voiceWithoutWifiTvOpensTheSystemDictationDialogOnce() {
+        shadowOf(app as android.app.Application).grantPermissions(android.Manifest.permission.RECORD_AUDIO)
+        val vm = AppViewModel(app)
+        val seen = mutableListOf<UiEvent>()
+        val job = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.Unconfined).launch { vm.events.collect { seen.add(it) } }
+        vm.micDown(); idle(); vm.micUp(); vm.micDown(); idle()
+        val dialogs = seen.filterIsInstance<UiEvent.RecognizeSpeech>()
+        org.junit.Assert.assertEquals(1, dialogs.size)
+        org.junit.Assert.assertEquals(android.speech.RecognizerIntent.ACTION_RECOGNIZE_SPEECH, dialogs.single().intent.action)
+        vm.onSpeechDialogResult(null)
+        job.cancel()
+    }
+
     // Kembali lewat gestur/tombol sistem hanya memanggil goBack(): sambungan yang menunggu izin tidak boleh jalan terus.
     @Test fun systemBackFromVendorPairingCancelsThePendingConnection() {
         val vm = AppViewModel(app)

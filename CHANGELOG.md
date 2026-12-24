@@ -1,6 +1,9 @@
 # Changelog
 Format mengikuti Keep a Changelog; versi mengikuti SemVer.
 
+## Byremote 139 / Probe 0.81
+- Suara tanpa TV Wi-Fi (Bluetooth/IR, atau "suara lewat HP"): memakai dialog dikte bawaan Android, lalu teksnya diketik ke perangkat. Belum diuji di HP.
+
 ## Byremote 138 / Probe 0.80
 - Perangkat yang hanya Bluetooth: tombol khusus Wi-Fi kini menjelaskan "Hanya tersedia lewat Wi-Fi", bukan "Belum terhubung ke TV". Temuan dari log POCO F4 GT.
 
