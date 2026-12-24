@@ -197,8 +197,8 @@ fun DiscoveryScreen(
                 Column(Modifier.weight(1f)) {
                     Text(tv.name, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
                     Text(tv.maskedHost, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    if (tv.alreadyPaired) Text(paired, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
                 }
-                if (tv.alreadyPaired) Text(paired, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
             }
         }
         probe?.let {
@@ -341,7 +341,7 @@ fun BluetoothGuideScreen(
         GroupCard {
             ListRow(stringResource(R.string.bt_step1))
             ListRow(stringResource(R.string.bt_step2))
-            SecondaryAction(stringResource(R.string.bt_make_discoverable), onDiscoverable, Modifier.fillMaxWidth())
+            SecondaryAction(stringResource(R.string.bt_make_discoverable), onDiscoverable, Modifier.fillMaxWidth(), container = MaterialTheme.colorScheme.primary.copy(alpha = 0.12f))
             ListRow(stringResource(R.string.bt_step3))
         }
         // Alamat MAC hanya jalur cadangan: dilipat agar orang awam tidak mengira wajib mengisinya.

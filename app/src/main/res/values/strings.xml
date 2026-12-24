@@ -26,6 +26,7 @@
     <string name="msg_share_no_wifi">HP tidak terhubung ke Wi-Fi, jadi berkas tidak bisa disajikan ke TV.</string>
     <string name="msg_share_failed">Berkas tidak bisa dibuka atau dibagikan.</string>
     <string name="msg_share_sent">Tautan berkas dikirim ke TV.</string>
+    <string name="log_screen_title">Log</string>
     <string name="ac_title">Remote AC (IR)</string>
     <string name="send_ac_open">Remote AC (IR)</string>
     <string name="ac_no_emitter">HP ini tidak punya pemancar IR, jadi remote AC tidak bisa dipakai di sini.</string>
@@ -229,8 +230,8 @@
     <string name="card_google_tv_sub">Remote lewat Wi-Fi, opsi Bluetooth</string>
     <string name="card_bluetooth">Pairing Bluetooth</string>
     <string name="card_bluetooth_sub">HP jadi perangkat input (remote, keyboard, mouse, gamepad) untuk TV, ponsel, atau komputer lewat Bluetooth, tanpa Wi-Fi</string>
-    <string name="bt_type_title">Jenis perangkat untuk TV</string>
-    <string name="bt_type_hint">Menentukan cara TV mengenali HP saat dipasangkan. Remote cocok untuk kebanyakan TV; coba Keyboard atau Kombo bila TV tidak merespons. Bisa diganti kapan saja</string>
+    <string name="bt_type_title">Jenis perangkat input</string>
+    <string name="bt_type_hint">Menentukan cara penerima mengenali HP saat dipasangkan. Remote cocok untuk kebanyakan TV; coba Keyboard atau Kombo bila penerima tidak merespons. Bisa diganti kapan saja</string>
     <string name="bt_le_forget">Bila HP ini tidak muncul di pencarian penerima, hapus (Lupakan) pemasangan lama HP ini di penerima, dan penerima di HP ini, lalu ulangi. Pemasangan lama membuat HP ini tidak tampil sebagai perangkat baru</string>
     <string name="banner_ble_waiting">Menunggu penerima menyambung lewat Bluetooth LE. Di penerima buka detail HP ini dan nyalakan Perangkat input</string>
     <string name="bt_le_paired">Penerima sudah terpasang, tetapi belum menyambung sebagai perangkat input. Di penerima buka detail HP ini dan nyalakan Perangkat input. Remote bisa dibuka sekarang dan baru aktif setelah penerima menyambung</string>
@@ -347,7 +348,7 @@
     <string name="bt_step2">2. Jadikan HP terlihat oleh perangkat lain</string>
     <string name="bt_step3">3. Pilih HP ini pada daftar di penerima</string>
     <string name="bt_make_discoverable">Jadikan HP terlihat</string>
-    <string name="bt_mac_hint">Alamat MAC TV (AA:BB:CC:DD:EE:FF)</string>
+    <string name="bt_mac_hint">Alamat MAC penerima (AA:BB:CC:DD:EE:FF)</string>
     <string name="bt_connect">Sambungkan</string>
     <string name="err_hid_profile">Profil HID tidak tersedia di HP ini.</string>
     <string name="bt_hid_unsupported_hint">Android di HP ini tidak menyediakan layanan remote Bluetooth (HID), atau Bluetooth belum siap. Matikan lalu nyalakan Bluetooth, lalu buka layar ini lagi. Bila tetap sama, pakai Wi-Fi atau IR.</string>
@@ -391,7 +392,7 @@
     <string name="health_hid_conflict">Tidak ada aplikasi lain yang memakai Bluetooth remote</string>
     <string name="health_ir">Pemancar IR</string>
     <string name="health_battery">Pengecualian hemat baterai</string>
-    <string name="health_power_save">Mode hemat daya aktif (bisa menunda Wi-Fi/Bluetooth)</string>
+    <string name="health_power_save">Mode hemat daya (bisa menunda Wi-Fi/Bluetooth)</string>
     <string name="fix_open_power_save">Buka hemat daya</string>
     <string name="status_ok">Baik</string>
     <string name="status_warning">Perlu perhatian</string>
@@ -425,7 +426,7 @@
     <string name="set_nav_default">Navigasi bawaan</string>
     <string name="nav_dpad">Tombol arah</string>
     <string name="nav_touchpad">Touchpad</string>
-    <string name="set_physical_volume">Tombol volume ponsel mengontrol TV</string>
+    <string name="set_physical_volume">Tombol volume ponsel mengatur volume perangkat</string>
     <string name="set_physical_volume_sub">Hanya saat layar Remote terbuka</string>
     <string name="set_haptics">Getar saat menekan</string>
     <string name="set_hold_repeat">Tekan-tahan mengulang</string>
@@ -513,11 +514,11 @@
     <string name="bt_unnamed">Perangkat tanpa nama (%1$s)</string>
     <string name="bt_pairing_busy">Memasangkan dan menyambung ke penerima. Setujui kode pairing di HP bila diminta</string>
     <string name="bt_no_devices">Belum ada perangkat. Ketuk Cari perangkat Bluetooth.</string>
-    <string name="bt_pair_failed">Pairing gagal. Pastikan TV dalam mode tambah aksesori, lalu coba lagi</string>
-    <string name="bt_connect_failed">Sudah dipasangkan, tetapi TV tidak menerima HP sebagai remote. Coba lagi, atau pakai Wi-Fi</string>
+    <string name="bt_pair_failed">Pairing gagal. Pastikan penerima dalam mode pairing (di TV: tambah aksesori), lalu coba lagi</string>
+    <string name="bt_connect_failed">Sudah dipasangkan, tetapi penerima tidak menerima HP sebagai remote. Coba lagi, atau pakai cara lain</string>
     <string name="bt_scan_permission">Pencarian butuh izin Bluetooth (perangkat sekitar). Ketuk Cari untuk memberi izin</string>
-    <string name="bt_scan_unavailable">Pencarian perangkat butuh Android 12 atau lebih baru. Pasangkan TV lewat Pengaturan Bluetooth HP, lalu pilih di daftar ini</string>
-    <string name="bt_peer_dropped">TV menerima sambungan lalu langsung memutusnya. Kemungkinan pairing lama masih tersimpan: lepas pemasangan di HP (Pengaturan Bluetooth) dan di TV, tutup aplikasi remote Bluetooth lain, lalu pasangkan ulang dari sini. Bila tetap begitu, TV ini kemungkinan hanya menerima remote Bluetooth asli: pakai Wi-Fi atau IR</string>
+    <string name="bt_scan_unavailable">Pencarian perangkat butuh Android 12 atau lebih baru. Pasangkan penerima lewat Pengaturan Bluetooth HP, lalu pilih di daftar ini</string>
+    <string name="bt_peer_dropped">Penerima menerima sambungan lalu langsung memutusnya. Kemungkinan pairing lama masih tersimpan: lepas pemasangan di HP (Pengaturan Bluetooth) dan di penerima, tutup aplikasi remote Bluetooth lain, lalu pasangkan ulang dari sini. Bila tetap begitu, penerima ini kemungkinan hanya menerima remote Bluetooth asli: pakai Wi-Fi atau IR</string>
     <string name="bt_open_settings">Buka Pengaturan Bluetooth</string>
     <string name="disc_ports_open">Port terbuka di TV: %1$s</string>
     <string name="disc_ports_none">tidak ada</string>
@@ -532,7 +533,7 @@
     <string name="pad_dpad_mode_hint">Mode panah lewat Wi-Fi: geser = panah, ketuk = OK. Mode kursor butuh Bluetooth</string>
     <string name="set_bluetooth">Bluetooth</string>
     <string name="set_bt_compat">Mode Bluetooth kompatibel</string>
-    <string name="set_bt_compat_sub">Meniru konfigurasi aplikasi remote Bluetooth yang berhasil di banyak TV. Matikan bila TV menolak, lalu coba lagi</string>
+    <string name="set_bt_compat_sub">Meniru konfigurasi aplikasi remote Bluetooth yang berhasil di banyak TV. Matikan bila penerima menolak, lalu coba lagi</string>
     <string name="msg_voice_to_text">TV tidak memproses suara. Ucapan diubah jadi teks di HP lalu dikirim ke TV</string>
     <string name="log_cleared">Log dihapus</string>
     <string name="log_save">Simpan ke berkas</string>
@@ -575,14 +576,14 @@
     <string name="bt_sub_combo">Kombo</string>
     <string name="bt_sub_keyboard">Keyboard</string>
     <string name="bt_sub_none">Tak terkategori</string>
-    <string name="set_bt_subclass_sub">Mengubah catatan jenis perangkat yang dikirim ke TV saat memasangkan. Ikon di daftar Bluetooth TV (jam, mobil) tidak berubah karena kelas perangkat HP tidak bisa diatur tanpa akses sistem. Bila TV memutus sambungan, coba jenis lain lalu sambungkan ulang</string>
-    <string name="set_bt_host">TV yang memulai sambungan</string>
-    <string name="set_bt_host_sub">Setelah memasangkan, HP menunggu TV menyambung dan tidak menyambung sendiri. Pakai bila TV selalu memutus sambungan yang dimulai HP</string>
+    <string name="set_bt_subclass_sub">Mengubah catatan jenis perangkat yang dikirim ke penerima saat memasangkan. Ikon di daftar Bluetooth penerima (jam, mobil) tidak berubah karena kelas perangkat HP tidak bisa diatur tanpa akses sistem. Bila penerima memutus sambungan, coba jenis lain lalu sambungkan ulang</string>
+    <string name="set_bt_host">Penerima yang memulai sambungan</string>
+    <string name="set_bt_host_sub">Setelah memasangkan, HP menunggu penerima menyambung dan tidak menyambung sendiri. Pakai bila penerima selalu memutus sambungan yang dimulai HP</string>
     <string name="bt_wait_tv">Menunggu TV. Di TV buka Pengaturan, Remote dan Aksesori, pilih HP ini di daftar perangkat terpasang, lalu sambungkan</string>
     <string name="set_bt_transport">Transport Bluetooth</string>
     <string name="bt_tr_classic">Klasik</string>
     <string name="bt_tr_ble">LE (percobaan)</string>
-    <string name="set_bt_transport_sub">LE membuat HP terlihat sebagai perangkat HID Bluetooth LE yang dipasangkan dari TV. Percobaan: belum terbukti diterima TV, dan meminta izin iklan Bluetooth saat dinyalakan. Setelah mengganti, pasangkan ulang</string>
+    <string name="set_bt_transport_sub">LE membuat HP terlihat sebagai perangkat HID Bluetooth LE yang dipasangkan dari perangkat penerima. Percobaan: belum terbukti diterima semua penerima, dan meminta izin iklan Bluetooth saat dinyalakan. Setelah mengganti, pasangkan ulang</string>
     <string name="msg_ble_advertising">HP mengiklankan diri sebagai perangkat Bluetooth LE. Di TV buka Pengaturan, Remote dan Aksesori, tambah aksesori, lalu pilih HP ini</string>
     <string name="scan_button">Cari TV di jaringan</string>
     <string name="scan_running">Mencari TV</string>

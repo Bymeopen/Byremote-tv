@@ -69,10 +69,12 @@ private fun Scan(ui: AcUi, a: AcActions) {
     PrimaryAction(stringResource(if (ui.scanning) R.string.ac_scan_stop else R.string.ac_scan_start), a.onToggleScan, Modifier.fillMaxWidth())
     if (!ui.scanning) {
         SecondaryAction(stringResource(R.string.ac_send_trial), a.onSendTrial, Modifier.fillMaxWidth())
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            SecondaryAction(stringResource(R.string.ac_prev), { a.onStep(-1) }, Modifier.weight(1f))
-            SecondaryAction(stringResource(R.string.ac_next), { a.onStep(1) }, Modifier.weight(1f))
-        }
+        val prev = stringResource(R.string.ac_prev)
+        val next = stringResource(R.string.ac_next)
+        id.byremote.tv.ui.components.ButtonGroup(listOf(
+            { m: Modifier -> SecondaryAction(prev, { a.onStep(-1) }, m) },
+            { m: Modifier -> SecondaryAction(next, { a.onStep(1) }, m) },
+        ))
         PrimaryAction(stringResource(R.string.ac_worked), a.onWorked, Modifier.fillMaxWidth())
         SecondaryAction(stringResource(R.string.ac_back_brands), a.onBrands, Modifier.fillMaxWidth())
     } else Hint(stringResource(R.string.ac_scan_running))
@@ -90,21 +92,25 @@ private fun Control(ui: AcUi, a: AcActions) {
     Choices(ui.modes, ui.mode, { modeLabel(it) }, a.onMode)
     Text(stringResource(R.string.ac_fan), style = MaterialTheme.typography.labelLarge)
     Choices(ui.fans, ui.fan, { fanLabel(it) }, a.onFan)
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        PrimaryAction(stringResource(R.string.ac_power_on), a.onSendState, Modifier.weight(1f))
-        SecondaryAction(stringResource(R.string.ac_power_off), a.onOff, Modifier.weight(1f))
-    }
+    val on = stringResource(R.string.ac_power_on)
+    val off = stringResource(R.string.ac_power_off)
+    id.byremote.tv.ui.components.ButtonGroup(listOf(
+        { m: Modifier -> PrimaryAction(on, a.onSendState, m) },
+        { m: Modifier -> SecondaryAction(off, a.onOff, m) },
+    ))
     Hint(stringResource(R.string.ac_control_hint))
     SecondaryAction(stringResource(R.string.ac_reset), a.onReset, Modifier.fillMaxWidth())
 }
 
 @Composable
 private fun Choices(items: List<String>, selected: String, label: @Composable (String) -> String, onPick: (String) -> Unit) {
-    for (row in items.chunked(3)) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    // Empat pilihan atau font besar: dua kolom (tanpa satu tombol yatim dan tanpa kata patah seperti "Otoma-tis").
+    val columns = if (items.size == 4 || items.size == 2 || androidx.compose.ui.platform.LocalDensity.current.fontScale >= 1.3f) 2 else 3
+    for (row in items.chunked(columns)) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         for (it in row) {
             val text = label(it)
             if (it == selected) PrimaryAction(text, { onPick(it) }, Modifier.weight(1f)) else SecondaryAction(text, { onPick(it) }, Modifier.weight(1f))
         }
-        repeat(3 - row.size) { androidx.compose.foundation.layout.Spacer(Modifier.weight(1f)) }
+        repeat(columns - row.size) { androidx.compose.foundation.layout.Spacer(Modifier.weight(1f)) }
     }
 }

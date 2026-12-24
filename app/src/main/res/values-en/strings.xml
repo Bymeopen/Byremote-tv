@@ -26,6 +26,7 @@
     <string name="msg_share_no_wifi">The phone is not on Wi-Fi, so the file cannot be served to the TV.</string>
     <string name="msg_share_failed">The file could not be opened or shared.</string>
     <string name="msg_share_sent">File link sent to the TV.</string>
+    <string name="log_screen_title">Log</string>
     <string name="ac_title">AC remote (IR)</string>
     <string name="send_ac_open">AC remote (IR)</string>
     <string name="ac_no_emitter">This phone has no IR emitter, so the AC remote cannot be used here.</string>
@@ -229,8 +230,8 @@
     <string name="card_google_tv_sub">Remote over Wi-Fi, Bluetooth optional</string>
     <string name="card_bluetooth">Bluetooth pairing</string>
     <string name="card_bluetooth_sub">The phone becomes an input device (remote, keyboard, mouse, gamepad) for a TV, phone, or computer over Bluetooth, no Wi-Fi needed</string>
-    <string name="bt_type_title">Device type for the TV</string>
-    <string name="bt_type_hint">Sets how the TV recognises the phone when pairing. Remote suits most TVs; try Keyboard or Combo if the TV does not respond. It can be changed any time</string>
+    <string name="bt_type_title">Input device type</string>
+    <string name="bt_type_hint">Sets how the receiver recognizes the phone when pairing. Remote suits most TVs; try Keyboard or Combo if the receiver does not respond. Can be changed at any time</string>
     <string name="bt_le_forget">If this phone does not show up in the receiver search, forget the old pairing of this phone on the receiver, and of the receiver on this phone, then try again. An old pairing keeps this phone from appearing as a new device</string>
     <string name="banner_ble_waiting">Waiting for the receiver to connect over Bluetooth LE. On the receiver open this phone details and turn on Input device</string>
     <string name="bt_le_paired">The receiver is paired but has not connected as an input device yet. On the receiver open this phone details and turn on Input device. The remote can be opened now and becomes active once the receiver connects</string>
@@ -347,7 +348,7 @@
     <string name="bt_step2">2. Make the phone discoverable</string>
     <string name="bt_step3">3. Choose this phone in the receiver list</string>
     <string name="bt_make_discoverable">Make phone discoverable</string>
-    <string name="bt_mac_hint">TV MAC address (AA:BB:CC:DD:EE:FF)</string>
+    <string name="bt_mac_hint">Receiver MAC address (AA:BB:CC:DD:EE:FF)</string>
     <string name="bt_connect">Connect</string>
     <string name="err_hid_profile">The HID profile is not available on this phone.</string>
     <string name="bt_hid_unsupported_hint">Android on this phone does not provide the Bluetooth remote (HID) service, or Bluetooth was not ready. Turn Bluetooth off and on, then open this screen again. If it stays the same, use Wi-Fi or IR.</string>
@@ -391,7 +392,7 @@
     <string name="health_hid_conflict">No HID app conflict</string>
     <string name="health_ir">IR emitter</string>
     <string name="health_battery">Battery optimization exemption</string>
-    <string name="health_power_save">Battery saver is on (can delay Wi-Fi/Bluetooth)</string>
+    <string name="health_power_save">Battery saver (can delay Wi-Fi/Bluetooth)</string>
     <string name="fix_open_power_save">Open battery saver</string>
     <string name="status_ok">OK</string>
     <string name="status_warning">Needs attention</string>
@@ -425,7 +426,7 @@
     <string name="set_nav_default">Default navigation</string>
     <string name="nav_dpad">D-pad</string>
     <string name="nav_touchpad">Touchpad</string>
-    <string name="set_physical_volume">Phone volume keys control the TV</string>
+    <string name="set_physical_volume">Phone volume keys control the device volume</string>
     <string name="set_physical_volume_sub">Only while the Remote screen is open</string>
     <string name="set_haptics">Vibrate on press</string>
     <string name="set_hold_repeat">Hold to repeat</string>
@@ -513,11 +514,11 @@
     <string name="bt_unnamed">Unnamed device (%1$s)</string>
     <string name="bt_pairing_busy">Pairing and connecting to the receiver. Approve the pairing code on the phone if asked</string>
     <string name="bt_no_devices">No devices yet. Tap Search Bluetooth devices.</string>
-    <string name="bt_pair_failed">Pairing failed. Make sure the TV is in add-accessory mode, then try again</string>
-    <string name="bt_connect_failed">Paired, but the TV did not accept the phone as a remote. Try again, or use Wi-Fi</string>
+    <string name="bt_pair_failed">Pairing failed. Make sure the receiver is in pairing mode (on a TV: add accessory), then try again</string>
+    <string name="bt_connect_failed">Paired, but the receiver did not accept the phone as a remote. Try again, or use another method</string>
     <string name="bt_scan_permission">Searching needs the Bluetooth (nearby devices) permission. Tap Search to allow it</string>
-    <string name="bt_scan_unavailable">Device search needs Android 12 or newer. Pair the TV in the phone Bluetooth settings, then pick it from this list</string>
-    <string name="bt_peer_dropped">The TV accepted the connection and dropped it right away. An old pairing may still be stored: unpair on the phone (Bluetooth settings) and on the TV, close other Bluetooth remote apps, then pair again from here. If it keeps happening, this TV probably accepts only its original Bluetooth remote: use Wi-Fi or IR</string>
+    <string name="bt_scan_unavailable">Device search needs Android 12 or newer. Pair the receiver in the phone Bluetooth settings, then pick it from this list</string>
+    <string name="bt_peer_dropped">The receiver accepted the connection and dropped it right away. An old pairing is probably still stored: unpair on the phone (Bluetooth settings) and on the receiver, close other Bluetooth remote apps, then pair again from here. If it keeps happening, this receiver probably only accepts its own Bluetooth remote: use Wi-Fi or IR</string>
     <string name="bt_open_settings">Open Bluetooth settings</string>
     <string name="disc_ports_open">Open ports on the TV: %1$s</string>
     <string name="disc_ports_none">none</string>
@@ -532,7 +533,7 @@
     <string name="pad_dpad_mode_hint">D-pad mode over Wi-Fi: swipe = arrows, tap = OK. Pointer mode needs Bluetooth</string>
     <string name="set_bluetooth">Bluetooth</string>
     <string name="set_bt_compat">Compatible Bluetooth mode</string>
-    <string name="set_bt_compat_sub">Mimics the setup of Bluetooth remote apps that work on many TVs. Turn off if the TV refuses, then try again</string>
+    <string name="set_bt_compat_sub">Mimics the setup of Bluetooth remote apps that work on many TVs. Turn it off if the receiver refuses, then try again</string>
     <string name="msg_voice_to_text">The TV did not handle voice. Speech is turned into text on the phone and sent to the TV</string>
     <string name="log_cleared">Log cleared</string>
     <string name="log_save">Save to file</string>
@@ -575,14 +576,14 @@
     <string name="bt_sub_combo">Combo</string>
     <string name="bt_sub_keyboard">Keyboard</string>
     <string name="bt_sub_none">Uncategorized</string>
-    <string name="set_bt_subclass_sub">Changes the device-type record sent to the TV when pairing. The icon in the TV Bluetooth list (watch, car) does not change because the phone device class cannot be set without system access. If the TV drops the connection, try another type and reconnect</string>
-    <string name="set_bt_host">TV starts the connection</string>
-    <string name="set_bt_host_sub">After pairing, the phone waits for the TV to connect instead of connecting itself. Use it when the TV always drops a connection started by the phone</string>
+    <string name="set_bt_subclass_sub">Changes the device-type record sent to the receiver when pairing. The icon in the receiver Bluetooth list (watch, car) does not change because the phone device class cannot be set without system access. If the receiver drops the connection, try another type and reconnect</string>
+    <string name="set_bt_host">Receiver starts the connection</string>
+    <string name="set_bt_host_sub">After pairing, the phone waits for the receiver to connect instead of connecting itself. Use it when the receiver always drops a connection started by the phone</string>
     <string name="bt_wait_tv">Waiting for the TV. On the TV open Settings, Remotes and Accessories, pick this phone in the paired list, then connect</string>
     <string name="set_bt_transport">Bluetooth transport</string>
     <string name="bt_tr_classic">Classic</string>
     <string name="bt_tr_ble">LE (experimental)</string>
-    <string name="set_bt_transport_sub">LE makes the phone appear as a Bluetooth LE HID device that the TV pairs with. Experimental: not proven to be accepted by TVs, and it asks for the Bluetooth advertise permission when enabled. Pair again after changing</string>
+    <string name="set_bt_transport_sub">LE makes the phone appear as a Bluetooth LE HID device that the receiving device pairs with. Experimental: not proven to be accepted by every receiver, and it asks for the Bluetooth advertise permission when enabled. Pair again after changing</string>
     <string name="msg_ble_advertising">The phone is advertising as a Bluetooth LE device. On the TV open Settings, Remotes and Accessories, add an accessory, then pick this phone</string>
     <string name="scan_button">Find TVs on the network</string>
     <string name="scan_running">Searching for TVs</string>

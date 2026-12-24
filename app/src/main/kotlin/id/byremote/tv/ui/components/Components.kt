@@ -292,9 +292,11 @@ fun PrimaryAction(text: String, onClick: () -> Unit, modifier: Modifier = Modifi
 
 /** Aksi sekunder: isi tonal (surface) tanpa border; hierarki dari nada, bukan garis (UXR-102). */
 @Composable
-fun SecondaryAction(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true) {
+fun SecondaryAction(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true,
+    /** Di dalam GroupCard (latar surface) pakai nada lain supaya tombol tetap terlihat sebagai tombol. */
+    container: androidx.compose.ui.graphics.Color = MaterialTheme.colorScheme.surface) {
     androidx.compose.material3.FilledTonalButton(onClick, modifier.heightIn(min = Sizes.KEY_HEIGHT.dp), enabled = enabled, shape = RoundedCornerShape(id.byremote.tv.controller.ui.Radius.MEDIUM.dp),
-        colors = ButtonDefaults.filledTonalButtonColors(containerColor = MaterialTheme.colorScheme.surface, contentColor = MaterialTheme.colorScheme.onSurface,
+        colors = ButtonDefaults.filledTonalButtonColors(containerColor = container, contentColor = MaterialTheme.colorScheme.onSurface,
             disabledContainerColor = MaterialTheme.colorScheme.surface, disabledContentColor = MaterialTheme.colorScheme.onSurfaceVariant),
         contentPadding = PaddingValues(horizontal = Spacing.L.dp)) { Text(text, style = MaterialTheme.typography.labelLarge) }
 }
@@ -414,7 +416,7 @@ fun ListRow(
     /** Ikon/penanda di depan teks (mis. jenis perangkat Bluetooth). */
     leading: (@Composable () -> Unit)? = null,
 ) {
-    val rowModifier = modifier.fillMaxWidth().heightIn(min = Sizes.MIN_TOUCH.dp).let { if (onClick != null) it.clickable(role = Role.Button, onClick = onClick) else it }.padding(vertical = Spacing.XS.dp)
+    val rowModifier = modifier.fillMaxWidth().heightIn(min = Sizes.MIN_TOUCH.dp).let { if (onClick != null) it.clickable(role = Role.Button, onClick = onClick) else it }.padding(vertical = Spacing.S.dp)
     val texts: @Composable (Modifier) -> Unit = { m ->
         Column(m) {
             Text(title, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
@@ -423,7 +425,10 @@ fun ListRow(
     }
     if (stackOnLargeFont && trailing != null && androidx.compose.ui.platform.LocalDensity.current.fontScale >= STACK_FONT_SCALE) {
         Column(rowModifier, verticalArrangement = Arrangement.spacedBy(Spacing.S.dp)) {
-            texts(Modifier.fillMaxWidth())
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.M.dp)) {
+                leading?.invoke()
+                texts(Modifier.weight(1f))
+            }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) { trailing() }
         }
     } else {
