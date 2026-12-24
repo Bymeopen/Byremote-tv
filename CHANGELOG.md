@@ -1,6 +1,12 @@
 # Changelog
 Format mengikuti Keep a Changelog; versi mengikuti SemVer.
 
+## Byremote 133 / Probe 0.75
+Perapian tata letak dari tinjauan dua agen (dinilai dari render, belum dari HP). Tes JVM 1169 lulus, lint 0 error.
+- Label tombol yang tidak muat mengecil, tidak terpotong; tab, tombol Ctrl/Alt, dan tombol game terlihat jelas.
+- Daftar perangkat, AC, Kesehatan, Log, pintasan, dan banner terputus dirapikan untuk layar kecil dan font besar.
+- Teks Bluetooth memakai "penerima"/"perangkat", bukan "TV".
+
 ## Byremote 132 / Probe 0.74
 - Sisa nama lama "Byremote TV" diganti "Byremote" (nama pada sertifikat klien baru, NOTICE, dokumen aktif). Nama paket `id.byremote.tv` tetap agar pembaruan bisa menimpa tanpa hapus data.
 

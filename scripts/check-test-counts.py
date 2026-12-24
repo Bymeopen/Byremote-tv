@@ -7,9 +7,18 @@ root = pathlib.Path(__file__).resolve().parent.parent
 bad = 0
 for src in sorted(root.glob("*/src/test/kotlin/**/*Test.kt")):
     if src.relative_to(root).parts[0].startswith("."): continue  # .claude/ (worktree agen) bukan modul
-    n_src = len(re.findall(r"^\s*@Test\b", src.read_text(), re.M))
+    text = src.read_text()
+    n_src = len(re.findall(r"^\s*@Test\b", text, re.M))
     module = src.relative_to(root).parts[0]
-    classes = re.findall(r"^(?:internal |private )?class (\w+Test)\b", src.read_text(), re.M) or [src.stem]
+    classes = re.findall(r"^(?:internal |private )?class (\w+Test)\b", text, re.M) or [src.stem]
+    # Kelas dasar abstrak: setiap turunannya menjalankan ulang @Test di kelas dasar (satu berkas, satu kelas dasar).
+    base = re.search(r"^(?:internal |private )?abstract class (\w+)", text, re.M)
+    if base:
+        subs = re.findall(r"\bclass (\w+Test)\b[^\n]*:\s*" + base.group(1) + r"\(", text)
+        # Hanya @Test di badan kelas dasar (sampai "}" di kolom 0) yang diwarisi.
+        body = text[base.start():]; end = re.search(r"^}", body, re.M)
+        inherited = len(re.findall(r"^\s*@Test\b", body[:end.start()] if end else body, re.M))
+        if subs: classes, n_src = subs, n_src + inherited * (len(subs) - 1)
     n_run, missing = 0, []
     for cls in classes:
         xmls = glob.glob(str(root / module / "build/test-results/*/" f"TEST-*.{cls}.xml"))
