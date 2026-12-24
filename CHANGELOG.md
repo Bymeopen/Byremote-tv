@@ -1,6 +1,12 @@
 # Changelog
 Format mengikuti Keep a Changelog; versi mengikuti SemVer.
 
+## Byremote 135 / Probe 0.77
+14 bug diperbaiki (tes JVM 1191 lulus, lint 0 error; belum diuji di perangkat).
+- Probe: profil HID dikenali, tidak crash setelah ditutup, cap waktu aman, Bagikan memuat seluruh log, inspeksi berhenti saat putus.
+- Byremote: dua host BLE ditangani, impor cadangan tidak menggandakan, pemisahan TV atomik, headset tidak dianggap penerima, TV Samsung/LG tidak ganda.
+- Byremote: log TV disamarkan saat dibagikan, berkas dibaca di latar, server berkas membatasi header, callback GATT terlambat diabaikan.
+
 ## Byremote 134 / Probe 0.76
 Lima bug diperbaiki (diuji di JVM, belum di perangkat):
 - Alamat web tanpa skema (mis. tv.apple.com) tidak lagi disangka nama paket.
