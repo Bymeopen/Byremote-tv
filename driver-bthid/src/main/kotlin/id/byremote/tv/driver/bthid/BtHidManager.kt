@@ -184,6 +184,7 @@ class BtHidManager(
                 registerRetries = 0
                 transition(HidState.Registered)
                 wantedAddress?.let { attemptConnect() }
+                adoptLinkedPeer()
             }
             !registered && (s == HidState.Registering) -> conflict()
             !registered && (s == HidState.Registered || s is HidState.Connecting || s is HidState.Connected || s is HidState.Disconnecting) -> {
@@ -194,6 +195,15 @@ class BtHidManager(
                 emitNotice(HidNotice.ReRegistered)
             }
         }
+    }
+
+    /** LE: host yang sudah menyambung selagi masih mendaftar (sambungan bertahan saat server GATT dibuka ulang) tidak melapor lagi. */
+    private fun adoptLinkedPeer() {
+        if (platform.peerAddressStable || state.value != HidState.Registered) return
+        val address = lePeers.firstOrNull() ?: return
+        if (wantedAddress == null) wantedAddress = address
+        connectedAtMs = clockMs()
+        transition(HidState.Connected(address))
     }
 
     private fun conflict() {

@@ -196,11 +196,14 @@ class BleHidPlatform(
         val tok = Any()
         token = tok
         registerBondReceiver(tok)
+        // Disusun SEBELUM openGattServer: TV yang masih tersambung dilaporkan segera saat server dibuka, dan pemulihan langganan memerlukan reportChars.
+        val services = listOf(hidService(), batteryService(), deviceInfoService())
+        nameInAdvert = true
         val srv = guarded("openGattServer") { btManager?.openGattServer(context, makeCallback(tok)) }
         if (srv == null) { log.log("ble_open_failed", level = LogLevel.WARN); manager.onAppStatusChanged(generation, false); return }
         server = srv
         pendingServices.clear()
-        pendingServices += hidService(); pendingServices += batteryService(); pendingServices += deviceInfoService()
+        pendingServices += services
         addNextService(tok)
     }
 
@@ -250,7 +253,7 @@ class BleHidPlatform(
         val settings = AdvertiseSettings.Builder().setAdvertiseMode(AdvertiseSettings.ADVERTISE_MODE_LOW_LATENCY)
             .setTxPowerLevel(AdvertiseSettings.ADVERTISE_TX_POWER_MEDIUM).setConnectable(true).setTimeout(0).build()
         val data = AdvertiseData.Builder().setIncludeDeviceName(false).addServiceUuid(ParcelUuid(u(0x1812))).build()
-        val scanResponse = AdvertiseData.Builder().setIncludeDeviceName(true).build()
+        val scanResponse = AdvertiseData.Builder().setIncludeDeviceName(nameInAdvert).build()
         // Log 15 Des: setelah TV memutus, startAdvertising dengan callback LAMA selalu gagal ADVERTISE_FAILED_ALREADY_STARTED (error=3), iklan tidak berjalan,
         // dan TV baru menyambung >100 dtk kemudian; sambungan langsung jadi (<1 dtk) hanya setelah pendaftaran baru dengan iklan baru. Jadi: hentikan yang lama,
         // lalu mulai dengan callback BARU, dan ulangi sekali bila gagal.
@@ -265,6 +268,8 @@ class BleHidPlatform(
     @Volatile private var advRetried = false
 
     @Volatile private var advertisingRestart = false
+    /** false setelah sistem menolak iklan karena nama HP melewati batas 31 byte. */
+    @Volatile private var nameInAdvert = true
     private val ADV_RETRY_MS = 1_000L
 
     private fun newAdvCallback(): AdvertiseCallback = object : AdvertiseCallback() {
@@ -276,6 +281,12 @@ class BleHidPlatform(
         override fun onStartFailure(errorCode: Int) {
             advertising = false
             log.log("ble_adv_failed", mapOf("error" to errorCode), LogLevel.WARN) // 1 terlalu besar, 2 terlalu banyak pengiklan, 3 sudah berjalan, 4 internal, 5 fitur tidak didukung
+            if (errorCode == AdvertiseCallback.ADVERTISE_FAILED_DATA_TOO_LARGE && nameInAdvert) {
+                nameInAdvert = false
+                log.log("ble_adv_name_dropped", level = LogLevel.WARN) // nama Bluetooth HP terlalu panjang: TV bisa menampilkannya tanpa nama
+                startAdvertising(restart = advertisingRestart)
+                return
+            }
             // Kegagalan memulai ulang iklan setelah putus tidak membatalkan pendaftaran (server GATT masih sehat): cukup dicatat, dicoba lagi pada putus berikutnya.
             if (!advertisingRestart && errorCode != AdvertiseCallback.ADVERTISE_FAILED_ALREADY_STARTED) manager.onAppStatusChanged(gen, false)
             else if (registered && !advRetried) { // mulai ulang gagal: satu percobaan lagi (hentikan lalu mulai) sebelum menyerah sampai putus berikutnya

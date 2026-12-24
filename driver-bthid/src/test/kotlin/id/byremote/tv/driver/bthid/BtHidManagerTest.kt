@@ -59,6 +59,16 @@ class BtHidManagerTest {
         assertEquals(listOf<HidNotice>(HidNotice.RegisterConflict), r.notices)
     }
 
+    // TV yang masih tersambung saat server GATT dibuka ulang melapor selagi Registering: tidak boleh hilang dari status.
+    @Test fun leHostThatConnectsWhileRegisteringIsShownConnectedOnceRegistered() = runTest {
+        val r = rig()
+        r.p.peerAddressStable = false
+        r.m.start(); r.settle(); r.m.onProxyReady(r.p.bindGeneration); r.settle()
+        r.m.onConnectionStateChanged(r.p.registerGeneration, tv, LinkEvent.CONNECTED); r.settle()
+        r.m.onAppStatusChanged(r.p.registerGeneration, true); r.settle()
+        assertEquals(HidState.Connected(tv), r.m.state.value)
+    }
+
     @Test fun happyPathReachesConnected() = runTest {
         val r = rig()
         r.m.start(); r.settle()
