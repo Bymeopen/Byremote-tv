@@ -4,6 +4,10 @@ Format mengikuti Keep a Changelog; versi mengikuti SemVer.
 ## Belum dirilis
 - Bluetooth LE: TV yang masih tersambung saat HP mendaftar ulang (aplikasi dibuka lagi, ganti profil) kini terbaca tersambung dan laporan bisa dikirim; nama Bluetooth HP yang terlalu panjang tidak lagi menggagalkan iklan. Belum diuji di TV.
 
+## Byremote 140 / Probe 0.82
+- BLE ke TV: sambungan yang sudah ada saat mendaftar ulang tidak lagi terlewat; nama Bluetooth yang terlalu panjang tidak lagi menggagalkan iklan. Belum diuji di TV.
+- Suara: tombol tidak macet bila dialog dikte tidak pernah muncul.
+
 ## Byremote 139 / Probe 0.81
 - Suara tanpa TV Wi-Fi (Bluetooth/IR, atau "suara lewat HP"): memakai dialog dikte bawaan Android, lalu teksnya diketik ke perangkat. Belum diuji di HP.
 

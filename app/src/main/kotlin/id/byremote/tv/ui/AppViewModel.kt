@@ -1212,15 +1212,17 @@ class AppViewModel(application: Application) : AndroidViewModel(application), Re
             .firstOrNull { it.serviceInfo?.packageName == SttPolicy.GOOGLE_PACKAGE }?.serviceInfo?.let { android.content.ComponentName(it.packageName, it.name) }
     } catch (_: Exception) { null }
 
-    private var speechDialogOpen = false
+    /** Waktu dialog diminta; 0 = tidak ada. Permintaan yang hilang (Activity sedang ditutup) tidak boleh mematikan tombol selamanya. */
+    private var speechDialogAt = 0L
 
     /**
      * Dikte lewat dialog pengenal bawaan Android: pengenal tanpa tampilan di POCO F4 GT berulang gagal dengan kode 7 (log nyata),
      * sedangkan dialog sistem menampilkan sendiri kapan mendengarkan. Tanpa dialog, kembali ke [startSpeechToText].
      */
     private fun requestSpeechDialog() {
-        if (speechDialogOpen) return
-        speechDialogOpen = true
+        val now = android.os.SystemClock.elapsedRealtime()
+        if (speechDialogAt != 0L && now - speechDialogAt < SPEECH_DIALOG_GUARD_MS) return
+        speechDialogAt = now
         val tag = java.util.Locale.getDefault().toLanguageTag()
         container.log.log("stt_dialog_open", mapOf("locale" to tag), LogLevel.INFO)
         mutableEvents.tryEmit(UiEvent.RecognizeSpeech(Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
@@ -1231,13 +1233,13 @@ class AppViewModel(application: Application) : AndroidViewModel(application), Re
 
     /** Hasil dialog dikte; [text] null bila dibatalkan atau tidak ada yang dikenali (dialog sudah menjelaskannya). */
     fun onSpeechDialogResult(text: String?) {
-        speechDialogOpen = false
+        speechDialogAt = 0L
         container.log.log("stt_dialog_result", mapOf("chars" to (text?.length ?: 0)), LogLevel.INFO)
         if (!text.isNullOrBlank()) { message(R.string.msg_voice_heard, text); sendText(text) }
     }
 
     fun onSpeechDialogUnavailable() {
-        speechDialogOpen = false
+        speechDialogAt = 0L
         container.log.log("stt_dialog_unavailable", level = LogLevel.WARN)
         startSpeechToText()
     }
@@ -2282,6 +2284,7 @@ class AppViewModel(application: Application) : AndroidViewModel(application), Re
         const val PRESS_STALE_MS = 1_500L
         const val PRESS_QUEUE_DEPTH = 16
         const val MIC_LATCH_MS = 1500L
+        private const val SPEECH_DIALOG_GUARD_MS = 60_000L
         const val MIC_LATCH_MAX_MS = 12_000L
         const val GRID_STEP_MS = 90L // jeda antar panah: UI TV (mis. Netflix) menjatuhkan tombol yang datang terlalu rapat
         const val SUPPRESS_WINDOW_MS = 250L
