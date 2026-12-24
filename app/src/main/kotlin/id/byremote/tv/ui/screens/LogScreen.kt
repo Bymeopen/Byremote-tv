@@ -74,7 +74,7 @@ fun LogScreen(lines: List<LogLineView>, total: Int, filter: LogLevel, onFilter: 
     var filterOpen by rememberSaveable { mutableStateOf(false) }
     var menuOpen by remember { mutableStateOf(false) }
     ScreenScaffold(
-        stringResource(R.string.log_title), onBack, scroll = false,
+        stringResource(R.string.log_screen_title), onBack, scroll = false,
         // Salin dan Bagikan di bilah atas; Hapus (destruktif) disembunyikan dalam menu lanjutan dengan konfirmasi (UXR-129).
         actions = {
             IconButton(onCopy, enabled = total > 0) { Icon(CopyIcon, stringResource(R.string.cd_log_copy)) }

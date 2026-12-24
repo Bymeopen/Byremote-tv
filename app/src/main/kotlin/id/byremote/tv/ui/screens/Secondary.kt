@@ -154,8 +154,9 @@ fun HealthScreen(rows: List<HealthRow>, testResult: String?, testRunning: Boolea
             val status = statusText(r.status)
             // Pesan wajib PRD §10 untuk subnet berbeda; detail dari model berbentuk "192.168.1.x / 10.0.0.x".
             val detail = if (r.item == HealthItem.SAME_SUBNET && r.status == HealthStatus.PROBLEM) r.detail?.split(" / ")?.takeIf { it.size == 2 }?.let { stringResource(R.string.err_subnet_different, it[0], it[1]) } else r.detail
-            Row(Modifier.fillMaxWidth().semantics { stateDescription = status }, horizontalArrangement = Arrangement.spacedBy(Spacing.M.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-                HealthDot(r.status)
+            val stacked = r.fix.let { fixLabel(it) != null } && androidx.compose.ui.platform.LocalDensity.current.fontScale >= 1.3f
+            Row(Modifier.fillMaxWidth().semantics { stateDescription = status }, horizontalArrangement = Arrangement.spacedBy(Spacing.M.dp), verticalAlignment = if (stacked) androidx.compose.ui.Alignment.Top else androidx.compose.ui.Alignment.CenterVertically) {
+                if (stacked) androidx.compose.foundation.layout.Box(Modifier.padding(top = Spacing.L.dp)) { HealthDot(r.status) } else HealthDot(r.status)
                 ListRow(title, Modifier.weight(1f), subtitle = detail ?: status, trailing = fixLabel(r.fix)?.let { l -> { SecondaryAction(l, { onFix(r) }) } }, stackOnLargeFont = true)
             }
             Divider()
@@ -183,8 +184,14 @@ internal fun <T> ChoiceRow(title: String, options: List<Pair<T, String>>, select
         Text(title, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
         if (options.size > 3) {
             // Lima opsi atau lebih tidak muat dalam satu baris tombol segmen ("Mouse/touchpad" dan "Gamepad" terpotong di layar nyata): ditumpuk penuh lebar.
-            Column(verticalArrangement = Arrangement.spacedBy(Spacing.XS.dp)) {
-                for ((v, label) in options) if (v == selected) PrimaryAction(label, { onSelect(v) }, Modifier.fillMaxWidth(), capsule = false) else SecondaryAction(label, { onSelect(v) }, Modifier.fillMaxWidth())
+            Column {
+                for ((v, label) in options) Row(
+                    Modifier.fillMaxWidth().heightIn(min = Sizes.MIN_TOUCH.dp).selectable(selected = v == selected, role = androidx.compose.ui.semantics.Role.RadioButton) { onSelect(v) },
+                    verticalAlignment = androidx.compose.ui.Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.M.dp),
+                ) {
+                    androidx.compose.material3.RadioButton(selected = v == selected, onClick = null)
+                    Text(label, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurface)
+                }
             }
         } else if (androidx.compose.ui.platform.LocalDensity.current.fontScale >= 1.3f) {
             ButtonGroup(options.map { (v, label) ->
@@ -410,11 +417,10 @@ fun TvPickerScreen(rooms: List<PickerRoom>, onSelect: (Long) -> Unit, onAdd: () 
         for (room in rooms) {
             SectionLabel(room.name)
             for (tv in room.tvs) ListRow(
-                tv.name, Modifier.staggerIn(rowIdx++), subtitle = tv.subtitle, onClick = { onSelect(tv.id) },
+                tv.name, Modifier.staggerIn(rowIdx++), subtitle = (tv.chips.map { stringResource(channelName(it)) }.distinct() + listOfNotNull(tv.subtitle)).joinToString(" · ").ifEmpty { null }, onClick = { onSelect(tv.id) },
                 leading = tv.kind?.let { k -> { androidx.compose.material3.Icon(btKindIcon(k), null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(24.dp)) } },
-                stackOnLargeFont = true, trailing = {
-                    Row(horizontalArrangement = Arrangement.spacedBy(Spacing.S.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-                        for (c in tv.chips) Text(stringResource(channelName(c)).uppercase(), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                trailing = {
+                    Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
                         var menu by remember { mutableStateOf(false) }
                         // Ganti nama dan Hapus TV dilipat dalam satu menu (UXR-126): baris tidak lagi berdesakan, "Hapus" tidak berdampingan dengan target lain.
                         androidx.compose.foundation.layout.Box {
@@ -431,7 +437,7 @@ fun TvPickerScreen(rooms: List<PickerRoom>, onSelect: (Long) -> Unit, onAdd: () 
         }
         PrimaryAction(stringResource(R.string.picker_add), onAdd)
         if (onExport != null || onImport != null) {
-            Hint(stringResource(R.string.tv_backup_hint))
+            id.byremote.tv.ui.components.LongHint(stringResource(R.string.tv_backup_hint))
             onExport?.let { SecondaryAction(stringResource(R.string.tv_export), it, Modifier.fillMaxWidth()) }
             onImport?.let { SecondaryAction(stringResource(R.string.tv_import), it, Modifier.fillMaxWidth()) }
         }
